@@ -73,6 +73,7 @@ export default function TablaDeProductos({
   const [bodega, setBodega] = useState("");
   const [tipo, setTipo] = useState("");
   const [estado, setEstado] = useState("");
+  const [arriendo, setArriendo] = useState("");
   const [stock, setStock] = useState("");
   const [masFiltros, setMasFiltros] = useState(false);
   const [orden, setOrden] = useState<Orden>({ col: "nombre", asc: true });
@@ -86,12 +87,14 @@ export default function TablaDeProductos({
       if (bodega && !(bodegasPorProducto[p.id] ?? []).includes(bodega)) return false;
       if (tipo && p.tipo !== tipo) return false;
       if (estado && p.estadoOperativo !== estado) return false;
+      if (arriendo === "arrendado" && arrendados[p.id] === undefined) return false;
+      if (arriendo === "libre" && arrendados[p.id] !== undefined) return false;
       if (stock === "con" && !(p.aMano > 0)) return false;
       if (stock === "sin" && p.aMano > 0) return false;
       if (stock === "sin-costo" && !(p.aMano > 0 && !(Number(p.costo) > 0))) return false;
       return true;
     });
-  }, [productos, q, categoria, bodega, tipo, estado, stock, bodegasPorProducto]);
+  }, [productos, q, categoria, bodega, tipo, estado, arriendo, arrendados, stock, bodegasPorProducto]);
 
   // Ordenar: clic en el encabezado; otro clic invierte el sentido.
   const ordenados = useMemo(() => {
@@ -106,7 +109,7 @@ export default function TablaDeProductos({
     return lista;
   }, [visibles, orden, nombreCat]);
   // La página vale para estos filtros y este orden: si cambian, se vuelve a la primera.
-  const firma = JSON.stringify([q, categoria, bodega, tipo, estado, stock, orden]);
+  const firma = JSON.stringify([q, categoria, bodega, tipo, estado, arriendo, stock, orden]);
   const [pagina, setPaginaCon] = useState({ firma, n: 0 });
   const setPagina = (n: number) => setPaginaCon({ firma, n });
   const paginas = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
@@ -115,9 +118,9 @@ export default function TablaDeProductos({
   const ordenarPor = (col: Columna) => setOrden((o) => (o.col === col ? { col, asc: !o.asc } : { col, asc: !COLUMNAS_NUMERICAS.includes(col) }));
   const enc = { orden, ordenarPor };
 
-  const hayFiltros = Boolean(q || categoria || bodega || tipo || estado || stock);
+  const hayFiltros = Boolean(q || categoria || bodega || tipo || estado || arriendo || stock);
   const limpiar = () => {
-    setQ(""); setCategoria(""); setBodega(""); setTipo(""); setEstado(""); setStock("");
+    setQ(""); setCategoria(""); setBodega(""); setTipo(""); setEstado(""); setArriendo(""); setStock("");
   };
 
   return (
@@ -158,6 +161,11 @@ export default function TablaDeProductos({
             <option value="con">Con stock</option>
             <option value="sin">Sin stock</option>
             <option value="sin-costo">Con stock y costo $0</option>
+          </select>
+          <select value={arriendo} onChange={(e) => setArriendo(e.target.value)} className={SELECT} aria-label="Arriendo">
+            <option value="">Arriendo</option>
+            <option value="arrendado">Arrendados ({Object.keys(arrendados).length})</option>
+            <option value="libre">No arrendados</option>
           </select>
           {masFiltros || tipo || estado ? (
             <>

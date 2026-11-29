@@ -69,10 +69,10 @@ export default function NavInventario() {
 export function BotonTablero() {
   const ruta = usePathname();
   if (ruta.startsWith("/inventario/fabricacion")) return null;
-  const on = ruta === "/inventario";
+  const on = ruta === "/inventario/tablero";
   return (
     <Link
-      href="/inventario"
+      href="/inventario/tablero"
       aria-current={on ? "page" : undefined}
       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-bold transition ${
         on ? "bg-naranjo text-white shadow-sm" : "border border-naranjo/40 bg-naranjo/10 text-naranjo hover:bg-naranjo hover:text-white"

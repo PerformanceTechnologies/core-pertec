@@ -90,7 +90,7 @@ export async function crearProductoAction(fd: FormData): Promise<Resultado> {
       costo: Number(fd.get("costo") ?? 0) || 0,
       precio: Number(fd.get("precio") ?? 0) || 0,
     });
-    refrescar("/inventario", "/inventario/productos");
+    refrescar("/inventario/tablero", "/inventario/productos");
     return { ok: true, id };
   } catch (e) {
     return fallo(e);
@@ -120,7 +120,7 @@ export async function actualizarProductoAction(id: string, fd: FormData): Promis
       costo: Number(fd.get("costo") ?? 0) || 0,
       precio: Number(fd.get("precio") ?? 0) || 0,
     });
-    refrescar("/inventario", "/inventario/productos", `/inventario/productos/${id}`);
+    refrescar("/inventario/tablero", "/inventario/productos", `/inventario/productos/${id}`);
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -148,7 +148,7 @@ export async function archivarProductoAction(id: string): Promise<Resultado> {
     const usuario = await exigirAccesoApp(SLUG);
     if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, error: "Producto inválido." };
     await archivarProductoComo(usuario, id);
-    refrescar("/inventario", "/inventario/productos", "/inventario/productos/archivados", `/inventario/productos/${id}`, "/inventario/valorizacion", "/inventario/reabastecimiento");
+    refrescar("/inventario/tablero", "/inventario/productos", "/inventario/productos/archivados", `/inventario/productos/${id}`, "/inventario/valorizacion", "/inventario/reabastecimiento");
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -161,7 +161,7 @@ export async function restaurarProductoAction(id: string): Promise<Resultado> {
     const usuario = await exigirAccesoApp(SLUG);
     if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, error: "Producto inválido." };
     await restaurarProductoComo(usuario, id);
-    refrescar("/inventario", "/inventario/productos", "/inventario/productos/archivados", `/inventario/productos/${id}`, "/inventario/valorizacion", "/inventario/reabastecimiento");
+    refrescar("/inventario/tablero", "/inventario/productos", "/inventario/productos/archivados", `/inventario/productos/${id}`, "/inventario/valorizacion", "/inventario/reabastecimiento");
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -210,7 +210,7 @@ export async function guardarMinimoGeneralAction(fd: FormData): Promise<Resultad
     if (!Number.isFinite(minimo) || !Number.isFinite(maximo) || minimo < 0 || maximo < 0) return { ok: false, error: "Escribe números de 0 para arriba." };
     if (maximo > 0 && maximo < minimo) return { ok: false, error: "«Comprar hasta» no puede ser menos que «Avisar bajo»." };
     await guardarMinimoGeneral({ minimo, maximo });
-    refrescar("/inventario", "/inventario/configuracion", "/inventario/reabastecimiento");
+    refrescar("/inventario/tablero", "/inventario/configuracion", "/inventario/reabastecimiento");
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -237,7 +237,7 @@ export async function eliminarCategoriaAction(id: string): Promise<Resultado> {
     await exigirAccesoApp(SLUG);
     if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, error: "Categoría inválida." };
     await eliminarCategoria(id);
-    refrescar("/inventario/configuracion", "/inventario/productos", "/inventario/valorizacion", "/inventario");
+    refrescar("/inventario/configuracion", "/inventario/productos", "/inventario/valorizacion", "/inventario/tablero");
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -350,7 +350,7 @@ export async function crearTransferenciaAction(datos: {
     const lineas = (datos.lineas ?? []).filter((l) => l.productoId && l.cantidad > 0);
     if (lineas.length === 0) return { ok: false, error: "Agrega al menos una línea con producto y cantidad." };
     const id = await crearTransferencia({ ...datos, lineas, creadoPor: usuario.correo });
-    refrescar("/inventario", "/inventario/operaciones");
+    refrescar("/inventario/tablero", "/inventario/operaciones");
     return { ok: true, id };
   } catch (e) {
     return fallo(e);
@@ -361,7 +361,7 @@ export async function reservarAction(id: string): Promise<Resultado> {
   try {
     await exigirAccesoApp(SLUG);
     await reservarTransferencia(id);
-    refrescar("/inventario", "/inventario/operaciones", `/inventario/operaciones/${id}`);
+    refrescar("/inventario/tablero", "/inventario/operaciones", `/inventario/operaciones/${id}`);
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -372,7 +372,7 @@ export async function validarAction(id: string, hechas?: Record<string, number>)
   try {
     await exigirAccesoApp(SLUG);
     const backorder = await validarTransferencia(id, hechas);
-    refrescar("/inventario", "/inventario/operaciones", `/inventario/operaciones/${id}`, "/inventario/productos");
+    refrescar("/inventario/tablero", "/inventario/operaciones", `/inventario/operaciones/${id}`, "/inventario/productos");
     return backorder ? { ok: true, id: backorder, mensaje: "Lo pendiente quedó en una nueva operación (backorder)." } : { ok: true };
   } catch (e) {
     return fallo(e);
@@ -383,7 +383,7 @@ export async function cancelarAction(id: string): Promise<Resultado> {
   try {
     await exigirAccesoApp(SLUG);
     await cancelarTransferencia(id);
-    refrescar("/inventario", "/inventario/operaciones", `/inventario/operaciones/${id}`);
+    refrescar("/inventario/tablero", "/inventario/operaciones", `/inventario/operaciones/${id}`);
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -402,7 +402,7 @@ export async function ajustarAction(datos: {
     const usuario = await exigirAccesoApp(SLUG);
     if (!datos.productoId || !datos.ubicacionId) return { ok: false, error: "Falta el producto o la ubicación." };
     const r = await ajustarInventario({ ...datos, creadoPor: usuario.correo });
-    refrescar("/inventario", "/inventario/ajustes", "/inventario/productos", `/inventario/productos/${datos.productoId}`);
+    refrescar("/inventario/tablero", "/inventario/ajustes", "/inventario/productos", `/inventario/productos/${datos.productoId}`);
     return { ok: true, mensaje: r ? `Ajuste ${r.referencia}: ${r.diferencia > 0 ? "+" : ""}${r.diferencia}` : "Sin diferencia que ajustar." };
   } catch (e) {
     return fallo(e);
