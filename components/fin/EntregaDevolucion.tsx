@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IconAlertTriangle, IconArrowBackUp, IconCamera, IconCheck, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconCamera, IconCheck, IconLink, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import { avisar, confirmar } from "@/components/fin/dialogos";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import { subirUno } from "@/components/leads/subir-uno";
 import { TARJETA } from "@/lib/estilos";
-import { ETIQUETA_RESULTADO, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
+import { ETIQUETA_RESULTADO, sinEntregaRegistrada, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
 import type { PanelArriendo, RegistroVista } from "@/lib/fin/arriendo-registros";
-import { crearRegistroArriendoAction, eliminarRegistroArriendoAction, marcarCobradoArriendoAction, validarRegistroArriendoAction } from "@/app/(protegido)/gestion-financiera/acciones-arriendo";
+import { crearRegistroArriendoAction, eliminarRegistroArriendoAction, enlazarProductoLineaAction, marcarCobradoArriendoAction, validarRegistroArriendoAction } from "@/app/(protegido)/gestion-financiera/acciones-arriendo";
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 const fechaCl = (iso: string) => iso.split("-").reverse().join("-");
@@ -49,8 +49,11 @@ export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
 
   if (panel.productos.length === 0) {
     return (
-      <div className={`${TARJETA} p-4 text-sm text-gris`}>
-        <p className="flex items-start gap-2"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" /> La cotización de este arriendo no tiene productos del inventario enlazados. Elige los productos desde el inventario en cada línea de la cotización para poder registrar la entrega y la devolución.</p>
+      <div className="space-y-3">
+        <div className={`${TARJETA} p-4 text-sm text-gris`}>
+          <p className="flex items-start gap-2"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" /> La cotización de este arriendo no tiene productos del inventario enlazados. {panel.sinEnlace.length > 0 ? "Enlaza cada línea con su producto para poder registrar la entrega y la devolución." : "Elige los productos desde el inventario en cada línea de la cotización."}</p>
+        </div>
+        {panel.sinEnlace.length > 0 && <EnlazarLineas panel={panel} />}
       </div>
     );
   }
@@ -89,6 +92,14 @@ export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
         </div>
       </div>
 
+      {sinEntregaRegistrada(panel.registros) && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta">
+          <IconAlertTriangle size={16} className="shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1"><b className="text-amber-700 dark:text-amber-300">Sin entrega registrada.</b> El seguimiento todavía no cuenta estos equipos como afuera. Si ya salieron, regístralo (puedes marcar «ya salió antes» para no mover el inventario).</p>
+          <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON_SEC}><IconTruckDelivery size={15} /> Registrar entrega</button>
+        </div>
+      )}
+      {panel.sinEnlace.length > 0 && <EnlazarLineas panel={panel} />}
       {noDevueltos.length > 0 && <NoDevueltos lineas={noDevueltos} />}
 
       <div className={`${TARJETA} divide-y divide-borde`}>
@@ -106,6 +117,46 @@ function ChipEstado({ r }: { r: RegistroVista }) {
   return r.estado === "validado"
     ? <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Validado</span>
     : <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Pendiente de validar</span>;
+}
+
+function ChipSinMovimiento() {
+  return <span title="Se registró como «ya salió antes»: no movió el inventario." className="rounded-full bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semibold text-gris">Sin movimiento de inventario</span>;
+}
+
+/** Líneas de una cotización aceptada escritas a mano: se enlazan al producto del inventario para poder seguirlas. */
+function EnlazarLineas({ panel }: { panel: PanelArriendo }) {
+  return (
+    <div className={`${TARJETA} p-4`}>
+      <p className="flex items-center gap-2 text-sm font-bold text-tinta"><IconLink size={16} className="text-naranjo" /> Enlazar con el inventario</p>
+      <p className="mb-2 text-xs text-gris">Estas líneas se escribieron a mano. Elige el producto del inventario de cada una: no cambia el texto, el precio ni los montos de la cotización.</p>
+      <ul className="space-y-2">{panel.sinEnlace.map((l) => <FilaEnlace key={l.id} l={l} catalogo={panel.catalogo} />)}</ul>
+    </div>
+  );
+}
+
+function FilaEnlace({ l, catalogo }: { l: PanelArriendo["sinEnlace"][number]; catalogo: PanelArriendo["catalogo"] }) {
+  const router = useRouter();
+  const [pendiente, iniciar] = useTransition();
+  const [productoId, setProductoId] = useState("");
+  const enlazar = () => {
+    if (!productoId) return avisar("Elige el producto.");
+    iniciar(async () => {
+      const r = await enlazarProductoLineaAction(l.id, productoId);
+      if (!r.ok) return avisar(r.error);
+      avisar("Línea enlazada con el inventario.", "ok");
+      router.refresh();
+    });
+  };
+  return (
+    <li className="flex flex-wrap items-center gap-2 rounded-xl border border-borde p-2.5">
+      <span className="min-w-0 flex-1 basis-48 text-sm text-tinta"><b>{fmt(l.cantidad)}</b> × {l.descripcion}</span>
+      <select value={productoId} onChange={(e) => setProductoId(e.target.value)} aria-label={`Producto del inventario para ${l.descripcion}`} className={`${CAMPO_C} max-w-xs flex-1`}>
+        <option value="">Elige el producto…</option>
+        {catalogo.map((p) => <option key={p.id} value={p.id}>{p.sku ? `[${p.sku}] ` : ""}{p.nombre}</option>)}
+      </select>
+      <button type="button" onClick={enlazar} disabled={pendiente || !productoId} className={BOTON_SEC}>{pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconLink size={15} />} Enlazar</button>
+    </li>
+  );
 }
 
 function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
@@ -142,7 +193,7 @@ function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
         {r.tipo === "entrega" ? <IconTruckDelivery size={17} /> : <IconArrowBackUp size={17} />}
       </span>
       <div className="min-w-0 flex-1 basis-56">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-tinta">{NOMBRE[r.tipo]} · {fechaCl(r.fecha)} <ChipEstado r={r} /></p>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-tinta">{NOMBRE[r.tipo]} · {fechaCl(r.fecha)} <ChipEstado r={r} />{r.sinMovimiento && <ChipSinMovimiento />}</p>
         <p className="truncate text-xs text-gris" title={resumen}>{resumen}</p>
         <p className="text-[11px] text-gris-suave">{r.almacen ?? "Sin bodega"} · {r.registradoPor?.split("@")[0]}{r.validadoPor ? ` · validó ${r.validadoPor.split("@")[0]}` : ""}</p>
       </div>
@@ -222,6 +273,7 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
   const [fecha, setFecha] = useState(hoyCl());
   const [almacenId, setAlmacenId] = useState(panel.registros.at(-1)?.almacen ? panel.almacenes.find((a) => a.nombre === panel.registros.at(-1)!.almacen)?.id ?? "" : "");
   const [guia, setGuia] = useState("");
+  const [sinMover, setSinMover] = useState(false);
   const [detalle, setDetalle] = useState("");
   const filas = panel.productos.filter((p) => (tipo === "entrega" ? p.porEntregar > 0 : p.cuenta.pendiente > 0));
   const [lineas, setLineas] = useState<Record<string, Linea>>(() => Object.fromEntries(filas.map((p) => [p.productoId, { ok: "", danado: "", noDevuelto: "", nota: "", cantidad: tipo === "entrega" ? String(p.porEntregar) : "" }])));
@@ -233,7 +285,8 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
     setEnviando(true);
     const fd = new FormData();
     fd.set("fecha", fecha);
-    fd.set("almacenId", almacenId);
+    fd.set("almacenId", sinMover ? "" : almacenId);
+    if (sinMover) fd.set("sinMovimiento", "1");
     fd.set("guiaDespacho", guia);
     fd.set("detalle", detalle);
     fd.set("lineas", JSON.stringify(filas.map((p) => (tipo === "entrega" ? { productoId: p.productoId, cantidad: lineas[p.productoId].cantidad } : { productoId: p.productoId, ...lineas[p.productoId] }))));
@@ -256,11 +309,19 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
   return (
     <VentanaModal abierta alCerrar={enviando ? () => {} : alCerrar} titulo={tipo === "entrega" ? "Registrar entrega" : "Registrar devolución"} descripcion={`${panel.hito.codigo}${panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}`} ancho="max-w-2xl" completaEnMovil>
       <form onSubmit={enviar} className="space-y-4">
+        {tipo === "entrega" && (
+          <label className="flex items-start gap-2 rounded-xl border border-borde px-3 py-2.5 text-sm text-tinta">
+            <input type="checkbox" checked={sinMover} onChange={(e) => setSinMover(e.target.checked)} className="mt-0.5 accent-[var(--color-naranjo)]" />
+            <span>Estos equipos ya salieron antes: solo registrar<span className="block text-xs text-gris">Para arriendos que empezaron antes de usar este registro. Queda anotado como entregado, pero no baja el stock de ninguna bodega.</span></span>
+          </label>
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Fecha *</span><input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO_C} /></label>
-          <label className="block sm:col-span-2"><span className="mb-1 block text-[11px] font-semibold text-gris">{tipo === "entrega" ? "Sale de la bodega *" : "Vuelve a la bodega *"}</span>
-            <select required value={almacenId} onChange={(e) => setAlmacenId(e.target.value)} className={CAMPO_C}><option value="">Elige la bodega…</option>{panel.almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select>
-          </label>
+          {!sinMover && (
+            <label className="block sm:col-span-2"><span className="mb-1 block text-[11px] font-semibold text-gris">{tipo === "entrega" ? "Sale de la bodega *" : "Vuelve a la bodega *"}</span>
+              <select required value={almacenId} onChange={(e) => setAlmacenId(e.target.value)} className={CAMPO_C}><option value="">Elige la bodega…</option>{panel.almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select>
+            </label>
+          )}
         </div>
 
         <div>
@@ -334,7 +395,7 @@ function DetalleRegistro({ r, alCerrar }: { r: RegistroVista; alCerrar: () => vo
   return (
     <VentanaModal abierta alCerrar={alCerrar} titulo={`${NOMBRE[r.tipo]} · ${fechaCl(r.fecha)}`} descripcion={`${r.almacen ?? "Sin bodega"} · registró ${r.registradoPor?.split("@")[0] ?? "—"}${r.validadoPor ? ` · validó ${r.validadoPor.split("@")[0]}` : ""}`} ancho="max-w-3xl" completaEnMovil>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2"><ChipEstado r={r} />{r.guiaDespacho && <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">Guía {r.guiaDespacho}</span>}</div>
+        <div className="flex flex-wrap items-center gap-2"><ChipEstado r={r} />{r.sinMovimiento && <ChipSinMovimiento />}{r.guiaDespacho && <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">Guía {r.guiaDespacho}</span>}</div>
         <div>
           <p className="mb-1 text-xs font-semibold text-gris">Equipos</p>
           <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { RUTA_FIN, RUTA_LEADS } from "@/lib/fin/datos";
-import { contextoArriendoApi, crearRegistro, eliminarBorrador, marcarCobrado, validarRegistro } from "@/lib/fin/arriendo-registros";
+import { contextoArriendoApi, crearRegistro, eliminarBorrador, enlazarLineaConProducto, marcarCobrado, validarRegistro } from "@/lib/fin/arriendo-registros";
 import type { TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
 
 // Entrega y devolución de arriendos. Cada acción vuelve a comprobar quién es: se pueden invocar directo por HTTP.
@@ -37,15 +37,16 @@ export async function crearRegistroArriendoAction(hitoId: string, tipo: TipoRegi
     if (!UUID.test(hitoId) || (tipo !== "entrega" && tipo !== "devolucion")) return { ok: false, error: "Hito inválido." };
     const fecha = String(fd.get("fecha") ?? "");
     if (!FECHA.test(fecha)) return { ok: false, error: "Elige la fecha." };
+    const sinMovimiento = tipo === "entrega" && fd.get("sinMovimiento") === "1";
     const almacenId = String(fd.get("almacenId") ?? "");
-    if (!UUID.test(almacenId)) return { ok: false, error: "Elige la bodega." };
+    if (!UUID.test(almacenId) && !sinMovimiento) return { ok: false, error: "Elige la bodega." };
     let crudas: unknown;
     try { crudas = JSON.parse(String(fd.get("lineas") ?? "[]")); } catch { return { ok: false, error: "Las líneas no se entendieron." }; }
     if (!Array.isArray(crudas)) return { ok: false, error: "Las líneas no se entendieron." };
     const lineas = crudas.filter((l): l is Record<string, unknown> => typeof l === "object" && l !== null && UUID.test(String((l as Record<string, unknown>).productoId ?? "")));
     const detalle = String(fd.get("detalle") ?? "").trim().slice(0, 4000) || null;
     const id = await crearRegistro(ctx, hitoId, tipo, {
-      fecha, detalle, almacenId,
+      fecha, detalle, sinMovimiento, almacenId: UUID.test(almacenId) ? almacenId : null,
       guiaDespacho: String(fd.get("guiaDespacho") ?? "").trim().slice(0, 40) || null,
       entrega: tipo === "entrega" ? lineas.map((l) => ({ productoId: String(l.productoId), cantidad: numero(l.cantidad) })) : undefined,
       devolucion: tipo === "devolucion"
@@ -92,6 +93,20 @@ export async function marcarCobradoArriendoAction(lineaId: string, cobrado: bool
     if (!ctx) return { ok: false, error: "No autorizado." };
     if (!UUID.test(lineaId)) return { ok: false, error: "Línea inválida." };
     await marcarCobrado(ctx, lineaId, cobrado);
+    refrescar();
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Enlaza una línea de una cotización de arriendo aceptada con un producto del inventario. */
+export async function enlazarProductoLineaAction(lineaId: string, productoId: string): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(lineaId) || !UUID.test(productoId)) return { ok: false, error: "Línea o producto inválidos." };
+    await enlazarLineaConProducto(ctx, lineaId, productoId);
     refrescar();
     return { ok: true };
   } catch (e) {

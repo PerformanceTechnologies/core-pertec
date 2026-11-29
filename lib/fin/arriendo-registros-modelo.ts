@@ -64,6 +64,11 @@ export function cuentaPorProducto(registros: RegistroParaCuenta[]): Map<string, 
   return m;
 }
 
+/** Un arriendo «sin entrega registrada»: nada validado ni pendiente de validar. El seguimiento no sabe que hay equipos afuera. */
+export function sinEntregaRegistrada(registros: { tipo: TipoRegistro }[]): boolean {
+  return !registros.some((r) => r.tipo === "entrega");
+}
+
 /** El arriendo está cerrado cuando salió algo y no queda nada pendiente. */
 export function arriendoCerrado(cuenta: Map<string, CuentaDeProducto>): boolean {
   const filas = [...cuenta.values()];
