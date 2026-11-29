@@ -204,6 +204,24 @@ async function tipoOperacion(clase: "entrega" | "recepcion"): Promise<string> {
 }
 
 /**
+ * Cuántas unidades de un producto siguen en manos de clientes, sumando TODOS los arriendos con entrega validada (no solo
+ * un hito): entregado menos devuelto menos no devuelto. Es lo que decide si al producto le quedan unidades buenas afuera.
+ */
+export async function pendienteEnTodosLosArriendos(productoId: string): Promise<number> {
+  const { data: lineas, error } = await supabaseAdmin.from("fin_arriendo_registro_lineas").select("registro_id, cantidad, resultado").eq("producto_id", productoId);
+  revienta("leer las líneas de arriendo del producto", error);
+  const ids = [...new Set((lineas ?? []).map((l) => l.registro_id as string))];
+  if (ids.length === 0) return 0;
+  const { data: regs, error: errR } = await supabaseAdmin.from("fin_arriendo_registros").select("id, tipo, estado").in("id", ids);
+  revienta("leer los registros de arriendo del producto", errR);
+  const registros: RegistroParaCuenta[] = (regs ?? []).map((r) => ({
+    tipo: r.tipo as TipoRegistro, estado: r.estado as "borrador" | "validado",
+    lineas: (lineas ?? []).filter((l) => l.registro_id === r.id).map((l) => ({ productoId, cantidad: Number(l.cantidad), resultado: (l.resultado as ResultadoDevolucion | null) ?? null })),
+  }));
+  return cuentaPorProducto(registros).get(productoId)?.pendiente ?? 0;
+}
+
+/**
  * Valida el registro: mueve el inventario y actualiza el hito. Entrega: bodega → Clientes. Devolución: lo que vuelve
  * en buen estado entra al stock de la bodega y lo dañado a su ubicación «No operativo»; lo no devuelto no entra y queda
  * anotado. El producto queda «no operativo» solo si no le queda ninguna unidad buena. Si con esto no queda nada pendiente, el trabajo del hito pasa a «terminado».
@@ -258,10 +276,10 @@ export async function validarRegistro(ctx: ContextoFin, registroId: string): Pro
         const id = await recibir(noOperativa, efectos.aNoOperativo, " (dañado)");
         transferenciaId = transferenciaId ?? id;
       }
-      // El producto queda «no operativo» solo si ya no tiene ninguna unidad buena: ni en stock ni con el cliente.
-      const despuesDeEsta = cuentaPorProducto(paraCuenta(panel.registros.map((x) => (x.id === registroId ? { ...x, estado: "validado" as const } : x))));
+      // El producto queda «no operativo» solo si ya no tiene ninguna unidad buena: ni en stock ni con ningún cliente
+      // (en cualquier arriendo, no solo en este hito). El registro ya figura validado: se reclamó al principio.
       for (const productoId of new Set([...efectos.aNoOperativo, ...efectos.noDevueltos].map((x) => x.productoId))) {
-        if (productoSinUnidadesBuenas(await stockBueno(productoId), despuesDeEsta.get(productoId)?.pendiente ?? 0)) await actualizarProducto(productoId, { estado_operativo: "no_operativo" });
+        if (productoSinUnidadesBuenas(await stockBueno(productoId), await pendienteEnTodosLosArriendos(productoId))) await actualizarProducto(productoId, { estado_operativo: "no_operativo" });
       }
     }
     if (transferenciaId) await supabaseAdmin.from("fin_arriendo_registros").update({ transferencia_id: transferenciaId }).eq("id", registroId);
