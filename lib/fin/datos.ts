@@ -1154,6 +1154,33 @@ export async function adjuntosDe(entidadTipo: string, entidadId: string): Promis
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
+ * Las órdenes de compra del cliente cargadas como documento, por hito. Una OC puede estar subida en el propio
+ * hito o en su cotización (en la «Documentación» de la cotización), así que se buscan los dos lugares.
+ */
+export async function ocsDeHitos(empresaId: string, hitos: { id: string; cotizacionId: string | null }[]): Promise<Record<string, { id: string; nombre: string }[]>> {
+  const hitoIds = hitos.map((h) => h.id);
+  const cotIds = [...new Set(hitos.map((h) => h.cotizacionId).filter((x): x is string => !!x))];
+  if (hitoIds.length === 0) return {};
+  const [{ data: dh }, { data: dc }] = await Promise.all([
+    supabaseAdmin.from("fin_adjuntos").select("id, nombre, entidad_id").eq("empresa_id", empresaId).eq("tipo", "oc_cliente").eq("entidad_tipo", "hito").in("entidad_id", hitoIds),
+    cotIds.length ? supabaseAdmin.from("fin_adjuntos").select("id, nombre, entidad_id").eq("empresa_id", empresaId).eq("tipo", "oc_cliente").eq("entidad_tipo", "cotizacion").in("entidad_id", cotIds) : Promise.resolve({ data: [] }),
+  ]);
+  const porEntidad = (filas: { id: string; nombre: string; entidad_id: string }[] | null) => {
+    const m = new Map<string, { id: string; nombre: string }[]>();
+    for (const f of filas ?? []) m.set(f.entidad_id, [...(m.get(f.entidad_id) ?? []), { id: f.id, nombre: f.nombre }]);
+    return m;
+  };
+  const deHito = porEntidad(dh as never);
+  const deCot = porEntidad(dc as never);
+  const salida: Record<string, { id: string; nombre: string }[]> = {};
+  for (const h of hitos) {
+    const docs = [...(deHito.get(h.id) ?? []), ...(h.cotizacionId ? deCot.get(h.cotizacionId) ?? [] : [])];
+    if (docs.length) salida[h.id] = docs;
+  }
+  return salida;
+}
+
+/**
  * Productos del Inventario (catálogo compartido entre empresas), solo lectura, para líneas de cotización y de
  * facturas. Sin `empresaId` usa la empresa activa de Leads (cotizaciones).
  */

@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IconArchive, IconArrowDown, IconArrowUp, IconArrowsSort, IconChevronLeft, IconChevronRight, IconSearch, IconX } from "@tabler/icons-react";
-import { ChipArrendado, ChipEstadoOperativo, FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
+import ChipArrendado from "@/components/inventario/ChipArrendado";
+import { ChipEstadoOperativo, FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
 import {
   ETIQUETA_CERTIFICADO,
   ETIQUETA_SEGUIMIENTO,
@@ -228,7 +229,7 @@ export default function TablaDeProductos({
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-gris">{ETIQUETA_TIPO_PRODUCTO[p.tipo]}</td>
-                    <td className="px-3 py-1.5"><span className="flex flex-wrap items-center gap-1"><ChipEstadoOperativo estado={p.estadoOperativo} />{arrendados[p.id] !== undefined && <ChipArrendado detalle={arrendados[p.id]} />}</span></td>
+                    <td className="px-3 py-1.5"><span className="flex flex-wrap items-center gap-1"><ChipEstadoOperativo estado={p.estadoOperativo} />{arrendados[p.id] !== undefined && <ChipArrendado lineas={arrendados[p.id].split("\n")} />}</span></td>
                     <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-tinta">
                       {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
                     </td>
