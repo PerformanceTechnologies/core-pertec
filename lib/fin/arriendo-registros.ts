@@ -5,10 +5,11 @@ import { contextoDeEmpresa } from "@/lib/empresas";
 import { hoyEnSantiago } from "@/lib/graph-calendario";
 import { crearTransferencia, validarTransferencia, actualizarProducto } from "@/lib/inventario";
 import { borrarArchivos } from "@/lib/archivos/almacen";
+import { MIGRACION_NO_OPERATIVO, stockBueno, ubicacionNoOperativa } from "@/lib/inventario-no-operativo";
 import { carpetaArriendoRegistro } from "@/lib/archivos/carpetas";
 import { auditar, contextoFinApi, contextoLeadsApi, registrarEvento, revienta, type ContextoFin } from "./datos";
 import {
-  arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega,
+  arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas,
   type CuentaDeProducto, type EntradaDevolucion, type LineaRegistro, type RegistroParaCuenta, type ResultadoDevolucion, type TipoRegistro,
 } from "./arriendo-registros-modelo";
 
@@ -204,8 +205,8 @@ async function tipoOperacion(clase: "entrega" | "recepcion"): Promise<string> {
 
 /**
  * Valida el registro: mueve el inventario y actualiza el hito. Entrega: bodega → Clientes. Devolución: lo que vuelve
- * (bueno o dañado) entra a la bodega; dañado y no devuelto dejan el producto «no operativo»; lo no devuelto no entra
- * y queda anotado. Si con esto no queda nada pendiente, el trabajo del hito pasa a «terminado».
+ * en buen estado entra al stock de la bodega y lo dañado a su ubicación «No operativo»; lo no devuelto no entra y queda
+ * anotado. El producto queda «no operativo» solo si no le queda ninguna unidad buena. Si con esto no queda nada pendiente, el trabajo del hito pasa a «terminado».
  */
 export async function validarRegistro(ctx: ContextoFin, registroId: string): Promise<{ cerrado: boolean }> {
   const { data: reg, error } = await supabaseAdmin.from("fin_arriendo_registros").select("*").eq("id", registroId).maybeSingle();
@@ -241,15 +242,27 @@ export async function validarRegistro(ctx: ContextoFin, registroId: string): Pro
       if (Object.keys(cambios).length) await supabaseAdmin.from("fin_hitos").update(cambios).eq("id", h.id);
     } else {
       const efectos = efectosDeDevolucion(lineas);
-      if (efectos.reingresan.length) {
-        transferenciaId = await crearTransferencia({
-          tipoOperacionId: await tipoOperacion("recepcion"), contraparte: panel.hito.clienteNombre, nota,
-          ubicacionOrigenId: u.cliente, ubicacionDestinoId: u.stock, creadoPor: ctx.usuario.correo,
-          lineas: efectos.reingresan,
+      const recibir = async (destino: string, items: { productoId: string; cantidad: number }[], etiqueta: string) => {
+        const id = await crearTransferencia({
+          tipoOperacionId: await tipoOperacion("recepcion"), contraparte: panel.hito.clienteNombre, nota: `${nota}${etiqueta}`,
+          ubicacionOrigenId: u.cliente, ubicacionDestinoId: destino, creadoPor: ctx.usuario.correo, lineas: items,
         });
-        await validarTransferencia(transferenciaId);
+        await validarTransferencia(id);
+        return id;
+      };
+      // Lo dañado va a «No operativo» de la bodega: no suma al stock disponible, pero queda registrado.
+      const noOperativa = efectos.aNoOperativo.length ? await ubicacionNoOperativa(reg.almacen_id as string) : null;
+      if (efectos.aNoOperativo.length && !noOperativa) throw new Error(`[fin] Falta correr la migración ${MIGRACION_NO_OPERATIVO} en la base.`);
+      if (efectos.aStock.length) transferenciaId = await recibir(u.stock, efectos.aStock, "");
+      if (efectos.aNoOperativo.length && noOperativa) {
+        const id = await recibir(noOperativa, efectos.aNoOperativo, " (dañado)");
+        transferenciaId = transferenciaId ?? id;
       }
-      for (const productoId of efectos.noOperativos) await actualizarProducto(productoId, { estado_operativo: "no_operativo" });
+      // El producto queda «no operativo» solo si ya no tiene ninguna unidad buena: ni en stock ni con el cliente.
+      const despuesDeEsta = cuentaPorProducto(paraCuenta(panel.registros.map((x) => (x.id === registroId ? { ...x, estado: "validado" as const } : x))));
+      for (const productoId of new Set([...efectos.aNoOperativo, ...efectos.noDevueltos].map((x) => x.productoId))) {
+        if (productoSinUnidadesBuenas(await stockBueno(productoId), despuesDeEsta.get(productoId)?.pendiente ?? 0)) await actualizarProducto(productoId, { estado_operativo: "no_operativo" });
+      }
     }
     if (transferenciaId) await supabaseAdmin.from("fin_arriendo_registros").update({ transferencia_id: transferenciaId }).eq("id", registroId);
 

@@ -145,7 +145,7 @@ export async function listarUbicaciones(incluirInactivas = false): Promise<Ubica
   const emp = await empresaActivaId();
   let q = supabaseAdmin.from(T.ubicaciones).select("*").order("tipo").order("nombre");
   // La de merma es de una empresa, como las internas; y solo la ven los administradores de inventario.
-  if (emp) q = q.or(`empresa_id.eq.${emp},tipo.not.in.(interna,merma)`);
+  if (emp) q = q.or(`empresa_id.eq.${emp},tipo.not.in.(interna,merma,no_operativo)`);
   if (!incluirInactivas) q = q.eq("activo", true);
   const [{ data, error }, veo] = await Promise.all([q, veoMerma()]);
   revienta("listar ubicaciones", error);

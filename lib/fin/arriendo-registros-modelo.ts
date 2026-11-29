@@ -102,17 +102,31 @@ export function lineasDeDevolucion(
   return { ok: true, lineas };
 }
 
-/** Qué le hace una devolución validada al inventario. */
-export function efectosDeDevolucion(lineas: LineaRegistro[]): { reingresan: { productoId: string; cantidad: number }[]; noOperativos: string[] } {
-  const reingreso = new Map<string, number>();
-  const noOperativos = new Set<string>();
-  for (const l of lineas) {
-    // Bueno y dañado vuelven a la bodega; el no devuelto no está físicamente.
-    if (l.resultado === "ok" || l.resultado === "danado") reingreso.set(l.productoId, redondear((reingreso.get(l.productoId) ?? 0) + l.cantidad));
-    // Dañado o no devuelto: el producto queda «no operativo».
-    if (l.resultado === "danado" || l.resultado === "no_devuelto") noOperativos.add(l.productoId);
-  }
-  return { reingresan: [...reingreso].map(([productoId, cantidad]) => ({ productoId, cantidad })), noOperativos: [...noOperativos] };
+/**
+ * Qué le hace una devolución validada al inventario:
+ *  · buen estado → entra al stock de la bodega;
+ *  · dañado      → entra a la ubicación «No operativo» de la bodega (no cuenta como stock disponible);
+ *  · no devuelto → no entra a ningún lado: sigue con el cliente y queda anotado en el hito para cobrarlo.
+ */
+export function efectosDeDevolucion(lineas: LineaRegistro[]): {
+  aStock: { productoId: string; cantidad: number }[];
+  aNoOperativo: { productoId: string; cantidad: number }[];
+  noDevueltos: { productoId: string; cantidad: number }[];
+} {
+  const juntar = (resultado: ResultadoDevolucion) => {
+    const m = new Map<string, number>();
+    for (const l of lineas) if (l.resultado === resultado) m.set(l.productoId, redondear((m.get(l.productoId) ?? 0) + l.cantidad));
+    return [...m].map(([productoId, cantidad]) => ({ productoId, cantidad }));
+  };
+  return { aStock: juntar("ok"), aNoOperativo: juntar("danado"), noDevueltos: juntar("no_devuelto") };
+}
+
+/**
+ * ¿Hay que marcar el PRODUCTO como «no operativo»? Solo cuando no queda ninguna unidad buena: ni en stock ni
+ * todavía en manos del cliente. Con una dañada y dos buenas, el producto sigue operativo: lo dañado vive aparte.
+ */
+export function productoSinUnidadesBuenas(stockBueno: number, pendiente: number): boolean {
+  return stockBueno <= 0 && pendiente <= 0;
 }
 
 /** Valida las cantidades de una entrega: no puede pasar de lo cotizado menos lo ya entregado. */

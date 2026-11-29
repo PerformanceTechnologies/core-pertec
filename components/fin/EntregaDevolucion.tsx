@@ -116,7 +116,7 @@ function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
   const validar = async () => {
     const ok = await confirmar({
       titulo: `¿Validar la ${NOMBRE[r.tipo].toLowerCase()}?`,
-      ayuda: r.tipo === "entrega" ? "Los equipos salen de la bodega y quedan con el cliente en el inventario." : "Lo que vuelve entra a la bodega. Lo dañado o no devuelto deja el producto «no operativo».",
+      ayuda: r.tipo === "entrega" ? "Los equipos salen de la bodega y quedan con el cliente en el inventario." : "Lo bueno entra al stock y lo dañado a «No operativo» de la bodega. Lo no devuelto queda anotado para cobrarlo.",
       boton: "Validar",
     });
     if (!ok) return;
@@ -290,7 +290,7 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
           {tipo === "devolucion" && (
             <>
               <button type="button" onClick={() => setLineas(Object.fromEntries(filas.map((p) => [p.productoId, { ...lineas[p.productoId], ok: String(p.cuenta.pendiente), danado: "", noDevuelto: "" }])))} className="mt-2 text-xs font-semibold text-naranjo hover:underline">Todo vuelve en buen estado</button>
-              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /><span>Lo dañado vuelve a la bodega y lo no devuelto no. En los dos casos el producto queda «no operativo» en el inventario, y lo no devuelto queda anotado en el hito para cobrarlo.</span></p>
+              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /><span>Lo que vuelve en buen estado entra al stock. Lo dañado entra a la bodega pero aparte, en «No operativo», sin sumar al stock. Lo no devuelto no entra y queda anotado en el hito para cobrarlo. El producto solo queda «no operativo» si no le queda ninguna unidad buena.</span></p>
             </>
           )}
         </div>
