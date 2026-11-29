@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTrash } from "@tabler/icons-react";
+import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
 import { clp, fechaCl } from "@/lib/fin/reglas";
@@ -26,7 +27,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
   const [v, com, ctx] = await Promise.all([cargarVistaLeads(), cargarComercial(), contextoLeads()]);
   const c = com.cotizaciones.find((x) => x.id === id);
   if (!c) notFound();
-  const [lineas, adjuntos, historial, productos, plantillas, enlace] = await Promise.all([lineasDeCotizacion(id), adjuntosDe("cotizacion", id), historialDe(ctx.empresa.id, id), productosInventario(), plantillasDeCondiciones(ctx.empresa.id), ultimoEnlaceDeCotizacion(id)]);
+  const [lineas, adjuntos, historial, productos, plantillas, enlace, arrendados] = await Promise.all([lineasDeCotizacion(id), adjuntosDe("cotizacion", id), historialDe(ctx.empresa.id, id), productosInventario(), plantillasDeCondiciones(ctx.empresa.id), ultimoEnlaceDeCotizacion(id), arriendosParaCliente(id)]);
   const editable = ["borrador", "enviada"].includes(c.estado);
   const hitos = v.hitos.filter((h) => h.cotizacionId === id);
   const cliente = c.clienteId ? v.nombreDe.get(c.clienteId) : null;
@@ -143,6 +144,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           clientes={v.contrapartes.map((x) => ({ id: x.id, nombre: x.nombre, rut: x.rut }))}
           perfiles={Object.fromEntries([...v.perfiles.values()].map((p) => [p.contactoId, { condicion: p.condicionVentaDias, oc: p.requiereOc, edp: p.requiereEdp, hes: p.requiereHes }]))}
           productos={productos}
+          arrendados={arrendados}
           proyectos={v.proyectos.filter((p) => p.estado === "activo" && !p.esGeneral).map((p) => ({ id: p.id, nombre: p.nombre, info: infoProyecto(p, v.contrapartes) }))}
           oportunidades={com.oportunidades.map((o) => ({ id: o.id, nombre: o.nombre }))}
           tasaIva={v.p.tasaIva}
@@ -154,7 +156,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         <div className={`${TARJETA} overflow-x-auto`}>
           <table className="w-full min-w-[40rem] text-sm">
             <thead><tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris"><th className="px-4 py-2.5">Descripción</th><th className="px-3 py-2.5 text-right">Cantidad</th><th className="px-3 py-2.5 text-right">Precio</th><th className="px-4 py-2.5 text-right">Neto</th></tr></thead>
-            <tbody className="divide-y divide-borde">{lineas.map((l, i) => <tr key={i}><td className="px-4 py-2">{l.descripcion}{l.exento ? " (exento)" : ""}</td><td className="px-3 py-2 text-right tabular-nums">{l.cantidad} {l.unidad}{l.meses ? ` × ${l.meses} meses` : ""}</td><td className="px-3 py-2 text-right tabular-nums">{clp(l.precioUnitario)}</td><td className="px-4 py-2 text-right font-semibold tabular-nums">{clp(lineaNeta(l))}</td></tr>)}</tbody>
+            <tbody className="divide-y divide-borde">{lineas.map((l, i) => <tr key={i}><td className="px-4 py-2">{l.descripcion}{l.exento ? " (exento)" : ""}</td><td className="px-3 py-2 text-right tabular-nums">{l.cantidad} {l.unidad}{l.meses ? ` × ${l.meses} ${c.arriendoUnidad === "dia" ? (l.meses === 1 ? "día" : "días") : l.meses === 1 ? "mes" : "meses"}` : ""}</td><td className="px-3 py-2 text-right tabular-nums">{clp(l.precioUnitario)}</td><td className="px-4 py-2 text-right font-semibold tabular-nums">{clp(lineaNeta(l))}</td></tr>)}</tbody>
           </table>
         </div>
       )}

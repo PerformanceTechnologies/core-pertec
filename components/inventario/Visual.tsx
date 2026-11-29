@@ -57,6 +57,16 @@ export function ChipEstadoOperativo({ estado }: { estado: EstadoOperativo }) {
   );
 }
 
+/** «Arrendado»: el producto está en una cotización de arriendo aceptada y sin devolver. El detalle va en el tooltip. */
+export function ChipArrendado({ detalle }: { detalle?: string }) {
+  return (
+    <span title={detalle} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      Arrendado
+    </span>
+  );
+}
+
 // Colores de categoría: siempre el mismo para el mismo nombre.
 const TONOS = [
   "bg-orange-500/12 text-orange-700 dark:text-orange-300",

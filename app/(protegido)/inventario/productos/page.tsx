@@ -1,4 +1,6 @@
 import FormularioProducto from "@/components/inventario/FormularioProducto";
+import { arriendosPorProducto } from "@/lib/fin/arriendos";
+import { textoArriendo, type ArriendoVigente } from "@/lib/fin/arriendos-modelo";
 import TablaDeProductos from "@/components/inventario/TablaDeProductos";
 import { bodegasConStockPorProducto, contarProductosArchivados, listarAlmacenes, listarCategorias, listarProductosConStock, listarUbicaciones, listarUnidades, miniaturasDeProductos } from "@/lib/inventario";
 import { TARJETA } from "@/lib/estilos";
@@ -6,7 +8,7 @@ import { TARJETA } from "@/lib/estilos";
 export const dynamic = "force-dynamic";
 
 export default async function ProductosPage() {
-  const [productos, categorias, unidades, ubicaciones, miniaturas, archivados, almacenes, bodegasPorProducto] = await Promise.all([
+  const [productos, categorias, unidades, ubicaciones, miniaturas, archivados, almacenes, bodegasPorProducto, arriendos] = await Promise.all([
     listarProductosConStock(),
     listarCategorias(),
     listarUnidades(),
@@ -15,7 +17,10 @@ export default async function ProductosPage() {
     contarProductosArchivados(),
     listarAlmacenes(),
     bodegasConStockPorProducto(),
+    // Si la lectura de arriendos falla, la lista igual se muestra (sin la marca).
+    arriendosPorProducto().catch(() => new Map<string, ArriendoVigente[]>()),
   ]);
+  const arrendados = Object.fromEntries([...arriendos].map(([id, lista]) => [id, lista.map((a) => textoArriendo(a)).join("\n")]));
 
   return (
     <div className="space-y-3">
@@ -35,6 +40,7 @@ export default async function ProductosPage() {
           miniaturas={Object.fromEntries(miniaturas)}
           bodegas={almacenes.map((a) => ({ id: a.id, nombre: a.nombre }))}
           bodegasPorProducto={Object.fromEntries(bodegasPorProducto)}
+          arrendados={arrendados}
         />
       )}
     </div>
