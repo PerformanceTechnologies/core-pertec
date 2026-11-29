@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     if (modo === "columnas") return NextResponse.json({ ok: true, columnas: await leerColumnas(contenido, archivo.name) });
     if (modo === "importar") {
       const resultado = await importar(contenido, archivo.name, acceso.usuario.correo, mapeo, opciones);
-      for (const r of ["/inventario", "/inventario/productos", "/inventario/ajustes", "/inventario/reabastecimiento", "/inventario/valorizacion"]) {
+      for (const r of ["/inventario/tablero", "/inventario/productos", "/inventario/ajustes", "/inventario/reabastecimiento", "/inventario/valorizacion"]) {
         revalidatePath(r);
       }
       return NextResponse.json({ ok: true, resultado });
