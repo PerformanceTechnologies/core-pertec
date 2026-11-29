@@ -22,6 +22,8 @@ import FormularioAjuste from "@/components/inventario/FormularioAjuste";
 import FotosProducto from "@/components/inventario/FotosProducto";
 import { BotonArchivar, BotonRestaurar } from "@/components/inventario/BotonesArchivado";
 import ChipArrendado from "@/components/inventario/ChipArrendado";
+import NoOperativas from "@/components/inventario/NoOperativas";
+import { noOperativasDeProducto } from "@/lib/inventario-no-operativo";
 import { ChipEstadoOperativo, tonoDeTexto } from "@/components/inventario/Visual";
 import { IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
@@ -46,7 +48,7 @@ export const dynamic = "force-dynamic";
 export default async function FichaProductoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usuario = await exigirAccesoApp("inventario");
-  const [ficha, categorias, unidades, ubicaciones, fotos, general, puedeAdministrar, arriendos] = await Promise.all([
+  const [ficha, categorias, unidades, ubicaciones, fotos, general, puedeAdministrar, arriendos, noOperativas] = await Promise.all([
     obtenerFichaProducto(id),
     listarCategorias(),
     listarUnidades(),
@@ -55,6 +57,8 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
     leerMinimoGeneral(),
     puedeArchivar(usuario),
     arriendosPorProducto().catch(() => new Map<string, ArriendoVigente[]>()),
+    // Sin la migración de «No operativo» la ficha igual se ve, solo sin ese bloque.
+    noOperativasDeProducto(id).catch(() => []),
   ]);
   const arrendado = arriendos.get(id) ?? [];
   if (!ficha) notFound();
@@ -132,6 +136,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
                 </div>
               </div>
             )}
+            {noOperativas.length > 0 && <NoOperativas productoId={producto.id} unidad={abrevUni || "un"} filas={noOperativas.map((n) => ({ almacenId: n.almacenId, almacen: n.almacen, cantidad: n.cantidad }))} />}
             {producto.descripcion && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris">{producto.descripcion}</p>}
 
             <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">

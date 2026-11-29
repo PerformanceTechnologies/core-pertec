@@ -14,7 +14,7 @@ export type MetodoCosto = "estandar" | "promedio";
 export type Seguimiento = "ninguno" | "lote" | "serie";
 /** Si el producto está en condiciones de usarse (una herramienta en reparación está «no operativo»). */
 export type EstadoOperativo = "operativo" | "no_operativo";
-export type TipoUbicacion = "interna" | "proveedor" | "cliente" | "ajuste" | "transito" | "vista" | "merma";
+export type TipoUbicacion = "interna" | "proveedor" | "cliente" | "ajuste" | "transito" | "vista" | "merma" | "no_operativo";
 export type ClaseOperacion = "recepcion" | "entrega" | "interna" | "ajuste";
 export type EstadoTransferencia = "borrador" | "listo" | "hecho" | "cancelado";
 export type EstadoMovimiento = "borrador" | "hecho" | "cancelado";
@@ -189,6 +189,7 @@ export const ETIQUETA_TIPO_UBICACION: Record<TipoUbicacion, string> = {
   transito: "Tránsito",
   vista: "Vista",
   merma: "Merma",
+  no_operativo: "No operativo",
 };
 
 export const ETIQUETA_CLASE: Record<ClaseOperacion, string> = {

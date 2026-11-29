@@ -1,5 +1,5 @@
 // Prueba las reglas de entrega y devolución de arriendos (lib/fin/arriendo-registros-modelo.ts) con datos inventados.
-import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
+import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
 
 let fallos = 0;
 function ok(cond: boolean, msg: string) {
@@ -57,11 +57,16 @@ console.log("Devolución");
     { productoId: "p1", cantidad: 1, resultado: "danado" },
     { productoId: "p2", cantidad: 2, resultado: "no_devuelto" },
   ]);
-  ok(e.reingresan.length === 1 && e.reingresan[0].productoId === "p1" && e.reingresan[0].cantidad === 2, "bueno y dañado entran a la bodega; lo no devuelto no");
-  ok(e.noOperativos.includes("p1") && e.noOperativos.includes("p2"), "dañado y no devuelto dejan el producto no operativo");
-  const solo = efectosDeDevolucion([{ productoId: "p3", cantidad: 1, resultado: "ok" }]);
-  ok(solo.noOperativos.length === 0, "un equipo en buen estado no cambia el estado del producto");
+  ok(e.aStock.length === 1 && e.aStock[0].productoId === "p1" && e.aStock[0].cantidad === 1, "lo que vuelve bueno entra al stock");
+  ok(e.aNoOperativo.length === 1 && e.aNoOperativo[0].cantidad === 1, "lo dañado va a la ubicación «No operativo», aparte del stock");
+  ok(e.noDevueltos.length === 1 && e.noDevueltos[0].productoId === "p2", "lo no devuelto no entra a ningún lado");
+  const junto = efectosDeDevolucion([{ productoId: "p1", cantidad: 1, resultado: "danado" }, { productoId: "p1", cantidad: 1, resultado: "danado" }]);
+  ok(junto.aNoOperativo[0].cantidad === 2, "suma lo dañado del mismo producto");
 }
+console.log("Estado del producto");
+ok(!productoSinUnidadesBuenas(2, 0), "con dos buenas en stock y una dañada, el producto sigue operativo");
+ok(!productoSinUnidadesBuenas(0, 2), "si aún quedan unidades con el cliente, todavía puede haber buenas");
+ok(productoSinUnidadesBuenas(0, 0), "sin stock bueno ni nada pendiente, queda no operativo");
 
 console.log("Entrega");
 {
