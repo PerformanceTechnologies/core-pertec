@@ -34,16 +34,21 @@ export interface FotoRegistro { id: string; nombre: string }
 export interface LineaVista { id: string; productoId: string; producto: string; sku: string | null; unidad: string | null; cantidad: number; resultado: ResultadoDevolucion | null; nota: string | null; cobrado: boolean }
 export interface RegistroVista {
   id: string; tipo: TipoRegistro; fecha: string; detalle: string | null; guiaDespacho: string | null; almacen: string | null;
-  estado: "borrador" | "validado"; registradoPor: string | null; validadoPor: string | null; validadoEn: string | null;
+  estado: "borrador" | "validado"; sinMovimiento: boolean; registradoPor: string | null; validadoPor: string | null; validadoEn: string | null;
   lineas: LineaVista[]; fotos: FotoRegistro[];
 }
 export interface ProductoDelArriendo { productoId: string; nombre: string; sku: string | null; unidad: string | null; cotizado: number; cuenta: CuentaDeProducto; porEntregar: number }
+export interface LineaSinEnlace { id: string; descripcion: string; cantidad: number }
 export interface PanelArriendo {
   hito: { id: string; codigo: string; clienteNombre: string | null; estadoTrabajo: string | null; cotizacionNumero: string | null };
   productos: ProductoDelArriendo[];
   registros: RegistroVista[];
   almacenes: { id: string; nombre: string }[];
   cerrado: boolean;
+  /** Líneas de la cotización escritas a mano, sin producto del inventario: hay que enlazarlas para seguirlas. */
+  sinEnlace: LineaSinEnlace[];
+  /** Productos del inventario para enlazarlas (vacío si no hace falta). */
+  catalogo: { id: string; nombre: string; sku: string | null }[];
 }
 
 interface HitoFila { id: string; empresa_id: string; codigo: string; cotizacion_id: string | null; cliente_id: string | null; tipo: string; estado_trabajo: string | null; periodo_desde: string | null; anulado?: boolean }
@@ -78,6 +83,32 @@ async function cotizadoDelHito(h: HitoFila): Promise<Map<string, { cantidad: num
   return salida;
 }
 
+/** Las líneas de la cotización que no están enlazadas al inventario, con el catálogo para enlazarlas. */
+async function lineasSinEnlace(h: HitoFila): Promise<{ sinEnlace: LineaSinEnlace[]; catalogo: { id: string; nombre: string; sku: string | null }[] }> {
+  if (!h.cotizacion_id) return { sinEnlace: [], catalogo: [] };
+  const { data, error } = await supabaseAdmin.from("fin_cotizacion_lineas").select("id, descripcion, cantidad").eq("cotizacion_id", h.cotizacion_id).is("producto_id", null).order("orden");
+  revienta("leer las líneas sin enlazar", error);
+  const sinEnlace = (data ?? []).map((l) => ({ id: l.id as string, descripcion: l.descripcion as string, cantidad: Number(l.cantidad ?? 0) }));
+  if (sinEnlace.length === 0) return { sinEnlace, catalogo: [] };
+  const { data: ps } = await supabaseAdmin.from("inv_productos").select("id, nombre, sku").eq("activo", true).eq("empresa_id", h.empresa_id).order("nombre").limit(3000);
+  return { sinEnlace, catalogo: (ps ?? []).map((p) => ({ id: p.id as string, nombre: p.nombre as string, sku: (p.sku as string | null) ?? null })) };
+}
+
+/** Enlaza una línea de una cotización de arriendo al producto del inventario. No toca descripción, precio ni cantidad. */
+export async function enlazarLineaConProducto(ctx: ContextoFin, lineaId: string, productoId: string): Promise<void> {
+  const { data: l } = await supabaseAdmin.from("fin_cotizacion_lineas").select("id, producto_id, cotizacion_id").eq("id", lineaId).maybeSingle();
+  if (!l) throw new Error("[fin] Esa línea no existe.");
+  if (l.producto_id) throw new Error("[fin] Esa línea ya está enlazada a un producto.");
+  const { data: c } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, tipo, estado, empresa_id").eq("id", l.cotizacion_id as string).maybeSingle();
+  if (!c || c.empresa_id !== ctx.empresa.id) throw new Error("[fin] Esa cotización no existe o es de otra empresa.");
+  if (c.tipo !== "arriendo" || c.estado !== "aceptada") throw new Error("[fin] Solo se enlazan líneas de una cotización de arriendo aceptada.");
+  const { data: p } = await supabaseAdmin.from("inv_productos").select("id, nombre, sku, activo").eq("id", productoId).maybeSingle();
+  if (!p || !p.activo) throw new Error("[fin] Ese producto no existe o está archivado.");
+  const { error } = await supabaseAdmin.from("fin_cotizacion_lineas").update({ producto_id: productoId }).eq("id", lineaId).is("producto_id", null);
+  revienta("enlazar la línea con el producto", error);
+  await auditar(ctx, "fin_cotizaciones", c.id as string, "enlazar línea con producto", `${c.numero} · ${(p.sku as string | null) ?? p.nombre}`);
+}
+
 async function registrosDe(hitoId: string): Promise<RegistroVista[]> {
   const { data: regs, error } = await supabaseAdmin.from("fin_arriendo_registros").select("*").eq("hito_id", hitoId).order("creado_en");
   if (error) {
@@ -101,7 +132,7 @@ async function registrosDe(hitoId: string): Promise<RegistroVista[]> {
   const almacen = new Map((als ?? []).map((a) => [a.id as string, a.nombre as string]));
   return (regs ?? []).map((r) => ({
     id: r.id as string, tipo: r.tipo as TipoRegistro, fecha: r.fecha as string, detalle: (r.detalle as string | null) ?? null, guiaDespacho: (r.guia_despacho as string | null) ?? null,
-    almacen: r.almacen_id ? almacen.get(r.almacen_id as string) ?? null : null, estado: r.estado as "borrador" | "validado",
+    almacen: r.almacen_id ? almacen.get(r.almacen_id as string) ?? null : null, estado: r.estado as "borrador" | "validado", sinMovimiento: Boolean(r.sin_movimiento),
     registradoPor: (r.registrado_por as string | null) ?? null, validadoPor: (r.validado_por as string | null) ?? null, validadoEn: (r.validado_en as string | null) ?? null,
     lineas: (ls ?? []).filter((l) => l.registro_id === r.id).map((l) => {
       const p = prod.get(l.producto_id as string);
@@ -124,6 +155,7 @@ export async function panelDeHito(hitoId: string): Promise<PanelArriendo> {
     supabaseAdmin.from("inv_almacenes").select("id, nombre, codigo").order("nombre"),
   ]);
   const cuenta = cuentaPorProducto(paraCuenta(registros));
+  const { sinEnlace, catalogo } = await lineasSinEnlace(h);
   // Lo ya anotado como entrega (aunque esté en borrador) no se puede volver a entregar.
   const anotado = new Map<string, number>();
   for (const r of registros) if (r.tipo === "entrega") for (const l of r.lineas) anotado.set(l.productoId, (anotado.get(l.productoId) ?? 0) + l.cantidad);
@@ -136,7 +168,7 @@ export async function panelDeHito(hitoId: string): Promise<PanelArriendo> {
     hito: { id: h.id, codigo: h.codigo, clienteNombre: (cli?.razon_social as string | undefined) ?? null, estadoTrabajo: h.estado_trabajo, cotizacionNumero: (cot?.numero as string | undefined) ?? null },
     productos, registros,
     almacenes: (als ?? []).filter((a) => a.codigo !== "MER").map((a) => ({ id: a.id as string, nombre: a.nombre as string })),
-    cerrado: arriendoCerrado(cuenta),
+    cerrado: arriendoCerrado(cuenta), sinEnlace, catalogo,
   };
 }
 
@@ -145,6 +177,8 @@ export interface DatosRegistro {
   detalle: string | null;
   guiaDespacho: string | null;
   almacenId: string | null;
+  /** Entrega «ya salió antes»: se registra sin mover inventario. */
+  sinMovimiento?: boolean;
   /** Entrega: producto y cantidad. */
   entrega?: { productoId: string; cantidad: number }[];
   /** Devolución: por producto, cuánto volvió bueno, dañado o no volvió. */
@@ -155,7 +189,8 @@ export interface DatosRegistro {
 export async function crearRegistro(ctx: ContextoFin, hitoId: string, tipo: TipoRegistro, d: DatosRegistro): Promise<string> {
   const h = await hitoDe(hitoId);
   if (h.tipo !== "arriendo") throw new Error("[fin] Solo los hitos de arriendo llevan entrega y devolución.");
-  if (!d.almacenId) throw new Error("[fin] Elige la bodega.");
+  const sinMovimiento = tipoSinMovimiento(tipo, d.sinMovimiento);
+  if (!d.almacenId && !sinMovimiento) throw new Error("[fin] Elige la bodega.");
   const panel = await panelDeHito(hitoId);
   let lineas: LineaRegistro[];
   if (tipo === "entrega") {
@@ -172,7 +207,10 @@ export async function crearRegistro(ctx: ContextoFin, hitoId: string, tipo: Tipo
   const { data, error } = await supabaseAdmin.from("fin_arriendo_registros").insert({
     empresa_id: h.empresa_id, hito_id: hitoId, tipo, fecha: d.fecha, detalle: d.detalle, guia_despacho: tipo === "entrega" ? d.guiaDespacho : null,
     almacen_id: d.almacenId, estado: "borrador", registrado_por: ctx.usuario.correo,
+    // Solo se manda cuando es verdad: así lo normal funciona aunque todavía no se haya corrido la migración 0024.
+    ...(sinMovimiento ? { sin_movimiento: true } : {}),
   }).select("id").single();
+  if (error && sinMovimiento && /sin_movimiento/.test(error.message)) throw new Error("[fin] Falta correr la migración supabase/fin/0024_arriendo_sin_movimiento.sql en la base.");
   revienta("crear el registro", error);
   const id = data!.id as string;
   const notas = new Map((d.devolucion ?? []).map((x) => [x.productoId, x.nota ?? null]));
@@ -186,6 +224,8 @@ export async function crearRegistro(ctx: ContextoFin, hitoId: string, tipo: Tipo
   await auditar(ctx, "fin_arriendo_registros", id, `registrar ${tipo}`, `${h.codigo}`);
   return id;
 }
+
+const tipoSinMovimiento = (tipo: TipoRegistro, v?: boolean) => tipo === "entrega" && v === true;
 
 async function ubicaciones(almacenId: string): Promise<{ stock: string; cliente: string }> {
   const [{ data: s }, { data: c }] = await Promise.all([
@@ -244,16 +284,20 @@ export async function validarRegistro(ctx: ContextoFin, registroId: string): Pro
   if (!reclamado?.length) throw new Error("[fin] Ese registro ya lo validó otra persona.");
 
   try {
-    const u = await ubicaciones(reg.almacen_id as string);
+    const sinMover = r.tipo === "entrega" && r.sinMovimiento;
+    const u = sinMover ? { stock: "", cliente: "" } : await ubicaciones(reg.almacen_id as string);
     let transferenciaId: string | null = null;
     const nota = `Arriendo ${h.codigo} · ${r.tipo === "entrega" ? "entrega" : "devolución"}`;
     if (r.tipo === "entrega") {
-      transferenciaId = await crearTransferencia({
-        tipoOperacionId: await tipoOperacion("entrega"), contraparte: panel.hito.clienteNombre, nota,
-        ubicacionOrigenId: u.stock, ubicacionDestinoId: u.cliente, creadoPor: ctx.usuario.correo,
-        lineas: lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
-      });
-      await validarTransferencia(transferenciaId);
+      // «Ya salió antes»: solo se registra. El stock del Core no se toca.
+      if (!sinMover) {
+        transferenciaId = await crearTransferencia({
+          tipoOperacionId: await tipoOperacion("entrega"), contraparte: panel.hito.clienteNombre, nota,
+          ubicacionOrigenId: u.stock, ubicacionDestinoId: u.cliente, creadoPor: ctx.usuario.correo,
+          lineas: lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
+        });
+        await validarTransferencia(transferenciaId);
+      }
       const cambios: Record<string, unknown> = {};
       if (!h.estado_trabajo || h.estado_trabajo === "pendiente") cambios.estado_trabajo = "en_curso";
       if (!h.periodo_desde) cambios.periodo_desde = r.fecha;

@@ -1,5 +1,5 @@
 // Prueba las reglas de entrega y devolución de arriendos (lib/fin/arriendo-registros-modelo.ts) con datos inventados.
-import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
+import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas, sinEntregaRegistrada, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
 
 let fallos = 0;
 function ok(cond: boolean, msg: string) {
@@ -78,6 +78,12 @@ console.log("Varios arriendos del mismo producto");
   const sinOtro = cuentaPorProducto([entrega(3), devolucion("danado", 1), devolucion("danado", 2)]).get("p1")!.pendiente;
   ok(productoSinUnidadesBuenas(0, sinOtro), "sin nada afuera y sin stock bueno, sí queda no operativo");
 }
+
+console.log("Arriendos antiguos");
+ok(sinEntregaRegistrada([]), "un arriendo sin registros no tiene entrega registrada");
+ok(sinEntregaRegistrada([devolucion("ok", 1)]), "solo con devoluciones tampoco");
+ok(!sinEntregaRegistrada([entrega(3, "borrador")]), "una entrega en borrador ya cuenta como registrada");
+ok(!sinEntregaRegistrada([entrega(3)]), "con una entrega validada sí está registrada");
 
 console.log("Entrega");
 {
