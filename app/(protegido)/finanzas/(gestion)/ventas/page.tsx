@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IconFileSearch, IconPlus, IconReceipt2 } from "@tabler/icons-react";
-import { cargarVista, contextoFin, RUTA_VENTAS } from "@/lib/fin/datos";
+import { cargarVista, contextoFin, ocsDeHitos, RUTA_VENTAS } from "@/lib/fin/datos";
 import { listarEmisiones } from "@/lib/fin/dte/servicio";
 import { ETAPAS_HITO, clp, clpCorto, fechaCl, type EtapaHito } from "@/lib/fin/reglas";
 import { DTE_CORTO, TIPOS_DTE } from "@/lib/fin/modelo";
@@ -109,7 +109,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
           {filtrados.length === 0 ? (
             <Vacio titulo={activos.length ? "Ningún hito con ese filtro" : "Todavía no hay hitos"} texto={activos.length ? "Prueba con otra etapa o borra la búsqueda." : "Los hitos nacen solos al aceptar una cotización en Leads. Para un trabajo suelto, usa «Nuevo hito»."} icono={<IconReceipt2 size={24} stroke={1.6} />}>{activos.length ? <Link href={`${RUTA_VENTAS}`} className={BOTON_SEC}>Ver todos</Link> : <Link href={"/leads"} className={BOTON}>Ir a Leads</Link>}</Vacio>
           ) : (
-            <TablaHitos hitos={filtrados} tasaIva={v.p.tasaIva} hoy={v.hoy} />
+            <TablaHitos hitos={filtrados} tasaIva={v.p.tasaIva} hoy={v.hoy} ocs={await ocsDeHitos(ctx.empresa.id, filtrados).catch(() => ({}))} />
           )}
         </>
       )}

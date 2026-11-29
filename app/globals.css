@@ -742,3 +742,13 @@ td.celda-fin :is(button, a).rounded-lg svg {
   width: 13px;
   height: 13px;
 }
+
+/* «Arrendado»: resplandor ámbar tenue que respira despacio (sin movimiento si el usuario lo pidió). */
+@keyframes brillo-arrendado {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.0), 0 0 6px 1px rgb(245 158 11 / 0.28); }
+  50% { box-shadow: 0 0 0 1px rgb(245 158 11 / 0.18), 0 0 12px 3px rgb(245 158 11 / 0.42); }
+}
+.chip-brillo { animation: brillo-arrendado 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .chip-brillo { animation: none; box-shadow: 0 0 8px 2px rgb(245 158 11 / 0.32); }
+}

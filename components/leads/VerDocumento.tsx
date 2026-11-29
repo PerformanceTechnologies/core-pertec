@@ -8,7 +8,7 @@ import { avisar, confirmar } from "@/components/fin/dialogos";
 import { BOTON_SEC } from "@/components/fin/estilos";
 
 /** Un documento de la lista: al tocarlo se previsualiza en una ventana, con opción de abrirlo aparte o quitarlo. */
-export default function VerDocumento({ id, nombre }: { id: string; nombre: string }) {
+export default function VerDocumento({ id, nombre, soloIcono = false }: { id: string; nombre: string; /** Un botón con solo el ícono (para filas de tabla); el nombre queda de tooltip y se ve en la ventana. */ soloIcono?: boolean }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [quitando, setQuitando] = useState(false);
@@ -38,9 +38,15 @@ export default function VerDocumento({ id, nombre }: { id: string; nombre: strin
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo">
-        <IconFile size={14} className="shrink-0 text-gris" /> {nombre}
-      </button>
+      {soloIcono ? (
+        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(true); }} title={`Ver ${nombre}`} aria-label={`Ver ${nombre}`} className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-naranjo transition hover:bg-naranjo/10">
+          <IconFile size={15} />
+        </button>
+      ) : (
+        <button type="button" onClick={() => setAbierto(true)} className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo">
+          <IconFile size={14} className="shrink-0 text-gris" /> {nombre}
+        </button>
+      )}
       <VentanaModal abierta={abierto} alCerrar={() => setAbierto(false)} titulo={nombre} ancho="max-w-4xl">
         {abierto && (
           <div className="space-y-3">

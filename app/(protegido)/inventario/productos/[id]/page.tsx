@@ -21,7 +21,8 @@ import FormularioRegla from "@/components/inventario/FormularioRegla";
 import FormularioAjuste from "@/components/inventario/FormularioAjuste";
 import FotosProducto from "@/components/inventario/FotosProducto";
 import { BotonArchivar, BotonRestaurar } from "@/components/inventario/BotonesArchivado";
-import { ChipArrendado, ChipEstadoOperativo, tonoDeTexto } from "@/components/inventario/Visual";
+import ChipArrendado from "@/components/inventario/ChipArrendado";
+import { ChipEstadoOperativo, tonoDeTexto } from "@/components/inventario/Visual";
 import { IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { arriendosPorProducto } from "@/lib/fin/arriendos";
@@ -109,7 +110,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <ChipEstadoOperativo estado={producto.estadoOperativo} />
-              {arrendado.length > 0 && <ChipArrendado />}
+              {arrendado.length > 0 && <ChipArrendado lineas={arrendado.map((a) => textoArriendo(a, abrevUni || "un"))} />}
               <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">{ETIQUETA_TIPO_PRODUCTO[producto.tipo]}</span>
               {nombreCat && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tonoDeTexto(nombreCat)}`}>{nombreCat}</span>}
               {producto.seguimiento !== "ninguno" && (
