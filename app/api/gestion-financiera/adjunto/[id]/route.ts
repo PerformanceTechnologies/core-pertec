@@ -4,16 +4,23 @@ import { borrarArchivos, leerArchivo } from "@/lib/archivos/almacen";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { esReferenciaSharePoint, vistaPreviaDeSharePoint } from "@/lib/archivos/sharepoint-core";
 import { RUTA_FIN, RUTA_LEADS, auditar, contextoFinApi, contextoLeadsApi } from "@/lib/fin/datos";
+import { TIPOS_FOTO, contextoArriendoApi } from "@/lib/fin/arriendo-registros";
 
 export const runtime = "nodejs";
 
-/** Quien solo tiene Leads ve y quita la documentación de leads y cotizaciones; Finanzas, todo. */
+/**
+ * Quien solo tiene Leads ve y quita la documentación de leads y cotizaciones; Finanzas, todo. Las fotos de la
+ * entrega y devolución de un arriendo las ven también quienes tienen Inventario.
+ */
 async function documento(id: string) {
   const ctxFin = await contextoFinApi();
-  const ctx = ctxFin ?? (await contextoLeadsApi());
+  const ctxLeads = ctxFin ? null : await contextoLeadsApi();
+  const ctx = ctxFin ?? ctxLeads ?? (await contextoArriendoApi());
   if (!ctx || !/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data: a } = await supabaseAdmin.from("fin_adjuntos").select("*").eq("id", id).eq("empresa_id", ctx.empresa.id).maybeSingle();
-  if (!a || (!ctxFin && !["cotizacion", "oportunidad"].includes(a.entidad_tipo))) return null;
+  if (!a) return null;
+  const fotoDeArriendo = (TIPOS_FOTO as readonly string[]).includes(a.entidad_tipo);
+  if (!ctxFin && !(ctxLeads && ["cotizacion", "oportunidad"].includes(a.entidad_tipo)) && !fotoDeArriendo) return null;
   return { ctx, a };
 }
 

@@ -1,0 +1,100 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { RUTA_FIN, RUTA_LEADS } from "@/lib/fin/datos";
+import { contextoArriendoApi, crearRegistro, eliminarBorrador, marcarCobrado, validarRegistro } from "@/lib/fin/arriendo-registros";
+import type { TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
+
+// Entrega y devolución de arriendos. Cada acción vuelve a comprobar quién es: se pueden invocar directo por HTTP.
+// Pueden Gestión financiera, Leads o Inventario (ver contextoArriendoApi).
+
+export type ResultadoArriendo = { ok: true; id?: string; cerrado?: boolean } | { ok: false; error: string };
+
+const UUID = /^[0-9a-f-]{36}$/;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+function fallo(e: unknown): ResultadoArriendo {
+  return { ok: false, error: e instanceof Error ? e.message.replace(/^\[(fin|inventario)\]\s*/, "") : "Ocurrió un error inesperado." };
+}
+function refrescar() {
+  revalidatePath(RUTA_FIN, "layout");
+  revalidatePath(RUTA_LEADS, "layout");
+  revalidatePath("/inventario", "layout");
+}
+const numero = (v: unknown) => {
+  const n = Number(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+};
+
+/**
+ * Crea el registro (en borrador) y, si `validar` viene marcado, lo valida de inmediato. El formulario manda las líneas como JSON:
+ * entrega → [{ productoId, cantidad }], devolución → [{ productoId, ok, danado, noDevuelto, nota }].
+ */
+export async function crearRegistroArriendoAction(hitoId: string, tipo: TipoRegistro, fd: FormData): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(hitoId) || (tipo !== "entrega" && tipo !== "devolucion")) return { ok: false, error: "Hito inválido." };
+    const fecha = String(fd.get("fecha") ?? "");
+    if (!FECHA.test(fecha)) return { ok: false, error: "Elige la fecha." };
+    const almacenId = String(fd.get("almacenId") ?? "");
+    if (!UUID.test(almacenId)) return { ok: false, error: "Elige la bodega." };
+    let crudas: unknown;
+    try { crudas = JSON.parse(String(fd.get("lineas") ?? "[]")); } catch { return { ok: false, error: "Las líneas no se entendieron." }; }
+    if (!Array.isArray(crudas)) return { ok: false, error: "Las líneas no se entendieron." };
+    const lineas = crudas.filter((l): l is Record<string, unknown> => typeof l === "object" && l !== null && UUID.test(String((l as Record<string, unknown>).productoId ?? "")));
+    const detalle = String(fd.get("detalle") ?? "").trim().slice(0, 4000) || null;
+    const id = await crearRegistro(ctx, hitoId, tipo, {
+      fecha, detalle, almacenId,
+      guiaDespacho: String(fd.get("guiaDespacho") ?? "").trim().slice(0, 40) || null,
+      entrega: tipo === "entrega" ? lineas.map((l) => ({ productoId: String(l.productoId), cantidad: numero(l.cantidad) })) : undefined,
+      devolucion: tipo === "devolucion"
+        ? lineas.map((l) => ({ productoId: String(l.productoId), ok: numero(l.ok || 0), danado: numero(l.danado || 0), noDevuelto: numero(l.noDevuelto || 0), nota: String(l.nota ?? "").trim().slice(0, 300) || null }))
+        : undefined,
+    });
+    refrescar();
+    return { ok: true, id };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Valida el registro: mueve el inventario y actualiza el hito. */
+export async function validarRegistroArriendoAction(registroId: string): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(registroId)) return { ok: false, error: "Registro inválido." };
+    const r = await validarRegistro(ctx, registroId);
+    refrescar();
+    return { ok: true, cerrado: r.cerrado };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+export async function eliminarRegistroArriendoAction(registroId: string): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(registroId)) return { ok: false, error: "Registro inválido." };
+    await eliminarBorrador(ctx, registroId);
+    refrescar();
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+export async function marcarCobradoArriendoAction(lineaId: string, cobrado: boolean): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(lineaId)) return { ok: false, error: "Línea inválida." };
+    await marcarCobrado(ctx, lineaId, cobrado);
+    refrescar();
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}

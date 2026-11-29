@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTrash } from "@tabler/icons-react";
 import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
@@ -12,6 +12,8 @@ import { Chip, Seccion } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import EditorCotizacion from "@/components/leads/EditorCotizacion";
+import EntregaDevolucion from "@/components/fin/EntregaDevolucion";
+import { panelDeHito } from "@/lib/fin/arriendo-registros";
 import { plantillasDeCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { estadoEnlaceCotizacion, ultimoEnlaceDeCotizacion } from "@/lib/fin/cotizacion-enlace";
 import EnlaceOc from "@/components/fin/EnlaceOc";
@@ -30,6 +32,10 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
   const [lineas, adjuntos, historial, productos, plantillas, enlace, arrendados] = await Promise.all([lineasDeCotizacion(id), adjuntosDe("cotizacion", id), historialDe(ctx.empresa.id, id), productosInventario(), plantillasDeCondiciones(ctx.empresa.id), ultimoEnlaceDeCotizacion(id), arriendosParaCliente(id)]);
   const editable = ["borrador", "enviada"].includes(c.estado);
   const hitos = v.hitos.filter((h) => h.cotizacionId === id);
+  // Entrega y devolución de cada hito de arriendo de esta cotización (si falta la migración, se dice qué hacer).
+  const paneles = c.tipo === "arriendo" && c.estado === "aceptada"
+    ? await Promise.all(hitos.filter((h) => h.tipo === "arriendo" && !h.anulado).map((h) => panelDeHito(h.id).then((p) => ({ id: h.id, p, error: null as string | null })).catch((e) => ({ id: h.id, p: null, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se pudo leer la entrega y devolución." }))))
+    : [];
   const cliente = c.clienteId ? v.nombreDe.get(c.clienteId) : null;
 
   return (
@@ -160,6 +166,12 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           </table>
         </div>
       )}
+
+      {paneles.map((x) => (
+        <Seccion key={x.id} titulo="Entrega y devolución">
+          {x.p ? <EntregaDevolucion panel={x.p} /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{x.error}</p>}
+        </Seccion>
+      ))}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ListaDocumentacion adjuntos={adjuntos} />
