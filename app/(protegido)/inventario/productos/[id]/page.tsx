@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   IconAdjustmentsHorizontal,
+  IconAlertTriangle,
   IconArchive,
   IconArrowLeft,
   IconBell,
@@ -20,9 +21,11 @@ import FormularioRegla from "@/components/inventario/FormularioRegla";
 import FormularioAjuste from "@/components/inventario/FormularioAjuste";
 import FotosProducto from "@/components/inventario/FotosProducto";
 import { BotonArchivar, BotonRestaurar } from "@/components/inventario/BotonesArchivado";
-import { ChipEstadoOperativo, tonoDeTexto } from "@/components/inventario/Visual";
+import { ChipArrendado, ChipEstadoOperativo, tonoDeTexto } from "@/components/inventario/Visual";
 import { IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
+import { arriendosPorProducto } from "@/lib/fin/arriendos";
+import { textoArriendo, type ArriendoVigente } from "@/lib/fin/arriendos-modelo";
 import { puedeArchivar } from "@/lib/inventario-archivado";
 import { fotosDeProducto, leerMinimoGeneral, listarCategorias, listarUbicaciones, listarUnidades, obtenerFichaProducto } from "@/lib/inventario";
 import {
@@ -42,7 +45,7 @@ export const dynamic = "force-dynamic";
 export default async function FichaProductoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usuario = await exigirAccesoApp("inventario");
-  const [ficha, categorias, unidades, ubicaciones, fotos, general, puedeAdministrar] = await Promise.all([
+  const [ficha, categorias, unidades, ubicaciones, fotos, general, puedeAdministrar, arriendos] = await Promise.all([
     obtenerFichaProducto(id),
     listarCategorias(),
     listarUnidades(),
@@ -50,7 +53,9 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
     fotosDeProducto(id),
     leerMinimoGeneral(),
     puedeArchivar(usuario),
+    arriendosPorProducto().catch(() => new Map<string, ArriendoVigente[]>()),
   ]);
+  const arrendado = arriendos.get(id) ?? [];
   if (!ficha) notFound();
 
   const { producto, stock, aMano, lotes, reglas, movimientos } = ficha;
@@ -104,6 +109,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <ChipEstadoOperativo estado={producto.estadoOperativo} />
+              {arrendado.length > 0 && <ChipArrendado />}
               <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">{ETIQUETA_TIPO_PRODUCTO[producto.tipo]}</span>
               {nombreCat && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tonoDeTexto(nombreCat)}`}>{nombreCat}</span>}
               {producto.seguimiento !== "ninguno" && (
@@ -111,6 +117,20 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               )}
               {certificado && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${certificado.tono}`}>{certificado.texto}</span>}
             </div>
+            {arrendado.length > 0 && (
+              <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-tinta">
+                <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <div className="min-w-0">
+                  <p className="font-bold text-amber-700">Arrendado ahora</p>
+                  {arrendado.map((a) => (
+                    <p key={a.cotizacionId} className="text-gris">
+                      <Link href={`/leads/cotizaciones/${a.cotizacionId}`} className="font-semibold text-tinta underline-offset-2 hover:underline">{a.numero}</Link>
+                      {" · "}{textoArriendo(a, abrevUni || "un", false)}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
             {producto.descripcion && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris">{producto.descripcion}</p>}
 
             <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">

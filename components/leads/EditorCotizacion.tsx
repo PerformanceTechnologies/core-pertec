@@ -5,9 +5,10 @@ import type { InfoProyecto } from "@/lib/fin/info-proyecto";
 import BuscadorProducto from "@/components/fin/BuscadorProducto";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IconArrowBackUp, IconCheck, IconDeviceFloppy, IconLoader2, IconNotes, IconPlus, IconSend, IconSparkles, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconCheck, IconDeviceFloppy, IconLoader2, IconNotes, IconPlus, IconSend, IconSparkles, IconTrash } from "@tabler/icons-react";
 import { guardarCotizacionAction } from "@/app/(protegido)/gestion-financiera/acciones-ventas";
 import { clp } from "@/lib/fin/reglas";
+import { textoArriendo, type ArriendoVigente } from "@/lib/fin/arriendos-modelo";
 import { MAX_CARACTERES_GENERALES, lineaNeta, totalesCotizacion, type LineaCotizacion } from "@/lib/fin/modelo";
 import { BOTON, BOTON_SEC, ComboContacto, type OpcionContacto } from "@/components/fin/ui";
 import EnviarCotizacion from "./EnviarCotizacion";
@@ -115,12 +116,14 @@ function Et({ t, children, className = "" }: { t: string; children: React.ReactN
  * línea, totales en vivo) y 3) condiciones. Abajo, una barra fija con el total y las dos salidas: guardar
  * borrador o guardar y enviar por correo (PDF + mensaje armado con la cotización).
  */
-export default function EditorCotizacion({ inicial, clientes, perfiles, productos, proyectos, oportunidades, tasaIva, proyectoGeneralId = null, plantillas: plantillasIniciales = [], yo = null }: {
+export default function EditorCotizacion({ inicial, clientes, perfiles, productos, proyectos, oportunidades, tasaIva, arrendados = {}, proyectoGeneralId = null, plantillas: plantillasIniciales = [], yo = null }: {
   inicial: DatosEditor;
   clientes: OpcionContacto[];
   perfiles: Record<string, { condicion: number | null; oc: boolean; edp: boolean; hes: boolean }>;
   productos: { id: string; nombre: string; sku?: string | null; tipo?: string; precio: number; unidad: string | null }[];
   proyectos: { id: string; nombre: string; info: InfoProyecto }[];
+  /** Arriendos vigentes por producto del inventario (de otras cotizaciones): avisan si el equipo ya está arrendado. */
+  arrendados?: Record<string, ArriendoVigente[]>;
   /** El proyecto «General» de la empresa: elegirlo es «no crear proyecto» (los hitos quedan ahí al aceptar). */
   proyectoGeneralId?: string | null;
   /** Plantillas de condiciones generales de la empresa. */
@@ -280,7 +283,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
               if (p) setD((x) => ({ ...x, lineas: [...x.lineas.filter((l) => l.descripcion.trim() || l.precioUnitario > 0 || l.productoId), { ...NUEVA, productoId: p.id, descripcion: p.nombre, precioUnitario: p.precio, unidad: p.unidad ?? "un", meses: arriendo ? 1 : null }] }));
             }}>
             <option value="">+ Producto del Inventario…</option>
-            {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}{arrendados[p.id] ? " · ARRENDADO" : ""}</option>)}
           </select>
         ) : undefined}
       >
@@ -320,6 +323,16 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
               <label className="flex items-center gap-1.5 text-xs text-gris lg:justify-center"><input type="checkbox" checked={l.exento} onChange={(e) => cambiarLinea(i, { exento: e.target.checked })} aria-label="Exento de IVA" /> <span className="lg:hidden">Exento de IVA</span></label>
               <span className="col-span-2 text-right font-condensed text-base font-bold tabular-nums text-tinta lg:col-span-1">{clp(lineaNeta(l))}</span>
               <button type="button" onClick={() => quitarLinea(i)} disabled={d.lineas.length === 1} className="hidden rounded-lg p-1 text-gris hover:bg-rose-500/10 hover:text-alerta disabled:opacity-30 lg:block" aria-label={`Quitar la línea ${i + 1}`}><IconTrash size={15} /></button>
+              {l.productoId && arrendados[l.productoId] && (
+                <div role="alert" className="col-span-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-tinta lg:col-span-full lg:ml-[1.75rem]">
+                  <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-amber-700">Este producto está arrendado</p>
+                    {arrendados[l.productoId].map((a) => <p key={a.cotizacionId} className="text-gris">{textoArriendo(a, l.unidad ?? "un")}</p>)}
+                    <p className="mt-0.5 text-gris">Revisa que haya equipos disponibles antes de ofrecerlo.</p>
+                  </div>
+                </div>
+              )}
               {(notasAbiertas.includes(i) || Boolean(l.nota?.trim())) && (
                 <div className="col-span-2 lg:col-span-full lg:pl-[1.75rem]">
                   <textarea aria-label={`Nota de la línea ${i + 1}`} value={l.nota ?? ""} rows={2} maxLength={2000} onChange={(e) => cambiarLinea(i, { nota: e.target.value })}

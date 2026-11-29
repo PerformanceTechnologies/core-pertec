@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IconArchive, IconArrowDown, IconArrowUp, IconArrowsSort, IconChevronLeft, IconChevronRight, IconSearch, IconX } from "@tabler/icons-react";
-import { ChipEstadoOperativo, FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
+import { ChipArrendado, ChipEstadoOperativo, FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
 import {
   ETIQUETA_CERTIFICADO,
   ETIQUETA_SEGUIMIENTO,
@@ -49,6 +49,7 @@ export default function TablaDeProductos({
   miniaturas,
   bodegas,
   bodegasPorProducto,
+  arrendados = {},
   archivados,
   nuevo,
 }: {
@@ -59,6 +60,8 @@ export default function TablaDeProductos({
   miniaturas: Record<string, string>;
   bodegas: { id: string; nombre: string }[];
   bodegasPorProducto: Record<string, string[]>;
+  /** Productos arrendados ahora: id → detalle (cotización y cliente) para el tooltip. */
+  arrendados?: Record<string, string>;
   /** Cuántos productos archivados hay (para el enlace). */
   archivados: number;
   /** El botón «Nuevo producto» (lo arma la página, que tiene los catálogos). */
@@ -225,7 +228,7 @@ export default function TablaDeProductos({
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-gris">{ETIQUETA_TIPO_PRODUCTO[p.tipo]}</td>
-                    <td className="px-3 py-1.5"><ChipEstadoOperativo estado={p.estadoOperativo} /></td>
+                    <td className="px-3 py-1.5"><span className="flex flex-wrap items-center gap-1"><ChipEstadoOperativo estado={p.estadoOperativo} />{arrendados[p.id] !== undefined && <ChipArrendado detalle={arrendados[p.id]} />}</span></td>
                     <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-tinta">
                       {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
                     </td>
