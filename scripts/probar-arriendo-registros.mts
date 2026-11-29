@@ -68,6 +68,17 @@ ok(!productoSinUnidadesBuenas(2, 0), "con dos buenas en stock y una dañada, el 
 ok(!productoSinUnidadesBuenas(0, 2), "si aún quedan unidades con el cliente, todavía puede haber buenas");
 ok(productoSinUnidadesBuenas(0, 0), "sin stock bueno ni nada pendiente, queda no operativo");
 
+console.log("Varios arriendos del mismo producto");
+{
+  // Dos arriendos (dos hitos) con el mismo producto: se cuenta lo pendiente de los dos juntos.
+  const otro: RegistroParaCuenta[] = [entrega(3), devolucion("danado", 1), entrega(2)];
+  const pendiente = cuentaPorProducto(otro).get("p1")!.pendiente;
+  ok(pendiente === 4, "lo pendiente suma los dos arriendos (3 − 1 dañado + 2 = 4)");
+  ok(!productoSinUnidadesBuenas(0, pendiente), "con unidades afuera en otro arriendo, el producto no se marca no operativo");
+  const sinOtro = cuentaPorProducto([entrega(3), devolucion("danado", 1), devolucion("danado", 2)]).get("p1")!.pendiente;
+  ok(productoSinUnidadesBuenas(0, sinOtro), "sin nada afuera y sin stock bueno, sí queda no operativo");
+}
+
 console.log("Entrega");
 {
   const tope = new Map([["p1", 3]]);
