@@ -3,11 +3,12 @@ import { supabaseAdmin } from "../supabase-admin";
 import { enviarCorreoAUsuario } from "../notificaciones";
 import { RUTA_VENTAS } from "./datos";
 
-// Avisos de vencimiento de arriendos (como las alarmas de Odoo). Un proceso diario (app/api/cron/avisos-arriendo) le
-// manda a las personas elegidas en Configuración › Avisos de arriendo un correo por cada hito de arriendo que:
-//  · está por vencer (faltan N días; una vez por fecha de vencimiento),
-//  · vence hoy (una vez),
-//  · ya venció (todos los días, hasta que el hito quede «terminado» o se facture).
+// Avisos de vencimiento de arriendos (como las alarmas de Odoo). Un proceso diario (app/api/cron/avisos-arriendo, una sola
+// vez al día) le manda a las personas elegidas en Configuración › Avisos de arriendo un correo por cada hito de arriendo
+// EN CURSO que:
+//  · está por vencer (faltan de 1 a N días: un correo por día, con los días que faltan),
+//  · vence hoy (un correo),
+//  · ya venció (un correo por día, hasta que el hito quede «terminado» o se facture).
 // Ninguno si el hito ya tiene una factura vigente (DTE 33, 34, 30 o 32), igual que Hito.factura en lib/fin/datos.ts.
 // Tablas: supabase/fin/0022_avisos_arriendo.sql.
 
@@ -16,6 +17,18 @@ const TIPOS_FACTURA = [33, 34, 30, 32];
 export const FALTA_SQL_AVISOS = "Falta correr el SQL supabase/fin/0022_avisos_arriendo.sql.";
 
 export type TipoAviso = "antes" | "hoy" | "vencido";
+
+/**
+ * Qué aviso le toca a un arriendo según los días que faltan para su vencimiento (negativo = ya venció). Solo los
+ * arriendos «en curso» reciben avisos. Null si hoy no toca ninguno.
+ */
+export function tipoDeAviso(dias: number, c: Pick<ConfigAvisosArriendo, "diasAntes" | "avisoHoy" | "avisoVencido">, estadoTrabajo: string | null): TipoAviso | null {
+  if (estadoTrabajo !== "en_curso") return null;
+  if (dias > 0 && dias <= c.diasAntes) return "antes";
+  if (dias === 0 && c.avisoHoy) return "hoy";
+  if (dias < 0 && c.avisoVencido) return "vencido";
+  return null;
+}
 
 export interface ConfigAvisosArriendo {
   activo: boolean;
@@ -80,7 +93,7 @@ export function correoAviso(tipo: TipoAviso, d: DatosAviso): { asunto: string; h
 
 export interface AvisoPendiente extends DatosAviso {
   tipo: TipoAviso;
-  clave: string; // la fecha de vencimiento (antes / hoy) o el día de hoy (vencido)
+  clave: string; // el día del envío: así sale un correo por día de cada tipo
   vence: string;
 }
 
@@ -95,6 +108,7 @@ export async function avisosDeHoy(empresaId: string, c: ConfigAvisosArriendo, ho
     .eq("empresa_id", empresaId)
     .eq("tipo", "arriendo")
     .eq("anulado", false)
+    .eq("estado_trabajo", "en_curso")
     .not("periodo_hasta", "is", null)
     .lte("periodo_hasta", limite)
     .limit(2000);
@@ -128,9 +142,8 @@ export async function avisosDeHoy(empresaId: string, c: ConfigAvisosArriendo, ho
     const vence = String(h.periodo_hasta).slice(0, 10);
     const dias = diasEntre(hoy, vence);
     const base = { hitoId: h.id as string, codigo: h.codigo as string, empresa: (h.cliente_id && nombres.get(h.cliente_id as string)) || "el cliente", dias, vence };
-    if (dias > 0 && dias <= c.diasAntes) avisos.push({ ...base, tipo: "antes", clave: vence });
-    else if (dias === 0 && c.avisoHoy) avisos.push({ ...base, tipo: "hoy", clave: vence });
-    else if (dias < 0 && c.avisoVencido && h.estado_trabajo !== "terminado") avisos.push({ ...base, tipo: "vencido", clave: hoy });
+    const tipo = tipoDeAviso(dias, c, h.estado_trabajo as string | null);
+    if (tipo) avisos.push({ ...base, tipo, clave: hoy });
   }
   return avisos.sort((a, b) => a.vence.localeCompare(b.vence));
 }

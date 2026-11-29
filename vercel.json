@@ -74,15 +74,7 @@
     },
     {
       "path": "/api/cron/avisos-arriendo",
-      "schedule": "5 11 * * *"
-    },
-    {
-      "path": "/api/cron/avisos-arriendo",
       "schedule": "5 12 * * *"
-    },
-    {
-      "path": "/api/cron/avisos-arriendo",
-      "schedule": "5 14 * * *"
     }
   ]
 }
