@@ -88,7 +88,6 @@ export default function TablaDeProductos({
       if (tipo && p.tipo !== tipo) return false;
       if (estado && p.estadoOperativo !== estado) return false;
       if (arriendo === "arrendado" && arrendados[p.id] === undefined) return false;
-      if (arriendo === "libre" && arrendados[p.id] !== undefined) return false;
       if (stock === "con" && !(p.aMano > 0)) return false;
       if (stock === "sin" && p.aMano > 0) return false;
       if (stock === "sin-costo" && !(p.aMano > 0 && !(Number(p.costo) > 0))) return false;
@@ -162,11 +161,15 @@ export default function TablaDeProductos({
             <option value="sin">Sin stock</option>
             <option value="sin-costo">Con stock y costo $0</option>
           </select>
-          <select value={arriendo} onChange={(e) => setArriendo(e.target.value)} className={SELECT} aria-label="Arriendo">
-            <option value="">Arriendo</option>
-            <option value="arrendado">Arrendados ({Object.keys(arrendados).length})</option>
-            <option value="libre">No arrendados</option>
-          </select>
+          <button
+            type="button"
+            aria-pressed={arriendo === "arrendado"}
+            onClick={() => setArriendo(arriendo === "arrendado" ? "" : "arrendado")}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${arriendo === "arrendado" ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300" : "border-borde text-gris hover:border-amber-500/50 hover:text-tinta"}`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            Arrendados ({Object.keys(arrendados).length})
+          </button>
           {masFiltros || tipo || estado ? (
             <>
               <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={SELECT} aria-label="Tipo">
@@ -200,6 +203,7 @@ export default function TablaDeProductos({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
+                  <th className="w-12 px-3 py-2 text-right" scope="col" title="Número en el listado">N°</th>
                   <Encabezado {...enc} col="nombre">Producto</Encabezado>
                   <Encabezado {...enc} col="categoria">Categoría</Encabezado>
                   <Encabezado {...enc} col="tipo">Tipo</Encabezado>
@@ -212,8 +216,9 @@ export default function TablaDeProductos({
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde">
-                {enPagina.map((p) => (
+                {enPagina.map((p, i) => (
                   <tr key={p.id} className="group transition hover:bg-tinta/[0.02]">
+                    <td className="px-3 py-1.5 text-right text-xs tabular-nums text-gris-suave">{pag * POR_PAGINA + i + 1}</td>
                     <td className="px-3 py-1.5">
                       <Link href={`/inventario/productos/${p.id}`} className="flex items-center gap-2.5">
                         <FichaProducto chica nombre={p.nombre} categoria={p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null} foto={miniaturas[p.id]} />
@@ -261,11 +266,12 @@ export default function TablaDeProductos({
               </tbody>
             </table>
           </div>
-          {paginas > 1 && (
-            <div className="flex items-center justify-between gap-3 border-t border-borde px-3.5 py-2 text-xs text-gris">
-              <span>
-                {pag * POR_PAGINA + 1}–{Math.min((pag + 1) * POR_PAGINA, ordenados.length)} de {ordenados.length}
-              </span>
+          <div className="flex items-center justify-between gap-3 border-t border-borde px-3.5 py-2 text-xs text-gris">
+            <span>
+              Mostrando <b className="text-tinta">{pag * POR_PAGINA + 1}–{Math.min((pag + 1) * POR_PAGINA, ordenados.length)}</b> de <b className="text-tinta">{ordenados.length}</b> {ordenados.length === 1 ? "producto" : "productos"}
+              {hayFiltros ? <> · {productos.length} en total</> : null}
+            </span>
+            {paginas > 1 && (
               <span className="flex items-center gap-1">
                 <button type="button" onClick={() => setPagina(pag - 1)} disabled={pag === 0} className="inline-grid h-8 w-8 place-items-center rounded-lg transition hover:bg-tinta/[0.05] disabled:opacity-30" aria-label="Página anterior">
                   <IconChevronLeft size={16} />
@@ -275,8 +281,8 @@ export default function TablaDeProductos({
                   <IconChevronRight size={16} />
                 </button>
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>
