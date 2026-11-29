@@ -6,7 +6,7 @@ import { RUTA_VENTAS } from "./datos";
 // Avisos de vencimiento de arriendos (como las alarmas de Odoo). Un proceso diario (app/api/cron/avisos-arriendo, una sola
 // vez al día) le manda a las personas elegidas en Configuración › Avisos de arriendo un correo por cada hito de arriendo
 // EN CURSO que:
-//  · está por vencer (faltan de 1 a N días: un correo por día, con los días que faltan),
+//  · está por vencer (un solo correo, el día en que faltan exactamente N días; no se repite a los N-1, N-2…),
 //  · vence hoy (un correo),
 //  · ya venció (un correo por día, hasta que el hito quede «terminado» o se facture).
 // Ninguno si el hito ya tiene una factura vigente (DTE 33, 34, 30 o 32), igual que Hito.factura en lib/fin/datos.ts.
@@ -24,7 +24,8 @@ export type TipoAviso = "antes" | "hoy" | "vencido";
  */
 export function tipoDeAviso(dias: number, c: Pick<ConfigAvisosArriendo, "diasAntes" | "avisoHoy" | "avisoVencido">, estadoTrabajo: string | null): TipoAviso | null {
   if (estadoTrabajo !== "en_curso") return null;
-  if (dias > 0 && dias <= c.diasAntes) return "antes";
+  // Un solo aviso previo: el día en que faltan exactamente N días.
+  if (c.diasAntes > 0 && dias === c.diasAntes) return "antes";
   if (dias === 0 && c.avisoHoy) return "hoy";
   if (dias < 0 && c.avisoVencido) return "vencido";
   return null;
@@ -93,7 +94,7 @@ export function correoAviso(tipo: TipoAviso, d: DatosAviso): { asunto: string; h
 
 export interface AvisoPendiente extends DatosAviso {
   tipo: TipoAviso;
-  clave: string; // el día del envío: así sale un correo por día de cada tipo
+  clave: string; // el día del envío (el aviso previo y el del día salen una vez; el de vencido, uno por día)
   vence: string;
 }
 
