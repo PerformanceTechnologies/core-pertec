@@ -535,7 +535,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
               <input type="checkbox" name="activo" defaultChecked={config.activo} />
               <span className="font-semibold text-tinta">Avisos activos</span>
             </label>
-            <Campo etiqueta="Días antes del vencimiento" ayuda="Un aviso por día desde N días antes. 0 = sin aviso previo"><input name="diasAntes" defaultValue={config.diasAntes} inputMode="numeric" className={CAMPO} /></Campo>
+            <Campo etiqueta="Días antes del vencimiento" ayuda="Un solo aviso, cuando faltan N días. 0 = sin aviso previo"><input name="diasAntes" defaultValue={config.diasAntes} inputMode="numeric" className={CAMPO} /></Campo>
             <label className="flex items-center gap-2.5 self-start rounded-xl border border-borde p-3 text-sm sm:mt-6">
               <input type="checkbox" name="avisoHoy" defaultChecked={config.avisoHoy} />
               <span className="text-tinta">El día que vence</span>
@@ -544,7 +544,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
               <input type="checkbox" name="avisoVencido" defaultChecked={config.avisoVencido} className="mt-0.5" />
               <span className="text-tinta">Cada día, ya vencido<span className="block text-[11px] text-gris">Hasta que se facture o se marque terminado</span></span>
             </label>
-            <p className="text-[11px] text-gris sm:col-span-3">Un solo envío al día (entre las 8 y las 9 de la mañana), solo de arriendos en curso. Cada tipo de aviso sale una vez por día.</p>
+            <p className="text-[11px] text-gris sm:col-span-3">Un solo envío al día (entre las 8 y las 9 de la mañana), solo de arriendos en curso. El aviso previo y el del día de vencimiento salen una vez; el de vencido, un correo por día.</p>
           </GrupoParametros>
           <GrupoParametros titulo="A quién le llegan" icono={<IconUsers size={15} />}>
             <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-borde p-2 sm:col-span-3">
