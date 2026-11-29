@@ -2,10 +2,13 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { carpetaFinanzas, carpetaOcProveedor, carpetaVentaCliente } from "@/lib/archivos/carpetas";
 import { RUTA_FIN, RUTA_LEADS, auditar, contextoFinApi, contextoLeadsApi, type ContextoFin } from "@/lib/fin/datos";
+import { prepararFotoArriendo } from "@/lib/fin/arriendo-registros";
 
 export const ENTIDADES_ADJUNTO: Record<string, string> = {
   cotizacion: "fin_cotizaciones", oportunidad: "fin_oportunidades", hito: "fin_hitos", documento: "fin_documentos", compra: "fin_compras", movimiento: "fin_movimientos",
   operacion_factoring: "fin_operaciones_factoring", cobro: "fin_cobros", pago: "fin_pagos", proyecto: "fin_proyectos",
+  // Fotos de la entrega y la devolución de un arriendo (cuelgan del registro).
+  arriendo_entrega: "fin_arriendo_registros", arriendo_devolucion: "fin_arriendo_registros",
 };
 
 /** Tipos de archivo aceptados (por MIME) y su extensión. */
@@ -20,6 +23,8 @@ export const TOPE_ADJUNTO_DIRECTO = 100 * 1024 * 1024;
 
 /** Quién sube y a qué carpeta va. Quien solo tiene Leads puede documentar leads y cotizaciones. */
 export async function prepararAdjunto(entidadTipo: string, entidadId: string): Promise<{ ok: true; ctx: ContextoFin; tabla: string; carpeta: string } | { ok: false; error: string; status: number }> {
+  // Las fotos de un arriendo las pueden subir Finanzas, Leads o Inventario, cada una a la subcarpeta del hito.
+  if (entidadTipo === "arriendo_entrega" || entidadTipo === "arriendo_devolucion") return prepararFotoArriendo(entidadTipo, entidadId);
   const ctxFin = await contextoFinApi();
   const ctx = ctxFin ?? (await contextoLeadsApi());
   if (!ctx) return { ok: false, error: "No autorizado", status: 403 };

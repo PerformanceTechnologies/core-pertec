@@ -13,6 +13,7 @@ import {
   IconRefreshAlert,
   IconSettings,
   IconTableImport,
+  IconTruckDelivery,
   type Icon,
 } from "@tabler/icons-react";
 
@@ -20,6 +21,7 @@ import {
 const PESTANAS: { href: string; etiqueta: string; Icono: Icon; exacto?: boolean }[] = [
   { href: "/inventario/productos", etiqueta: "Productos", Icono: IconPackage },
   { href: "/inventario/operaciones", etiqueta: "Operaciones", Icono: IconArrowsExchange },
+  { href: "/inventario/arriendos", etiqueta: "Arriendos", Icono: IconTruckDelivery },
   { href: "/inventario/ajustes", etiqueta: "Ajustes", Icono: IconAdjustmentsHorizontal },
   { href: "/inventario/reabastecimiento", etiqueta: "Reabastecimiento", Icono: IconRefreshAlert },
   { href: "/inventario/valorizacion", etiqueta: "Valorización", Icono: IconChartPie },

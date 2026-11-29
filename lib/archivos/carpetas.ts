@@ -64,6 +64,13 @@ export const carpetaOcProveedor = (empresa: string | null | undefined, proveedor
 export const carpetaVentaCliente = (empresa: string | null | undefined, cliente: string | null | undefined) =>
   `Gestion financiera/${legible(empresa, "Empresa")}/Ventas/${legible(cliente, "Sin cliente")}`;
 
+/**
+ * Fotos y documentos de la entrega y la devolución de un arriendo, en dos subcarpetas del hito, dentro de la
+ * carpeta de ventas del cliente: «Gestion financiera/<Empresa>/Ventas/<Cliente>/<código del hito>/Entrega» (o «Devolucion»).
+ */
+export const carpetaArriendoRegistro = (empresa: string | null | undefined, cliente: string | null | undefined, codigoHito: string | null | undefined, tipo: "entrega" | "devolucion") =>
+  `${carpetaVentaCliente(empresa, cliente)}/${legible(codigoHito, "Hito")}/${tipo === "entrega" ? "Entrega" : "Devolucion"}`;
+
 /** Rendiciones de PERTEC en «Rendiciones/<año>/…»; las de otra empresa en «Rendiciones/<Empresa>/<año>/…». */
 export const carpetaRendicion = (r: { id: string; quien?: string | null; titulo?: string | null; creadoEn?: string | null; empresa?: string | null }) =>
   `Rendiciones/${r.empresa ? `${legible(r.empresa, "Empresa")}/` : ""}${(r.creadoEn ?? new Date().toISOString()).slice(0, 4)}/${legible([r.quien, r.titulo].filter(Boolean).join(" - "), "Rendicion")} (${corto(r.id)})`;

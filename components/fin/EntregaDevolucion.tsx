@@ -1,0 +1,384 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { IconAlertTriangle, IconArrowBackUp, IconCamera, IconCheck, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
+import VentanaModal from "@/components/inventario/VentanaModal";
+import { avisar, confirmar } from "@/components/fin/dialogos";
+import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { subirUno } from "@/components/leads/subir-uno";
+import { TARJETA } from "@/lib/estilos";
+import { ETIQUETA_RESULTADO, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
+import type { PanelArriendo, RegistroVista } from "@/lib/fin/arriendo-registros";
+import { crearRegistroArriendoAction, eliminarRegistroArriendoAction, marcarCobradoArriendoAction, validarRegistroArriendoAction } from "@/app/(protegido)/gestion-financiera/acciones-arriendo";
+
+const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+const fechaCl = (iso: string) => iso.split("-").reverse().join("-");
+const entidadDeFotos = (t: TipoRegistro) => (t === "entrega" ? "arriendo_entrega" : "arriendo_devolucion");
+const NOMBRE: Record<TipoRegistro, string> = { entrega: "Entrega", devolucion: "Devolución" };
+const TONO_RESULTADO: Record<ResultadoDevolucion, string> = {
+  ok: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  danado: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  no_devuelto: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+};
+const CAMPO_C = `${CAMPO} !min-h-0 !h-9 !px-2.5 !py-0 text-[13px]`;
+const hoyCl = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Santiago" });
+
+/** Sube las fotos de un registro, una a una, a su subcarpeta de SharePoint. Devuelve cuántas fallaron. */
+async function subirFotos(tipo: TipoRegistro, registroId: string, fotos: File[]): Promise<{ fallaron: string[] }> {
+  const fallaron: string[] = [];
+  for (const f of fotos) {
+    const r = await subirUno(f, { entidadTipo: entidadDeFotos(tipo), entidadId: registroId, tipo: "foto" }, () => {});
+    if (r.error) fallaron.push(`${f.name} (${r.error})`);
+  }
+  return { fallaron };
+}
+
+/**
+ * Entrega y devolución de un arriendo: lo cotizado, lo entregado y lo pendiente por producto; cada registro con su
+ * detalle y sus fotos (se ven en una ventana); y los equipos no devueltos, para volver a cobrarlos. Validar un registro
+ * mueve el inventario (ver lib/fin/arriendo-registros.ts).
+ */
+export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
+  const [formulario, setFormulario] = useState<TipoRegistro | null>(null);
+  const [verId, setVerId] = useState<string | null>(null);
+  const hayParaEntregar = panel.productos.some((p) => p.porEntregar > 0);
+  const hayPendiente = panel.productos.some((p) => p.cuenta.pendiente > 0);
+  const noDevueltos = panel.registros.filter((r) => r.estado === "validado").flatMap((r) => r.lineas.filter((l) => l.resultado === "no_devuelto").map((l) => ({ ...l, fecha: r.fecha })));
+  const ver = panel.registros.find((r) => r.id === verId) ?? null;
+
+  if (panel.productos.length === 0) {
+    return (
+      <div className={`${TARJETA} p-4 text-sm text-gris`}>
+        <p className="flex items-start gap-2"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" /> La cotización de este arriendo no tiene productos del inventario enlazados. Elige los productos desde el inventario en cada línea de la cotización para poder registrar la entrega y la devolución.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className={`${TARJETA} overflow-hidden`}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-borde px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-tinta">{panel.cerrado ? "Arriendo devuelto" : "Equipos del arriendo"}</p>
+            <p className="text-xs text-gris">{panel.hito.codigo}{panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}</p>
+          </div>
+          <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON} title={hayParaEntregar ? undefined : "Ya se entregó todo lo cotizado"}><IconTruckDelivery size={15} /> Registrar entrega</button>
+          <button type="button" onClick={() => setFormulario("devolucion")} disabled={!hayPendiente} className={BOTON_SEC} title={hayPendiente ? undefined : "No hay equipos pendientes de devolver"}><IconArrowBackUp size={15} /> Registrar devolución</button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] text-[13px]">
+            <thead>
+              <tr className="text-left text-[10px] font-semibold uppercase tracking-wide text-gris">
+                <th className="px-4 py-2">Equipo</th><th className="px-2 py-2 text-right">Cotizado</th><th className="px-2 py-2 text-right">Entregado</th><th className="px-2 py-2 text-right">Devuelto</th><th className="px-2 py-2 text-right">No devuelto</th><th className="px-4 py-2 text-right">Pendiente</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-borde/60">
+              {panel.productos.map((p) => (
+                <tr key={p.productoId}>
+                  <td className="px-4 py-2"><span className="font-semibold text-tinta">{p.nombre}</span>{p.sku && <span className="block font-mono text-[11px] text-gris">{p.sku}</span>}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-gris">{fmt(p.cotizado)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-gris">{fmt(p.cuenta.entregado)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-gris">{fmt(p.cuenta.devueltoBueno + p.cuenta.devueltoDanado)}{p.cuenta.devueltoDanado > 0 && <span className="block text-[10px] text-amber-700 dark:text-amber-300">{fmt(p.cuenta.devueltoDanado)} dañado</span>}</td>
+                  <td className={`px-2 py-2 text-right tabular-nums ${p.cuenta.noDevuelto > 0 ? "font-bold text-rose-600" : "text-gris"}`}>{fmt(p.cuenta.noDevuelto)}</td>
+                  <td className={`px-4 py-2 text-right font-bold tabular-nums ${p.cuenta.pendiente > 0 ? "text-tinta" : "text-gris-suave"}`}>{fmt(p.cuenta.pendiente)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {noDevueltos.length > 0 && <NoDevueltos lineas={noDevueltos} />}
+
+      <div className={`${TARJETA} divide-y divide-borde`}>
+        {panel.registros.length === 0 && <p className="px-4 py-5 text-center text-sm text-gris">Todavía no hay entregas ni devoluciones registradas.</p>}
+        {[...panel.registros].reverse().map((r) => <FilaRegistro key={r.id} r={r} abrir={() => setVerId(r.id)} />)}
+      </div>
+
+      {formulario && <FormularioRegistro key={formulario} tipo={formulario} panel={panel} alCerrar={() => setFormulario(null)} />}
+      {ver && <DetalleRegistro r={ver} alCerrar={() => setVerId(null)} />}
+    </div>
+  );
+}
+
+function ChipEstado({ r }: { r: RegistroVista }) {
+  return r.estado === "validado"
+    ? <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Validado</span>
+    : <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Pendiente de validar</span>;
+}
+
+function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
+  const router = useRouter();
+  const [pendiente, iniciar] = useTransition();
+  const resumen = r.lineas.map((l) => `${fmt(l.cantidad)} ${l.producto}${l.resultado ? ` (${ETIQUETA_RESULTADO[l.resultado].toLowerCase()})` : ""}`).join(" · ");
+
+  const validar = async () => {
+    const ok = await confirmar({
+      titulo: `¿Validar la ${NOMBRE[r.tipo].toLowerCase()}?`,
+      ayuda: r.tipo === "entrega" ? "Los equipos salen de la bodega y quedan con el cliente en el inventario." : "Lo que vuelve entra a la bodega. Lo dañado o no devuelto deja el producto «no operativo».",
+      boton: "Validar",
+    });
+    if (!ok) return;
+    iniciar(async () => {
+      const x = await validarRegistroArriendoAction(r.id);
+      if (!x.ok) return avisar(x.error);
+      avisar(x.cerrado ? "Devolución validada: el arriendo quedó terminado." : `${NOMBRE[r.tipo]} validada.`, "ok");
+      router.refresh();
+    });
+  };
+  const eliminar = async () => {
+    if (!(await confirmar({ titulo: `¿Eliminar este registro de ${NOMBRE[r.tipo].toLowerCase()}?`, ayuda: "Se borran también sus fotos. No ha movido inventario.", boton: "Eliminar", peligro: true }))) return;
+    iniciar(async () => {
+      const x = await eliminarRegistroArriendoAction(r.id);
+      if (!x.ok) return avisar(x.error);
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${r.tipo === "entrega" ? "bg-sky-500/12 text-sky-700 dark:text-sky-300" : "bg-violet-500/12 text-violet-700 dark:text-violet-300"}`}>
+        {r.tipo === "entrega" ? <IconTruckDelivery size={17} /> : <IconArrowBackUp size={17} />}
+      </span>
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-tinta">{NOMBRE[r.tipo]} · {fechaCl(r.fecha)} <ChipEstado r={r} /></p>
+        <p className="truncate text-xs text-gris" title={resumen}>{resumen}</p>
+        <p className="text-[11px] text-gris-suave">{r.almacen ?? "Sin bodega"} · {r.registradoPor?.split("@")[0]}{r.validadoPor ? ` · validó ${r.validadoPor.split("@")[0]}` : ""}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={abrir} className={BOTON_SEC}><IconPhoto size={15} /> Fotos y detalle{r.fotos.length > 0 ? ` (${r.fotos.length})` : ""}</button>
+        {r.estado === "borrador" && (
+          <>
+            <button type="button" onClick={validar} disabled={pendiente} className={BOTON}>{pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} Validar</button>
+            <button type="button" onClick={eliminar} disabled={pendiente} aria-label="Eliminar el registro" title="Eliminar" className="grid h-9 w-9 place-items-center rounded-lg text-gris transition hover:bg-rose-500/10 hover:text-rose-600"><IconX size={16} /></button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NoDevueltos({ lineas }: { lineas: (RegistroVista["lineas"][number] & { fecha: string })[] }) {
+  const router = useRouter();
+  const [pendiente, iniciar] = useTransition();
+  return (
+    <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/[0.07] p-4">
+      <p className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300"><IconAlertTriangle size={16} /> Equipos no devueltos: por cobrar</p>
+      <ul className="mt-2 space-y-1.5">
+        {lineas.map((l) => (
+          <li key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 text-tinta"><b>{fmt(l.cantidad)}</b> × {l.producto}<span className="text-xs text-gris"> · anotado el {fechaCl(l.fecha)}{l.nota ? ` · ${l.nota}` : ""}</span></span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-gris">
+              <input type="checkbox" checked={l.cobrado} disabled={pendiente} onChange={(e) => iniciar(async () => { const x = await marcarCobradoArriendoAction(l.id, e.target.checked); if (!x.ok) avisar(x.error); else router.refresh(); })} className="accent-[var(--color-naranjo)]" />
+              {l.cobrado ? "Cobrado" : "Marcar como cobrado"}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Miniaturas de las fotos elegidas, con su botón para quitarlas. */
+function FotosElegidas({ fotos, quitar }: { fotos: File[]; quitar: (i: number) => void }) {
+  const urls = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  if (!fotos.length) return null;
+  return (
+    <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      {fotos.map((f, i) => (
+        <li key={`${f.name}-${i}`} className="relative aspect-square overflow-hidden rounded-lg border border-borde bg-tinta/[0.04]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local de un archivo recién elegido */}
+          <img src={urls[i]} alt={f.name} className="h-full w-full object-cover" />
+          <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${f.name}`} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white"><IconX size={13} /></button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SelectorDeFotos({ fotos, ponerFotos }: { fotos: File[]; ponerFotos: (f: File[]) => void }) {
+  const entrada = useRef<HTMLInputElement>(null);
+  return (
+    <div>
+      <input ref={entrada} type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { ponerFotos([...fotos, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
+      <button type="button" onClick={() => entrada.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-borde px-4 py-4 text-sm font-semibold text-tinta transition hover:border-naranjo/50">
+        <IconCamera size={20} className="text-naranjo" /> Tomar o elegir fotos
+      </button>
+      <FotosElegidas fotos={fotos} quitar={(i) => ponerFotos(fotos.filter((_, j) => j !== i))} />
+    </div>
+  );
+}
+
+type Linea = { ok: string; danado: string; noDevuelto: string; nota: string; cantidad: string };
+
+function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; panel: PanelArriendo; alCerrar: () => void }) {
+  const router = useRouter();
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [validar, setValidar] = useState(tipo === "entrega");
+  const [fecha, setFecha] = useState(hoyCl());
+  const [almacenId, setAlmacenId] = useState(panel.registros.at(-1)?.almacen ? panel.almacenes.find((a) => a.nombre === panel.registros.at(-1)!.almacen)?.id ?? "" : "");
+  const [guia, setGuia] = useState("");
+  const [detalle, setDetalle] = useState("");
+  const filas = panel.productos.filter((p) => (tipo === "entrega" ? p.porEntregar > 0 : p.cuenta.pendiente > 0));
+  const [lineas, setLineas] = useState<Record<string, Linea>>(() => Object.fromEntries(filas.map((p) => [p.productoId, { ok: "", danado: "", noDevuelto: "", nota: "", cantidad: tipo === "entrega" ? String(p.porEntregar) : "" }])));
+  const cambiar = (id: string, c: Partial<Linea>) => setLineas((x) => ({ ...x, [id]: { ...x[id], ...c } }));
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setEnviando(true);
+    const fd = new FormData();
+    fd.set("fecha", fecha);
+    fd.set("almacenId", almacenId);
+    fd.set("guiaDespacho", guia);
+    fd.set("detalle", detalle);
+    fd.set("lineas", JSON.stringify(filas.map((p) => (tipo === "entrega" ? { productoId: p.productoId, cantidad: lineas[p.productoId].cantidad } : { productoId: p.productoId, ...lineas[p.productoId] }))));
+    const r = await crearRegistroArriendoAction(panel.hito.id, tipo, fd);
+    if (!r.ok || !r.id) { setEnviando(false); return setError(r.ok ? "No se pudo crear el registro." : r.error); }
+    const sub = await subirFotos(tipo, r.id, fotos);
+    let mensaje = `${NOMBRE[tipo]} registrada.`;
+    if (validar) {
+      const v = await validarRegistroArriendoAction(r.id);
+      mensaje = v.ok ? (v.cerrado ? "Devolución validada: el arriendo quedó terminado." : `${NOMBRE[tipo]} validada.`) : `Registrada, pero no se pudo validar: ${v.error}`;
+      if (!v.ok) avisar(mensaje);
+      else avisar(mensaje, "ok");
+    } else avisar(mensaje, "ok");
+    if (sub.fallaron.length) avisar(`No se pudieron subir ${sub.fallaron.length} foto(s): ${sub.fallaron.join(", ")}. Súbelas desde «Fotos y detalle».`);
+    setEnviando(false);
+    router.refresh();
+    alCerrar();
+  };
+
+  return (
+    <VentanaModal abierta alCerrar={enviando ? () => {} : alCerrar} titulo={tipo === "entrega" ? "Registrar entrega" : "Registrar devolución"} descripcion={`${panel.hito.codigo}${panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}`} ancho="max-w-2xl" completaEnMovil>
+      <form onSubmit={enviar} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Fecha *</span><input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO_C} /></label>
+          <label className="block sm:col-span-2"><span className="mb-1 block text-[11px] font-semibold text-gris">{tipo === "entrega" ? "Sale de la bodega *" : "Vuelve a la bodega *"}</span>
+            <select required value={almacenId} onChange={(e) => setAlmacenId(e.target.value)} className={CAMPO_C}><option value="">Elige la bodega…</option>{panel.almacenes.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select>
+          </label>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-gris">{tipo === "entrega" ? "Qué sale" : "Cómo vuelve cada equipo"}</p>
+          <ul className="space-y-2">
+            {filas.map((p) => {
+              const l = lineas[p.productoId];
+              return (
+                <li key={p.productoId} className="rounded-xl border border-borde p-3">
+                  <p className="text-sm font-semibold text-tinta">{p.nombre} <span className="text-xs font-normal text-gris">· {tipo === "entrega" ? `por entregar ${fmt(p.porEntregar)}` : `pendientes ${fmt(p.cuenta.pendiente)}`}{p.unidad ? ` ${p.unidad}` : ""}</span></p>
+                  {tipo === "entrega" ? (
+                    <label className="mt-2 block max-w-[10rem]"><span className="mb-1 block text-[11px] font-semibold text-gris">Cantidad</span><input type="number" min="0" max={p.porEntregar} step="any" inputMode="decimal" value={l.cantidad} onChange={(e) => cambiar(p.productoId, { cantidad: e.target.value })} className={CAMPO_C} /></label>
+                  ) : (
+                    <>
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        {([["ok", "Buen estado"], ["danado", "Dañado"], ["noDevuelto", "No devuelto"]] as const).map(([k, et]) => (
+                          <label key={k} className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">{et}</span><input type="number" min="0" max={p.cuenta.pendiente} step="any" inputMode="decimal" value={l[k]} onChange={(e) => cambiar(p.productoId, { [k]: e.target.value })} className={CAMPO_C} placeholder="0" /></label>
+                        ))}
+                      </div>
+                      <input value={l.nota} onChange={(e) => cambiar(p.productoId, { nota: e.target.value })} maxLength={300} className={`${CAMPO_C} mt-2`} placeholder="Nota de este equipo (opcional): qué le pasó, qué falta…" />
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {tipo === "devolucion" && (
+            <>
+              <button type="button" onClick={() => setLineas(Object.fromEntries(filas.map((p) => [p.productoId, { ...lineas[p.productoId], ok: String(p.cuenta.pendiente), danado: "", noDevuelto: "" }])))} className="mt-2 text-xs font-semibold text-naranjo hover:underline">Todo vuelve en buen estado</button>
+              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /><span>Lo dañado vuelve a la bodega y lo no devuelto no. En los dos casos el producto queda «no operativo» en el inventario, y lo no devuelto queda anotado en el hito para cobrarlo.</span></p>
+            </>
+          )}
+        </div>
+
+        {tipo === "entrega" && <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">N° de guía de despacho (opcional)</span><input value={guia} onChange={(e) => setGuia(e.target.value)} maxLength={40} className={CAMPO_C} /></label>}
+        <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">{tipo === "entrega" ? "Detalle: cómo salen los equipos" : "Detalle: cómo llegaron los equipos"}</span>
+          <textarea value={detalle} onChange={(e) => setDetalle(e.target.value)} rows={3} maxLength={4000} className={`${CAMPO} min-h-20 resize-y text-[13px]`} placeholder={tipo === "entrega" ? "Estado, accesorios, cables, número de serie…" : "Estado al llegar, golpes, faltantes, limpieza…"} />
+        </label>
+        <div><p className="mb-1.5 text-xs font-semibold text-gris">Fotos <span className="font-normal">(se guardan en SharePoint, en la carpeta del hito)</span></p><SelectorDeFotos fotos={fotos} ponerFotos={setFotos} /></div>
+
+        <label className="flex items-start gap-2 text-sm text-tinta"><input type="checkbox" checked={validar} onChange={(e) => setValidar(e.target.checked)} className="mt-0.5 accent-[var(--color-naranjo)]" /><span>{tipo === "entrega" ? "Confirmar la entrega ahora (mueve el inventario)" : "Validar la devolución ahora (mueve el inventario)"}<span className="block text-xs text-gris">Si no, queda pendiente y la valida cualquiera con acceso, después de revisar las fotos.</span></span></label>
+
+        {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-borde pt-3">
+          <button type="button" onClick={alCerrar} disabled={enviando} className={BOTON_SEC}>Cancelar</button>
+          <button type="submit" disabled={enviando || filas.length === 0} className={BOTON}>{enviando ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} {enviando ? "Guardando…" : validar ? (tipo === "entrega" ? "Registrar y confirmar" : "Registrar y validar") : "Registrar"}</button>
+        </div>
+      </form>
+    </VentanaModal>
+  );
+}
+
+/** El registro completo en una ventana: detalle, equipos con su resultado y las fotos (se amplían al tocarlas). */
+function DetalleRegistro({ r, alCerrar }: { r: RegistroVista; alCerrar: () => void }) {
+  const router = useRouter();
+  const [ampliada, setAmpliada] = useState<string | null>(null);
+  const [nuevas, setNuevas] = useState<File[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const url = (id: string) => `/api/gestion-financiera/adjunto/${id}`;
+
+  const subir = async () => {
+    setSubiendo(true);
+    const x = await subirFotos(r.tipo, r.id, nuevas);
+    setSubiendo(false);
+    if (x.fallaron.length) avisar(`No se pudieron subir: ${x.fallaron.join(", ")}`);
+    else avisar("Fotos guardadas en SharePoint.", "ok");
+    setNuevas([]);
+    router.refresh();
+  };
+
+  return (
+    <VentanaModal abierta alCerrar={alCerrar} titulo={`${NOMBRE[r.tipo]} · ${fechaCl(r.fecha)}`} descripcion={`${r.almacen ?? "Sin bodega"} · registró ${r.registradoPor?.split("@")[0] ?? "—"}${r.validadoPor ? ` · validó ${r.validadoPor.split("@")[0]}` : ""}`} ancho="max-w-3xl" completaEnMovil>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2"><ChipEstado r={r} />{r.guiaDespacho && <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">Guía {r.guiaDespacho}</span>}</div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-gris">Equipos</p>
+          <ul className="divide-y divide-borde rounded-xl border border-borde text-sm">
+            {r.lineas.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="min-w-0 flex-1"><b>{fmt(l.cantidad)}</b> × {l.producto}{l.nota && <span className="block text-xs text-gris">{l.nota}</span>}</span>
+                {l.resultado && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONO_RESULTADO[l.resultado]}`}>{ETIQUETA_RESULTADO[l.resultado]}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-gris">Detalle</p>
+          <p className="whitespace-pre-line rounded-xl bg-tinta/[0.03] px-3 py-2.5 text-sm text-tinta">{r.detalle ?? <span className="text-gris">Sin detalle.</span>}</p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-gris">Fotos ({r.fotos.length})</p>
+          {ampliada ? (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto protegida del Core, sin optimizador */}
+              <img src={url(ampliada)} alt="Foto ampliada" className="mx-auto max-h-[60vh] rounded-xl object-contain" />
+              <div className="flex justify-between gap-2"><button type="button" onClick={() => setAmpliada(null)} className={BOTON_SEC}>Volver a las fotos</button><a href={url(ampliada)} target="_blank" rel="noopener" className={BOTON_SEC}>Abrir en otra pestaña</a></div>
+            </div>
+          ) : r.fotos.length > 0 ? (
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {r.fotos.map((f) => (
+                <li key={f.id}>
+                  <button type="button" onClick={() => setAmpliada(f.id)} className="block aspect-square w-full overflow-hidden rounded-lg border border-borde bg-tinta/[0.04] transition hover:border-naranjo/50" title={f.nombre}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- foto protegida del Core, sin optimizador */}
+                    <img src={url(f.id)} alt={f.nombre} loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-gris">Todavía no hay fotos.</p>}
+        </div>
+        {r.estado === "borrador" && (
+          <div className="space-y-2 border-t border-borde pt-3">
+            <p className="text-xs font-semibold text-gris">Agregar fotos</p>
+            <SelectorDeFotos fotos={nuevas} ponerFotos={setNuevas} />
+            {nuevas.length > 0 && <div className="flex justify-end"><button type="button" onClick={subir} disabled={subiendo} className={BOTON}>{subiendo ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} Subir {nuevas.length} foto(s)</button></div>}
+          </div>
+        )}
+      </div>
+    </VentanaModal>
+  );
+}

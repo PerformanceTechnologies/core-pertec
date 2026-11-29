@@ -1,0 +1,76 @@
+// Prueba las reglas de entrega y devolución de arriendos (lib/fin/arriendo-registros-modelo.ts) con datos inventados.
+import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
+
+let fallos = 0;
+function ok(cond: boolean, msg: string) {
+  console.log(`  ${cond ? "ok " : "MAL"}  ${msg}`);
+  if (!cond) fallos++;
+}
+const entrega = (cantidad: number, estado: "borrador" | "validado" = "validado", productoId = "p1"): RegistroParaCuenta => ({ tipo: "entrega", estado, lineas: [{ productoId, cantidad, resultado: null }] });
+const devolucion = (resultado: "ok" | "danado" | "no_devuelto", cantidad: number, estado: "borrador" | "validado" = "validado"): RegistroParaCuenta => ({ tipo: "devolucion", estado, lineas: [{ productoId: "p1", cantidad, resultado }] });
+
+console.log("Cuenta por producto");
+{
+  const c = cuentaPorProducto([entrega(3)]).get("p1")!;
+  ok(c.entregado === 3 && c.pendiente === 3, "una entrega deja todo pendiente");
+}
+{
+  const c = cuentaPorProducto([entrega(3, "borrador")]).get("p1");
+  ok(!c, "un borrador no cuenta");
+}
+{
+  const c = cuentaPorProducto([entrega(3), devolucion("ok", 1), devolucion("danado", 1)]).get("p1")!;
+  ok(c.devueltoBueno === 1 && c.devueltoDanado === 1 && c.pendiente === 1, "lo devuelto bueno y dañado descuenta lo pendiente");
+}
+{
+  const c = cuentaPorProducto([entrega(3), devolucion("ok", 2), devolucion("no_devuelto", 1)]);
+  ok(c.get("p1")!.pendiente === 0 && c.get("p1")!.noDevuelto === 1, "lo no devuelto también se da por resuelto, pero queda anotado");
+  ok(arriendoCerrado(c), "sin pendientes el arriendo se cierra");
+}
+{
+  const c = cuentaPorProducto([entrega(3), devolucion("ok", 1)]);
+  ok(!arriendoCerrado(c), "con pendientes no se cierra");
+  ok(!arriendoCerrado(new Map()), "sin entregas no hay nada que cerrar");
+}
+{
+  const c = cuentaPorProducto([entrega(1.1), devolucion("ok", 0.7), devolucion("ok", 0.4)]).get("p1")!;
+  ok(c.pendiente === 0, "los decimales no dejan restos");
+}
+
+console.log("Devolución");
+{
+  const cuenta = cuentaPorProducto([entrega(3)]);
+  const r = lineasDeDevolucion([{ productoId: "p1", ok: 1, danado: 1, noDevuelto: 1 }], cuenta);
+  ok(r.ok && r.lineas.length === 3, "una línea por resultado");
+  const mucho = lineasDeDevolucion([{ productoId: "p1", ok: 3, danado: 1, noDevuelto: 0 }], cuenta);
+  ok(!mucho.ok, "no se puede devolver más de lo pendiente");
+  const vacio = lineasDeDevolucion([{ productoId: "p1", ok: 0, danado: 0, noDevuelto: 0 }], cuenta);
+  ok(!vacio.ok, "una devolución vacía se rechaza");
+  const neg = lineasDeDevolucion([{ productoId: "p1", ok: -1, danado: 0, noDevuelto: 0 }], cuenta);
+  ok(!neg.ok, "no acepta cantidades negativas");
+  const otro = lineasDeDevolucion([{ productoId: "p2", ok: 1, danado: 0, noDevuelto: 0 }], cuenta);
+  ok(!otro.ok, "no se devuelve un producto que no salió");
+}
+{
+  const e = efectosDeDevolucion([
+    { productoId: "p1", cantidad: 1, resultado: "ok" },
+    { productoId: "p1", cantidad: 1, resultado: "danado" },
+    { productoId: "p2", cantidad: 2, resultado: "no_devuelto" },
+  ]);
+  ok(e.reingresan.length === 1 && e.reingresan[0].productoId === "p1" && e.reingresan[0].cantidad === 2, "bueno y dañado entran a la bodega; lo no devuelto no");
+  ok(e.noOperativos.includes("p1") && e.noOperativos.includes("p2"), "dañado y no devuelto dejan el producto no operativo");
+  const solo = efectosDeDevolucion([{ productoId: "p3", cantidad: 1, resultado: "ok" }]);
+  ok(solo.noOperativos.length === 0, "un equipo en buen estado no cambia el estado del producto");
+}
+
+console.log("Entrega");
+{
+  const tope = new Map([["p1", 3]]);
+  ok(lineasDeEntrega([{ productoId: "p1", cantidad: 3 }], tope).ok, "se entrega lo cotizado");
+  ok(!lineasDeEntrega([{ productoId: "p1", cantidad: 4 }], tope).ok, "no se entrega más de lo cotizado");
+  ok(!lineasDeEntrega([{ productoId: "p9", cantidad: 1 }], tope).ok, "no se entrega algo que no está en la cotización");
+  ok(!lineasDeEntrega([{ productoId: "p1", cantidad: 0 }], tope).ok, "una entrega vacía se rechaza");
+}
+
+console.log(fallos === 0 ? "\nTodas las comprobaciones correctas." : `\n${fallos} comprobaciones fallaron.`);
+process.exit(fallos === 0 ? 0 : 1);

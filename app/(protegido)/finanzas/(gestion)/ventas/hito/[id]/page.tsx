@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconArrowLeft, IconCheck, IconCircleDashed, IconHistory, IconMessage2, IconPaperclip } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconCheck, IconCircleDashed, IconHistory, IconMessage2, IconPaperclip, IconTruckDelivery } from "@tabler/icons-react";
 import { RUTA_FIN, actividadesDe, adjuntosDe, cargarVista, contextoFin, historialDe, RUTA_VENTAS } from "@/lib/fin/datos";
 import { ACCION_ETAPA, clp, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_TRABAJO } from "@/lib/fin/modelo";
@@ -11,6 +11,8 @@ import { Chip, Monto, Seccion, TONO_ETAPA } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ComboContacto, ConVentana, FormAccion, SubirAdjunto } from "@/components/fin/ui";
 import { BOTON, CAMPO, BOTON_SEC } from "@/components/fin/estilos";
 import EnlaceAdjunto from "@/components/fin/EnlaceAdjunto";
+import EntregaDevolucion from "@/components/fin/EntregaDevolucion";
+import { panelDeHito } from "@/lib/fin/arriendo-registros";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,8 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
   const h = v.hitos.find((x) => x.id === id);
   if (!h) notFound();
   const [actividades, adjuntos, historial] = await Promise.all([actividadesDe("hito", id), adjuntosDe("hito", id), historialDe(ctx.empresa.id, id)]);
+  // Entrega y devolución: solo los hitos de arriendo. Si falta la migración, se dice qué hacer en vez de romper la página.
+  const panel = h.tipo === "arriendo" ? await panelDeHito(id).then((p) => ({ p, error: null as string | null })).catch((e) => ({ p: null, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se pudo leer la entrega y devolución." })) : null;
   const cesion = h.factura ? v.cesiones.find((c) => c.documentoId === h.factura!.documentoId) : null;
   const cobros = h.factura ? v.cobros.filter((c) => c.aplicaciones.some((a) => a.documentoId === h.factura!.documentoId)) : [];
   const req = [
@@ -74,6 +78,12 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
               </div>
             )}
           </Seccion>
+
+          {panel && (
+            <Seccion titulo="Entrega y devolución" icono={<IconTruckDelivery size={15} />}>
+              {panel.p ? <EntregaDevolucion panel={panel.p} /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{panel.error}</p>}
+            </Seccion>
+          )}
 
           <Seccion titulo="Gestión y comentarios" icono={<IconMessage2 size={15} />}>
             <div className={`${TARJETA} p-4`}>
