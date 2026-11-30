@@ -9,7 +9,7 @@
 // Para probarlo en local con otras variables: --url-env NOMBRE --key-env NOMBRE (nombres de variables de entorno,
 // nunca los valores).
 //
-// Sale con código 1 si algún archivo falla o si lo descargado no coincide con el tamaño que informa Storage:
+// Cada archivo se reintenta antes de darlo por fallido (ver descargar()). Sale con código 1 si algún archivo falla o si lo descargado no coincide con el tamaño que informa Storage:
 // un respaldo incompleto tiene que fallar a gritos, no pasar por bueno.
 
 import fs from "node:fs";
@@ -72,6 +72,28 @@ async function listar(bucket, prefijo) {
   return objetos;
 }
 
+// Un archivo suelto a veces falla por un momento (p. ej. un 403 de Storage mientras alguien lo reemplaza): se
+// reintenta hasta 4 veces, con 5, 15 y 30 segundos de espera, antes de darlo por fallido. Si sigue fallando, el
+// respaldo falla igual: reintentar no tapa un archivo que de verdad falta.
+const ESPERAS_REINTENTO = [5_000, 15_000, 30_000];
+
+async function descargar(bucket, o) {
+  for (let intento = 0; ; intento++) {
+    try {
+      const r = await api(`/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${codificar(o.ruta)}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const datos = Buffer.from(await r.arrayBuffer());
+      if (o.tamano >= 0 && datos.length !== o.tamano) throw new Error(`tamaño ${datos.length} distinto del informado ${o.tamano}`);
+      if (intento > 0) console.log(`OK al reintento ${intento}: ${bucket}/${o.ruta}`);
+      return datos;
+    } catch (e) {
+      if (intento >= ESPERAS_REINTENTO.length) throw new Error(`${e.message} (tras ${intento + 1} intentos)`);
+      console.warn(`Reintento ${intento + 1} de ${bucket}/${o.ruta} (${e.message})`);
+      await new Promise((listo) => setTimeout(listo, ESPERAS_REINTENTO[intento]));
+    }
+  }
+}
+
 const rb = await api("/storage/v1/bucket");
 if (!rb.ok) {
   console.error(`No se pudo listar los buckets: HTTP ${rb.status}`);
@@ -89,10 +111,7 @@ for (const bucket of buckets) {
     const destino = path.join(salida, "storage", bucket, ...o.ruta.split("/"));
     fs.mkdirSync(path.dirname(destino), { recursive: true });
     try {
-      const r = await api(`/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${codificar(o.ruta)}`);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const datos = Buffer.from(await r.arrayBuffer());
-      if (o.tamano >= 0 && datos.length !== o.tamano) throw new Error(`tamaño ${datos.length} distinto del informado ${o.tamano}`);
+      const datos = await descargar(bucket, o);
       fs.writeFileSync(destino, datos);
       bytes += datos.length;
       descargados++;
