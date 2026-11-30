@@ -20,32 +20,7 @@ const TRABAJO = [
  * La hoja «Ventas y CxC»: una fila por hito. Los campos MANUAL se editan en la misma fila y la
  * etapa se recalcula sola. Se marcan hitos del mismo cliente para registrar su factura.
  */
-const TIPO_HITO: Record<string, string> = { arriendo: "Arriendo", servicio: "Servicio", venta: "Venta" };
-
-/** El nombre de la fila: «V-0007 · Arriendo Almex», con el período solo si dice algo (no «Única»). */
-const tituloHito = (h: HitoVista) => {
-  const periodo = h.periodo && !/^[uú]nica$/i.test(h.periodo.trim()) && h.periodo !== h.descripcion ? ` · ${h.periodo}` : "";
-  return `${h.codigo} · ${h.descripcion}${periodo}`;
-};
-
-/** Debajo del nombre: tipo, cliente, cotización y proyecto (si tiene). */
-const subtituloHito = (h: HitoVista) =>
-  [TIPO_HITO[h.tipo] ?? h.tipo, h.clienteNombre ?? "Sin cliente", h.cotizacionNumero, h.proyectoNombre].filter(Boolean).join(" · ");
-
-/** Identifica cada fila: ID, descripción, tipo, cliente, cotización y qué se arrienda o vende. */
-function IdentidadHito({ h, queSeVende }: { h: HitoVista; queSeVende?: string }) {
-  const titulo = tituloHito(h);
-  const sub = subtituloHito(h);
-  return (
-    <>
-      <Link href={`/finanzas/ventas/hito/${h.id}`} className="block truncate font-semibold text-tinta hover:text-naranjo" title={titulo}>{titulo}</Link>
-      <span className="block truncate text-[11px] text-gris" title={sub}>{sub}</span>
-      {queSeVende && <span className="block truncate text-[11px] text-gris-suave" title={queSeVende}>{queSeVende}</span>}
-    </>
-  );
-}
-
-export default function TablaHitos({ hitos, queSeVende = {}, tasaIva, hoy, ocs = {} }: { hitos: HitoVista[]; /** Qué se arrienda o vende, por cotización (sus líneas en una frase). */ queSeVende?: Record<string, string>; tasaIva: number; hoy: string; /** OC del cliente cargadas como documento, por hito: se ven en una ventana desde el ícono. */ ocs?: Record<string, { id: string; nombre: string }[]> }) {
+export default function TablaHitos({ hitos, tasaIva, hoy, ocs = {} }: { hitos: HitoVista[]; tasaIva: number; hoy: string; /** OC del cliente cargadas como documento, por hito: se ven en una ventana desde el ícono. */ ocs?: Record<string, { id: string; nombre: string }[]> }) {
   const [marcados, setMarcados] = useState<string[]>([]);
   const elegidos = useMemo(() => hitos.filter((h) => marcados.includes(h.id)), [hitos, marcados]);
   const unCliente = new Set(elegidos.map((h) => h.clienteId)).size <= 1;
@@ -102,9 +77,10 @@ export default function TablaHitos({ hitos, queSeVende = {}, tasaIva, hoy, ocs =
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0"><IdentidadHito h={h} queSeVende={h.cotizacionId ? queSeVende[h.cotizacionId] : undefined} /></span>
+                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="min-w-0 font-semibold text-tinta hover:text-naranjo">{h.codigo} · {h.periodo ?? h.descripcion}</Link>
                   <span className="shrink-0 text-right text-sm font-bold tabular-nums text-tinta"><Monto valor={h.neto} /></span>
                 </div>
+                <span className="block truncate text-[11px] text-gris">{h.clienteNombre ?? "Sin cliente"} · {h.proyectoNombre ?? "Sin proyecto"}</span>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Chip texto={h.anulado ? "Anulado" : h.etapa} tono={TONO_ETAPA[h.etapa as EtapaHito]} />
                   {!h.anulado && h.etapa !== "Cobrada" && <span className="text-[11px] text-gris">{ACCION_ETAPA[h.etapa]}{h.diasVencida ? ` · ${h.diasVencida} días` : ""}</span>}
@@ -151,7 +127,8 @@ export default function TablaHitos({ hitos, queSeVende = {}, tasaIva, hoy, ocs =
                   )}
                 </td>
                 <td className={TD}>
-                  <IdentidadHito h={h} queSeVende={h.cotizacionId ? queSeVende[h.cotizacionId] : undefined} />
+                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="block truncate font-semibold text-tinta hover:text-naranjo" title={`${h.codigo} · ${h.periodo ?? h.descripcion}`}>{h.codigo} · {h.periodo ?? h.descripcion}</Link>
+                  <span className="block truncate text-[11px] text-gris" title={`${h.clienteNombre ?? ""} · ${h.proyectoNombre ?? ""}`}>{h.clienteNombre ?? "Sin cliente"} · {h.proyectoNombre ?? "Sin proyecto"}</span>
                 </td>
                 <td className={TD}>
                   <Chip texto={h.anulado ? "Anulado" : h.etapa} tono={TONO_ETAPA[h.etapa as EtapaHito]} />
