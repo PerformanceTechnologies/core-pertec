@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IconAlertTriangle, IconArrowBackUp, IconCamera, IconCheck, IconLink, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconBellRinging, IconCamera, IconCheck, IconLink, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import { avisar, confirmar } from "@/components/fin/dialogos";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import { subirUno } from "@/components/leads/subir-uno";
 import { TARJETA } from "@/lib/estilos";
-import { ETIQUETA_RESULTADO, sinEntregaRegistrada, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
+import { ETIQUETA_RESULTADO, diasHastaFecha, etiquetaDevolucion, sinEntregaRegistrada, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
 import type { PanelArriendo, RegistroVista } from "@/lib/fin/arriendo-registros";
-import { crearRegistroArriendoAction, eliminarRegistroArriendoAction, enlazarProductoLineaAction, marcarCobradoArriendoAction, validarRegistroArriendoAction } from "@/app/(protegido)/gestion-financiera/acciones-arriendo";
+import { avisarDevolucionArriendoAction, crearRegistroArriendoAction, eliminarRegistroArriendoAction, enlazarProductoLineaAction, marcarCobradoArriendoAction, validarRegistroArriendoAction } from "@/app/(protegido)/gestion-financiera/acciones-arriendo";
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 const fechaCl = (iso: string) => iso.split("-").reverse().join("-");
@@ -39,8 +39,9 @@ async function subirFotos(tipo: TipoRegistro, registroId: string, fotos: File[])
  * detalle y sus fotos (se ven en una ventana); y los equipos no devueltos, para volver a cobrarlos. Validar un registro
  * mueve el inventario (ver lib/fin/arriendo-registros.ts).
  */
-export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
+export default function EntregaDevolucion({ panel, puedeAvisar = false }: { panel: PanelArriendo; /** Ventas y Finanzas pueden avisarle a bodega que los equipos se van a devolver. */ puedeAvisar?: boolean }) {
   const [formulario, setFormulario] = useState<TipoRegistro | null>(null);
+  const [avisando, setAvisando] = useState(false);
   const [verId, setVerId] = useState<string | null>(null);
   const hayParaEntregar = panel.productos.some((p) => p.porEntregar > 0);
   const hayPendiente = panel.productos.some((p) => p.cuenta.pendiente > 0);
@@ -68,6 +69,7 @@ export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
           </div>
           <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON} title={hayParaEntregar ? undefined : "Ya se entregó todo lo cotizado"}><IconTruckDelivery size={15} /> Registrar entrega</button>
           <button type="button" onClick={() => setFormulario("devolucion")} disabled={!hayPendiente} className={BOTON_SEC} title={hayPendiente ? undefined : "No hay equipos pendientes de devolver"}><IconArrowBackUp size={15} /> Registrar devolución</button>
+          {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={BOTON_SEC}><IconBellRinging size={15} /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-[13px]">
@@ -92,6 +94,16 @@ export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
         </div>
       </div>
 
+      {panel.aviso && !panel.cerrado && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-tinta">
+          <IconBellRinging size={16} className="shrink-0 text-sky-600" />
+          <p className="min-w-0 flex-1">
+            <b className="text-sky-700 dark:text-sky-300">Devolución anunciada para el {fechaCl(panel.aviso.fechaEstimada)}</b> ({etiquetaDevolucion(diasHastaFecha(hoyCl(), panel.aviso.fechaEstimada))}).
+            <span className="block text-xs text-gris">Avisó {panel.aviso.enviadoPor.split("@")[0]}{panel.aviso.nota ? ` · ${panel.aviso.nota}` : ""}</span>
+          </p>
+          {!puedeAvisar && hayPendiente && <button type="button" onClick={() => setFormulario("devolucion")} className={BOTON}><IconArrowBackUp size={15} /> Registrar devolución</button>}
+        </div>
+      )}
       {sinEntregaRegistrada(panel.registros) && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta">
           <IconAlertTriangle size={16} className="shrink-0 text-amber-600" />
@@ -109,6 +121,7 @@ export default function EntregaDevolucion({ panel }: { panel: PanelArriendo }) {
 
       {formulario && <FormularioRegistro key={formulario} tipo={formulario} panel={panel} alCerrar={() => setFormulario(null)} />}
       {ver && <DetalleRegistro r={ver} alCerrar={() => setVerId(null)} />}
+      {avisando && <FormularioAviso panel={panel} alCerrar={() => setAvisando(false)} />}
     </div>
   );
 }
@@ -440,6 +453,50 @@ function DetalleRegistro({ r, alCerrar }: { r: RegistroVista; alCerrar: () => vo
           </div>
         )}
       </div>
+    </VentanaModal>
+  );
+}
+
+/** Aviso a bodega: fecha estimada y nota. Le llega a los administradores de inventario por la campana, Mi Día y correo. */
+function FormularioAviso({ panel, alCerrar }: { panel: PanelArriendo; alCerrar: () => void }) {
+  const router = useRouter();
+  const [enviando, iniciar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [fecha, setFecha] = useState(panel.aviso?.fechaEstimada ?? hoyCl());
+  const [nota, setNota] = useState("");
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const fd = new FormData();
+    fd.set("fecha", fecha);
+    fd.set("nota", nota);
+    iniciar(async () => {
+      const r = await avisarDevolucionArriendoAction(panel.hito.id, fd);
+      if (!r.ok) return setError(r.error);
+      avisar(r.mensaje ?? "Aviso enviado.", "ok");
+      router.refresh();
+      alCerrar();
+    });
+  };
+  return (
+    <VentanaModal abierta alCerrar={enviando ? () => {} : alCerrar} titulo="Avisar a bodega" descripcion={`${panel.hito.codigo}${panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}`} ancho="max-w-lg" completaEnMovil>
+      <form onSubmit={enviar} className="space-y-4">
+        <p className="text-sm text-gris">Avisa que los equipos se van a devolver, para que bodega esté lista y valide la recepción.</p>
+        <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Fecha en que se devuelven *</span><input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO_C} /></label>
+        <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Nota para bodega (opcional)</span>
+          <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={3} maxLength={600} className={`${CAMPO} min-h-20 resize-y text-[13px]`} placeholder="Quién los trae, a qué hora, qué esperan que revisen…" />
+        </label>
+        {panel.destinatariosAviso.length > 0 ? (
+          <p className="rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-tinta/80">Le llegará a <b>{panel.destinatariosAviso.map((c) => c.split("@")[0]).join(", ")}</b> (administradores de inventario) por la campana, Mi Día y correo.</p>
+        ) : (
+          <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /> No hay administradores de inventario a quienes avisar. Asigna el rol «Administrador de inventario» en Usuarios.</p>
+        )}
+        {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-borde pt-3">
+          <button type="button" onClick={alCerrar} disabled={enviando} className={BOTON_SEC}>Cancelar</button>
+          <button type="submit" disabled={enviando || panel.destinatariosAviso.length === 0} className={BOTON}>{enviando ? <IconLoader2 size={15} className="animate-spin" /> : <IconBellRinging size={15} />} Enviar aviso</button>
+        </div>
+      </form>
     </VentanaModal>
   );
 }

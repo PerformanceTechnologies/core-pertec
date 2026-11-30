@@ -151,3 +151,27 @@ export function lineasDeEntrega(
   if (lineas.length === 0) return { ok: false, error: "Anota al menos un equipo que sale." };
   return { ok: true, lineas };
 }
+
+// ---------- Aviso de devolución ----------------------------------------------------------------
+
+/** Días de calendario de `hoy` a `fecha` (ambas AAAA-MM-DD). Negativo = ya pasó. */
+export function diasHastaFecha(hoy: string, fecha: string): number {
+  return Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86_400_000);
+}
+
+/** «hoy», «mañana», «en 3 días» o «atrasada 2 días»: cuándo llegan los equipos. */
+export function etiquetaDevolucion(dias: number): string {
+  if (dias === 0) return "hoy";
+  if (dias === 1) return "mañana";
+  if (dias > 1) return `en ${dias} días`;
+  return `atrasada ${-dias} ${-dias === 1 ? "día" : "días"}`;
+}
+
+/**
+ * Ordena los arriendos abiertos por urgencia de devolución: primero los que tienen aviso de devolución, por su fecha
+ * (los atrasados al principio); luego los que no, por su fecha de vencimiento; al final los que no tienen ninguna fecha.
+ */
+export function ordenarArriendosPorDevolucion<T extends { fechaAviso: string | null; vence: string | null; codigo: string }>(items: T[]): T[] {
+  const grupo = (x: T) => (x.fechaAviso ? 0 : x.vence ? 1 : 2);
+  return [...items].sort((a, b) => grupo(a) - grupo(b) || (a.fechaAviso ?? a.vence ?? "").localeCompare(b.fechaAviso ?? b.vence ?? "") || a.codigo.localeCompare(b.codigo));
+}

@@ -16,6 +16,7 @@ import { pendientesDeComprasTodas } from "@/lib/fin/oc-pendientes";
 import { pendientesRendirGastos } from "@/lib/rendidor/pendientes";
 import { pendientesDeFinanzas } from "@/lib/fin/pendientes-flujos";
 import { plazosDeContratosPendientes } from "@/lib/contratos/pendientes-plazos";
+import { devolucionesPendientes } from "@/lib/fin/arriendo-devolucion-pendientes";
 import PendientesRendirGastos from "@/components/mi-dia/PendientesRendirGastos";
 import { listarResponsables, tareasDeMiDia } from "@/lib/tareas";
 import { resumirMisTareas, resumirTareasPedidas, SLUG_APP_TAREAS } from "@/lib/tareas-modelo";
@@ -426,6 +427,9 @@ export default async function MiDiaPage() {
             <SeccionContratos usuario={usuario} />
           </Suspense>
           <Suspense fallback={null}>
+            <SeccionDevoluciones usuario={usuario} />
+          </Suspense>
+          <Suspense fallback={null}>
             <CuerpoResumen datos={datos} parte="informativo" />
           </Suspense>
         </aside>
@@ -460,6 +464,13 @@ async function SeccionContratos({ usuario }: { usuario: UsuarioConAcceso }) {
   const plazos = await plazosDeContratosPendientes(usuario);
   if (plazos.length === 0) return null;
   return <PendientesRendirGastos pendientes={[{ empresa: "Contratos", empresaSlug: "contratos", esActiva: true, items: plazos }]} titulo="Plazos de Contratos a tu cargo" />;
+}
+
+/** Las devoluciones de equipos en arriendo anunciadas, para los administradores de inventario. */
+async function SeccionDevoluciones({ usuario }: { usuario: UsuarioConAcceso }) {
+  const pendientes = await devolucionesPendientes(usuario);
+  if (pendientes.length === 0) return null;
+  return <PendientesRendirGastos pendientes={pendientes} titulo="Devoluciones de arriendo por recibir" />;
 }
 
 /** Lo pendiente en los flujos de Finanzas donde la persona está asignada (recibir, pagar, facturar, cobrar, banco), en cada empresa. */

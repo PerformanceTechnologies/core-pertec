@@ -1,5 +1,5 @@
 // Prueba las reglas de entrega y devolución de arriendos (lib/fin/arriendo-registros-modelo.ts) con datos inventados.
-import { arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas, sinEntregaRegistrada, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
+import { diasHastaFecha, etiquetaDevolucion, ordenarArriendosPorDevolucion, arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas, sinEntregaRegistrada, type RegistroParaCuenta } from "../lib/fin/arriendo-registros-modelo";
 
 let fallos = 0;
 function ok(cond: boolean, msg: string) {
@@ -92,6 +92,21 @@ console.log("Entrega");
   ok(!lineasDeEntrega([{ productoId: "p1", cantidad: 4 }], tope).ok, "no se entrega más de lo cotizado");
   ok(!lineasDeEntrega([{ productoId: "p9", cantidad: 1 }], tope).ok, "no se entrega algo que no está en la cotización");
   ok(!lineasDeEntrega([{ productoId: "p1", cantidad: 0 }], tope).ok, "una entrega vacía se rechaza");
+}
+
+console.log("Aviso de devolución");
+ok(diasHastaFecha("2026-01-10", "2026-01-13") === 3, "días que faltan");
+ok(diasHastaFecha("2026-01-10", "2026-01-08") === -2, "días de atraso");
+ok(etiquetaDevolucion(0) === "hoy" && etiquetaDevolucion(1) === "mañana" && etiquetaDevolucion(3) === "en 3 días", "etiquetas de lo que viene");
+ok(etiquetaDevolucion(-1) === "atrasada 1 día" && etiquetaDevolucion(-4) === "atrasada 4 días", "etiquetas de atraso");
+{
+  const orden = ordenarArriendosPorDevolucion([
+    { codigo: "V-4", fechaAviso: null, vence: null },
+    { codigo: "V-3", fechaAviso: null, vence: "2026-01-12" },
+    { codigo: "V-2", fechaAviso: "2026-01-15", vence: "2026-01-12" },
+    { codigo: "V-1", fechaAviso: "2026-01-09", vence: "2026-01-20" },
+  ]).map((x) => x.codigo);
+  ok(orden.join(",") === "V-1,V-2,V-3,V-4", "primero los con aviso (por fecha), luego los que vencen, al final los sin fecha");
 }
 
 console.log(fallos === 0 ? "\nTodas las comprobaciones correctas." : `\n${fallos} comprobaciones fallaron.`);
