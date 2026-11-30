@@ -21,7 +21,7 @@ export function armarInfoProyecto(x: {
       { etiqueta: "Proyecto", valor: x.nombre },
       { etiqueta: "Mandante", valor: conSigla(x.mandante) },
       { etiqueta: "Cliente", valor: conSigla(x.cliente) },
-      { etiqueta: "Año de inicio", valor: anio ?? "—" },
+      { etiqueta: "Fecha", valor: x.fechaInicio ? x.fechaInicio.slice(0, 10).split("-").reverse().join("-") : "—" },
       { etiqueta: "Tipo", valor: tip ? `${tip} · ${x.tipoTexto}` : x.tipoTexto },
       { etiqueta: "N° interno", valor: x.codigoInterno },
     ],

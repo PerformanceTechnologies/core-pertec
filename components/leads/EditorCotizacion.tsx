@@ -5,7 +5,7 @@ import type { InfoProyecto } from "@/lib/fin/info-proyecto";
 import BuscadorProducto from "@/components/fin/BuscadorProducto";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IconAlertTriangle, IconArrowBackUp, IconCheck, IconDeviceFloppy, IconLoader2, IconNotes, IconPlus, IconSend, IconSparkles, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconCheck, IconDeviceFloppy, IconFolderPlus, IconLoader2, IconNotes, IconPlus, IconSend, IconSparkles, IconTrash } from "@tabler/icons-react";
 import { guardarCotizacionAction } from "@/app/(protegido)/gestion-financiera/acciones-ventas";
 import { clp } from "@/lib/fin/reglas";
 import { textoArriendo, type ArriendoVigente } from "@/lib/fin/arriendos-modelo";
@@ -266,8 +266,19 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
             <select value={d.oportunidadId ?? ""} onChange={(e) => setD({ ...d, oportunidadId: e.target.value || null })} className={CAMPO_C}><option value="">Sin lead</option>{oportunidades.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>
           </Et>
           <Et t="Proyecto" className="sm:col-span-2 lg:col-span-5">
-            <select value={d.proyectoId ?? ""} onChange={(e) => setD({ ...d, proyectoId: e.target.value || null })} className={CAMPO_C}><option value="">Crear al aceptar</option>{proyectoGeneralId && <option value={proyectoGeneralId}>No crear proyecto (queda en General)</option>}{proyectos.map((p) => <option key={p.id} value={p.id} title={p.info.datos.map((x) => `${x.etiqueta}: ${x.valor}`).join("\n")}>{p.info.codigo} · {p.nombre}</option>)}</select>
-            {(() => { const sel = proyectos.find((p) => p.id === d.proyectoId); return sel ? <span className="mt-1.5 block"><CodigoProyecto info={sel.info} /></span> : null; })()}
+            {/* Un proyecto se crea SIEMPRE al aceptar la cotización: no se elige uno existente ni se deja en General.
+                Si la cotización ya venía ligada a un proyecto (de antes), se muestra ese, sin poder cambiarlo. */}
+            {(() => {
+              const sel = proyectos.find((p) => p.id === d.proyectoId);
+              if (d.proyectoId && d.proyectoId === proyectoGeneralId) return <span className="flex min-h-10 items-center rounded-xl bg-tinta/[0.05] px-3 text-sm text-gris">General (se definió antes)</span>;
+              if (sel) return <span className="flex min-h-10 items-center gap-2 rounded-xl bg-tinta/[0.05] px-3 text-sm text-tinta"><CodigoProyecto info={sel.info} /> {sel.nombre}</span>;
+              return (
+                <span className="flex min-h-10 items-center gap-2 rounded-xl border border-dashed border-naranjo/40 bg-naranjo/[0.05] px-3 py-2 text-sm text-tinta">
+                  <IconFolderPlus size={17} className="shrink-0 text-naranjo" />
+                  <span>Se creará un <strong className="font-semibold">proyecto nuevo</strong> al aceptar la cotización</span>
+                </span>
+              );
+            })()}
           </Et>
         </div>
       </Seccion>
