@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { RUTA_FIN, RUTA_LEADS } from "@/lib/fin/datos";
 import { contextoArriendoApi, crearRegistro, eliminarBorrador, enlazarLineaConProducto, marcarCobrado, validarRegistro } from "@/lib/fin/arriendo-registros";
+import { avisarDevolucion, contextoParaAvisarApi } from "@/lib/fin/arriendo-devolucion-aviso";
 import type { TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
 
 // Entrega y devolución de arriendos. Cada acción vuelve a comprobar quién es: se pueden invocar directo por HTTP.
 // Pueden Gestión financiera, Leads o Inventario (ver contextoArriendoApi).
 
-export type ResultadoArriendo = { ok: true; id?: string; cerrado?: boolean } | { ok: false; error: string };
+export type ResultadoArriendo = { ok: true; id?: string; cerrado?: boolean; mensaje?: string } | { ok: false; error: string };
 
 const UUID = /^[0-9a-f-]{36}$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -109,6 +110,26 @@ export async function enlazarProductoLineaAction(lineaId: string, productoId: st
     await enlazarLineaConProducto(ctx, lineaId, productoId);
     refrescar();
     return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/**
+ * Avisa a bodega que los equipos de un arriendo se van a devolver (fecha estimada y nota). Pueden Ventas y Finanzas; le llega a
+ * los administradores de inventario por la campana, Mi Día y correo.
+ */
+export async function avisarDevolucionArriendoAction(hitoId: string, fd: FormData): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoParaAvisarApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
+    const fecha = String(fd.get("fecha") ?? "");
+    if (!FECHA.test(fecha)) return { ok: false, error: "Elige la fecha en que se devuelven los equipos." };
+    const r = await avisarDevolucion(ctx, hitoId, { fecha, nota: String(fd.get("nota") ?? "").trim().slice(0, 600) || null });
+    refrescar();
+    const falla = r.correosFallidos.length;
+    return { ok: true, mensaje: `Aviso enviado a ${r.destinatarios.length} ${r.destinatarios.length === 1 ? "persona" : "personas"} de inventario (campana y Mi Día)${falla ? `; el correo no llegó a ${falla}` : " y por correo"}.` };
   } catch (e) {
     return fallo(e);
   }

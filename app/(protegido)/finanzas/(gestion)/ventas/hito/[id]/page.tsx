@@ -81,7 +81,7 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
 
           {panel && (
             <Seccion titulo="Entrega y devolución" icono={<IconTruckDelivery size={15} />}>
-              {panel.p ? <EntregaDevolucion panel={panel.p} /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{panel.error}</p>}
+              {panel.p ? <EntregaDevolucion panel={panel.p} puedeAvisar /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{panel.error}</p>}
             </Seccion>
           )}
 

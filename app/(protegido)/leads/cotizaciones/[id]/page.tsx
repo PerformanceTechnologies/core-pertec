@@ -169,7 +169,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
 
       {paneles.map((x) => (
         <Seccion key={x.id} titulo="Entrega y devolución">
-          {x.p ? <EntregaDevolucion panel={x.p} /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{x.error}</p>}
+          {x.p ? <EntregaDevolucion panel={x.p} puedeAvisar /> : <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{x.error}</p>}
         </Seccion>
       ))}
 
