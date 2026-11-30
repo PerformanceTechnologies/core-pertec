@@ -173,7 +173,7 @@ export default function BuscadorGlobal({
             value={consulta}
             onChange={(evento) => setConsulta(evento.target.value)}
             onKeyDown={alTecladoInput}
-            placeholder="Buscar una app, o preguntar por los datos…"
+            placeholder="Busca una app o pregunta: ¿qué equipos están arrendados?"
             className="w-full bg-transparent text-sm text-tinta placeholder:text-tinta/35 focus:outline-none"
           />
         </div>
