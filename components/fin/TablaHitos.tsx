@@ -20,6 +20,16 @@ const TRABAJO = [
  * La hoja «Ventas y CxC»: una fila por hito. Los campos MANUAL se editan en la misma fila y la
  * etapa se recalcula sola. Se marcan hitos del mismo cliente para registrar su factura.
  */
+/**
+ * El nombre de la fila: código y descripción. El período se agrega solo si distingue algo (un mes, una parte):
+ * «Única» —un solo hito— no dice nada y antes tapaba la descripción.
+ */
+const tituloHito = (h: HitoVista) => {
+  const periodo = h.periodo?.trim();
+  const util = periodo && !/^[uú]nica$/i.test(periodo) && periodo !== h.descripcion;
+  return `${h.codigo} · ${h.descripcion}${util ? ` · ${periodo}` : ""}`;
+};
+
 export default function TablaHitos({ hitos, tasaIva, hoy, ocs = {} }: { hitos: HitoVista[]; tasaIva: number; hoy: string; /** OC del cliente cargadas como documento, por hito: se ven en una ventana desde el ícono. */ ocs?: Record<string, { id: string; nombre: string }[]> }) {
   const [marcados, setMarcados] = useState<string[]>([]);
   const elegidos = useMemo(() => hitos.filter((h) => marcados.includes(h.id)), [hitos, marcados]);
@@ -77,7 +87,7 @@ export default function TablaHitos({ hitos, tasaIva, hoy, ocs = {} }: { hitos: H
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="min-w-0 font-semibold text-tinta hover:text-naranjo">{h.codigo} · {h.periodo ?? h.descripcion}</Link>
+                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="min-w-0 font-semibold text-tinta hover:text-naranjo">{tituloHito(h)}</Link>
                   <span className="shrink-0 text-right text-sm font-bold tabular-nums text-tinta"><Monto valor={h.neto} /></span>
                 </div>
                 <span className="block truncate text-[11px] text-gris">{h.clienteNombre ?? "Sin cliente"} · {h.proyectoNombre ?? "Sin proyecto"}</span>
@@ -127,7 +137,7 @@ export default function TablaHitos({ hitos, tasaIva, hoy, ocs = {} }: { hitos: H
                   )}
                 </td>
                 <td className={TD}>
-                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="block truncate font-semibold text-tinta hover:text-naranjo" title={`${h.codigo} · ${h.periodo ?? h.descripcion}`}>{h.codigo} · {h.periodo ?? h.descripcion}</Link>
+                  <Link href={`/finanzas/ventas/hito/${h.id}`} className="block truncate font-semibold text-tinta hover:text-naranjo" title={tituloHito(h)}>{tituloHito(h)}</Link>
                   <span className="block truncate text-[11px] text-gris" title={`${h.clienteNombre ?? ""} · ${h.proyectoNombre ?? ""}`}>{h.clienteNombre ?? "Sin cliente"} · {h.proyectoNombre ?? "Sin proyecto"}</span>
                 </td>
                 <td className={TD}>
