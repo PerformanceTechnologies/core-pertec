@@ -1,18 +1,19 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { IconCheck, IconLoader2, IconPencil } from "@tabler/icons-react";
+import { IconCheck, IconFileTypePdf, IconLoader2, IconPencil, IconX } from "@tabler/icons-react";
 import { responderCotizacionAction, type EstadoRespuestaCotizacion } from "@/app/cotizacion/[token]/acciones";
 
 const CAMPO = "w-full rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
 
 /**
  * El formulario del cliente en la página del enlace de la cotización: su nombre, el N° de su orden de compra
- * (opcional), un comentario y dos botones: aceptar (pregunta antes) o pedir modificación (exige el comentario).
+ * (opcional), el PDF de esa OC (opcional, solo se guarda al aceptar), un comentario y dos botones: aceptar (pregunta antes) o pedir modificación (exige el comentario).
  */
 export default function RespuestaCotizacion({ token, pideOc }: { token: string; pideOc: boolean }) {
   const [estado, accion, enviando] = useActionState<EstadoRespuestaCotizacion, FormData>(responderCotizacionAction.bind(null, token), null);
   const [modo, setModo] = useState<"aceptada" | "modificacion">("aceptada");
+  const [pdf, setPdf] = useState<{ nombre: string; error: string | null } | null>(null);
 
   if (estado?.ok) {
     return (
@@ -35,6 +36,10 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
           setModo("modificacion");
           return;
         }
+        if (pdf?.error) {
+          e.preventDefault();
+          return;
+        }
         if (elegido !== "modificacion" && !window.confirm("¿Aceptas la cotización tal como está?")) e.preventDefault();
       }}
     >
@@ -47,6 +52,41 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
           <span className="mb-1 block text-xs font-semibold text-tinta/75">N° de tu orden de compra {pideOc ? "(si ya la tienes)" : "(opcional)"}</span>
           <input name="oc" maxLength={60} placeholder="Ej.: 4500123456" className={CAMPO} />
         </label>
+      </div>
+      <div>
+        <span className="mb-1 block text-xs font-semibold text-tinta/75">PDF de tu orden de compra (opcional)</span>
+        <label className={`${CAMPO} flex cursor-pointer items-center gap-2`}>
+          <IconFileTypePdf size={18} className="shrink-0 text-naranjo" />
+          <span className={`min-w-0 flex-1 truncate ${pdf ? "text-tinta" : "text-gris-suave"}`}>{pdf ? pdf.nombre : "Adjuntar PDF (hasta 4 MB)"}</span>
+          {pdf && (
+            <button
+              type="button"
+              aria-label="Quitar el PDF"
+              onClick={(e) => {
+                e.preventDefault();
+                const input = e.currentTarget.closest("label")?.querySelector("input");
+                if (input) input.value = "";
+                setPdf(null);
+              }}
+              className="shrink-0 rounded-full p-0.5 text-gris hover:text-tinta"
+            >
+              <IconX size={15} />
+            </button>
+          )}
+          <input
+            type="file"
+            name="ocPdf"
+            accept="application/pdf,.pdf"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0];
+              if (!f) return setPdf(null);
+              const error = !/\.pdf$/i.test(f.name) && f.type !== "application/pdf" ? "Tiene que ser un PDF." : f.size > 4 * 1024 * 1024 ? "Pesa más de 4 MB: envía uno más liviano." : null;
+              setPdf({ nombre: f.name, error });
+            }}
+          />
+        </label>
+        {pdf?.error ? <p role="alert" className="mt-1 text-xs font-medium text-alerta">{pdf.error}</p> : <p className="mt-1 text-xs text-gris">Se guarda solo si aceptas la cotización.</p>}
       </div>
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-tinta/75">{modo === "modificacion" ? "¿Qué hay que modificar? *" : "Comentario (opcional)"}</span>

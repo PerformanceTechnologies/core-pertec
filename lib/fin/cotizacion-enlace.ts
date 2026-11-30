@@ -31,6 +31,9 @@ const FORMA_TOKEN = /^[A-Za-z0-9_-]{24,64}$/;
 const FALTA_SQL = "Falta correr el SQL supabase/fin/0021_cotizacion_enlace_cliente.sql.";
 const TABLA = "fin_cotizacion_enlaces";
 
+/** Tope del PDF de la OC que sube el cliente (el formulario viaja en una Server Action; ver next.config.ts). */
+export const TOPE_OC_PDF = 4 * 1024 * 1024;
+
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export interface EnlaceCotizacion {
@@ -139,7 +142,7 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export async function responderEnlaceCotizacion(
   token: string,
   respuesta: "aceptada" | "modificacion",
-  datos: { nombre: string; comentario: string; oc: string },
+  datos: { nombre: string; comentario: string; oc: string; ocPdf?: { nombre: string; contenido: Buffer } | null },
   origen: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const enlace = await leerEnlaceCotizacion(token);
@@ -152,8 +155,14 @@ export async function responderEnlaceCotizacion(
   const oc = una(datos.oc, 60);
   if (!nombre) return { ok: false, error: "Escribe tu nombre." };
   if (respuesta === "modificacion" && !comentario) return { ok: false, error: "Cuéntanos qué hay que modificar." };
+  // La OC en PDF es opcional y solo se guarda al aceptar. Se revisa ANTES de tocar nada.
+  const ocPdf = respuesta === "aceptada" && datos.ocPdf && datos.ocPdf.contenido.length > 0 ? datos.ocPdf : null;
+  if (ocPdf) {
+    if (ocPdf.contenido.length > TOPE_OC_PDF) return { ok: false, error: "El PDF de la OC pesa más de 4 MB. Envía uno más liviano o acepta solo con el número." };
+    if (!ocPdf.contenido.subarray(0, 1024).toString("latin1").includes("%PDF-")) return { ok: false, error: "El archivo de la OC tiene que ser un PDF." };
+  }
 
-  const { data: c } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, version, titulo, estado, oportunidad_id").eq("id", enlace.cotizacionId).eq("empresa_id", enlace.empresaId).maybeSingle();
+  const { data: c } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, version, titulo, estado, oportunidad_id, cliente_id").eq("id", enlace.cotizacionId).eq("empresa_id", enlace.empresaId).maybeSingle();
   if (!c) return { ok: false, error: "No se encontró la cotización." };
   if (!["borrador", "enviada"].includes(String(c.estado))) return { ok: false, error: c.estado === "aceptada" ? "Esta cotización ya está aceptada." : "Esta cotización ya no se puede responder." };
   const ctx = await contextoDeEnlace(enlace);
@@ -186,10 +195,15 @@ export async function responderEnlaceCotizacion(
     }
   }
 
+  // La OC en PDF: queda en la Documentación de la cotización (tipo «OC», la ven también sus hitos). Si no se pudo
+  // guardar, la aceptación igual vale: se avisa en el correo para que la pidan por otro lado.
+  let pdfGuardado: boolean | null = null;
+  if (ocPdf) pdfGuardado = await guardarOcPdf(ctx, enlace.cotizacionId, (c.cliente_id as string | null) ?? null, numero, oc, nombre, ocPdf.contenido);
+
   // Historial y actividad (en la cotización y en el lead), con el nombre del cliente.
   const detalle =
     respuesta === "aceptada"
-      ? `Cotización ${numero} aceptada por ${nombre} (cliente, por enlace)${oc ? `, OC ${oc}` : ""}${comentario ? `: «${una(comentario, 300)}»` : ""}`
+      ? `Cotización ${numero} aceptada por ${nombre} (cliente, por enlace)${oc ? `, OC ${oc}` : ""}${pdfGuardado ? " (adjuntó la OC en PDF)" : ""}${comentario ? `: «${una(comentario, 300)}»` : ""}`
       : `${nombre} (cliente, por enlace) pide modificar la cotización ${numero}: «${una(comentario, 300)}»`;
   await supabaseAdmin.from("fin_auditoria").insert({
     empresa_id: enlace.empresaId, tabla: "fin_cotizaciones", registro_id: enlace.cotizacionId,
@@ -203,7 +217,7 @@ export async function responderEnlaceCotizacion(
   const url = `${origen.replace(/\/+$/, "")}/leads/cotizaciones/${enlace.cotizacionId}`;
   const asunto = respuesta === "aceptada" ? `El cliente aceptó la cotización ${numero}` : `El cliente pide modificar la cotización ${numero}`;
   const html = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5;color:#171411">
-<p><strong>${esc(nombre)}</strong> ${respuesta === "aceptada" ? "aceptó" : "pidió modificar"} la cotización <strong>${esc(numero)}</strong> (${esc(String(c.titulo ?? ""))}) desde el enlace del correo.${oc ? ` OC del cliente: <strong>${esc(oc)}</strong>.` : ""}</p>
+<p><strong>${esc(nombre)}</strong> ${respuesta === "aceptada" ? "aceptó" : "pidió modificar"} la cotización <strong>${esc(numero)}</strong> (${esc(String(c.titulo ?? ""))}) desde el enlace del correo.${oc ? ` OC del cliente: <strong>${esc(oc)}</strong>.` : ""}${pdfGuardado ? " Adjuntó el PDF de su OC: quedó en la Documentación de la cotización." : ""}${pdfGuardado === false ? " Intentó adjuntar el PDF de su OC, pero no se pudo guardar: pídeselo por correo." : ""}</p>
 ${comentario ? `<p style="margin:12px 0;padding:10px 14px;border-left:3px solid #c85217;background:#faf8f5">${esc(comentario).replace(/\n/g, "<br>")}</p>` : ""}
 <p>${respuesta === "aceptada" ? "La cotización quedó aceptada en el Core, con sus hitos en una sola parte. Si había que repartirlos de otra forma (mensual, por partes), ajústalos en Ventas." : "La cotización sigue enviada: corrígela o crea una nueva versión y vuelve a enviarla (el cliente recibe un enlace nuevo)."}</p>
 <p><a href="${esc(url)}" style="color:#c85217;font-weight:600">Ver la cotización en el Core</a></p></div>`;
@@ -213,4 +227,39 @@ ${comentario ? `<p style="margin:12px 0;padding:10px 14px;border-left:3px solid 
     console.error("[cotizacion-enlace] no se pudo avisar a quien envió la cotización:", e instanceof Error ? e.message : e);
   }
   return { ok: true };
+}
+
+/**
+ * Guarda el PDF de la OC del cliente en SharePoint (carpeta de ventas del cliente) y lo deja como adjunto «oc_cliente»
+ * de la cotización. Si SharePoint falla, queda en el Storage del Core. true = guardado.
+ */
+async function guardarOcPdf(ctx: ContextoFin, cotizacionId: string, clienteId: string | null, numero: string, oc: string, nombreCliente: string, contenido: Buffer): Promise<boolean> {
+  try {
+    const [{ guardarArchivo }, { nombreUnico }, { carpetaVentaCliente }, { randomUUID }] = await Promise.all([
+      import("../archivos/almacen"), import("../archivos/sharepoint-core"), import("../archivos/carpetas"), import("node:crypto"),
+    ]);
+    let cliente: string | null = null;
+    if (clienteId) {
+      const { data } = await supabaseAdmin.from("finanzas_contactos").select("razon_social").eq("id", clienteId).maybeSingle();
+      cliente = (data?.razon_social as string | undefined) ?? null;
+    }
+    const nombre = `OC ${oc || "cliente"} - ${numero}`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
+    let ruta: string;
+    try {
+      ruta = await guardarArchivo({ carpeta: carpetaVentaCliente(ctx.empresa.nombre, cliente), nombre: nombreUnico(nombre, "pdf"), contenido, tipo: "application/pdf" });
+    } catch {
+      ruta = `${ctx.empresa.id}/cotizacion/${cotizacionId}/${randomUUID()}.pdf`;
+      const { error } = await supabaseAdmin.storage.from("finanzas").upload(ruta, contenido, { contentType: "application/pdf" });
+      if (error) throw new Error(error.message);
+    }
+    const { error } = await supabaseAdmin.from("fin_adjuntos").insert({
+      empresa_id: ctx.empresa.id, entidad_tipo: "cotizacion", entidad_id: cotizacionId, tipo: "oc_cliente", ruta,
+      nombre: `${nombre}.pdf`.slice(0, 200), mime: "application/pdf", tamano: contenido.length, subido_por: `cliente: ${nombreCliente}`.slice(0, 200),
+    });
+    if (error) throw new Error(error.message);
+    return true;
+  } catch (e) {
+    console.error("[cotizacion-enlace] no se pudo guardar el PDF de la OC del cliente:", e instanceof Error ? e.message : e);
+    return false;
+  }
 }

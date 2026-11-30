@@ -106,6 +106,9 @@ const CABECERAS_DE_SEGURIDAD = [
 const nextConfig: NextConfig = {
   // No anunciar la tecnología del servidor en cada respuesta (X-Powered-By).
   poweredByHeader: false,
+  // El cliente puede adjuntar el PDF de su OC al aceptar una cotización (app/cotizacion/[token]): hasta 4 MB
+  // (TOPE_OC_PDF) más el resto del formulario. El 1 MB por omisión no alcanzaba para un PDF escaneado.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   async headers() {
     return [{ source: "/:path*", headers: CABECERAS_DE_SEGURIDAD }];
   },
