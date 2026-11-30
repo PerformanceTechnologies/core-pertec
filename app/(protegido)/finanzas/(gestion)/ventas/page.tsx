@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconFileSearch, IconPlus, IconReceipt2 } from "@tabler/icons-react";
 import { cargarVista, contextoFin, ocsDeHitos, RUTA_VENTAS } from "@/lib/fin/datos";
+import { queSeVendeEnCotizaciones } from "@/lib/fin/cotizacion-resumen";
 import { listarEmisiones } from "@/lib/fin/dte/servicio";
 import { ETAPAS_HITO, clp, clpCorto, fechaCl, type EtapaHito } from "@/lib/fin/reglas";
 import { DTE_CORTO, TIPOS_DTE } from "@/lib/fin/modelo";
@@ -29,11 +30,13 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
     .filter((d) => d.estado === "vigente" && [33, 34, 56].includes(d.tipoDte) && d.saldo > 0)
     .map((d) => ({ id: d.id, folio: d.folio, clienteId: d.contraparteId, clienteNombre: d.razonSocial, fechaEmision: d.fechaEmision, vence: d.fechaVencimiento, saldo: d.saldo }));
 
+  // Qué se arrienda o vende en cada cotización (sus líneas): identifica cada fila y entra en la búsqueda.
+  const queSeVende = ver === "hitos" ? await queSeVendeEnCotizaciones(activos.map((h) => h.cotizacionId)).catch(() => ({} as Record<string, string>)) : {};
   const q = (sp.q ?? "").toLowerCase().trim();
   const filtrados = activos
     .filter((h) => !sp.etapa || h.etapa === sp.etapa)
     .filter((h) => sp.sinFecha !== "1" || (h.tipoFlujo === "Por facturar" && h.fechaAceptacion && !h.fechaFlujo))
-    .filter((h) => !q || `${h.codigo} ${h.descripcion} ${h.periodo ?? ""} ${h.clienteNombre ?? ""} ${h.proyectoNombre ?? ""} ${h.factura?.folio ?? ""}`.toLowerCase().includes(q));
+    .filter((h) => !q || `${h.codigo} ${h.descripcion} ${h.tipo} ${h.periodo ?? ""} ${h.clienteNombre ?? ""} ${h.proyectoNombre ?? ""} ${h.cotizacionNumero ?? ""} ${h.cotizacionId ? queSeVende[h.cotizacionId] ?? "" : ""} ${h.factura?.folio ?? ""}`.toLowerCase().includes(q));
 
   return (
     <div className="space-y-3">
@@ -109,7 +112,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
           {filtrados.length === 0 ? (
             <Vacio titulo={activos.length ? "Ningún hito con ese filtro" : "Todavía no hay hitos"} texto={activos.length ? "Prueba con otra etapa o borra la búsqueda." : "Los hitos nacen solos al aceptar una cotización en Leads. Para un trabajo suelto, usa «Nuevo hito»."} icono={<IconReceipt2 size={24} stroke={1.6} />}>{activos.length ? <Link href={`${RUTA_VENTAS}`} className={BOTON_SEC}>Ver todos</Link> : <Link href={"/leads"} className={BOTON}>Ir a Leads</Link>}</Vacio>
           ) : (
-            <TablaHitos hitos={filtrados} tasaIva={v.p.tasaIva} hoy={v.hoy} ocs={await ocsDeHitos(ctx.empresa.id, filtrados).catch(() => ({}))} />
+            <TablaHitos hitos={filtrados} queSeVende={queSeVende} tasaIva={v.p.tasaIva} hoy={v.hoy} ocs={await ocsDeHitos(ctx.empresa.id, filtrados).catch(() => ({}))} />
           )}
         </>
       )}
