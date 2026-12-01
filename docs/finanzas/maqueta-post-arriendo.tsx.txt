@@ -1,0 +1,120 @@
+"use client";
+
+// VISTA PREVIA TEMPORAL — NO SUBIR. Maqueta del cobro post-arriendo con datos inventados.
+
+import { useState } from "react";
+import { IconAlertTriangle, IconArrowBackUp, IconCalendarDue, IconCheck, IconReceipt } from "@tabler/icons-react";
+import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { TARJETA } from "@/lib/estilos";
+
+const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+
+export default function VistaPrevia() {
+  const [reparacion, setReparacion] = useState("350000");
+  const [incluir, setIncluir] = useState({ exceso: true, noDevuelto: true, danado: true });
+  const [creado, setCreado] = useState(false);
+
+  const tarifaDia = 45_000;
+  const diasExtra = 16;
+  const exceso = tarifaDia * diasExtra;
+  const reposicion = 1_280_000;
+  const danado = Number(reparacion.replace(/\D/g, "")) || 0;
+  const total = (incluir.exceso ? exceso : 0) + (incluir.noDevuelto ? reposicion : 0) + (incluir.danado ? danado : 0);
+
+  const fila = (clave: keyof typeof incluir, titulo: string, detalle: string, monto: React.ReactNode) => (
+    <label className="flex items-start gap-3 px-4 py-3">
+      <input type="checkbox" checked={incluir[clave]} onChange={(e) => setIncluir({ ...incluir, [clave]: e.target.checked })} className="mt-1 accent-[var(--color-naranjo)]" disabled={creado} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-tinta">{titulo}</span>
+        <span className="block text-xs text-gris">{detalle}</span>
+      </span>
+      <span className="shrink-0 text-sm font-bold tabular-nums text-tinta">{monto}</span>
+    </label>
+  );
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-10 p-6">
+      <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">Vista previa local con datos inventados. Nada de esto está en el Core.</p>
+
+      {/* 1. En el hito, al validar la devolución que cierra el arriendo */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-gris">1 · En el hito V-0007, después de validar la devolución</h2>
+
+        <div className={`${TARJETA} overflow-hidden`}>
+          <div className="flex items-start gap-3 border-b border-borde px-4 py-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet-500/12 text-violet-700 dark:text-violet-300"><IconArrowBackUp size={17} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-tinta">Cierre del arriendo</p>
+              <p className="text-xs text-gris">Entregado el 05-10-2026 · devuelto el 20-12-2026 · <b className="text-tinta">76 días</b> (cotizado: 60)</p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-borde">
+            {fila("exceso", "Días sobre el plazo", `${diasExtra} días × ${clp(tarifaDia)} (tarifa diaria de la cotización)`, clp(exceso))}
+            {fila("noDevuelto", "No devuelto: 1 × Generador 20 kVA", "Al costo del producto en inventario", clp(reposicion))}
+            {fila("danado", "Dañado: 1 × Vulcanizador", "Reparación: lo anota quien revisó el equipo", (
+              <span className="flex items-center gap-1">$<input value={reparacion} onChange={(e) => setReparacion(e.target.value)} disabled={creado} inputMode="numeric" className={`${CAMPO} !h-8 !min-h-0 w-28 !px-2 !py-0 text-right text-sm`} /></span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borde bg-tinta/[0.02] px-4 py-3">
+            <p className="text-sm text-gris">Cargo post-arriendo <b className="text-base text-tinta">{clp(total)}</b> neto</p>
+            {creado ? (
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><IconCheck size={16} /> Se creó el hito V-0010</span>
+            ) : (
+              <div className="flex gap-2">
+                <button type="button" className={BOTON_SEC}>No cobrar nada</button>
+                <button type="button" onClick={() => setCreado(true)} disabled={total <= 0} className={BOTON}><IconReceipt size={15} /> Crear cargo post-arriendo</button>
+              </div>
+            )}
+          </div>
+        </div>
+        <p className="text-xs text-gris">Reemplaza la casilla «Marcar como cobrado» de los equipos no devueltos.</p>
+      </section>
+
+      {/* 2. Cómo queda en Ventas y cobranza */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-gris">2 · En Ventas y cobranza</h2>
+        <div className={`${TARJETA} divide-y divide-borde`}>
+          {[
+            { t: "V-0007 · Arriendo de equipo vulcanizador", s: "Shaw Almex · PRY-0004", e: "Lista para facturar", m: 2_700_000 },
+            ...(creado ? [{ t: "V-0010 · Cargo post-arriendo · COT-000006", s: "Shaw Almex · PRY-0004", e: "Lista para facturar", m: total }] : []),
+          ].map((h) => (
+            <div key={h.t} className="flex items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-tinta">{h.t}</p>
+                <p className="text-xs text-gris">{h.s}</p>
+              </div>
+              <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{h.e}</span>
+              <span className="w-28 text-right text-sm font-bold tabular-nums text-tinta">{clp(h.m)}</span>
+            </div>
+          ))}
+        </div>
+        {!creado && <p className="text-xs text-gris">Aprieta «Crear cargo post-arriendo» arriba para ver aparecer el hito nuevo.</p>}
+      </section>
+
+      {/* 3. Aviso mientras el arriendo sigue abierto */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-gris">3 · En Mi Día, mientras el equipo sigue afuera</h2>
+        <div className={`${TARJETA} divide-y divide-borde`}>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-500/12 text-amber-700 dark:text-amber-300"><IconCalendarDue size={17} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-tinta">V-0007 lleva 16 días sobre el plazo</p>
+              <p className="text-xs text-gris">Shaw Almex · el extra va en {clp(exceso)} y sigue sumando</p>
+            </div>
+            <button type="button" className={BOTON_SEC}>Ver arriendo</button>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-rose-500/12 text-rose-700 dark:text-rose-300"><IconAlertTriangle size={17} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-tinta">V-0005 cerró con equipos no devueltos sin cobrar</p>
+              <p className="text-xs text-gris">Prueba Cliente · 1 × Compresor</p>
+            </div>
+            <button type="button" className={BOTON_SEC}>Ver arriendo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
