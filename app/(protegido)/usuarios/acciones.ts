@@ -5,7 +5,9 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { exigirAdmin } from "@/lib/autorizacion";
 import { crearUsuario, actualizarUsuario, eliminarUsuario } from "@/lib/usuarios";
 import { reemplazarSubpanelesFinanzas } from "@/lib/finanzas-subpaneles-usuario";
-import { reemplazarEmpresas } from "@/lib/empresas";
+import { listarEmpresas, reemplazarEmpresas } from "@/lib/empresas";
+import { SLUG_POR_OMISION } from "@/lib/empresas-modelo";
+import { asignarFacturador } from "@/lib/fin/flujos";
 import type { Rol } from "@/lib/tipos";
 
 // Los selectores de rol interno (uno por app que lo soporte) llegan como
@@ -37,6 +39,18 @@ function leerEmpresas(form: FormData): string[] {
   return form.getAll("empresas").map(String);
 }
 
+/**
+ * El permiso especial de Finanzas «Puede facturar». Solo se toca si el formulario trae el campo. Vale en las empresas en
+ * que la persona se puede parar (o en la de por omisión si no tiene ninguna marcada). A un administrador no hace falta
+ * dárselo: factura siempre.
+ */
+async function guardarPermisoFacturar(usuarioId: string, form: FormData): Promise<void> {
+  if (form.get("puede_facturar_campo") !== "1") return;
+  const marcadas = leerEmpresas(form);
+  const empresas = marcadas.length ? marcadas : (await listarEmpresas()).filter((e) => e.slug === SLUG_POR_OMISION).map((e) => e.id);
+  await asignarFacturador(usuarioId, form.get("puede_facturar") === "on", empresas);
+}
+
 /** El motivo de la falla, para mostrarlo en el formulario en vez de la pantalla blanca de error. */
 function motivo(e: unknown): string {
   unstable_rethrow(e); // un redirect no es una falla
@@ -65,6 +79,7 @@ async function crearUsuarioYAccesos(form: FormData) {
   });
   await reemplazarSubpanelesFinanzas(usuario.id, leerSubpanelesFinanzas(form));
   await reemplazarEmpresas(usuario.id, leerEmpresas(form));
+  await guardarPermisoFacturar(usuario.id, form);
 }
 
 export async function actualizarUsuarioAction(id: string, form: FormData) {
@@ -82,6 +97,7 @@ export async function actualizarUsuarioAction(id: string, form: FormData) {
     });
     await reemplazarSubpanelesFinanzas(id, leerSubpanelesFinanzas(form));
     await reemplazarEmpresas(id, leerEmpresas(form));
+    await guardarPermisoFacturar(id, form);
   } catch (e) {
     // De vuelta al formulario, con el motivo a la vista. Lo que alcanzó a guardarse queda guardado.
     redirect(`/usuarios/${id}?error=${encodeURIComponent(motivo(e))}`);

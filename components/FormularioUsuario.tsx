@@ -83,6 +83,7 @@ export default function FormularioUsuario({
   empresasAsignadas = [],
   valoresPorDefecto,
   subpanelesFinanzasAsignados,
+  puedeFacturar = false,
   textoBoton,
   correoBloqueado,
   cancelar,
@@ -96,6 +97,8 @@ export default function FormularioUsuario({
   // "facturas-ih" deniega por defecto sin fila explicita (ver
   // lib/finanzas-subpaneles-usuario.ts)
   subpanelesFinanzasAsignados?: string[];
+  /** Tiene el permiso especial de Finanzas «Puede facturar». */
+  puedeFacturar?: boolean;
   textoBoton: string;
   correoBloqueado?: boolean;
   /** A dónde vuelve «Cancelar». */
@@ -178,6 +181,7 @@ export default function FormularioUsuario({
         empresas={todasLasEmpresas.map((e) => ({ id: e.id, slug: e.slug, logo: e.logo, nombre: e.nombre, color: e.color }))}
         empresasAsignadas={empresasAsignadas}
         nombrePorOmision={empresaPorOmision}
+        puedeFacturar={puedeFacturar}
       />
 
       {/* Flotando abajo: en una ficha larga, guardar no obliga a bajar hasta el final. En celular va

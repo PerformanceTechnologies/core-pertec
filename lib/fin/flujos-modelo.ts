@@ -32,6 +32,13 @@ export const FLUJOS = [
 
 export type RolFlujo = (typeof FLUJOS)[number]["roles"][number]["rol"];
 
+/**
+ * Roles de los flujos que NO siguen la regla «sin nadie asignado = cualquiera con la app»: aquí, sin nadie asignado solo
+ * puede el administrador del Core. Facturar emite documentos con valor tributario, así que es un permiso especial que se
+ * da persona por persona (Administración › Usuarios, o «Permisos de flujos»).
+ */
+export const ROLES_ESTRICTOS: readonly string[] = ["ventas_facturador"];
+
 export const ROLES_FLUJO: readonly RolFlujo[] = FLUJOS.flatMap((f) => f.roles.map((r) => r.rol));
 export const esRolFlujo = (x: unknown): x is RolFlujo => typeof x === "string" && (ROLES_FLUJO as readonly string[]).includes(x);
 
