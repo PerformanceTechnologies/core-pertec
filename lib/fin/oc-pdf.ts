@@ -25,9 +25,19 @@ type Navegador = Awaited<ReturnType<typeof lanzarNavegador>>;
 export async function ocAPdfCon(browser: Navegador, d: DatosOc): Promise<Buffer> {
   const page = await browser.newPage();
   try {
-    // Cabe en una hoja si se puede; si no, sigue ordenada en la siguiente (ver cotizacion-impresion.ts).
-    return (await imprimirAjustado(page, htmlDeOc(d), pieDeOc(d))).pdf;
+    return await ocAPdfEnPagina(page, d);
   } finally {
     await page.close().catch(() => {});
   }
+}
+
+type Pagina = Awaited<ReturnType<Navegador["newPage"]>>;
+
+/**
+ * Imprime en una página ya abierta, sin cerrarla. En el servidor Chromium corre en un solo proceso y cerrar la
+ * página cierra el navegador entero, así que para imprimir muchas seguidas se reutiliza la misma página.
+ */
+export async function ocAPdfEnPagina(page: Pagina, d: DatosOc): Promise<Buffer> {
+  // Cabe en una hoja si se puede; si no, sigue ordenada en la siguiente (ver cotizacion-impresion.ts).
+  return (await imprimirAjustado(page, htmlDeOc(d), pieDeOc(d))).pdf;
 }

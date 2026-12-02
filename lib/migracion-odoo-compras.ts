@@ -6,7 +6,7 @@ import { carpetaOcProveedor } from "./archivos/carpetas";
 import { guardarArchivo } from "./archivos/almacen";
 import { auditar, revienta, siguienteNumero, type ContextoFin } from "./fin/datos";
 import { ocParaDocumento } from "./fin/oc-datos";
-import { ocAPdfCon } from "./fin/oc-pdf";
+import { ocAPdfEnPagina } from "./fin/oc-pdf";
 import { lanzarNavegador } from "./playwright-navegador";
 import { nombreArchivoOc } from "./fin/oc-documento";
 
@@ -325,15 +325,29 @@ export async function migrarComprasDesdeOdoo(opciones: {
 
   // ── 4. Archivos: los de Odoo y el PDF de la OC, en la carpeta del proveedor ──
   const ordenesConCompra = ordenes.filter((o) => compraDeOrden.has(o.id));
-  // Chromium en el servidor va llenando /tmp mientras imprime: se cierra cada POR_NAVEGADOR OC (eso libera lo
-  // que usó) y cada ejecución imprime a lo más POR_EJECUCION; lo que falte sigue al recargar el enlace.
-  const POR_NAVEGADOR = 4;
-  const POR_EJECUCION = 12;
+  // En el servidor Chromium corre en un solo proceso: cerrar la página lo cierra entero, y cada navegador deja ~50 MB
+  // de perfil en /tmp que no se borran solos. Por eso: UNA página para todas las OC, y al cerrar se borran los
+  // perfiles que dejó esta importación. Cada ejecución imprime a lo más POR_EJECUCION; el resto, al recargar.
+  const POR_EJECUCION = 40;
+  const inicio = Date.now() - 1000;
   let impresas = 0;
   let navegador: Awaited<ReturnType<typeof lanzarNavegador>> | null = null;
+  let pagina: Awaited<ReturnType<Awaited<ReturnType<typeof lanzarNavegador>>["newPage"]>> | null = null;
   const cerrarNavegador = async () => {
     await navegador?.close().catch(() => {});
     navegador = null;
+    pagina = null;
+    if (!process.env.VERCEL) return;
+    try {
+      const { readdir, stat, rm } = await import("node:fs/promises");
+      for (const nombre of await readdir("/tmp")) {
+        if (!nombre.startsWith("playwright_chromiumdev_profile-")) continue;
+        const info = await stat(`/tmp/${nombre}`).catch(() => null);
+        if (info && info.birthtimeMs >= inicio) await rm(`/tmp/${nombre}`, { recursive: true, force: true }).catch(() => {});
+      }
+    } catch {
+      // Si no se puede limpiar, la próxima ejecución empieza en otra instancia o la limpia lanzarNavegador.
+    }
   };
   const espacioTmp = async () => {
     try {
@@ -344,11 +358,11 @@ export async function migrarComprasDesdeOdoo(opciones: {
       return "";
     }
   };
-  const imprimir = async (d: Parameters<typeof ocAPdfCon>[1]) => {
-    if (impresas > 0 && impresas % POR_NAVEGADOR === 0) await cerrarNavegador();
+  const imprimir = async (d: Parameters<typeof ocAPdfEnPagina>[1]) => {
     try {
       navegador ??= await lanzarNavegador();
-      const pdf = await ocAPdfCon(navegador, d);
+      pagina ??= await navegador.newPage();
+      const pdf = await ocAPdfEnPagina(pagina, d);
       impresas++;
       return pdf;
     } catch (e) {
