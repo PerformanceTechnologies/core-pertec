@@ -513,6 +513,39 @@ export async function actualizarEstado(ctx: ContextoFin, emisionId: string): Pro
   return est.estadoSii;
 }
 
+/**
+ * Pregunta al SII (vía proveedor) por los documentos emitidos que siguen «Enviado al SII» y guarda la respuesta. Hasta
+ * `limite` por vez y sin repetir los consultados hace menos de 2 minutos (el SII tarda en responder y el proveedor limita
+ * el ritmo). Un fallo en uno no corta a los demás.
+ */
+export async function actualizarEstadosPendientes(ctx: ContextoFin, limite = 12): Promise<{ revisados: number; cambiaron: number; pendientes: number }> {
+  const { data: ems } = await supabaseAdmin
+    .from("fin_dte_emisiones")
+    .select("id, documento_id")
+    .eq("empresa_id", ctx.empresa.id)
+    .eq("estado", "emitido")
+    .not("documento_id", "is", null)
+    .not("folio", "is", null)
+    .order("emitido_en", { ascending: false })
+    .limit(200);
+  const porDoc = new Map((ems ?? []).map((e: any) => [e.documento_id as string, e.id as string]));
+  if (!porDoc.size) return { revisados: 0, cambiaron: 0, pendientes: 0 };
+  const { data: docs } = await supabaseAdmin.from("fin_documentos").select("id, estado_sii, estado_sii_en").in("id", [...porDoc.keys()]);
+  const abiertos = (docs ?? []).filter((d: any) => !d.estado_sii || d.estado_sii === "pendiente" || d.estado_sii === "desconocido");
+  const hace2min = Date.now() - 120_000;
+  const toca = abiertos.filter((d: any) => !d.estado_sii_en || Date.parse(d.estado_sii_en) < hace2min).slice(0, limite);
+  let cambiaron = 0;
+  for (const d of toca as any[]) {
+    try {
+      const nuevo = await actualizarEstado(ctx, porDoc.get(d.id)!);
+      if (nuevo !== (d.estado_sii ?? null)) cambiaron += 1;
+    } catch {
+      /* se reintenta en la próxima visita */
+    }
+  }
+  return { revisados: toca.length, cambiaron, pendientes: abiertos.length - toca.length };
+}
+
 /** PDF o XML de un documento emitido (lo entrega el proveedor; no se guarda copia en el Core). */
 export async function archivoEmitido(ctx: ContextoFin, emisionId: string, que: "pdf" | "xml"): Promise<{ nombre: string; contenido: Buffer }> {
   const { cfg, prov } = await proveedorDe(ctx.empresa.id, "consulta");

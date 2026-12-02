@@ -6,7 +6,7 @@ import { RUTA_FIN, auditar, cargarVista, contextoFin, fechaValida, revienta, typ
 import { exigirRol } from "@/lib/fin/flujos";
 import { esAccionRecibido, type CesionDte } from "@/lib/fin/dte/modelo";
 import {
-  actualizarEstado, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
+  actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
   responderRecibido, sincronizarRecibidos, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
@@ -173,6 +173,20 @@ export async function consultarEstadoDteAction(id: string): Promise<Resultado> {
     const est = await actualizarEstado(ctx, id);
     refrescar();
     return { ok: true, mensaje: `Estado en el SII: ${est}.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Pregunta al SII por lo emitido que sigue «Enviado al SII» (la pantalla del archivo lo llama sola al abrirse). */
+export async function actualizarEstadosSiiAction(): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "ventas_facturador", { accion: "consultar el estado en el SII" });
+    const r = await actualizarEstadosPendientes(ctx);
+    if (r.cambiaron) refrescar();
+    const resto = r.pendientes ? ` Quedan ${r.pendientes} por consultar.` : "";
+    return { ok: true, mensaje: r.revisados ? `Se consultaron ${r.revisados} documento(s); ${r.cambiaron ? `${r.cambiaron} cambiaron de estado` : "ninguno cambió de estado todavía"}.${resto}` : "No hay documentos por consultar ahora." };
   } catch (e) {
     return fallo(e);
   }

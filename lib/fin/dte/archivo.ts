@@ -131,6 +131,14 @@ export async function ligarConLibros(empresaId: string, filas: FilaArchivo[]): P
   }
 }
 
+/** Estado en el SII de los documentos (solo los que tienen uno: lo emitido por el Core con el proveedor). */
+export async function estadosSii(documentoIds: string[]): Promise<Map<string, { estado: string; detalle: string | null }>> {
+  const ids = [...new Set(documentoIds.filter(Boolean))];
+  if (!ids.length) return new Map();
+  const { data } = await supabaseAdmin.from("fin_documentos").select("id, estado_sii, estado_sii_detalle").in("id", ids).not("estado_sii", "is", null);
+  return new Map((data ?? []).map((d: any) => [d.id as string, { estado: d.estado_sii as string, detalle: (d.estado_sii_detalle as string | null) ?? null }]));
+}
+
 /** Referencia de SharePoint del PDF o XML de una fila (solo de la empresa indicada). */
 export async function refArchivo(empresaId: string, id: string, que: "pdf" | "xml"): Promise<{ ref: string; nombre: string } | null> {
   const { data } = await supabaseAdmin.from("fin_dte_archivo").select("*").eq("id", id).eq("empresa_id", empresaId).maybeSingle();
