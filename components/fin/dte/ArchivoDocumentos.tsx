@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconDownload, IconEye, IconFileSpreadsheet, IconFileTypePdf, IconFolder } from "@tabler/icons-react";
+import { IconDownload, IconEye, IconFileSpreadsheet, IconFolder } from "@tabler/icons-react";
 import { estadosSii, ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import { cargarVista } from "@/lib/fin/datos";
@@ -28,6 +28,7 @@ export const TIPOS_FILTRO_DTE = [
 const CAMPO_MINI = `${CAMPO} min-h-9! py-1! text-[13px]`;
 const BOTON_MINI_TXT = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-tinta/[0.06] px-3 text-[13px] font-semibold hover:bg-tinta/[0.1]";
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const BOTON_ACCION = "rounded-md border border-dashed border-tinta/25 px-2 py-0.5 text-[11px] font-semibold text-tinta/70 hover:border-naranjo/60 hover:bg-naranjo/[0.06] hover:text-naranjo";
 const BOTON_MINI = "rounded-md bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semibold text-tinta/75 hover:bg-tinta/[0.1]";
 
 /**
@@ -252,7 +253,7 @@ export default async function ArchivoDocumentos({
                         ) : d.saldo > 0 ? (
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-aviso dark:text-amber-300">Pendiente {clp(d.saldo)}</span>
-                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} className={BOTON_MINI}>Ya está {clase === "emitido" ? "cobrado" : "pagado"}</BotonAccion>}
+                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} titulo={`Anota que este documento ya ${clase === "emitido" ? "se cobró" : "se pagó"}. Queda «por conciliar» hasta que aparezca en el banco.`} className={BOTON_ACCION}>Marcar como {clase === "emitido" ? "cobrado" : "pagado"}</BotonAccion>}
                           </span>
                         ) : (
                           <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-ok dark:text-emerald-300">{clase === "emitido" ? "Cobrado" : "Pagado"} y conciliado</span>
@@ -266,8 +267,8 @@ export default async function ArchivoDocumentos({
                             </Link>
                           )}
                           {f.pdf && (
-                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-naranjo hover:bg-naranjo/10">
-                              <IconFileTypePdf size={14} /> PDF
+                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf?descargar=1`} download className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-naranjo hover:bg-naranjo/10" title="Descargar el PDF">
+                              <IconDownload size={14} /> Descargar
                             </a>
                           )}
                           {f.xml && (
