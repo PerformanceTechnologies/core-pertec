@@ -10,10 +10,24 @@ import { imprimirAjustado } from "./cotizacion-impresion";
 export async function ocAPdf(d: DatosOc): Promise<Buffer> {
   const browser = await lanzarNavegador();
   try {
-    const page = await browser.newPage();
+    return await ocAPdfCon(browser, d);
+  } finally {
+    await browser.close();
+  }
+}
+
+type Navegador = Awaited<ReturnType<typeof lanzarNavegador>>;
+
+/**
+ * Igual que ocAPdf, con un navegador ya abierto: para imprimir muchas OC seguidas (la importación desde Odoo).
+ * Abrir y cerrar Chromium por cada una hace fallar la impresión después de unas pocas en el servidor.
+ */
+export async function ocAPdfCon(browser: Navegador, d: DatosOc): Promise<Buffer> {
+  const page = await browser.newPage();
+  try {
     // Cabe en una hoja si se puede; si no, sigue ordenada en la siguiente (ver cotizacion-impresion.ts).
     return (await imprimirAjustado(page, htmlDeOc(d), pieDeOc(d))).pdf;
   } finally {
-    await browser.close();
+    await page.close().catch(() => {});
   }
 }

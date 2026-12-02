@@ -6,7 +6,8 @@ import { carpetaOcProveedor } from "./archivos/carpetas";
 import { guardarArchivo } from "./archivos/almacen";
 import { auditar, revienta, siguienteNumero, type ContextoFin } from "./fin/datos";
 import { ocParaDocumento } from "./fin/oc-datos";
-import { ocAPdf } from "./fin/oc-pdf";
+import { ocAPdfCon } from "./fin/oc-pdf";
+import { lanzarNavegador } from "./playwright-navegador";
 import { nombreArchivoOc } from "./fin/oc-documento";
 
 /**
@@ -324,6 +325,21 @@ export async function migrarComprasDesdeOdoo(opciones: {
 
   // ── 4. Archivos: los de Odoo y el PDF de la OC, en la carpeta del proveedor ──
   const ordenesConCompra = ordenes.filter((o) => compraDeOrden.has(o.id));
+  // Un solo Chromium para todas las OC; si se cae, se abre otro y se reintenta esa OC una vez.
+  let navegador: Awaited<ReturnType<typeof lanzarNavegador>> | null = null;
+  const imprimir = async (d: Parameters<typeof ocAPdfCon>[1]) => {
+    for (let intento = 0; ; intento++) {
+      try {
+        navegador ??= await lanzarNavegador();
+        return await ocAPdfCon(navegador, d);
+      } catch (e) {
+        await navegador?.close().catch(() => {});
+        navegador = null;
+        if (intento >= 1) throw e;
+      }
+    }
+  };
+  try {
   for (let i = 0; i < ordenesConCompra.length; i++) {
     if (opciones.hasta && Date.now() > opciones.hasta) {
       r.pendientes = ordenesConCompra.length - i;
@@ -357,7 +373,7 @@ export async function migrarComprasDesdeOdoo(opciones: {
       const nombrePdf = nombreArchivoOc(datos.documento);
       if (nombresYa.has(nombrePdf)) r.archivos.yaEstaban++;
       else {
-        await registrar(nombrePdf, await ocAPdf(datos.documento), "application/pdf", "oc");
+        await registrar(nombrePdf, await imprimir(datos.documento), "application/pdf", "oc");
         r.archivos.pdfArmados++;
         nuevos++;
       }
@@ -367,6 +383,9 @@ export async function migrarComprasDesdeOdoo(opciones: {
       r.errores.push(`${o.name} (archivos): ${msg}`);
       opciones.alAvanzar?.({ n: i + 1, total: ordenesConCompra.length, oc: o.name, estado: "error", detalle: `archivos: ${msg}` });
     }
+  }
+  } finally {
+    await (navegador as Awaited<ReturnType<typeof lanzarNavegador>> | null)?.close().catch(() => {});
   }
   return r;
 }
