@@ -116,17 +116,19 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
                   <td className="px-3 py-2.5 align-top">
                     {!c.anulada && c.paso !== "Pagada" && c.paso !== "Histórica (Odoo)" && <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />}
                   </td>
-                  <td className={`${TD} max-w-[16rem]`}>
-                    <Link href={`/finanzas/compras/${c.id}`} className="font-semibold text-tinta hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · <span className="text-tinta">{c.descripcion}</span>
+                  <td className={`${TD} max-w-[18rem]`}>
+                    <span className="block truncate" title={`${c.codigo} · ${c.descripcion}`}>
+                      <Link href={`/finanzas/compras/${c.id}`} className="font-semibold text-tinta hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · <span className="text-tinta">{c.descripcion}</span>
+                    </span>
                     <span className="block truncate text-[11px] text-gris">{c.proyectoNombre ?? "General"}{c.fechaRequerida ? ` · para el ${fechaCl(c.fechaRequerida)}` : ""}</span>
                   </td>
                   <td className={TD}><Chip texto={c.estadoOverride ? (c.estadoOverride === "rechazada" ? "Rechazada" : "Anulada") : c.paso} tono={tonoPaso(c.paso)} />{c.motivo && <span className="block text-[10px] text-gris">{c.motivo}</span>}</td>
-                  <td className={`${TD} max-w-[12rem] truncate`}>{c.proveedorNombre ?? "—"}</td>
+                  <td className={`${TD} max-w-[12rem] truncate`} title={c.proveedorNombre ?? undefined}>{c.proveedorNombre ?? <span className="text-gris-suave">—</span>}</td>
                   <td className={`${TD} text-right`}><Monto valor={c.netoCotizado} /></td>
-                  <td className={`${TD} whitespace-nowrap text-xs`}>{c.ocNumero ?? "—"}{c.recepcion && <span className="block text-[10px] text-gris">Recepción {c.recepcion === "si" ? "conforme" : c.recepcion}</span>}</td>
+                  <td className={`${TD} whitespace-nowrap text-xs`}>{c.ocNumero ?? <span className="text-gris-suave">—</span>}{c.recepcion && <span className="block text-[10px] text-gris">Recepción {c.recepcion === "si" ? "conforme" : c.recepcion}</span>}</td>
                   <td className={`${TD} whitespace-nowrap text-xs`}>{c.facturaFolio ? <>N° {c.facturaFolio}<span className="block text-[10px] text-gris">{clp(c.facturaTotal ?? 0)} · vence {fechaCl(c.facturaVence)}</span>{c.diferenciaVsOc ? <span className={`block text-[10px] ${Math.abs(c.diferenciaVsOc) > 1000 && !c.diferenciaAprobada ? "font-semibold text-alerta" : "text-gris"}`}>dif. OC {clp(c.diferenciaVsOc)}</span> : null}</> : "—"}</td>
                   <td className={`${TD} text-right`}>{c.montoFlujo ? <Monto valor={c.montoFlujo} /> : <span className="text-gris-suave">—</span>}{c.fechaFlujo && <span className="block text-[10px] text-gris">{fechaCl(c.fechaFlujo)}</span>}</td>
-                  <td className={`${TD} sticky right-0 whitespace-nowrap bg-superficie shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]`}><><AccionCompra c={c} cuentas={cuentas} hoy={hoy} puede={puede} esAdmin={esAdmin} resumen={resumenes[c.id]} />{esAdmin && <EliminarCompra id={c.id} codigo={c.codigo} />}</></td>
+                  <td className={`${TD} sticky right-0 whitespace-nowrap bg-superficie align-middle shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]`}><span className="flex flex-nowrap items-center justify-end gap-1 [&_.flex-wrap]:flex-nowrap"><AccionCompra c={c} cuentas={cuentas} hoy={hoy} puede={puede} esAdmin={esAdmin} resumen={resumenes[c.id]} compacta />{esAdmin && <EliminarCompra id={c.id} codigo={c.codigo} />}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -176,14 +178,14 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
  * Lo que se puede hacer con una compra en su fila: el botón de su siguiente paso y, si tiene formato de OC, ver su resumen
  * completo (y su PDF). Un administrador ve además «Reactivar» en las anuladas.
  */
-function AccionCompra({ c, cuentas, hoy, puede, esAdmin, resumen }: { c: CompraVista; cuentas: { id: string; nombre: string }[]; hoy: string; puede: PuedeFlujo; esAdmin: boolean; resumen?: ResumenCompra }) {
+function AccionCompra({ c, cuentas, hoy, puede, esAdmin, resumen, compacta = false }: { c: CompraVista; cuentas: { id: string; nombre: string }[]; hoy: string; puede: PuedeFlujo; esAdmin: boolean; resumen?: ResumenCompra; /** En la tabla: «Resumen» como ícono, para que la fila quede en una línea. */ compacta?: boolean }) {
   const paso = <AccionPaso c={c} cuentas={cuentas} hoy={hoy} puede={puede} />;
   if (!c.formatoOc) return paso;
   return (
     <span className="inline-flex flex-wrap items-center justify-end gap-1">
       {paso}
       {resumen && (
-        <ConVentana boton={<><IconEye size={14} /> Resumen</>} titulo={`Solicitud ${c.codigo}`} ancho="max-w-3xl" className={BOTON_SEC}>
+        <ConVentana boton={compacta ? <span title="Ver el resumen de la solicitud" className="inline-flex"><IconEye size={15} /><span className="sr-only">Resumen</span></span> : <><IconEye size={14} /> Resumen</>} titulo={`Solicitud ${c.codigo}`} ancho="max-w-3xl" className={compacta ? `${BOTON_SEC} px-2!` : BOTON_SEC}>
           {(cerrar) => <ResumenConAcciones id={c.id} codigo={c.codigo} paso={c.paso} ocNumero={c.ocNumero} r={resumen} puedeAprobar={puede.compras_aprobador} puedeVisar={puede.compras_visador} cerrar={cerrar} />}
         </ConVentana>
       )}
@@ -298,7 +300,7 @@ function EliminarCompra({ id, codigo }: { id: string; codigo: string }) {
       accion={eliminarCompraAction.bind(null, id)}
       motivo={`¿Por qué se elimina ${codigo}?`}
       titulo="Eliminar (solo administrador)"
-      className="ml-1 inline-flex items-center rounded-lg border border-rose-500/40 bg-rose-500/[0.06] p-1.5 text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50"
+      className="inline-flex items-center rounded-lg border border-rose-500/40 bg-rose-500/[0.06] p-1.5 text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50"
     >
       <IconTrash size={14} />
     </BotonAccion>

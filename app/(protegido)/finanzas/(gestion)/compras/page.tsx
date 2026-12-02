@@ -74,6 +74,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
     <div className="space-y-3">
       <Banda
         compacta
+        densa
         etiqueta="Compras y pagos"
         valor={clp(v.dashboard.porPagar)}
         bajada="Por pagar: facturas de proveedores recibidas que aún no se pagan."
@@ -98,6 +99,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
         <Pestanas
           base={`${RUTA_COMPRAS}`}
           actual={ver}
+          atenuarVacias
           opciones={[
             { clave: "todas", etiqueta: "Todas", n: vivas.length },
             { clave: "mias", etiqueta: devueltas > 0 ? "Mis solicitudes · devueltas" : "Mis solicitudes", n: devueltas > 0 ? devueltas : mias.length },
@@ -108,6 +110,9 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
             { clave: "pagos", etiqueta: "Pagos", n: v.pagos.filter((p) => p.estado !== "anulado").length },
           ]}
         />
+        {ver === "todas" ? (
+          <form className="min-w-[12rem] max-w-xs flex-1"><input name="q" defaultValue={sp.q} placeholder="Buscar compra, proveedor, OC o folio…" title="Busca por código, proveedor, proyecto, OC o folio" className={`${CAMPO} min-h-9! py-1! text-[13px]`} /></form>
+        ) : null}
         <span className="flex-1" />
         <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={BOTON_SEC}><IconFileSearch size={15} /> Solicitar cotización</Link>
         <ConVentana boton={<><IconFileInvoice size={15} /> Factura sin OC</>} titulo="Registrar factura de proveedor sin OC" descripcion="Queda como «Factura sin OC: regularizar» para que pase por aprobación y visado (o se reclame en el SII dentro del plazo)." className={BOTON_SEC}>
@@ -132,7 +137,6 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
 
       {["todas", "aprobar", "visar", "mias"].includes(ver) && (
         <>
-          {ver === "todas" && <form className="max-w-md"><input name="q" defaultValue={sp.q} placeholder="Buscar por código, proveedor, proyecto, OC o folio…" className={CAMPO} /></form>}
           {lista.length === 0 ? (
             <Vacio titulo={ver === "todas" ? "Todavía no hay compras" : ver === "mias" ? "No has creado solicitudes" : "Nada pendiente aquí"} texto={ver === "todas" || ver === "mias" ? "Toda compra parte como solicitud: usa «Nueva solicitud» (arriba a la derecha). Después pasa por aprobación y visado." : "Todo al día. ✓"} icono={<IconShoppingCart size={24} stroke={1.6} />} />
           ) : (
