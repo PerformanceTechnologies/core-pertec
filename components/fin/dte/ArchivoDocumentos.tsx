@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IconDownload, IconEye, IconFileSpreadsheet, IconFileTypePdf, IconFolder } from "@tabler/icons-react";
-import { ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
+import { estadosSii, ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import { cargarVista } from "@/lib/fin/datos";
 import { DTE_CORTO } from "@/lib/fin/modelo";
@@ -11,6 +11,8 @@ import { BotonAccion } from "@/components/fin/ui";
 import { CAMPO } from "@/components/fin/estilos";
 import { TARJETA } from "@/lib/estilos";
 import SubirDocumento from "./SubirDocumento";
+import ActualizarEstadoSii from "./ActualizarEstadoSii";
+import { ETIQUETA_ESTADO_SII, type EstadoSii } from "@/lib/fin/dte/modelo";
 
 const COLUMNAS = ["fecha", "folio", "documento", "nombre", "total", "libros", "archivos"] as const;
 /** Los tipos de documento por los que se puede filtrar la lista (las guías tienen su propia pestaña). */
@@ -78,6 +80,9 @@ export default async function ArchivoDocumentos({
   };
   const { pagina: filas, total, paginas, pag } = ordenarYPaginar(todas, clave, estado);
   await ligarConLibros(empresaId, filas);
+  // Estado en el SII de lo emitido con el proveedor: lo que sigue «Enviado» se consulta solo al abrir la pantalla.
+  const siiDe = clase === "emitido" ? await estadosSii(filas.map((f) => f.documentoId).filter((x): x is string => Boolean(x))) : new Map();
+  const porConsultar = [...siiDe.values()].filter((x) => x.estado === "pendiente" || x.estado === "desconocido").length;
   const baseTabla = conParametros(aqui, { pag: null });
   const quien = clase === "emitido" ? "Cliente" : "Proveedor";
   return (
@@ -131,6 +136,7 @@ export default async function ArchivoDocumentos({
         <a href={`/api/finanzas/dte/archivo/excel?${filtro}`} className={BOTON_MINI_TXT}>
           <IconFileSpreadsheet size={15} /> Excel
         </a>
+        {clase === "emitido" && <ActualizarEstadoSii pendientes={porConsultar} />}
         <SubirDocumento />
       </div>
 
@@ -196,6 +202,7 @@ export default async function ArchivoDocumentos({
                   <ThOrden base={aqui} columna="nombre" e={estado}>{clase === "emitido" && tipos === "guias" ? "Destinatario" : quien}</ThOrden>
                   <ThOrden base={aqui} columna="total" e={estado} alinear="right">Total</ThOrden>
                   <ThOrden base={aqui} columna="libros" e={estado}>En los libros</ThOrden>
+                  {clase === "emitido" && <th className={TH}>En el SII</th>}
                   <ThOrden base={aqui} columna="archivos" e={estado}>Archivos</ThOrden>
                 </tr>
               </thead>
@@ -236,6 +243,16 @@ export default async function ArchivoDocumentos({
                           <span className="text-ok">{clase === "emitido" ? "Cobrado" : "Pagado"} y conciliado</span>
                         )}
                       </td>
+                      {clase === "emitido" && (
+                        <td className={`${TD} text-xs`}>
+                          {(() => {
+                            const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
+                            if (!e) return <span className="text-gris">—</span>;
+                            const color = e.estado === "aceptado" ? "text-ok" : e.estado === "rechazado" ? "text-alerta" : e.estado === "aceptado_reparos" ? "text-aviso" : "text-gris";
+                            return <span className={`font-semibold ${color}`} title={e.detalle ?? undefined}>{ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}</span>;
+                          })()}
+                        </td>
+                      )}
                       <td className={TD}>
                         <span className="flex gap-2 text-[12px] font-semibold">
                           {(f.pdf || f.xml) && (
