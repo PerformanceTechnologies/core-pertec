@@ -5,7 +5,7 @@ import { IconAdjustmentsHorizontal, IconApps, IconBuildingSkyscraper, IconCheck,
 import { obtenerIcono } from "@/lib/iconos";
 import DistintivoEmpresa from "@/components/DistintivoEmpresa";
 import type { Empresa } from "@/lib/empresas-modelo";
-import { Segmentado } from "@/components/admin/PartesFormulario";
+import { Interruptor, Segmentado } from "@/components/admin/PartesFormulario";
 import { Tarjeta } from "@/components/admin/VisualUsuarios";
 
 // Lo del formulario de usuarios que necesita JavaScript: el rol cambia qué se muestra (un
@@ -58,6 +58,7 @@ export default function SelectorDeAcceso({
   empresasAsignadas,
   nombrePorOmision,
   persona,
+  puedeFacturar,
 }: {
   grupos: GrupoDeSelector[];
   rolInicial: "admin" | "usuario";
@@ -72,6 +73,8 @@ export default function SelectorDeAcceso({
   nombrePorOmision: string;
   /** La tarjeta de quién es (la arma el servidor): va arriba de la columna derecha. */
   persona: React.ReactNode;
+  /** Tiene el permiso especial de Finanzas «Puede facturar». */
+  puedeFacturar: boolean;
 }) {
   const [rol, setRol] = useState(rolInicial);
   const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set(asignadas));
@@ -251,6 +254,17 @@ export default function SelectorDeAcceso({
                           ))}
                         </div>
                       </fieldset>
+                    )}
+                    {app.slug === "finanzas" && (
+                      <div className="mt-3 border-t border-borde/60 pt-3">
+                        <input type="hidden" name="puede_facturar_campo" value="1" />
+                        <Interruptor
+                          nombre="puede_facturar"
+                          inicial={puedeFacturar}
+                          etiqueta="Puede facturar"
+                          ayuda="Permiso especial: emitir, enviar y anular facturas, notas y guías. Sin esto, aunque entre a Finanzas solo las ve. Los administradores del Core siempre pueden."
+                        />
+                      </div>
                     )}
                   </div>
                 );

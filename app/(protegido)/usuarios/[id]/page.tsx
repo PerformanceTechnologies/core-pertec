@@ -1,3 +1,4 @@
+import { puedeFacturarEnAlguna } from "@/lib/fin/flujos";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { IconAlertTriangle, IconArrowLeft, IconCircleCheck, IconShieldCheck } from "@tabler/icons-react";
@@ -21,12 +22,13 @@ export default async function EditarUsuarioPage({ params, searchParams }: { para
   const admin = await exigirAdmin();
   const { id } = await params;
   const { error } = await searchParams;
-  const [usuario, apps, subpanelesFinanzasAsignados, empresas, empresasAsignadas] = await Promise.all([
+  const [usuario, apps, subpanelesFinanzasAsignados, empresas, empresasAsignadas, puedeFacturar] = await Promise.all([
     obtenerUsuarioPorId(id),
     listarAplicaciones(),
     obtenerSubpanelesFinanzasGuardados(id),
     listarEmpresas(),
     empresaIdsDeUsuario(id),
+    puedeFacturarEnAlguna(id),
   ]);
   if (!usuario) notFound();
 
@@ -102,6 +104,7 @@ export default async function EditarUsuarioPage({ params, searchParams }: { para
         empresasAsignadas={empresasAsignadas}
         valoresPorDefecto={usuario}
         subpanelesFinanzasAsignados={subpanelesFinanzasAsignados}
+        puedeFacturar={puedeFacturar}
         textoBoton="Guardar cambios"
         correoBloqueado
         cancelar={<Link href="/usuarios" className={BOTON_SUAVE_C}>Cancelar</Link>}
