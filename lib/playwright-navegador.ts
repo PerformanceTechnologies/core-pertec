@@ -15,7 +15,8 @@ async function limpiarPerfilesViejos(): Promise<void> {
     const { readdir, stat, rm } = await import("node:fs/promises");
     const limite = Date.now() - 5 * 60_000;
     for (const nombre of await readdir("/tmp")) {
-      if (!nombre.startsWith("playwright_chromiumdev_profile-")) continue;
+      // Perfiles y archivos de memoria compartida que Chromium deja en /tmp (--disable-dev-shm-usage).
+      if (!nombre.startsWith("playwright_chromiumdev_profile-") && !nombre.startsWith(".org.chromium.Chromium.")) continue;
       const ruta = `/tmp/${nombre}`;
       const info = await stat(ruta).catch(() => null);
       if (info && info.mtimeMs < limite) await rm(ruta, { recursive: true, force: true }).catch(() => {});

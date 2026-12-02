@@ -325,23 +325,40 @@ export async function migrarComprasDesdeOdoo(opciones: {
 
   // ── 4. Archivos: los de Odoo y el PDF de la OC, en la carpeta del proveedor ──
   const ordenesConCompra = ordenes.filter((o) => compraDeOrden.has(o.id));
-  // Un solo Chromium para todas las OC; si se cae, se abre otro y se reintenta esa OC una vez.
+  // Chromium en el servidor va llenando /tmp mientras imprime: se cierra cada POR_NAVEGADOR OC (eso libera lo
+  // que usó) y cada ejecución imprime a lo más POR_EJECUCION; lo que falte sigue al recargar el enlace.
+  const POR_NAVEGADOR = 4;
+  const POR_EJECUCION = 12;
+  let impresas = 0;
   let navegador: Awaited<ReturnType<typeof lanzarNavegador>> | null = null;
+  const cerrarNavegador = async () => {
+    await navegador?.close().catch(() => {});
+    navegador = null;
+  };
+  const espacioTmp = async () => {
+    try {
+      const { statfs } = await import("node:fs/promises");
+      const s = await statfs("/tmp");
+      return ` (libre en /tmp: ${Math.round((s.bavail * s.bsize) / 1_048_576)} MB)`;
+    } catch {
+      return "";
+    }
+  };
   const imprimir = async (d: Parameters<typeof ocAPdfCon>[1]) => {
-    for (let intento = 0; ; intento++) {
-      try {
-        navegador ??= await lanzarNavegador();
-        return await ocAPdfCon(navegador, d);
-      } catch (e) {
-        await navegador?.close().catch(() => {});
-        navegador = null;
-        if (intento >= 1) throw e;
-      }
+    if (impresas > 0 && impresas % POR_NAVEGADOR === 0) await cerrarNavegador();
+    try {
+      navegador ??= await lanzarNavegador();
+      const pdf = await ocAPdfCon(navegador, d);
+      impresas++;
+      return pdf;
+    } catch (e) {
+      await cerrarNavegador();
+      throw new Error(`${e instanceof Error ? e.message.split("\n")[0] : String(e)}${await espacioTmp()}`);
     }
   };
   try {
   for (let i = 0; i < ordenesConCompra.length; i++) {
-    if (opciones.hasta && Date.now() > opciones.hasta) {
+    if ((opciones.hasta && Date.now() > opciones.hasta) || impresas >= POR_EJECUCION) {
       r.pendientes = ordenesConCompra.length - i;
       break;
     }
@@ -385,7 +402,7 @@ export async function migrarComprasDesdeOdoo(opciones: {
     }
   }
   } finally {
-    await (navegador as Awaited<ReturnType<typeof lanzarNavegador>> | null)?.close().catch(() => {});
+    await cerrarNavegador();
   }
   return r;
 }
