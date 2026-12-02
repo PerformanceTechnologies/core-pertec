@@ -11,6 +11,7 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import { BOTON_SEC } from "@/components/fin/estilos";
 import { TARJETA } from "@/lib/estilos";
 import BotonImprimir from "@/components/fin/dte/BotonImprimir";
+import BotonEnviarDte from "@/components/fin/dte/EnviarDocumento";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +157,7 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
         {f.pdfRef && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={BOTON_SEC}><IconFileTypePdf size={15} /> Abrir PDF</a>}
         {f.xmlRef && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={BOTON_SEC}><IconDownload size={15} /> XML</a>}
         {comoXml && vista && <BotonImprimir className={BOTON_SEC} />}
+        {f.clase === "emitido" && (f.pdfRef || f.xmlRef) && <BotonEnviarDte fuente={{ archivo: f.id }} variante="primario" />}
       </div>
       {!comoXml ? (
         <iframe src={`/api/finanzas/dte/archivo/${f.id}/pdf`} title={titulo} className="h-[80vh] w-full rounded-xl border border-borde bg-white" />

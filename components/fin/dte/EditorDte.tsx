@@ -148,7 +148,9 @@ export default function EditorDte({
         return;
       }
       if (r.mensaje) avisar(r.mensaje, r.mensaje.startsWith("No se emitió") ? "error" : modo === "emitir" ? "ok" : "info");
-      router.push(`/finanzas/facturacion/${r.id}`);
+      // Recién emitido: la ficha abre sola la ventana para enviarlo al cliente.
+      const salio = modo === "emitir" && !r.mensaje?.startsWith("No se emitió");
+      router.push(`/finanzas/facturacion/${r.id}${salio ? "?enviar=1" : ""}`);
       router.refresh();
     });
   };

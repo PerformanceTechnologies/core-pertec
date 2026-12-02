@@ -10,6 +10,7 @@ import {
   consultarEstadoDteAction, descartarBorradorAction, ligarGuiaAction, emitirDteAction, guardarBorradorDteAction, resolverEnvioAction, verificarEnvioAction,
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import EditorDte from "@/components/fin/dte/EditorDte";
+import BotonEnviarDte from "@/components/fin/dte/EnviarDocumento";
 import { avisoBloqueo } from "@/components/fin/dte/aviso";
 import { TONO_EMISION, TONO_SII } from "@/components/fin/dte/tonos";
 import { Chip, Seccion } from "@/components/fin/piezas";
@@ -20,8 +21,9 @@ export const dynamic = "force-dynamic";
 
 const RUTA = "/finanzas/facturacion";
 
-export default async function EmisionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EmisionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ enviar?: string }> }) {
   const { id } = await params;
+  const { enviar } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await contextoFin();
   const [em, cfg, v] = await Promise.all([obtenerEmision(ctx.empresa.id, id), configuracionDte(ctx.empresa.id), cargarVista()]);
@@ -110,7 +112,8 @@ export default async function EmisionPage({ params }: { params: Promise<{ id: st
 
       {em.estado === "emitido" && (
         <div className="flex flex-wrap gap-2">
-          <a href={`/api/finanzas/dte/${em.id}/pdf`} target="_blank" className={BOTON}>Ver PDF</a>
+          <BotonEnviarDte fuente={{ emision: em.id }} variante="primario" abrirAlInicio={enviar === "1"} />
+          <a href={`/api/finanzas/dte/${em.id}/pdf`} target="_blank" className={BOTON_SEC}>Ver PDF</a>
           <a href={`/api/finanzas/dte/${em.id}/xml`} className={BOTON_SEC}>Descargar XML</a>
           <BotonAccion accion={consultarEstadoDteAction.bind(null, em.id)}>Consultar estado en el SII</BotonAccion>
           {(esFactura || em.tipoDte === 56) && <Link href={ncHref} className={BOTON_SEC}><IconFileMinus size={15} /> Nota de crédito</Link>}
