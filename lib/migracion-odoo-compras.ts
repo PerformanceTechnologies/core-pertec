@@ -146,8 +146,8 @@ export async function migrarComprasDesdeOdoo(opciones: {
 
   const facturaIds = [...new Set(ordenes.flatMap((o) => o.invoice_ids))];
   const facturasOdoo = facturaIds.length
-    ? await odooSearchRead<{ id: number; l10n_latam_document_number: string | false; l10n_latam_document_type_id_code: string | false; partner_id_vat: string | false; state: string }>(
-        "account.move", [["id", "in", facturaIds]], ["l10n_latam_document_number", "l10n_latam_document_type_id_code", "partner_id_vat", "state"],
+    ? await odooSearchRead<{ id: number; l10n_latam_document_number: string | false; l10n_latam_document_type_id_code: string | false; partner_id_vat: string | false; state: string; amount_total: number }>(
+        "account.move", [["id", "in", facturaIds]], ["l10n_latam_document_number", "l10n_latam_document_type_id_code", "partner_id_vat", "state", "amount_total"],
       )
     : [];
   const facturaOdoo = new Map(facturasOdoo.map((f) => [f.id, f]));
@@ -193,8 +193,23 @@ export async function migrarComprasDesdeOdoo(opciones: {
     revienta("leer las facturas recibidas", error);
     docsCore.push(...((data ?? []) as any[]));
   }
-  const docDe = (f: { l10n_latam_document_number: string | false; l10n_latam_document_type_id_code: string | false; partner_id_vat: string | false }) =>
-    docsCore.find((d) => folioNormal(d.folio) === folioNormal(f.l10n_latam_document_number) && rutNormal(d.rut_contraparte) === rutNormal(f.partner_id_vat) && (!f.l10n_latam_document_type_id_code || String(d.tipo_dte) === String(f.l10n_latam_document_type_id_code)) && d.estado === "vigente") ?? null;
+  // Hay facturas que en Odoo quedaron sin folio (registro incompleto): esas se buscan por RUT y total exacto.
+  const totalesSinFolio = [...new Set(facturasOdoo.filter((f) => !folioNormal(f.l10n_latam_document_number) && f.amount_total > 0).map((f) => Math.round(f.amount_total)))];
+  for (let i = 0; i < totalesSinFolio.length; i += 200) {
+    const { data, error } = await supabaseAdmin.from("fin_documentos").select("id, folio, tipo_dte, rut_contraparte, total, estado").eq("empresa_id", ctx.empresa.id).eq("direccion", "recibido").in("total", totalesSinFolio.slice(i, i + 200));
+    revienta("leer las facturas recibidas", error);
+    docsCore.push(...((data ?? []) as any[]));
+  }
+  const docDe = (f: { l10n_latam_document_number: string | false; l10n_latam_document_type_id_code: string | false; partner_id_vat: string | false; amount_total: number }) => {
+    const mismoRut = (d: (typeof docsCore)[number]) => rutNormal(d.rut_contraparte) === rutNormal(f.partner_id_vat) && d.estado === "vigente";
+    if (folioNormal(f.l10n_latam_document_number)) {
+      return docsCore.find((d) => mismoRut(d) && folioNormal(d.folio) === folioNormal(f.l10n_latam_document_number) && (!f.l10n_latam_document_type_id_code || String(d.tipo_dte) === String(f.l10n_latam_document_type_id_code))) ?? null;
+    }
+    // Sin folio: solo si hay UNA factura de ese proveedor con ese total exacto (si hay dos, no se adivina).
+    const candidatas = docsCore.filter((d) => mismoRut(d) && Number(d.total) === Math.round(f.amount_total) && d.tipo_dte !== 61 && d.tipo_dte !== 52);
+    const unicas = [...new Map(candidatas.map((d) => [d.id, d])).values()];
+    return unicas.length === 1 ? unicas[0] : null;
+  };
 
   // ── 3. Las compras ──
   const compraDeOrden = new Map<number, string>();
