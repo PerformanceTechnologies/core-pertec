@@ -300,6 +300,11 @@ export async function emitir(ctx: ContextoFin, emisionId: string): Promise<Emisi
   if (actual.ambiente !== cfg.ambiente) throw new ErrorDte(`Este borrador es del ambiente de ${actual.ambiente === "produccion" ? "producción" : "pruebas"} y el servidor está en ${cfg.ambiente === "produccion" ? "producción" : "pruebas"}. Crea uno nuevo.`, "ambiente", 409);
 
   const doc = normalizarDocumento(actual.documento);
+  // Sin correo de atención escrito en la factura, va el correo DTE del contacto (así no depende de que el editor lo haya copiado).
+  if (!doc.receptor.correo && actual.contraparteId) {
+    const { data: contacto } = await supabaseAdmin.from("finanzas_contactos").select("correo_dte, correo").eq("id", actual.contraparteId).maybeSingle();
+    doc.receptor.correo = (contacto?.correo_dte as string | null) || (contacto?.correo as string | null) || null;
+  }
   const problemas = validarDocumento(doc, ctx.hoy, cfg.tasaIva);
   if (problemas.length) throw new ErrorDte(problemas.map((p) => p.texto).join(" "), "invalido", 400);
   if (cfg.ambiente === "produccion") {
