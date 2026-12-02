@@ -4,6 +4,27 @@ import "server-only";
 // de lib/sii-rcv.ts (primer consumidor) para reutilizarlo en cualquier otra
 // tarea que necesite renderizar HTML o automatizar un sitio (ej. generación
 // de PDF del Cotizador, ver lib/cotizador/eco-pdf.ts).
+/**
+ * Cada Chromium deja su perfil en /tmp (playwright_chromiumdev_profile-*, con hasta 32 MB de caché) y al cerrarlo
+ * no siempre se borra. En una instancia que sigue viva entre pedidos, /tmp (512 MB) se llena y la impresión empieza
+ * a fallar («Printing failed», «Target page … has been closed»). Se borran solo los de más de 5 minutos: un
+ * navegador que esté imprimiendo ahora mismo (otro pedido en la misma instancia) no se toca.
+ */
+async function limpiarPerfilesViejos(): Promise<void> {
+  try {
+    const { readdir, stat, rm } = await import("node:fs/promises");
+    const limite = Date.now() - 5 * 60_000;
+    for (const nombre of await readdir("/tmp")) {
+      if (!nombre.startsWith("playwright_chromiumdev_profile-")) continue;
+      const ruta = `/tmp/${nombre}`;
+      const info = await stat(ruta).catch(() => null);
+      if (info && info.mtimeMs < limite) await rm(ruta, { recursive: true, force: true }).catch(() => {});
+    }
+  } catch {
+    // Limpiar es un extra: si no se puede, se lanza igual.
+  }
+}
+
 export async function lanzarNavegador() {
   if (process.env.VERCEL) {
     // @sparticuz/chromium-min solo extrae las librerias de sistema que le
@@ -14,6 +35,7 @@ export async function lanzarNavegador() {
 
     const chromium = (await import("@sparticuz/chromium-min")).default;
     const { chromium: playwrightChromium } = await import("playwright-core");
+    await limpiarPerfilesViejos();
     const executablePath = await chromium.executablePath(
       process.env.CHROMIUM_PACK_URL ||
         "https://github.com/Sparticuz/chromium/releases/download/v131.0.1/chromium-v131.0.1-pack.tar"
