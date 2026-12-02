@@ -45,7 +45,9 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? "").toLowerCase().trim();
   const lista = (ver === "aprobar" ? porAprobar : ver === "visar" ? porVisar : ver === "mias" ? mias : v.compras).filter(
     (c) => !q || `${c.codigo} ${c.descripcion} ${c.proveedorNombre ?? ""} ${c.proyectoNombre ?? ""} ${c.ocNumero ?? ""} ${c.facturaFolio ?? ""}`.toLowerCase().includes(q),
-  );
+  )
+    // Lo nuevo arriba (la más reciente primero) y el historial de Odoo al final, también más reciente primero.
+    .sort((x, y) => Number(x.paso === "Histórica (Odoo)") - Number(y.paso === "Histórica (Odoo)") || y.creadoEn.localeCompare(x.creadoEn) || y.codigo.localeCompare(x.codigo, "es", { numeric: true }));
 
   // El resumen completo de cada solicitud con formato de OC de la lista: lo que ve quien aprueba en el popup.
   const conFormato = ver === "pagos" ? [] : lista.filter((c) => c.formatoOc);
