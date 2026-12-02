@@ -12,6 +12,8 @@ import { CAMPO } from "@/components/fin/estilos";
 import { TARJETA } from "@/lib/estilos";
 import SubirDocumento from "./SubirDocumento";
 import ActualizarEstadoSii from "./ActualizarEstadoSii";
+import BotonEnviarDte from "./EnviarDocumento";
+import { TONO_SII } from "./tonos";
 import { ETIQUETA_ESTADO_SII, type EstadoSii } from "@/lib/fin/dte/modelo";
 
 const COLUMNAS = ["fecha", "folio", "documento", "nombre", "total", "libros", "archivos"] as const;
@@ -103,29 +105,30 @@ export default async function ArchivoDocumentos({
           <input type="hidden" name="tipos" value={tipos} />
           {(estado.orden !== "fecha" || estado.dir !== "desc") && <><input type="hidden" name="orden" value={estado.orden} /><input type="hidden" name="dir" value={estado.dir} /></>}
           {pestana !== "guias" && (
-            <div className="w-44">
+            <div className="w-40">
               <select name="tipo" defaultValue={tipoDte ?? ""} className={CAMPO_MINI} aria-label="Tipo de documento">
                 <option value="">Todos los tipos</option>
                 {TIPOS_FILTRO_DTE.map((t) => <option key={t.codigo} value={t.codigo}>{t.texto}</option>)}
               </select>
             </div>
           )}
-          <div className="w-32">
+          <div className="w-28">
             <select name="anio" defaultValue={anio ?? ""} className={CAMPO_MINI}>
               <option value="">Todos los años</option>
               {anios.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
-          <div className="w-24">
+          <div className="w-20">
             <select name="mes" defaultValue={mes ?? ""} className={CAMPO_MINI}>
               <option value="">Mes</option>
               {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
             </select>
           </div>
-          <div className="w-52"><input name="q" defaultValue={q} placeholder={clase === "emitido" ? "Folio, cliente o RUT…" : "Folio, proveedor o RUT…"} className={CAMPO_MINI} /></div>
+          <div className="w-44"><input name="q" defaultValue={q} placeholder={clase === "emitido" ? "Folio, cliente o RUT…" : "Folio, proveedor o RUT…"} className={CAMPO_MINI} /></div>
           <button className={BOTON_MINI_TXT}>Filtrar</button>
         </form>
         <span className="flex-1" />
+        <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold">
           {(["lista", "resumen"] as const).map((x) => (
             <Link key={x} href={`${base}&vista=${x}&${filtro}`} className={`rounded-full px-3 py-1 ${vista === x ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
@@ -138,6 +141,7 @@ export default async function ArchivoDocumentos({
         </a>
         {clase === "emitido" && <ActualizarEstadoSii pendientes={porConsultar} />}
         <SubirDocumento />
+        </div>
       </div>
 
       {resumen ? (
@@ -193,84 +197,86 @@ export default async function ArchivoDocumentos({
             {total.toLocaleString("es-CL")} documento(s) · {soloGuias ? "valor trasladado" : "total neto de NC"} <strong className="text-tinta"><Monto valor={suma} /></strong>
           </p>
           <Paginador base={baseTabla} pag={pag} paginas={paginas} total={total} />
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
-            <table className="w-full min-w-[58rem] text-sm">
-              <thead>
+          <div className="overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
+            <table className="w-full min-w-[62rem] text-sm">
+              <thead className="bg-tinta/[0.03]">
                 <tr className="border-b border-borde">
                   <ThOrden base={aqui} columna="folio" e={estado}>Documento</ThOrden>
                   <ThOrden base={aqui} columna="fecha" e={estado}>Fecha</ThOrden>
                   <ThOrden base={aqui} columna="nombre" e={estado}>{clase === "emitido" && tipos === "guias" ? "Destinatario" : quien}</ThOrden>
                   <ThOrden base={aqui} columna="total" e={estado} alinear="right">Total</ThOrden>
-                  <ThOrden base={aqui} columna="libros" e={estado}>En los libros</ThOrden>
                   {clase === "emitido" && <th className={TH}>En el SII</th>}
+                  <ThOrden base={aqui} columna="libros" e={estado}>En los libros</ThOrden>
                   <ThOrden base={aqui} columna="archivos" e={estado}>Archivos</ThOrden>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-borde">
+              <tbody className="divide-y divide-borde/70">
                 {filas.map((f) => {
                   const d = f.documentoId ? docDe.get(f.documentoId) : undefined;
                   const conSaldo = d && ![61, 52].includes(d.tipoDte);
+                  const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
                   return (
-                    <tr key={f.id}>
-                      <td className={TD}>
-                        <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="group">
-                          <span className="mr-1 rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
-                          <span className="font-semibold text-tinta group-hover:text-naranjo">N° {f.folio ?? "—"}</span>
+                    <tr key={f.id} className="transition-colors hover:bg-tinta/[0.025]">
+                      <td className={`${TD} whitespace-nowrap align-middle`}>
+                        <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="group inline-flex items-center gap-2">
+                          <span className="rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
+                          <span className="font-semibold tabular-nums text-tinta group-hover:text-naranjo">N° {f.folio ?? "—"}</span>
                         </Link>
                       </td>
-                      <td className={`${TD} text-xs text-gris`}>{f.fecha ? fechaCl(f.fecha) : "—"}</td>
-                      <td className={`${TD} max-w-[20rem]`}>
-                        <span className="block truncate">{f.nombre ?? "—"}</span>
-                        {f.rut && <span className="font-mono text-[10px] text-gris">{f.rut}</span>}
+                      <td className={`${TD} whitespace-nowrap align-middle text-xs tabular-nums text-gris`}>{f.fecha ? fechaCl(f.fecha) : "—"}</td>
+                      <td className={`${TD} max-w-[20rem] align-middle`}>
+                        <span className="block truncate font-medium text-tinta" title={f.nombre ?? undefined}>{f.nombre ?? "—"}</span>
+                        {f.rut && <span className="font-mono text-[10.5px] text-gris">{f.rut}</span>}
                       </td>
-                      <td className={`${TD} text-right font-semibold`}>{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</td>
-                      <td className={`${TD} text-xs`}>
+                      <td className={`${TD} whitespace-nowrap text-right align-middle font-semibold tabular-nums`}>{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</td>
+                      {clase === "emitido" && (
+                        <td className={`${TD} whitespace-nowrap align-middle text-xs`}>
+                          {e ? (
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`} title={e.detalle ?? undefined}>
+                              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                              {ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}
+                            </span>
+                          ) : <span className="text-gris-suave">—</span>}
+                        </td>
+                      )}
+                      <td className={`${TD} align-middle text-xs`}>
                         {!d ? (
                           <span className="text-gris">{f.documentoId ? "Registrado" : "Solo archivo"}</span>
                         ) : !conSaldo ? (
                           <span className="text-gris">Registrado</span>
                         ) : d.porConciliar ? (
                           <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-violet-700 dark:text-violet-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar</span>
+                            <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar</span>
                             <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, false)} confirmar={`¿Marcar el documento ${d.folio} como pendiente? Volverá a contar como ${clase === "emitido" ? "por cobrar" : "por pagar"}.`} className={BOTON_MINI}>Marcar pendiente</BotonAccion>
                           </span>
                         ) : d.saldo > 0 ? (
                           <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-aviso">Pendiente {clp(d.saldo)}</span>
+                            <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-aviso dark:text-amber-300">Pendiente {clp(d.saldo)}</span>
                             {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} className={BOTON_MINI}>Ya está {clase === "emitido" ? "cobrado" : "pagado"}</BotonAccion>}
                           </span>
                         ) : (
-                          <span className="text-ok">{clase === "emitido" ? "Cobrado" : "Pagado"} y conciliado</span>
+                          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-ok dark:text-emerald-300">{clase === "emitido" ? "Cobrado" : "Pagado"} y conciliado</span>
                         )}
                       </td>
-                      {clase === "emitido" && (
-                        <td className={`${TD} text-xs`}>
-                          {(() => {
-                            const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
-                            if (!e) return <span className="text-gris">—</span>;
-                            const color = e.estado === "aceptado" ? "text-ok" : e.estado === "rechazado" ? "text-alerta" : e.estado === "aceptado_reparos" ? "text-aviso" : "text-gris";
-                            return <span className={`font-semibold ${color}`} title={e.detalle ?? undefined}>{ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}</span>;
-                          })()}
-                        </td>
-                      )}
-                      <td className={TD}>
-                        <span className="flex gap-2 text-[12px] font-semibold">
+                      <td className={`${TD} whitespace-nowrap align-middle`}>
+                        <span className="flex items-center gap-0.5 text-[12px] font-semibold">
                           {(f.pdf || f.xml) && (
                             <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="inline-flex items-center gap-1 rounded-md bg-naranjo/10 px-2 py-0.5 text-naranjo hover:bg-naranjo/20">
                               <IconEye size={14} /> Ver
                             </Link>
                           )}
                           {f.pdf && (
-                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-naranjo hover:underline">
+                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-naranjo hover:bg-naranjo/10">
                               <IconFileTypePdf size={14} /> PDF
                             </a>
                           )}
                           {f.xml && (
-                            <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className="inline-flex items-center gap-1 text-tinta/70 hover:underline">
+                            <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-tinta/70 hover:bg-tinta/[0.07]">
                               <IconDownload size={14} /> XML
                             </a>
                           )}
-                          {!f.pdf && !f.xml && <span className="text-gris" title="Llegó del SII sin archivo: súbelo o se traerá con SimpleFactura">—</span>}
+                          {clase === "emitido" && (f.pdf || f.xml) && <BotonEnviarDte fuente={{ archivo: f.id }} variante="icono" />}
+                          {!f.pdf && !f.xml && <span className="px-2 text-gris" title="Llegó del SII sin archivo: súbelo o se traerá con SimpleFactura">—</span>}
                         </span>
                       </td>
                     </tr>

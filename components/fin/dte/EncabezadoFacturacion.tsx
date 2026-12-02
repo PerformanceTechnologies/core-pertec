@@ -32,34 +32,37 @@ export default function EncabezadoFacturacion({
 }) {
   return (
     <div className="space-y-2">
-      <section className="rounded-2xl border border-borde/60 bg-superficie px-3.5 py-2.5 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div className="flex items-baseline gap-2.5">
-            <span className="animar-cifra font-condensed text-3xl font-bold leading-none tabular-nums text-tinta">{valor}</span>
-            <span className="text-[11.5px] leading-tight text-gris">{detalle}</span>
-            <span title={info} className="cursor-help self-center text-gris-suave" aria-label={info}><IconInfoCircle size={15} /></span>
+      <section className="overflow-hidden rounded-2xl border border-borde/60 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gris">
+              Emitido este mes{prueba ? " · pruebas" : ""}
+              <span title={info} className="cursor-help text-gris-suave" aria-label={info}><IconInfoCircle size={14} /></span>
+            </p>
+            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
+              <span className="animar-cifra font-condensed text-[2rem] font-bold leading-none tabular-nums text-tinta">{valor}</span>
+              <span className="text-[11.5px] leading-tight text-gris">{detalle.replace(/^Emitido este mes( \(pruebas\))?, /, "")}</span>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`${PILDORA} ${prueba ? "bg-violet-500/10 text-violet-700 dark:text-violet-300" : "bg-emerald-500/12 text-ok"}`}>Ambiente: {prueba ? "Pruebas" : "Producción"}</span>
-            <span className={`${PILDORA} ${bloqueo ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/12 text-ok"}`}>{bloqueo ? "Por configurar" : "Listo para emitir"}</span>
+            <span className={`${PILDORA} ${prueba ? "bg-violet-500/10 text-violet-700 dark:text-violet-300" : "bg-emerald-500/12 text-ok"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />Ambiente: {prueba ? "Pruebas" : "Producción"}</span>
+            <span className={`${PILDORA} ${bloqueo ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/12 text-ok"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{bloqueo ? "Por configurar" : "Listo para emitir"}</span>
             <span className={`${PILDORA} ${urgentes > 0 ? "bg-naranjo/10 text-naranjo" : "bg-tinta/[0.05] text-tinta/70"}`}>Recibidos urgentes: {urgentes}</span>
             <span className={`${PILDORA} bg-tinta/[0.05] text-tinta/70`}>Sin registrar en Compras: {sinRegistrar}</span>
           </div>
         </div>
-        <ol className="mt-2 grid grid-cols-2 gap-x-1 border-t border-borde/60 pt-1.5 sm:grid-cols-3 lg:grid-cols-5" aria-label="Cómo avanza">
+        <ol className="grid grid-cols-2 divide-borde/60 border-t border-borde/60 bg-tinta/[0.015] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x" aria-label="Cómo avanza">
           {pasos.map((p, i) => {
             const pendiente = p.n > 0;
             return (
               <li key={p.titulo} className="min-w-0">
-                <Link href={p.href} scroll={false} className="flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 transition hover:bg-tinta/[0.04]" title={`${p.titulo} · ${p.ayuda}`}>
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.05] text-gris"}`}>{i + 1}</span>
-                  <span className="min-w-0 leading-tight">
-                    <span className="flex items-center gap-1 text-xs font-semibold text-tinta">
-                      <span className="truncate">{p.titulo}</span>
-                      {pendiente && <span className="rounded-full bg-naranjo px-1.5 text-[10px] font-bold leading-4 text-white tabular-nums">{p.n}</span>}
-                    </span>
+                <Link href={p.href} scroll={false} className="flex min-w-0 items-center gap-2.5 px-3.5 py-2.5 transition hover:bg-tinta/[0.04]" title={`${p.titulo} · ${p.ayuda}`}>
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.06] text-gris"}`}>{i + 1}</span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-[12.5px] font-semibold text-tinta">{p.titulo}</span>
                     <span className="block truncate text-[10.5px] text-gris">{p.ayuda}</span>
                   </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.06] text-gris"}`}>{p.n}</span>
                 </Link>
               </li>
             );

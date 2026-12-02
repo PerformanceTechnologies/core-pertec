@@ -70,7 +70,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
         pasos={[
           { titulo: "Lista para facturar", ayuda: "Hitos de Ventas", n: listaParaFacturar.length, href: `/finanzas/ventas?etapa=Lista para facturar`, alerta: listaParaFacturar.length > 0 },
           { titulo: "Borradores", ayuda: "Por emitir o corregir", n: pendientes.length, href: `${RUTA}?ver=borradores`, alerta: pendientes.some((e) => e.estado !== "borrador") },
-          { titulo: "Emitidos", ayuda: "Con folio del SII", n: emitidos.length, href: RUTA },
+          { titulo: "Emitidos en el Core", ayuda: "Con folio del SII, desde aquí", n: emitidos.length, href: RUTA },
           { titulo: "Recibidos por responder", ayuda: "8 días para aceptar o reclamar", n: porResponder.length, href: `${RUTA}?ver=recibidos&estado=responder`, alerta: urgentes.length > 0 },
           { titulo: "Cesiones", ayuda: "Factoring electrónico", n: cesiones.filter((c) => c.estado === "cedida").length, href: `${RUTA}?ver=cesiones` },
         ]}
