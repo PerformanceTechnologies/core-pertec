@@ -71,7 +71,7 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
           {compras.map((c) => (
             <li key={c.id} className={`rounded-xl border bg-superficie p-3.5 ${marcados.includes(c.id) ? "border-naranjo/50 bg-naranjo/[0.04]" : "border-borde"} ${c.anulada ? "opacity-50" : ""}`}>
               <div className="flex items-start gap-3">
-                {!c.anulada && c.paso !== "Pagada" && <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />}
+                {!c.anulada && c.paso !== "Pagada" && c.paso !== "Histórica (Odoo)" && <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 font-semibold text-tinta"><Link href={`/finanzas/compras/${c.id}`} className="hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · {c.descripcion}</p>
@@ -114,7 +114,7 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
               {compras.map((c) => (
                 <tr key={c.id} className={`${marcados.includes(c.id) ? "bg-naranjo/[0.05]" : ""} ${c.anulada ? "opacity-50" : ""}`}>
                   <td className="px-3 py-2.5 align-top">
-                    {!c.anulada && c.paso !== "Pagada" && <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />}
+                    {!c.anulada && c.paso !== "Pagada" && c.paso !== "Histórica (Odoo)" && <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />}
                   </td>
                   <td className={`${TD} max-w-[16rem]`}>
                     <Link href={`/finanzas/compras/${c.id}`} className="font-semibold text-tinta hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · <span className="text-tinta">{c.descripcion}</span>
@@ -194,7 +194,7 @@ function AccionCompra({ c, cuentas, hoy, puede, esAdmin, resumen }: { c: CompraV
 
 /** El botón que resuelve el siguiente paso de una compra. */
 function AccionPaso({ c, cuentas, hoy, puede }: { c: CompraVista; cuentas: { id: string; nombre: string }[]; hoy: string; puede: PuedeFlujo }) {
-  if (c.anulada || c.paso === "Pagada") return null;
+  if (c.anulada || c.paso === "Pagada" || c.paso === "Histórica (Odoo)") return null;
   const otra = (quien: string) => <span className="text-xs text-gris" title="Está asignado a otras personas en «Permisos de flujos»">{quien}</span>;
   const factura = <RegistrarFacturaCompra id={c.id} codigo={c.codigo} netoCotizado={c.netoCotizado} hoy={hoy} />;
   switch (c.paso) {

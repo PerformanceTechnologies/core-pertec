@@ -41,7 +41,7 @@ export default async function ResumenFinanzasPage() {
   const nombre = (id: string | null) => (id ? v.nombreDe.get(id) ?? "—" : "Sin cliente");
 
   const agingCxc = aging(v.hitos.filter((h) => h.factura && !h.anulado).map((h) => ({ vence: h.vence, monto: h.saldo ?? 0 })), v.hoy);
-  const agingCxp = aging(v.compras.filter((c) => c.facturaTotal !== null && !c.fechaPagoReal && !c.anulada).map((c) => ({ vence: c.facturaVence, monto: c.montoFlujo })), v.hoy);
+  const agingCxp = aging(v.compras.filter((c) => c.facturaTotal !== null && !c.fechaPagoReal && !c.anulada && c.paso !== "Histórica (Odoo)").map((c) => ({ vence: c.facturaVence, monto: c.montoFlujo })), v.hoy);
   const maxEtapa = Math.max(...d.porEtapa.map((e) => e.monto), 1);
   const maxFlujo = Math.max(...v.flujo.meses.flatMap((m) => [m.totalEntradas, m.totalSalidas, Math.abs(m.cajaFinal), m.minimo]), 1);
 

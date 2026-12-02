@@ -137,7 +137,7 @@ const buscarCompras: Herramienta = {
       type: "object",
       properties: {
         texto: { type: "string", description: "Parte del proveedor, proyecto, código, descripción, solicitante u OC. Opcional." },
-        paso: { type: "string", enum: ["todos", "pendientes", ...PASOS_COMPRA], description: "pendientes = todas menos Pagada y Anulada." },
+        paso: { type: "string", enum: ["todos", "pendientes", ...PASOS_COMPRA], description: "pendientes = todas menos Pagada, Anulada e Histórica (Odoo)." },
         periodo: { type: "string", description: "'AAAA' o 'AAAA-MM'. Opcional." },
       },
       required: ["paso"],
@@ -152,7 +152,7 @@ const buscarCompras: Herramienta = {
     const rango = rangoDePeriodo(args.periodo);
     const filas = v.compras.filter(
       (c) =>
-        (paso === "todos" || (paso === "pendientes" ? c.paso !== "Pagada" && c.paso !== "Anulada" : c.paso === paso)) &&
+        (paso === "todos" || (paso === "pendientes" ? c.paso !== "Pagada" && c.paso !== "Anulada" && c.paso !== "Histórica (Odoo)" : c.paso === paso)) &&
         enRango(c.creadoEn, rango) &&
         calza(args.texto, c.proveedorNombre, c.proyectoNombre, c.codigo, c.descripcion, c.solicitante, c.solicitanteNombre, c.ocNumero),
     );

@@ -237,6 +237,8 @@ export interface CompraBase {
   ocEnviada?: boolean;
   /** Respuesta del proveedor a la OC. */
   ocRespuesta?: "aceptada" | "rechazada" | null;
+  /** Traída de Odoo como registro: no cuenta en pendientes, comprometido ni flujo (ver supabase/fin/0026). */
+  historica?: boolean;
 }
 
 export const PASOS_COMPRA = [
@@ -257,6 +259,7 @@ export const PASOS_COMPRA = [
   "Pago programado",
   "Pagada",
   "Anulada",
+  "Histórica (Odoo)",
 ] as const;
 export type PasoCompra = (typeof PASOS_COMPRA)[number];
 
@@ -276,6 +279,7 @@ export function diferenciaVsOc(c: Pick<CompraBase, "facturaTotal" | "ocNumero" |
 /** Regla E8 del Excel («Siguiente paso»), en el mismo orden. La diferencia con la OC va en valor absoluto. */
 export function siguientePasoCompra(c: CompraBase, p: Parametros, hoy: Iso): PasoCompra {
   if (c.anulada) return "Anulada";
+  if (c.historica) return "Histórica (Odoo)";
   if (c.fechaPagoReal) return "Pagada";
   // Una solicitud con formato de OC no se aprueba hasta que su autor la manda a aprobación.
   if (c.formatoOc && !c.enviadaAprobacion) return c.devueltaMotivo ? "Devuelta: corregir y reenviar" : "Borrador: enviar a aprobación";
@@ -299,8 +303,9 @@ export function siguientePasoCompra(c: CompraBase, p: Parametros, hoy: Iso): Pas
 }
 
 export function calcularCompra(c: CompraBase, p: Parametros, hoy: Iso): Compra {
-  const pagada = Boolean(c.fechaPagoReal) || c.anulada;
-  const comprometidoNeto = c.anulada ? 0 : c.facturaTotal !== null ? peso(c.facturaTotal / (1 + p.tasaIva)) : c.fechaVisado ? c.netoCotizado ?? 0 : 0;
+  // Una histórica (traída de Odoo como registro) no compromete ni entra al flujo, igual que una pagada.
+  const pagada = Boolean(c.fechaPagoReal) || c.anulada || Boolean(c.historica);
+  const comprometidoNeto = c.anulada || c.historica ? 0 : c.facturaTotal !== null ? peso(c.facturaTotal / (1 + p.tasaIva)) : c.fechaVisado ? c.netoCotizado ?? 0 : 0;
   const fechaFlujo = pagada ? null : c.fechaProgramada ?? c.facturaVence ?? (c.fechaVisado ? sumarDias(c.fechaVisado, p.plazoPagoProveedorDias) : null);
   const montoFlujo = pagada ? 0 : c.facturaTotal ?? (c.fechaVisado ? conIva(c.netoCotizado ?? 0, p.tasaIva) : 0);
   return { ...c, paso: siguientePasoCompra(c, p, hoy), diferenciaVsOc: diferenciaVsOc(c, p.tasaIva), comprometidoNeto, fechaFlujo, montoFlujo };

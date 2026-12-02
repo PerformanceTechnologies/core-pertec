@@ -608,6 +608,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
         comentario: r.comentario, anulada: r.estado_override === "anulada" || r.estado_override === "rechazada",
         formatoOc: Boolean(r.formato_oc), enviadaAprobacion: Boolean(r.enviada_aprobacion_en), devueltaMotivo: r.devuelta_motivo ?? null,
         ocEnviada: Boolean(r.oc_enviada_en || r.oc_enviada_fecha), ocRespuesta: r.oc_respuesta ?? null,
+        historica: Boolean(r.historica),
       },
       // Una diferencia con la OC ya aprobada (con motivo) deja de detener el pago.
       r.diferencia_aprobada ? { ...p, toleranciaFacturaOc: Number.MAX_SAFE_INTEGER } : p,
