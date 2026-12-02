@@ -28,6 +28,7 @@ export const TIPOS_FILTRO_DTE = [
 const CAMPO_MINI = `${CAMPO} min-h-9! py-1! text-[13px]`;
 const BOTON_MINI_TXT = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-tinta/[0.06] px-3 text-[13px] font-semibold hover:bg-tinta/[0.1]";
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const SII_CORTO: Record<string, string> = { aceptado: "Aceptado", aceptado_reparos: "Con reparos", rechazado: "Rechazado", pendiente: "Enviado", desconocido: "Sin estado" };
 const BOTON_ACCION = "rounded-md border border-dashed border-tinta/25 px-2 py-0.5 text-[11px] font-semibold text-tinta/70 hover:border-naranjo/60 hover:bg-naranjo/[0.06] hover:text-naranjo";
 const BOTON_MINI = "rounded-md bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semibold text-tinta/75 hover:bg-tinta/[0.1]";
 
@@ -233,30 +234,30 @@ export default async function ArchivoDocumentos({
                       {clase === "emitido" && (
                         <td className={`${TD} whitespace-nowrap align-middle text-xs`}>
                           {e ? (
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`} title={e.detalle ?? undefined}>
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`} title={`${ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}${e.detalle ? ` · ${e.detalle}` : ""}`}>
                               <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                              {ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}
+                              {SII_CORTO[e.estado] ?? e.estado}
                             </span>
                           ) : <span className="text-gris-suave">—</span>}
                         </td>
                       )}
-                      <td className={`${TD} align-middle text-xs`}>
+                      <td className={`${TD} whitespace-nowrap align-middle text-xs`}>
                         {!d ? (
                           <span className="text-gris">{f.documentoId ? "Registrado" : "Solo archivo"}</span>
                         ) : !conSaldo ? (
                           <span className="text-gris">Registrado</span>
                         ) : d.porConciliar ? (
-                          <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="flex items-center gap-1.5">
                             <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar</span>
                             <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, false)} confirmar={`¿Marcar el documento ${d.folio} como pendiente? Volverá a contar como ${clase === "emitido" ? "por cobrar" : "por pagar"}.`} className={BOTON_MINI}>Marcar pendiente</BotonAccion>
                           </span>
                         ) : d.saldo > 0 ? (
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-aviso dark:text-amber-300">Pendiente {clp(d.saldo)}</span>
-                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} titulo={`Anota que este documento ya ${clase === "emitido" ? "se cobró" : "se pagó"}. Queda «por conciliar» hasta que aparezca en el banco.`} className={BOTON_ACCION}>Marcar como {clase === "emitido" ? "cobrado" : "pagado"}</BotonAccion>}
+                          <span className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-aviso dark:text-amber-300">{d.aplicado > 0 ? `Pendiente ${clp(d.saldo)}` : "Pendiente"}</span>
+                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} titulo={`Anota que este documento ya ${clase === "emitido" ? "se cobró" : "se pagó"}. Queda «por conciliar» hasta que aparezca en el banco.`} className={BOTON_ACCION}>{clase === "emitido" ? "Marcar cobrado" : "Marcar pagado"}</BotonAccion>}
                           </span>
                         ) : (
-                          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-ok dark:text-emerald-300">{clase === "emitido" ? "Cobrado" : "Pagado"} y conciliado</span>
+                          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-ok dark:text-emerald-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · conciliado</span>
                         )}
                       </td>
                       <td className={`${TD} whitespace-nowrap align-middle`}>
