@@ -104,7 +104,7 @@ export default function EditorDte({
     setDoc((d) => ({
       ...d,
       receptor: c
-        ? { rut: c.rut ?? "", razonSocial: c.razonSocial, giro: c.giro, direccion: c.direccion, comuna: c.comuna, ciudad: c.ciudad, contacto: d.receptor.contacto, correo: d.receptor.correo }
+        ? { rut: c.rut ?? "", razonSocial: c.razonSocial, giro: c.giro, direccion: c.direccion, comuna: c.comuna, ciudad: c.ciudad, contacto: d.receptor.contacto, correo: c.correoDte ?? d.receptor.correo }
         : { rut: "", razonSocial: "", giro: null, direccion: null, comuna: null, ciudad: null, contacto: null, correo: null },
       fechaVencimiento: c && d.tipo !== 52 && d.formaPago === 2 ? vencimientoDesde(d.fechaEmision, c.plazoDias ?? 30) : d.fechaVencimiento,
     }));
