@@ -5,7 +5,7 @@ import { RUTA_VENTAS } from "./datos";
 import { extensionesDeArriendos } from "./arriendo-plazo";
 
 // Avisos de vencimiento de arriendos (como las alarmas de Odoo). Un proceso diario (app/api/cron/avisos-arriendo, una sola
-// vez al día) le manda a las personas elegidas en Configuración › Avisos de arriendo un correo por cada hito de arriendo
+// vez al día) le manda a las personas elegidas en Configuración › Automatizaciones un correo por cada hito de arriendo
 // EN CURSO que:
 //  · está por vencer (un solo correo, el día en que faltan exactamente N días; no se repite a los N-1, N-2…),
 //  · vence hoy (un correo),

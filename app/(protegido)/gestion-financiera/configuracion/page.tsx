@@ -18,11 +18,11 @@ export const dynamic = "force-dynamic";
 export default async function ConfiguracionFinPage({ searchParams }: { searchParams: Promise<{ ver?: string; q?: string }> }) {
   const sp = await searchParams;
   const v = await cargarVista();
-  const ver = sp.ver ?? "parametros";
+  const ver = sp.ver === "avisos" ? "automatizaciones" : sp.ver ?? "parametros";
   const ctx = await contextoFin();
   const perfilEmpresa = ver === "empresa" ? await perfilDeEmpresa(ctx.empresa.id) : null;
   const plantillas = ver === "plantillas" ? await plantillasDeCondiciones(ctx.empresa.id) : [];
-  const avisos = ver === "avisos" ? await datosAvisos(ctx.empresa.id, ctx.hoy) : null;
+  const avisos = ver === "automatizaciones" ? await datosAvisos(ctx.empresa.id, ctx.hoy) : null;
   const esAdmin = ctx.usuario.rol === "admin";
   const p = v.p;
   return (
@@ -30,7 +30,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       <Pestanas
         base={`${RUTA_FIN}/configuracion`}
         actual={ver}
-        opciones={[{ clave: "parametros", etiqueta: "Parámetros" }, { clave: "empresa", etiqueta: "Datos de la empresa" }, { clave: "cuentas", etiqueta: "Cuentas y factores" }, { clave: "categorias", etiqueta: "Categorías y reglas" }, { clave: "perfiles", etiqueta: "Clientes y proveedores" }, { clave: "plantillas", etiqueta: "Plantillas de condiciones" }, { clave: "avisos", etiqueta: "Avisos de arriendo" }]}
+        opciones={[{ clave: "parametros", etiqueta: "Parámetros" }, { clave: "empresa", etiqueta: "Datos de la empresa" }, { clave: "cuentas", etiqueta: "Cuentas y factores" }, { clave: "categorias", etiqueta: "Categorías y reglas" }, { clave: "perfiles", etiqueta: "Clientes y proveedores" }, { clave: "plantillas", etiqueta: "Plantillas de condiciones" }, { clave: "automatizaciones", etiqueta: "Automatizaciones" }]}
       />
 
       {ver === "parametros" && (
@@ -130,7 +130,15 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
 
       {ver === "plantillas" && <Plantillas plantillas={plantillas} correo={ctx.usuario.correo} esAdmin={esAdmin} />}
 
-      {ver === "avisos" && avisos && <AvisosArriendo {...avisos} esAdmin={esAdmin} />}
+      {ver === "automatizaciones" && avisos && (
+        <div className="space-y-3">
+          <div className="max-w-5xl">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-tinta"><IconBell size={15} className="text-naranjo" /> Avisos de arriendo</h2>
+            <p className="mt-0.5 text-xs text-gris">Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció.</p>
+          </div>
+          <AvisosArriendo {...avisos} esAdmin={esAdmin} />
+        </div>
+      )}
 
       {ver === "perfiles" && (
         <div className="space-y-3">
