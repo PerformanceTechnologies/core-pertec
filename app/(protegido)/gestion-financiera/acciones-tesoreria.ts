@@ -28,6 +28,9 @@ import { generarAsientos } from "@/lib/fin/contabilidad";
 import { exigirRol } from "@/lib/fin/flujos";
 import { conciliarAbonos, deshacerConciliacion } from "@/lib/fin/conciliar-abonos";
 import { conciliarCargos, deshacerConciliacionCargos } from "@/lib/fin/conciliar-cargos";
+import { conciliarConDocumentos } from "@/lib/fin/conciliar-manual";
+import { candidatosParaMovimiento, type Candidato } from "@/lib/fin/candidatos-conciliacion";
+import { documentosParaCalce, movimientosParaCalce } from "@/lib/fin/conciliacion-auto";
 
 export type Resultado = { ok: true; id?: string; mensaje?: string } | { ok: false; error: string };
 
@@ -456,72 +459,6 @@ export async function enlaceAdjuntoAction(id: string): Promise<{ ok: true; url: 
   }
 }
 
-/**
- * Concilia a mano un movimiento del banco con documentos «pagados, por conciliar» (carga histórica o SII): nace el
- * cobro (abono ↔ emitidos) o el pago (cargo ↔ recibidos) real, ligado al movimiento, por lo que a cada documento le
- * quedaba (total menos sus notas de crédito), y los documentos dejan de estar «por conciliar».
- */
-export async function conciliarDocumentosAction(movimientoId: string, documentoIds: string[]): Promise<Resultado> {
-  try {
-    const ctx = await contextoFin();
-    await exigirRol(ctx, "tesoreria_conciliador", { accion: "conciliar el movimiento" });
-    const ids = [...new Set(documentoIds.filter((x) => uuid(x)))].slice(0, 60);
-    if (!ids.length) return { ok: false, error: "Elige al menos un documento." };
-    const vista = await cargarVista();
-    const m = vista.movimientos.find((x) => x.id === movimientoId);
-    if (!m) return { ok: false, error: "Ese movimiento no existe." };
-    const direccion = m.monto > 0 ? "emitido" : "recibido";
-    const docs = ids.map((id) => vista.documentos.find((d) => d.id === id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
-    if (docs.length !== ids.length) return { ok: false, error: "Uno de los documentos ya no existe." };
-    for (const d of docs) {
-      if (d.direccion !== direccion) return { ok: false, error: m.monto > 0 ? "Un abono se concilia con documentos emitidos (cobros)." : "Un cargo se concilia con documentos recibidos (pagos)." };
-      if (!d.porConciliar) return { ok: false, error: `El documento ${d.folio} no está «por conciliar».` };
-    }
-    const cerrado = await periodoCerrado(ctx.empresa.id, m.fecha);
-    if (cerrado) return { ok: false, error: cerrado };
-    const quedaba = (d: (typeof docs)[number]) => Math.max(0, d.total - d.aplicado);
-    const total = docs.reduce((s, d) => s + quedaba(d), 0);
-    const contraparte = new Set(docs.map((d) => d.contraparteId)).size === 1 ? docs[0].contraparteId : null;
-    const referencia = `Conciliado desde Tesorería: ${docs.map((d) => d.folio).join(", ")}`.slice(0, 200);
-    if (direccion === "emitido") {
-      const numero = await siguienteNumero(ctx.empresa.id, "cobro", "COB");
-      const { data, error } = await supabaseAdmin
-        .from("fin_cobros")
-        .insert({ empresa_id: ctx.empresa.id, numero, cliente_id: contraparte, fecha: m.fecha, monto: total, medio: "transferencia", cuenta_id: m.cuentaId, movimiento_id: m.id, referencia, creado_por: ctx.usuario.correo })
-        .select("id")
-        .single();
-      revienta("registrar el cobro", error);
-      const { error: e2 } = await supabaseAdmin.from("fin_cobro_aplicaciones").insert(docs.map((d) => ({ cobro_id: data!.id, documento_id: d.id, monto: quedaba(d) })));
-      revienta("aplicar el cobro", e2);
-      await conciliarConMovimiento(ctx.empresa.id, m.id, "cobro", data!.id, Math.abs(m.monto), clasificacionHeredada(vista, "cobro", data!.id));
-      await auditar(ctx, "fin_cobros", data!.id, "conciliar_documentos", `${numero}: ${referencia}`);
-    } else {
-      const numero = await siguienteNumero(ctx.empresa.id, "pago", "PAG");
-      const { data, error } = await supabaseAdmin
-        .from("fin_pagos")
-        .insert({
-          empresa_id: ctx.empresa.id, numero, proveedor_id: contraparte, fecha_programada: m.fecha, fecha_pago: m.fecha, monto: total, estado: "pagado",
-          cuenta_id: m.cuentaId, movimiento_id: m.id, medio: "transferencia", referencia, creado_por: ctx.usuario.correo,
-        })
-        .select("id")
-        .single();
-      revienta("registrar el pago", error);
-      const { error: e2 } = await supabaseAdmin.from("fin_pago_aplicaciones").insert(docs.map((d) => ({ pago_id: data!.id, documento_id: d.id, monto: quedaba(d) })));
-      revienta("aplicar el pago", e2);
-      await conciliarConMovimiento(ctx.empresa.id, m.id, "pago", data!.id, Math.abs(m.monto), clasificacionHeredada(vista, "pago", data!.id));
-      await auditar(ctx, "fin_pagos", data!.id, "conciliar_documentos", `${numero}: ${referencia}`);
-    }
-    const { error: e3 } = await supabaseAdmin.from("fin_documentos").update({ por_conciliar: false }).in("id", ids).eq("empresa_id", ctx.empresa.id);
-    revienta("quitar «por conciliar»", e3);
-    refrescar();
-    const dif = Math.abs(m.monto) - total;
-    const difTexto = Math.abs(dif).toLocaleString("es-CL");
-    return { ok: true, mensaje: dif === 0 ? "Conciliado." : `Conciliado. Diferencia con el banco: ${dif > 0 ? "sobran" : "faltan"} ${difTexto} pesos.` };
-  } catch (e) {
-    return fallo(e);
-  }
-}
-
 /** «Marcar pendiente» (vuelve a deber su total) o «Pagado, por conciliar» (saldo 0, sin ligar al banco). */
 export async function marcarPorConciliarAction(documentoId: string, porConciliar: boolean): Promise<Resultado> {
   try {
@@ -616,6 +553,86 @@ export async function deshacerConciliacionCargosAction(loteId: string): Promise<
     refrescar();
     revalidatePath("/finanzas/facturacion");
     return { ok: true, mensaje: `${r.revertidos} cargo(s) volvieron a estar sin ligar.${r.omitidos ? ` ${r.omitidos} no se tocaron (ya estaban anulados, ligados a otro movimiento o su período está cerrado).` : ""}` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Lo que muestra la ventana «Conciliar con documentos» para un movimiento. */
+export type DatosParaConciliar =
+  | {
+      ok: true;
+      movimiento: { id: string; fecha: string; glosa: string; monto: number; rut: string | null; cuenta: string };
+      /** Los documentos que probablemente son, y el resto de lo abierto (o lo que halló la búsqueda). */
+      sugeridos: Candidato[];
+      otros: Candidato[];
+      /** Los que vienen marcados de entrada (la única combinación exacta de un mismo RUT). */
+      preseleccion: string[];
+      totalAbiertos: number;
+      /** Cobros (abono) o pagos (cargo) ya registrados que aún no se ligan al banco. */
+      registrados: { id: string; tipo: "cobro" | "pago"; numero: string; monto: number; contraparte: string | null; fecha: string | null; hecho: boolean; igualMonto: boolean }[];
+    }
+  | { ok: false; error: string };
+
+/**
+ * Para conciliar a mano un movimiento: los documentos abiertos que podrían ser (por RUT, monto, nombre en la glosa), del más
+ * probable al menos, y los cobros o pagos ya registrados que aún no se ligan. Solo lee: no cambia nada.
+ */
+export async function candidatosConciliacionAction(movimientoId: string, busqueda = ""): Promise<DatosParaConciliar> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "ver los documentos para conciliar" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const vista = await cargarVista();
+    const m = vista.movimientos.find((x) => x.id === movimientoId);
+    if (!m) return { ok: false, error: "Ese movimiento no existe." };
+    if (m.conciliaciones > 0) return { ok: false, error: "Ese movimiento ya está ligado a un documento." };
+    const [mov] = movimientosParaCalce([m]);
+    if (!mov) return { ok: false, error: "El movimiento no tiene monto." };
+    const r = candidatosParaMovimiento(mov, documentosParaCalce(vista.documentos), vista.hoy, { busqueda: String(busqueda ?? "").slice(0, 80) });
+    const abono = m.monto > 0;
+    const objetivo = Math.abs(m.monto);
+    const nombre = (id: string | null) => (id ? vista.nombreDe.get(id) ?? null : null);
+    const registrados = abono
+      ? vista.cobros
+          .filter((c) => c.estado !== "anulado" && !c.movimientoId)
+          .map((c) => ({ id: c.id, tipo: "cobro" as const, numero: c.numero, monto: c.monto, contraparte: nombre(c.clienteId), fecha: c.fecha as string | null, hecho: true, igualMonto: c.monto === objetivo }))
+      : vista.pagos
+          .filter((p) => (p.estado === "programado" || p.estado === "pagado") && !p.movimientoId)
+          // Un programado cuya factura ya se pagó por otro lado no se ofrece (se pagaría dos veces).
+          .filter((p) => p.estado !== "programado" || p.aplicaciones.length === 0 || p.aplicaciones.some((a) => (vista.documentos.find((d) => d.id === a.documentoId)?.saldo ?? 0) > 0))
+          .map((p) => ({ id: p.id, tipo: "pago" as const, numero: p.numero, monto: p.monto, contraparte: nombre(p.proveedorId), fecha: (p.fechaPago ?? p.fechaProgramada) as string | null, hecho: p.estado === "pagado", igualMonto: p.monto === objetivo }));
+    registrados.sort((a, b) => Number(b.igualMonto) - Number(a.igualMonto) || String(b.fecha ?? "").localeCompare(String(a.fecha ?? "")));
+    return {
+      ok: true,
+      movimiento: { id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, rut: mov.contraparteRut, cuenta: m.cuentaNombre },
+      sugeridos: r.sugeridos, otros: r.otros, preseleccion: r.preseleccion, totalAbiertos: r.totalAbiertos,
+      registrados: registrados.slice(0, 12),
+    };
+  } catch (e) {
+    const r = fallo(e);
+    return { ok: false, error: r.ok ? "" : r.error };
+  }
+}
+
+/**
+ * Concilia a mano un movimiento con los documentos elegidos en la ventana (abono ↔ facturas emitidas, cargo ↔ recibidas), con
+ * lo que se aplica a cada uno. El servidor vuelve a comprobar todo. Queda en una tanda que se puede deshacer durante 7 días.
+ */
+export async function conciliarElegidosAction(movimientoId: string, aplicaciones: { documentoId: string; monto: number }[]): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "conciliar el movimiento con documentos" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const limpias = (Array.isArray(aplicaciones) ? aplicaciones : [])
+      .filter((a) => uuid(a?.documentoId) && Number.isFinite(Number(a.monto)))
+      .map((a) => ({ documentoId: a.documentoId, monto: Math.round(Number(a.monto)) }));
+    if (limpias.length === 0) return { ok: false, error: "Elige al menos un documento." };
+    const r = await conciliarConDocumentos(ctx, movimientoId, limpias);
+    if (!r.ok) return r;
+    refrescar();
+    revalidatePath("/finanzas/facturacion");
+    return { ok: true, mensaje: r.mensaje };
   } catch (e) {
     return fallo(e);
   }

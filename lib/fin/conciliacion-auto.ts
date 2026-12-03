@@ -80,6 +80,8 @@ export interface DocumentoParaCalce {
   /** Lo que falta por cobrar o pagar de este documento. */
   pendiente: number;
   porConciliar: boolean;
+  /** Para marcar «vencida» al elegir documentos a mano. */
+  fechaVencimiento?: Iso | null;
 }
 
 export type NivelCalce = "exacto" | "con_diferencia" | "ambiguo";
@@ -246,7 +248,7 @@ export function movimientosParaCalce(movimientos: Pick<MovimientoVista, "id" | "
 
 /** Los documentos abiertos que un movimiento del banco podría estar cobrando o pagando. */
 export function documentosParaCalce(
-  documentos: Pick<Documento, "id" | "direccion" | "tipoDte" | "folio" | "fechaEmision" | "rutContraparte" | "razonSocial" | "total" | "aplicado" | "saldo" | "porConciliar" | "cedido" | "estado">[],
+  documentos: (Pick<Documento, "id" | "direccion" | "tipoDte" | "folio" | "fechaEmision" | "rutContraparte" | "razonSocial" | "total" | "aplicado" | "saldo" | "porConciliar" | "cedido" | "estado"> & Partial<Pick<Documento, "fechaVencimiento">>)[],
 ): DocumentoParaCalce[] {
   return documentos
     .filter((d) => d.estado === "vigente" && !d.cedido && TIPOS_CALZABLES[d.direccion].includes(d.tipoDte))
@@ -254,6 +256,7 @@ export function documentosParaCalce(
       id: d.id, direccion: d.direccion, tipoDte: d.tipoDte, folio: d.folio, fechaEmision: d.fechaEmision, rutContraparte: d.rutContraparte, razonSocial: d.razonSocial,
       pendiente: pendienteDe(d),
       porConciliar: d.porConciliar,
+      fechaVencimiento: d.fechaVencimiento ?? null,
     }))
     .filter((d) => d.pendiente > 0);
 }
