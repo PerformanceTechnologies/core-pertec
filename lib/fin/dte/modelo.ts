@@ -76,11 +76,14 @@ export type CodRef = 1 | 2 | 3;
 /**
  * TpoDocRef habituales en las referencias. Los numéricos son documentos del SII; los alfanuméricos son
  * códigos que el SII acepta para documentos comerciales (la minería exige HES y HEM en la factura).
+ * HES, HEM y EDP NO están en la lista del SII: son alfabéticos y el SII no los valida (Formato DTE v2.5, p. 45;
+ * el campo es ALFA de hasta 3 caracteres). Lo que importa es que el sistema del cliente reconozca el código.
  */
 export const TIPOS_REFERENCIA = [
   { codigo: "801", texto: "Orden de compra" },
   { codigo: "HES", texto: "Hoja de entrada de servicios (HES)" },
   { codigo: "HEM", texto: "Hoja de entrada de materiales (HEM)" },
+  { codigo: "EDP", texto: "Estado de pago (EDP)" },
   { codigo: "802", texto: "Nota de pedido" },
   { codigo: "803", texto: "Contrato" },
   { codigo: "52", texto: "Guía de despacho" },

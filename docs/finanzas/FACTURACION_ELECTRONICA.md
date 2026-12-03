@@ -44,6 +44,7 @@ Leads: cotización aceptada ─► Ventas: hitos ─► «Lista para facturar»
 | Guía: motivo (IndTraslado) obligatorio; sin valores si no es venta | `validarDocumento` |
 | Guía: si despacha la empresa (TipoDespacho 2 o 3), RUT del transportista obligatorio (Res. SII 154/2025) | `validarDocumento` |
 | Factura desde hitos referencia OC, HES y la guía con que se despachó; sin OC, la cotización (802) | `referenciasDeHitos`, `guiasDeHitos` |
+| Referencia a un estado de pago: se agrega a mano con el tipo «EDP». El SII no lo lista (como HES y HEM): el TpoDocRef alfabético es libre, de hasta 3 caracteres, y no lo valida (Formato DTE v2.5, p. 45); el cliente tiene que reconocerlo | `TIPOS_REFERENCIA` |
 | Cesión: solo 33 a crédito, por el total; factor y persona autorizada completos | `validarCesion` |
 | Receptor: siempre desde Contactos (el servidor vuelve a leer el RUT) | `guardarComun` en `acciones-dte.ts` |
 
