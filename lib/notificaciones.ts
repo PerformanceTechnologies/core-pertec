@@ -246,13 +246,16 @@ export async function enviarCorreoConAdjunto(
   asunto: string,
   cuerpoHtml: string,
   adjunto: { nombre: string; tipo: string; contenido: Buffer },
+  /** Si ninguna casilla general deja enviar, sale del buzón de esta persona (quien lo pidió o lo configuró). */
+  remitenteRespaldo?: string | null,
 ): Promise<string> {
   if (destinatarios.length === 0) throw new Error("No hay destinatarios.");
   const token = await obtenerCredencial().getToken(GRAPH_SCOPE);
   if (!token) throw new Error("No fue posible autenticar contra Microsoft Graph para enviar el correo.");
   const graph = Client.init({ authProvider: (done) => done(null, token.token) });
   let ultimoError: unknown = null;
-  for (const casilla of CASILLAS_GENERALES) {
+  const casillas = [...CASILLAS_GENERALES, ...(remitenteRespaldo ? [remitenteRespaldo.trim().toLowerCase()] : [])];
+  for (const casilla of casillas) {
     try {
       await graph.api(`/users/${encodeURIComponent(casilla)}/sendMail`).post({
         message: {
@@ -261,7 +264,7 @@ export async function enviarCorreoConAdjunto(
           toRecipients: destinatarios.map((address) => ({ emailAddress: { address } })),
           attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: adjunto.nombre, contentType: adjunto.tipo, contentBytes: adjunto.contenido.toString("base64") }],
         },
-        saveToSentItems: false,
+        saveToSentItems: casilla === remitenteRespaldo?.trim().toLowerCase(),
       });
       return casilla;
     } catch (e) {

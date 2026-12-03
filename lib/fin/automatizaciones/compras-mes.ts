@@ -375,9 +375,11 @@ export interface ConfigComprasMes {
   correos: string[];
   /** Último período enviado por el envío automático («AAAA-MM»). */
   ultimo: string | null;
+  /** Quien guardó la configuración: si las casillas generales no dejan enviar, sale de su buzón. */
+  remitente: string | null;
 }
 
-export const CONFIG_COMPRAS_MES: ConfigComprasMes = { activo: false, dia: 5, correos: [], ultimo: null };
+export const CONFIG_COMPRAS_MES: ConfigComprasMes = { activo: false, dia: 5, correos: [], ultimo: null, remitente: null };
 export const CORREO_VALIDO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 async function flagsDe(empresaId: string): Promise<Record<string, unknown>> {
@@ -408,7 +410,7 @@ export function periodoAnterior(hoy: string): string {
 const NOMBRE_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Genera el Excel del período y lo manda a los correos. Devuelve cuántas filas iban. */
-export async function enviarComprasDelMes(empresa: { id: string; nombre: string }, periodo: string, correos: string[]): Promise<number> {
+export async function enviarComprasDelMes(empresa: { id: string; nombre: string }, periodo: string, correos: string[], remitente?: string | null): Promise<number> {
   const { enviarCorreoConAdjunto } = await import("../../notificaciones");
   const { buffer, nombre, filas } = await excelComprasDelMes(empresa.id, periodo);
   const [a, m] = periodo.split("-").map(Number);
@@ -422,7 +424,7 @@ export async function enviarComprasDelMes(empresa: { id: string; nombre: string 
     nombre,
     tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     contenido: buffer,
-  });
+  }, remitente);
   return filas;
 }
 
@@ -443,7 +445,7 @@ export async function correrComprasDelMes(hoy: string): Promise<{ empresa: strin
     try {
       // Se anota antes de enviar: si la función se corta a mitad, no se manda dos veces.
       await guardarConfigComprasMes(f.empresa_id, { ultimo: periodo });
-      const n = await enviarComprasDelMes({ id: f.empresa_id, nombre: nombreEmp }, periodo, c.correos);
+      const n = await enviarComprasDelMes({ id: f.empresa_id, nombre: nombreEmp }, periodo, c.correos, c.remitente);
       r.push({ empresa: nombreEmp, periodo, filas: n });
     } catch (e) {
       // Falló: se suelta la marca para que mañana se reintente.

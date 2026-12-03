@@ -10,7 +10,7 @@ import { perfilDeEmpresa } from "@/lib/fin/empresa-perfil";
 import { clp, fechaCl, sumarDias } from "@/lib/fin/reglas";
 import { aciertoIa, proponerReglas, type Clasificado } from "@/lib/fin/clasificacion";
 import { TARJETA } from "@/lib/estilos";
-import { guardarComprasMesAction, borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
+import { borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
 import { Pestanas, Seccion, TD, TH } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON_SEC, CAMPO } from "@/components/fin/estilos";
@@ -551,34 +551,11 @@ function Automatizacion({ titulo, texto, children }: { titulo: string; texto: st
   );
 }
 
-/** Descargar o enviar ahora (mes y año solo desde listas) y el envío automático de cada mes. */
 function ExcelComprasMes({ hoy, config, esAdmin }: { hoy: string; config: ConfigComprasMes; esAdmin: boolean }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-      <div className={`${TARJETA} p-5`}>
-        {!esAdmin && <p className="mb-4 rounded-lg bg-tinta/[0.04] px-3 py-2 text-xs text-gris">Solo el administrador del sistema puede cambiar el envío.</p>}
-        <FormAccion accion={guardarComprasMesAction} className="space-y-6">
-          <GrupoParametros titulo="Envío automático" icono={<IconSend size={15} />}>
-            <label className="flex items-center gap-2.5 rounded-xl border border-borde p-3 text-sm sm:col-span-3">
-              <input type="checkbox" name="activo" defaultChecked={config.activo} />
-              <span className="font-semibold text-tinta">Enviar cada mes</span>
-            </label>
-            <Campo etiqueta="Día del mes" ayuda="Se envía el Excel del mes anterior">
-              <select name="dia" defaultValue={config.dia} className={CAMPO}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select>
-            </Campo>
-            <div className="sm:col-span-2">
-              <Campo etiqueta="Correos" ayuda="Separados por coma. Pueden ser de fuera de PERTEC (p. ej. el contador)">
-                <input name="correos" defaultValue={config.correos.join(", ")} className={CAMPO} placeholder="contabilidad@pertec.cl, contador@ejemplo.cl" />
-              </Campo>
-            </div>
-            <p className="text-[11px] text-gris sm:col-span-3">Sale en la mañana del día elegido (si ese día falla, al siguiente){config.ultimo ? ` · último envío automático: ${config.ultimo.split("-").reverse().join("-")}` : ""}.</p>
-          </GrupoParametros>
-        </FormAccion>
-      </div>
-      <div className={`${TARJETA} p-4`}>
-        <h3 className="mb-3 text-sm font-bold text-tinta">Generar ahora</h3>
-        <ComprasMesExcel hoy={hoy} puedeEnviar={esAdmin && config.correos.length > 0} />
-      </div>
+    <div className={`${TARJETA} p-5`}>
+      {!esAdmin && <p className="mb-4 rounded-lg bg-tinta/[0.04] px-3 py-2 text-xs text-gris">Solo el administrador del sistema puede cambiar los correos y el envío automático.</p>}
+      <ComprasMesExcel hoy={hoy} config={{ activo: config.activo, dia: config.dia, correos: config.correos, ultimo: config.ultimo }} esAdmin={esAdmin} />
     </div>
   );
 }

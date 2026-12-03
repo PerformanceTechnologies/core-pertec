@@ -1,58 +1,106 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { IconFileSpreadsheet, IconLoader2, IconMailForward, IconSend } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
+import { IconCheck, IconFileSpreadsheet, IconLoader2, IconMailForward, IconSend } from "@tabler/icons-react";
 import { avisar } from "@/components/fin/dialogos";
-import { BOTON_SEC, CAMPO } from "@/components/fin/estilos";
-import { enviarComprasMesAhoraAction, enviarmeComprasMesAction } from "@/app/(protegido)/gestion-financiera/acciones-config";
+import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { enviarComprasMesAhoraAction, enviarmeComprasMesAction, guardarComprasMesAction } from "@/app/(protegido)/gestion-financiera/acciones-config";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const SELECT = `${CAMPO} !min-h-0 !h-9 !py-0`;
+const ETIQUETA = "mb-1 block text-[11px] font-semibold text-gris";
 
-/** Elegir mes y año (solo de las listas) y descargar el Excel, o mandarlo ahora a los correos configurados. */
-export default function ComprasMesExcel({ hoy, puedeEnviar }: { hoy: string; puedeEnviar: boolean }) {
+export interface ConfigVista {
+  activo: boolean;
+  dia: number;
+  correos: string[];
+  ultimo: string | null;
+}
+
+/**
+ * Todo el Excel de compras en una tarjeta: los correos, el envío automático (día del mes) y, con el mes y año elegidos
+ * en listas, descargarlo, enviarlo ya a los correos escritos o enviármelo.
+ */
+export default function ComprasMesExcel({ hoy, config, esAdmin }: { hoy: string; config: ConfigVista; esAdmin: boolean }) {
+  const router = useRouter();
   const [a, m] = hoy.split("-").map(Number);
   const [mes, setMes] = useState(m === 1 ? 12 : m - 1);
   const [anio, setAnio] = useState(m === 1 ? a - 1 : a);
-  const [enviando, iniciar] = useTransition();
-  const [aMi, iniciarAMi] = useTransition();
+  const [correos, setCorreos] = useState(config.correos.join(", "));
+  const [activo, setActivo] = useState(config.activo);
+  const [dia, setDia] = useState(config.dia);
+  const [ocupado, setOcupado] = useState<"guardar" | "enviar" | "yo" | null>(null);
+  const [, iniciar] = useTransition();
   const anios = Array.from({ length: a - 2024 + 1 }, (_, i) => a - i);
-  const enviar = () => {
+
+  const correr = (que: "guardar" | "enviar" | "yo") => {
     const fd = new FormData();
     fd.set("mes", String(mes));
     fd.set("anio", String(anio));
+    fd.set("correos", correos);
+    fd.set("dia", String(dia));
+    if (activo) fd.set("activo", "on");
+    setOcupado(que);
     iniciar(async () => {
-      const r = await enviarComprasMesAhoraAction(fd);
-      avisar(r.ok ? r.mensaje ?? "Enviado." : r.error, r.ok ? "ok" : "error");
+      const r = que === "guardar" ? await guardarComprasMesAction(fd) : que === "enviar" ? await enviarComprasMesAhoraAction(fd) : await enviarmeComprasMesAction(fd);
+      setOcupado(null);
+      if (!r.ok) return avisar(r.error, "error");
+      avisar(("mensaje" in r && typeof r.mensaje === "string" && r.mensaje) || "Guardado.", "ok");
+      if (que === "guardar") router.refresh();
     });
   };
-  const enviarme = () => {
-    const fd = new FormData();
-    fd.set("mes", String(mes));
-    fd.set("anio", String(anio));
-    iniciarAMi(async () => {
-      const r = await enviarmeComprasMesAction(fd);
-      avisar(r.ok ? r.mensaje ?? "Enviado." : r.error, r.ok ? "ok" : "error");
-    });
-  };
+  const girando = (que: typeof ocupado) => ocupado === que;
+
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Mes</span>
-        <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className={SELECT}>{MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
-      </label>
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Año</span>
-        <select value={anio} onChange={(e) => setAnio(Number(e.target.value))} className={SELECT}>{anios.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-      </label>
-      <a href={`/api/finanzas/automatizaciones/compras-mes?anio=${anio}&mes=${mes}`} className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Descargar</a>
-      <button type="button" onClick={enviarme} disabled={aMi} className={BOTON_SEC}>
-        {aMi ? <IconLoader2 size={14} className="animate-spin" /> : <IconMailForward size={14} />} {aMi ? "Enviando…" : "Enviármelo"}
-      </button>
-      {puedeEnviar && (
-        <button type="button" onClick={enviar} disabled={enviando} className={BOTON_SEC}>
-          {enviando ? <IconLoader2 size={14} className="animate-spin" /> : <IconSend size={14} />} {enviando ? "Enviando…" : "Enviar a los correos"}
-        </button>
+    <div className="space-y-5">
+      {/* Correos y envío automático */}
+      <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+        <label className="block">
+          <span className={ETIQUETA}>Correos</span>
+          <input value={correos} onChange={(e) => setCorreos(e.target.value)} disabled={!esAdmin} className={CAMPO} placeholder="contabilidad@pertec.cl, contador@ejemplo.cl" />
+          <span className="mt-1 block text-[11px] text-gris">Separados por coma. Pueden ser de fuera de PERTEC (p. ej. el contador).</span>
+        </label>
+        <label className="block">
+          <span className={ETIQUETA}>Día del mes</span>
+          <select value={dia} onChange={(e) => setDia(Number(e.target.value))} disabled={!esAdmin} className={CAMPO}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select>
+        </label>
+      </div>
+      {esAdmin && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-tinta">
+            <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
+            Enviar automáticamente cada mes, el día {dia} (el Excel del mes anterior)
+          </label>
+          <button type="button" onClick={() => correr("guardar")} disabled={ocupado !== null} className={`${BOTON} !min-h-0 !h-9`}>
+            {girando("guardar") ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />} Guardar
+          </button>
+        </div>
       )}
-      <p className="w-full text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
+      {config.ultimo && <p className="text-[11px] text-gris">Último envío automático: {config.ultimo.split("-").reverse().join("-")}.</p>}
+
+      {/* Enviar o descargar ahora */}
+      <div className="border-t border-borde pt-4">
+        <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">Enviar ahora</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block"><span className={ETIQUETA}>Mes</span>
+            <select value={mes} onChange={(e) => setMes(Number(e.target.value))} className={SELECT}>{MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
+          </label>
+          <label className="block"><span className={ETIQUETA}>Año</span>
+            <select value={anio} onChange={(e) => setAnio(Number(e.target.value))} className={SELECT}>{anios.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          </label>
+          {esAdmin && (
+            <button type="button" onClick={() => correr("enviar")} disabled={ocupado !== null || !correos.trim()} title={correos.trim() ? undefined : "Escribe los correos arriba"} className={`${BOTON} !min-h-0 !h-9`}>
+              {girando("enviar") ? <IconLoader2 size={14} className="animate-spin" /> : <IconSend size={14} />} {girando("enviar") ? "Enviando…" : "Enviar a los correos"}
+            </button>
+          )}
+          <button type="button" onClick={() => correr("yo")} disabled={ocupado !== null} className={BOTON_SEC}>
+            {girando("yo") ? <IconLoader2 size={14} className="animate-spin" /> : <IconMailForward size={14} />} {girando("yo") ? "Enviando…" : "Enviármelo"}
+          </button>
+          <a href={`/api/finanzas/automatizaciones/compras-mes?anio=${anio}&mes=${mes}`} className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Descargar</a>
+        </div>
+        <p className="mt-2 text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
+      </div>
     </div>
   );
 }
