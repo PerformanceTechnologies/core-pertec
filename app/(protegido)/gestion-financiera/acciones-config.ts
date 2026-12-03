@@ -687,3 +687,19 @@ export async function enviarComprasMesAhoraAction(fd: FormData): Promise<Resulta
     return fallo(e);
   }
 }
+
+/** Manda el Excel del mes elegido solo a quien aprieta el botón (para probarlo sin configurar nada). */
+export async function enviarmeComprasMesAction(fd: FormData): Promise<Resultado & { mensaje?: string }> {
+  try {
+    const ctx = await contextoFin();
+    const { enviarComprasDelMes } = await import("@/lib/fin/automatizaciones/compras-mes");
+    const anio = entero(fd, "anio");
+    const mes = entero(fd, "mes");
+    if (!anio || !mes || mes < 1 || mes > 12) return { ok: false, error: "Elige el mes y el año." };
+    const periodo = `${anio}-${String(mes).padStart(2, "0")}`;
+    const filas = await enviarComprasDelMes(ctx.empresa, periodo, [ctx.usuario.correo]);
+    return { ok: true, mensaje: `Te lo enviamos a ${ctx.usuario.correo} (${filas} documentos).` };
+  } catch (e) {
+    return fallo(e);
+  }
+}

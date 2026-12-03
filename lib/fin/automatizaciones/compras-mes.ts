@@ -122,8 +122,27 @@ async function filasDelMes(empresaId: string, periodo: string): Promise<FilaComp
   return filas;
 }
 
-/** Las líneas de cada factura en Odoo, para describirla. */
-async function datosDeOdoo(filas: FilaCompra[], desde: string): Promise<Map<string, { mov: MovOdoo; lineas: string[]; anula: string | null }>> {
+interface EnOdoo {
+  /** La OC (Pxxxxx), de la factura, de sus líneas o la que calzó por monto. */
+  oc: string | null;
+  ocCancelada: boolean;
+  /** Se encontró solo la OC (la factura no está ingresada). */
+  soloOc: boolean;
+  ref: string | null;
+  lineas: string[];
+  /** Folio de la factura que anula (notas de crédito). */
+  anula: string | null;
+}
+
+const palabras = (t: string) =>
+  t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter((w) => w.length > 2 && !["spa", "ltda", "limitada", "sociedad", "s.a", "chile", "comercial", "comercializadora", "servicios", "the"].includes(w));
+
+/**
+ * Cada fila con lo que tiene Odoo: primero la factura (tipo + folio + RUT); si no está ingresada, la OC del mismo
+ * proveedor por el mismo total (así se armaba a mano: una compra con OC pero sin factura en Odoo igual está «OK»).
+ */
+async function datosDeOdoo(filas: FilaCompra[], desde: string): Promise<Map<string, EnOdoo>> {
   // Las facturas llegan hasta unos meses después de su fecha: se busca desde 6 meses antes del período.
   const d = new Date(`${desde}T00:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() - 6);
@@ -138,23 +157,72 @@ async function datosDeOdoo(filas: FilaCompra[], desde: string): Promise<Map<stri
   }
   const usados = filas.map((f) => porClave.get(clave(f.tipo, f.folio, f.rut))).filter((m): m is MovOdoo => Boolean(m));
   const lineas = new Map<number, string[]>();
+  const ocDeLineas = new Map<number, string>();
   for (let i = 0; i < usados.length; i += 200) {
     const ids = usados.slice(i, i + 200).map((m) => m.id);
-    const ls = await odooSearchRead<{ move_id: [number, string]; name: string | false; display_type: string | false }>(
+    const ls = await odooSearchRead<{ move_id: [number, string]; name: string | false; purchase_line_id: [number, string] | false }>(
       "account.move.line",
       [["move_id", "in", ids], ["display_type", "=", "product"]],
-      ["move_id", "name", "display_type"],
+      ["move_id", "name", "purchase_line_id"],
     );
-    for (const l of ls) if (l.name) lineas.set(l.move_id[0], [...(lineas.get(l.move_id[0]) ?? []), String(l.name)]);
+    for (const l of ls) {
+      if (l.name) lineas.set(l.move_id[0], [...(lineas.get(l.move_id[0]) ?? []), String(l.name)]);
+      const oc = l.purchase_line_id ? /^(P\d+)/.exec(l.purchase_line_id[1])?.[1] : undefined;
+      if (oc && !ocDeLineas.has(l.move_id[0])) ocDeLineas.set(l.move_id[0], oc);
+    }
   }
-  // El folio de la factura que anula cada nota de crédito.
   const porId = new Map(movs.map((m) => [m.id, m]));
-  const r = new Map<string, { mov: MovOdoo; lineas: string[]; anula: string | null }>();
+  const r = new Map<string, EnOdoo>();
   for (const f of filas) {
     const m = porClave.get(clave(f.tipo, f.folio, f.rut));
     if (!m) continue;
     const original = m.reversed_entry_id ? porId.get(m.reversed_entry_id[0]) : null;
-    r.set(clave(f.tipo, f.folio, f.rut), { mov: m, lineas: lineas.get(m.id) ?? [], anula: original?.l10n_latam_document_number ? String(original.l10n_latam_document_number) : null });
+    const origen = m.invoice_origin && /^P\d+/.test(String(m.invoice_origin)) ? String(m.invoice_origin).match(/^P\d+/)![0] : null;
+    r.set(clave(f.tipo, f.folio, f.rut), {
+      oc: origen ?? ocDeLineas.get(m.id) ?? null, ocCancelada: false, soloOc: false, ref: m.ref ? String(m.ref) : null,
+      lineas: lineas.get(m.id) ?? [], anula: original?.l10n_latam_document_number ? String(original.l10n_latam_document_number) : null,
+    });
+  }
+
+  // Sin factura en Odoo: la OC del mismo proveedor (RUT o nombre) por el mismo total.
+  const sinFactura = filas.filter((f) => f.tipo !== 61 && f.total > 0 && !r.has(clave(f.tipo, f.folio, f.rut)));
+  if (sinFactura.length) {
+    const totales = [...new Set(sinFactura.map((f) => f.total))];
+    const ocs = await odooSearchRead<{ id: number; name: string; state: string; amount_total: number; partner_id: [number, string] | false }>(
+      "purchase.order",
+      [["amount_total", "in", totales], ["state", "!=", "draft"]],
+      ["name", "state", "amount_total", "partner_id"],
+    ).catch(() => []);
+    const partners = [...new Set(ocs.map((o) => (o.partner_id ? o.partner_id[0] : 0)).filter(Boolean))];
+    const vats = new Map(
+      (partners.length ? await odooSearchRead<{ id: number; vat: string | false }>("res.partner", [["id", "in", partners]], ["vat"]).catch(() => []) : []).map((p) => [p.id, soloRut(p.vat || "")]),
+    );
+    const tomadas = new Set<number>();
+    const elegidas = new Map<string, (typeof ocs)[number]>();
+    for (const f of sinFactura) {
+      const nombre = new Set(palabras(f.razonSocial));
+      const candidatas = ocs
+        .filter((o) => !tomadas.has(o.id) && Math.round(o.amount_total) === f.total && o.partner_id)
+        .filter((o) => {
+          const vat = vats.get((o.partner_id as [number, string])[0]);
+          if (vat) return vat === soloRut(f.rut);
+          return palabras((o.partner_id as [number, string])[1]).some((w) => nombre.has(w));
+        })
+        // Primero la vigente; una cancelada solo si no hay otra.
+        .sort((a, b) => Number(a.state === "cancel") - Number(b.state === "cancel"));
+      if (!candidatas[0]) continue;
+      tomadas.add(candidatas[0].id);
+      elegidas.set(clave(f.tipo, f.folio, f.rut), candidatas[0]);
+    }
+    const ids = [...elegidas.values()].map((o) => o.id);
+    const lineasOc = new Map<number, string[]>();
+    if (ids.length) {
+      const ls = await odooSearchRead<{ order_id: [number, string]; name: string | false; display_type: string | false }>(
+        "purchase.order.line", [["order_id", "in", ids]], ["order_id", "name", "display_type"],
+      ).catch(() => []);
+      for (const l of ls) if (l.name && !l.display_type) lineasOc.set(l.order_id[0], [...(lineasOc.get(l.order_id[0]) ?? []), String(l.name)]);
+    }
+    for (const [k, o] of elegidas) r.set(k, { oc: o.name, ocCancelada: o.state === "cancel", soloOc: true, ref: null, lineas: lineasOc.get(o.id) ?? [], anula: null });
   }
   return r;
 }
@@ -218,7 +286,7 @@ export async function comprasDelMes(empresaId: string, periodo: string): Promise
     pedidos.push({
       i,
       texto: [`Tipo ${f.tipo === 61 ? "nota de crédito" : f.tipo === 34 ? "factura exenta" : f.tipo === 914 ? "declaración de importación" : "factura"} · proveedor ${f.razonSocial}`,
-        o.anula ? `Anula la factura ${o.anula}` : "", o.mov.ref ? `Referencia: ${o.mov.ref}` : "", ...lineas.map((l) => `- ${l}`)].filter(Boolean).join("\n"),
+        o.anula ? `Anula la factura ${o.anula}` : "", o.ref ? `Referencia: ${o.ref}` : "", ...lineas.map((l) => `- ${l}`)].filter(Boolean).join("\n"),
     });
   });
   const ia = await describirConIa(pedidos);
@@ -226,36 +294,23 @@ export async function comprasDelMes(empresaId: string, periodo: string): Promise
     const o = odoo.get(clave(f.tipo, f.folio, f.rut));
     if (!o) return;
     const base = ia.get(i) ?? respaldo.get(i) ?? "";
-    const oc = o.mov.invoice_origin ? String(o.mov.invoice_origin) : "";
-    f.descripcion = oc && /^P\d+/.test(oc) && !base.includes(oc) ? `${base} (OC ${oc})`.trim() : base;
+    f.descripcion = o.oc && !base.includes(o.oc) ? `${base} (OC ${o.oc})`.trim() : base;
   });
 
   // Observación.
   for (const f of filas) {
-    const enOdoo = odoo.has(clave(f.tipo, f.folio, f.rut));
-    f.observacion = enOdoo ? "OK" : PENDIENTE;
-    f.marca = enOdoo ? null : "pendiente";
+    const o = odoo.get(clave(f.tipo, f.folio, f.rut));
+    f.observacion = !o ? PENDIENTE : o.ocCancelada ? `Revisar: la OC ${o.oc} está cancelada en Odoo` : "OK";
+    f.marca = !o ? "pendiente" : o.ocCancelada ? "anulada" : null;
   }
   // Facturas anuladas por una nota de crédito del mismo proveedor y el mismo monto.
-  const anuladas: FilaCompra[] = [];
   for (const nc of filas.filter((f) => f.tipo === 61)) {
     const anula = odoo.get(clave(nc.tipo, nc.folio, nc.rut))?.anula;
-    const fac = filas.find((f) => f.tipo !== 61 && soloRut(f.rut) === soloRut(nc.rut) && f.total === nc.total && (!anula || numFolio(anula) === f.folio) && f.marca !== "anulada");
+    const fac = filas.find((f) => f.tipo !== 61 && soloRut(f.rut) === soloRut(nc.rut) && f.total === nc.total && (!anula || numFolio(anula) === f.folio) && !f.observacion.includes("por NC"));
     if (!fac) continue;
-    fac.observacion = `${fac.tipo === 34 ? "Anulado" : "Anulada"} por NC ${nc.folio} por el mismo monto`;
+    const o = odoo.get(clave(fac.tipo, fac.folio, fac.rut));
+    fac.observacion = `${fac.tipo === 34 ? "Anulado" : "Anulada"} por NC ${nc.folio} por el mismo monto${o?.ocCancelada ? "; la OC está cancelada en Odoo" : ""}`;
     fac.marca = "anulada";
-    anuladas.push(fac);
-  }
-  // Si su OC está cancelada en Odoo, se dice.
-  const ocs = anuladas.map((f) => /\(OC (P\d+)\)/.exec(f.descripcion)?.[1]).filter((x): x is string => Boolean(x));
-  if (ocs.length) {
-    const canceladas = new Set(
-      (await odooSearchRead<{ name: string }>("purchase.order", [["name", "in", ocs], ["state", "=", "cancel"]], ["name"]).catch(() => [])).map((o) => o.name),
-    );
-    for (const f of anuladas) {
-      const oc = /\(OC (P\d+)\)/.exec(f.descripcion)?.[1];
-      if (oc && canceladas.has(oc)) f.observacion += "; la OC está cancelada en Odoo";
-    }
   }
   return filas;
 }
