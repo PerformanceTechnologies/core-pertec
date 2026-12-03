@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { RUTA_FIN, RUTA_LEADS } from "@/lib/fin/datos";
+import { RUTA_FIN, RUTA_LEADS, contextoFinApi, contextoLeadsApi } from "@/lib/fin/datos";
 import { contextoArriendoApi, crearRegistro, eliminarBorrador, enlazarLineaConProducto, marcarCobrado, validarRegistro } from "@/lib/fin/arriendo-registros";
 import { avisarDevolucion, contextoParaAvisarApi } from "@/lib/fin/arriendo-devolucion-aviso";
 import type { TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
+import { cambiarFechasArriendo, extenderArriendo } from "@/lib/fin/arriendo-plazo";
 
 // Entrega y devolución de arriendos. Cada acción vuelve a comprobar quién es: se pueden invocar directo por HTTP.
 // Pueden Gestión financiera, Leads o Inventario (ver contextoArriendoApi).
@@ -130,6 +131,41 @@ export async function avisarDevolucionArriendoAction(hitoId: string, fd: FormDat
     refrescar();
     const falla = r.correosFallidos.length;
     return { ok: true, mensaje: `Aviso enviado a ${r.destinatarios.length} ${r.destinatarios.length === 1 ? "persona" : "personas"} de inventario (campana y Mi Día)${falla ? `; el correo no llegó a ${falla}` : " y por correo"}.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Corrige a mano el inicio y el término del arriendo. Pueden los mismos que registran la entrega y la devolución. */
+export async function cambiarFechasArriendoAction(hitoId: string, fd: FormData): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoArriendoApi();
+    if (!ctx) return { ok: false, error: "No autorizado." };
+    if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
+    const desde = String(fd.get("desde") ?? "");
+    const hasta = String(fd.get("hasta") ?? "");
+    if ((desde && !FECHA.test(desde)) || (hasta && !FECHA.test(hasta))) return { ok: false, error: "Las fechas no se entendieron." };
+    await cambiarFechasArriendo(ctx, hitoId, desde || null, hasta || null);
+    refrescar();
+    return { ok: true, mensaje: "Fechas guardadas." };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Extiende el arriendo con un hito de cobro por el período extra. Solo Gestión financiera y Leads: crea algo que se factura. */
+export async function extenderArriendoAction(hitoId: string, fd: FormData): Promise<ResultadoArriendo> {
+  try {
+    const ctx = (await contextoFinApi()) ?? (await contextoLeadsApi());
+    if (!ctx) return { ok: false, error: "Solo Ventas o Finanzas pueden extender un arriendo." };
+    if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
+    const hasta = String(fd.get("hasta") ?? "");
+    if (!FECHA.test(hasta)) return { ok: false, error: "Elige hasta cuándo se extiende." };
+    const neto = Math.round(numero(String(fd.get("neto") ?? "").replace(/\./g, "")));
+    const nota = String(fd.get("nota") ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || null;
+    const { id, codigo } = await extenderArriendo(ctx, hitoId, hasta, neto, nota);
+    refrescar();
+    return { ok: true, id, mensaje: `Arriendo extendido: se creó el hito ${codigo}.` };
   } catch (e) {
     return fallo(e);
   }

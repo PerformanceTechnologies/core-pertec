@@ -8,6 +8,7 @@ import { borrarArchivos } from "@/lib/archivos/almacen";
 import { MIGRACION_NO_OPERATIVO, stockBueno, ubicacionNoOperativa } from "@/lib/inventario-no-operativo";
 import { carpetaArriendoRegistro } from "@/lib/archivos/carpetas";
 import { administradoresDeInventario, devolucionesPorRecibir, ultimoAviso, type AvisoDevolucion } from "./arriendo-devolucion-aviso";
+import { extensionesDeArriendos, plazoDeHito, terminarExtensiones, terminoEfectivo, type PlazoVista } from "./arriendo-plazo";
 import { auditar, contextoFinApi, contextoLeadsApi, registrarEvento, revienta, type ContextoFin } from "./datos";
 import {
   arriendoCerrado, cuentaPorProducto, efectosDeDevolucion, lineasDeDevolucion, lineasDeEntrega, productoSinUnidadesBuenas,
@@ -54,6 +55,8 @@ export interface PanelArriendo {
   aviso: AvisoDevolucion | null;
   /** A quiénes les llega un aviso de devolución (administradores de inventario). */
   destinatariosAviso: string[];
+  /** Inicio, término, contador de días y extensiones. null si no se pudo leer (el resto del panel sigue). */
+  plazo: PlazoVista | null;
 }
 
 interface HitoFila { id: string; empresa_id: string; codigo: string; cotizacion_id: string | null; cliente_id: string | null; tipo: string; estado_trabajo: string | null; periodo_desde: string | null; anulado?: boolean }
@@ -161,7 +164,7 @@ export async function panelDeHito(hitoId: string): Promise<PanelArriendo> {
   ]);
   const cuenta = cuentaPorProducto(paraCuenta(registros));
   const { sinEnlace, catalogo } = await lineasSinEnlace(h);
-  const [aviso, admins] = await Promise.all([ultimoAviso(hitoId), administradoresDeInventario().catch(() => [])]);
+  const [aviso, admins, plazo] = await Promise.all([ultimoAviso(hitoId), administradoresDeInventario().catch(() => []), plazoDeHito(hitoId).catch(() => null)]);
   // Lo ya anotado como entrega (aunque esté en borrador) no se puede volver a entregar.
   const anotado = new Map<string, number>();
   for (const r of registros) if (r.tipo === "entrega") for (const l of r.lineas) anotado.set(l.productoId, (anotado.get(l.productoId) ?? 0) + l.cantidad);
@@ -174,7 +177,7 @@ export async function panelDeHito(hitoId: string): Promise<PanelArriendo> {
     hito: { id: h.id, codigo: h.codigo, clienteNombre: (cli?.razon_social as string | undefined) ?? null, estadoTrabajo: h.estado_trabajo, cotizacionNumero: (cot?.numero as string | undefined) ?? null },
     productos, registros,
     almacenes: (als ?? []).filter((a) => a.codigo !== "MER").map((a) => ({ id: a.id as string, nombre: a.nombre as string })),
-    cerrado: arriendoCerrado(cuenta), sinEnlace, catalogo, aviso, destinatariosAviso: admins.map((a) => a.correo),
+    cerrado: arriendoCerrado(cuenta), sinEnlace, catalogo, aviso, destinatariosAviso: admins.map((a) => a.correo), plazo,
   };
 }
 
@@ -341,6 +344,8 @@ export async function validarRegistro(ctx: ContextoFin, registroId: string): Pro
       await supabaseAdmin.from("fin_hitos").update({ estado_trabajo: "terminado" }).eq("id", h.id);
       await registrarEvento(ctx, "hito_terminado", "hito", h.id);
     }
+    // Las extensiones del arriendo terminan con él y quedan para facturar.
+    if (cerrado) await terminarExtensiones(ctx, h.id).catch((e) => console.warn("[fin] terminar extensiones:", e instanceof Error ? e.message : e));
     await auditar(ctx, "fin_arriendo_registros", registroId, `validar ${r.tipo}`, h.codigo);
     return { cerrado };
   } catch (e) {
@@ -378,7 +383,9 @@ export async function marcarCobrado(ctx: ContextoFin, lineaId: string, cobrado: 
 export async function hitosDeArriendoAbiertos(): Promise<{ id: string; codigo: string; cliente: string | null; cotizacion: string | null; vence: string | null; fechaAviso: string | null; notaAviso: string | null }[]> {
   const { data, error } = await supabaseAdmin.from("fin_hitos").select("id, codigo, cliente_id, cotizacion_id, estado_trabajo, anulado, periodo_hasta, fin_cotizaciones!inner(numero, estado)").eq("tipo", "arriendo").eq("fin_cotizaciones.estado", "aceptada").order("codigo", { ascending: false }).limit(200);
   revienta("leer los arriendos abiertos", error);
-  const filas = (data ?? []).filter((h) => !h.anulado && h.estado_trabajo !== "terminado");
+  // Las extensiones no son otro arriendo: su entrega y devolución están en el hito original, cuyo término corren.
+  const ext = await extensionesDeArriendos().catch(() => ({ porHito: new Map(), ids: new Set<string>() }));
+  const filas = (data ?? []).filter((h) => !h.anulado && h.estado_trabajo !== "terminado" && !ext.ids.has(h.id as string));
   const clienteIds = [...new Set(filas.map((h) => h.cliente_id as string | null).filter((x): x is string => !!x))];
   const [{ data: cs }, avisos] = await Promise.all([
     clienteIds.length ? supabaseAdmin.from("finanzas_contactos").select("id, razon_social").in("id", clienteIds) : Promise.resolve({ data: [] }),
@@ -389,7 +396,7 @@ export async function hitosDeArriendoAbiertos(): Promise<{ id: string; codigo: s
   return filas.map((h) => {
     const c = (Array.isArray(h.fin_cotizaciones) ? h.fin_cotizaciones[0] : h.fin_cotizaciones) as { numero: string } | null;
     const a = aviso.get(h.id as string);
-    return { id: h.id as string, codigo: h.codigo as string, cliente: h.cliente_id ? nombre.get(h.cliente_id as string) ?? null : null, cotizacion: c?.numero ?? null, vence: (h.periodo_hasta as string | null) ?? null, fechaAviso: a?.fecha ?? null, notaAviso: a?.nota ?? null };
+    return { id: h.id as string, codigo: h.codigo as string, cliente: h.cliente_id ? nombre.get(h.cliente_id as string) ?? null : null, cotizacion: c?.numero ?? null, vence: terminoEfectivo((h.periodo_hasta as string | null) ?? null, ext.porHito.get(h.id as string)), fechaAviso: a?.fecha ?? null, notaAviso: a?.nota ?? null };
   });
 }
 

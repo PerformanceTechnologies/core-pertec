@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { enviarCorreoAUsuario } from "../notificaciones";
 import { RUTA_VENTAS } from "./datos";
+import { extensionesDeArriendos } from "./arriendo-plazo";
 
 // Avisos de vencimiento de arriendos (como las alarmas de Odoo). Un proceso diario (app/api/cron/avisos-arriendo, una sola
 // vez al día) le manda a las personas elegidas en Configuración › Avisos de arriendo un correo por cada hito de arriendo
@@ -137,9 +138,18 @@ export async function avisosDeHoy(empresaId: string, c: ConfigAvisosArriendo, ho
     for (const x of data ?? []) nombres.set(x.id as string, x.razon_social as string);
   }
 
+  // Un arriendo extendido avisa una sola vez, por el término que vale: el de su última extensión. El hito original y
+  // las extensiones anteriores ya quedaron cubiertos y no avisan «vencido» cada día.
+  const { porHito } = await extensionesDeArriendos(empresaId).catch(() => ({ porHito: new Map<string, { id: string; hasta: string | null }[]>() }));
+  const cubiertos = new Set<string>();
+  for (const [padre, exts] of porHito) {
+    const ultima = [...exts].sort((a, b) => (a.hasta ?? "").localeCompare(b.hasta ?? "")).at(-1);
+    for (const id of [padre, ...exts.map((e) => e.id)]) if (id !== ultima?.id) cubiertos.add(id);
+  }
+
   const avisos: AvisoPendiente[] = [];
   for (const h of hitos) {
-    if (facturados.has(h.id as string)) continue;
+    if (facturados.has(h.id as string) || cubiertos.has(h.id as string)) continue;
     const vence = String(h.periodo_hasta).slice(0, 10);
     const dias = diasEntre(hoy, vence);
     const base = { hitoId: h.id as string, codigo: h.codigo as string, empresa: (h.cliente_id && nombres.get(h.cliente_id as string)) || "el cliente", dias, vence };

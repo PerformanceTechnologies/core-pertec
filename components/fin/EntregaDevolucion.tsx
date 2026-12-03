@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconAlertTriangle, IconArrowBackUp, IconBellRinging, IconCamera, IconCheck, IconLink, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
+import PlazoArriendo from "@/components/fin/PlazoArriendo";
 import { avisar, confirmar } from "@/components/fin/dialogos";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import { subirUno } from "@/components/leads/subir-uno";
@@ -39,7 +40,13 @@ async function subirFotos(tipo: TipoRegistro, registroId: string, fotos: File[])
  * detalle y sus fotos (se ven en una ventana); y los equipos no devueltos, para volver a cobrarlos. Validar un registro
  * mueve el inventario (ver lib/fin/arriendo-registros.ts).
  */
-export default function EntregaDevolucion({ panel, puedeAvisar = false }: { panel: PanelArriendo; /** Ventas y Finanzas pueden avisarle a bodega que los equipos se van a devolver. */ puedeAvisar?: boolean }) {
+export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExtender = puedeAvisar }: {
+  panel: PanelArriendo;
+  /** Ventas y Finanzas pueden avisarle a bodega que los equipos se van a devolver. */
+  puedeAvisar?: boolean;
+  /** Ventas y Finanzas pueden extender el arriendo (crea un hito que se cobra). */
+  puedeExtender?: boolean;
+}) {
   const [formulario, setFormulario] = useState<TipoRegistro | null>(null);
   const [avisando, setAvisando] = useState(false);
   const [verId, setVerId] = useState<string | null>(null);
@@ -47,6 +54,11 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false }: { pane
   const hayPendiente = panel.productos.some((p) => p.cuenta.pendiente > 0);
   const noDevueltos = panel.registros.filter((r) => r.estado === "validado").flatMap((r) => r.lineas.filter((l) => l.resultado === "no_devuelto").map((l) => ({ ...l, fecha: r.fecha })));
   const ver = panel.registros.find((r) => r.id === verId) ?? null;
+
+  // El hito de una extensión no lleva entrega ni devolución: solo dice de qué arriendo es.
+  if (panel.plazo?.esExtensionDe) {
+    return <div className={TARJETA}><PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={false} puedeExtender={false} /></div>;
+  }
 
   if (panel.productos.length === 0) {
     return (
@@ -71,6 +83,7 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false }: { pane
           <button type="button" onClick={() => setFormulario("devolucion")} disabled={!hayPendiente} className={BOTON_SEC} title={hayPendiente ? undefined : "No hay equipos pendientes de devolver"}><IconArrowBackUp size={15} /> Registrar devolución</button>
           {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={BOTON_SEC}><IconBellRinging size={15} /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
         </div>
+        {panel.plazo && <PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={panel.cerrado} puedeExtender={puedeExtender} />}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-[13px]">
             <thead>
