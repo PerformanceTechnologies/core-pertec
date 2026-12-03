@@ -16,6 +16,7 @@ import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, resolverPagoPro
 import { ultimaConciliacionEnLote } from "@/lib/fin/conciliar-abonos";
 import { ultimaConciliacionDeCargosEnLote } from "@/lib/fin/conciliar-cargos";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
+import { sugeridosParaRevisar } from "@/lib/fin/sugeridos-revision";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
     .map((d) => ({ id: d.id, direccion: d.direccion, tipo: DTE_CORTO[d.tipoDte] ?? String(d.tipoDte), folio: d.folio, fecha: d.fechaEmision, nombre: d.razonSocial, rut: d.rutContraparte, monto: Math.max(0, d.total - d.aplicado) }));
   // Los abonos y cargos que calzan justo con sus facturas (mismo RUT y monto) y la última tanda conciliada de cada uno, para poder deshacerla.
   const calces = pestanaBanco ? calcesDelBanco(v) : {};
+  // Los movimientos con sugerencia completa de todo el banco (no solo de la página que se ve), para revisarlos antes de aceptarlos.
+  const sugeridosRevision = pestanaBanco ? sugeridosParaRevisar(v.movimientos, v.categorias, v.subcategorias, v.proyectos) : [];
   const ultimaConciliacion = pestanaBanco ? await ultimaConciliacionEnLote(v.empresa.id) : null;
   const ultimaConciliacionCargos = pestanaBanco ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
 
@@ -210,6 +213,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               cobros={cobrosSinBanco}
               porConciliar={porConciliar}
               calces={calces}
+              sugeridosRevision={sugeridosRevision}
               cuentasBanco={cuentasActivas.filter((c) => c.tipo === "banco").map((c) => ({ id: c.id, nombre: c.nombre }))}
               hoy={v.hoy}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}

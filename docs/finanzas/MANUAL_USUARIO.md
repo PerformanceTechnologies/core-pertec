@@ -54,7 +54,7 @@ Todo movimiento del banco se clasifica con la lista de Finanzas, en dos niveles:
 
 6. **La IA** (Claude): para lo que nada de lo anterior reconoce, sugiere categoría y subcategoría con su seguridad (%) y el porqué. Aparece como «IA: … · 92 %».
 
-Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendido (4 y 5) y lo de la IA (6) aparece como sugerencia y se acepta con un clic. Si corriges una sugerencia de la IA, aprende de tu corrección.
+Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendido (4 y 5) y lo de la IA (6) aparece como sugerencia y se acepta con un clic en cada movimiento, o en bloque con **Revisar y aceptar**: una ventana que agrupa los movimientos por la categoría que se les pondría, muestra de dónde sale cada sugerencia y deja desmarcar lo que no convenza antes de confirmar (hay **Deshacer** durante 7 días). Si corriges una sugerencia de la IA, aprende de tu corrección.
 
 **La IA, paso a paso:**
 - Cada mañana revisa los movimientos nuevos sin clasificar (no las nóminas: su glosa no dice si son sueldos o proveedores). Si no quieres esperar, en el Banco diario está **«Sugerir con IA»**.
