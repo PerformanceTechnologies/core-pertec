@@ -162,7 +162,7 @@ export interface DteParaArchivar {
   pdf?: Buffer | null;
   xml?: Buffer | null;
   documentoId?: string | null;
-  origen: "emision" | "recibido_api" | "manual";
+  origen: "emision" | "recibido_api" | "manual" | "sii_rcv" | "historico";
 }
 
 /** Carpeta base de la empresa (la de Integraciones o la de omisión). */
