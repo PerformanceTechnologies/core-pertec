@@ -16,6 +16,12 @@ import RegistrarFacturaCompra from "@/components/fin/RegistrarFacturaCompra";
 
 export const dynamic = "force-dynamic";
 
+/** El número de una OC del Core («OC-000013» → 13); null si no la tiene o es de otro formato (Odoo: P00055). */
+const numeroOc = (oc: string | null | undefined): number | null => {
+  const m = /^OC-(\d+)$/i.exec((oc ?? "").trim());
+  return m ? Number(m[1]) : null;
+};
+
 export default async function ComprasPage({ searchParams }: { searchParams: Promise<{ ver?: string; q?: string }> }) {
   const sp = await searchParams;
   const [v, ctx] = await Promise.all([cargarVista(), contextoFin()]);
@@ -46,9 +52,19 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   const lista = (ver === "aprobar" ? porAprobar : ver === "visar" ? porVisar : ver === "mias" ? mias : v.compras).filter(
     (c) => !q || `${c.codigo} ${c.descripcion} ${c.proveedorNombre ?? ""} ${c.proyectoNombre ?? ""} ${c.ocNumero ?? ""} ${c.facturaFolio ?? ""}`.toLowerCase().includes(q),
   )
-    // Primero lo que nace en el Core (la más reciente arriba) y al final el historial de Odoo, también de la más reciente a la
-    // más antigua. Se ordena por el origen real (`historica`), no por el paso: una histórica anulada se ve «Anulada» pero sigue abajo.
-    .sort((x, y) => Number(Boolean(x.historica)) - Number(Boolean(y.historica)) || y.creadoEn.localeCompare(x.creadoEn) || y.codigo.localeCompare(x.codigo, "es", { numeric: true }));
+    // Orden de la lista (de arriba abajo):
+    //   1. Las OC con número nuevo del Core (OC-000013…): la última OC primero.
+    //   2. Lo que nace en el Core y todavía no tiene OC (en aprobación o visado): la más reciente primero.
+    //   3. El historial de Odoo, siempre al final (también de la más reciente a la más antigua).
+    // Se ordena por el origen real (`historica`), no por el paso: una histórica anulada se ve «Anulada» pero sigue abajo.
+    .sort((x, y) => {
+      const grupo = (c: typeof x) => (c.historica ? 2 : numeroOc(c.ocNumero) !== null ? 0 : 1);
+      const gx = grupo(x);
+      const gy = grupo(y);
+      if (gx !== gy) return gx - gy;
+      if (gx === 0) return (numeroOc(y.ocNumero) ?? 0) - (numeroOc(x.ocNumero) ?? 0);
+      return y.creadoEn.localeCompare(x.creadoEn) || y.codigo.localeCompare(x.codigo, "es", { numeric: true });
+    });
 
   // El resumen completo de cada solicitud con formato de OC de la lista: lo que ve quien aprueba en el popup.
   const conFormato = ver === "pagos" ? [] : lista.filter((c) => c.formatoOc);
