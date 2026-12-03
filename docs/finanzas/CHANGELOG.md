@@ -1,5 +1,13 @@
 # Gestión financiera · Cambios
 
+## 2026-12-03 · Revisar las clasificaciones sugeridas antes de aceptarlas
+
+- **Tesorería › Banco diario:** el aviso de las clasificaciones sugeridas ya no acepta de una con «Aceptar las seguras / Aceptar todas». Ahora trae **Revisar y aceptar (N)**, que abre una ventana: los movimientos agrupados por la categoría › subcategoría que se les pondría (con cuántos son y cuánto suman en cargos y abonos), y por cada uno de dónde sale la sugerencia («Regla por texto», «Como un movimiento anterior» con el movimiento de referencia, o «IA · 92 %») y el proyecto, si lo trae.
+- **Qué viene marcado:** las seguras (reglas, movimientos anteriores iguales o IA con 90 % o más). Las de la IA con menos seguridad quedan sin marcar. Hay una casilla por movimiento y por grupo, filtros (Todas / Seguras / Para mirar con cuidado) y «Marcar / Quitar las que se ven».
+- **Al confirmar** se clasifican solo los marcados (el servidor vuelve a comprobar que sigan sin clasificar) y queda el **Deshacer** de 7 días de siempre. Lo que se desmarca sigue en «Por aclarar».
+- La lista es de todo el banco, no solo de la página de 300 que se ve. Solo entran las sugerencias completas (con subcategoría si la categoría las tiene); las demás se siguen completando una por una.
+- Sin migración. La lógica vive en `lib/fin/sugeridos-revision.ts` (`npm run probar-sugeridos-revision`).
+
 ## 2026-12-03 · Conciliar cargos con facturas recibidas, de un clic
 
 - **Tesorería › Banco diario:** igual que con los abonos, cada cargo que calza justo con facturas recibidas (mismo RUT del proveedor y monto exacto) muestra «Calza con FAC 9 · Proveedor» y, arriba, un aviso «N cargos calzan justo…» con **Revisar y conciliar cargos**. Se abre una ventana con cada cargo del banco y las facturas que paga; no se concilia nada hasta «Confirmar y conciliar».

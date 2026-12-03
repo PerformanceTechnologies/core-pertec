@@ -4,10 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconChevronDown, IconLink, IconSparkles, IconUpload, IconWand } from "@tabler/icons-react";
-import { aceptarSugerenciasAction, categorizarMovimientoAction, conciliarMovimientoAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { categorizarMovimientoAction, conciliarMovimientoAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
-import { ETIQUETA_ORIGEN, esSegura } from "@/lib/fin/clasificacion";
+import { ETIQUETA_ORIGEN } from "@/lib/fin/clasificacion";
+import type { SugeridoRevision } from "@/lib/fin/sugeridos-revision";
 import { Chip } from "./piezas";
 import SelectorClasificacion, { type OpcionCategoria, type OpcionSubcategoria } from "./SelectorClasificacion";
 import { BOTON, BOTON_SEC, BotonAccion, CAMPO, Campo, ConVentana, FormAccion, SubirAdjunto } from "./ui";
@@ -15,6 +16,7 @@ import { avisar, pedirTexto } from "./dialogos";
 import FormCobro, { type FacturaAbierta } from "./FormCobro";
 import ConciliarDocumentos, { type DocPorConciliar } from "./ConciliarDocumentos";
 import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
+import RevisarSugerencias from "./RevisarSugerencias";
 
 export type { CalceSugerido };
 
@@ -66,10 +68,12 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
  * La bandeja del banco diario: cada movimiento con su clasificación sugerida (un clic), y al abrirlo, categoría y
  * subcategoría de la lista maestra, proyecto, a quién preguntar, respaldo, «es un cobro / es un pago» y guardar regla.
  */
-export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, facturas, pagos, cobros, cuentasBanco, hoy, paraIa = 0, porConciliar = [], calces = {} }: {
+export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, facturas, pagos, cobros, cuentasBanco, hoy, paraIa = 0, porConciliar = [], calces = {}, sugeridosRevision = [] }: {
   movimientos: MovimientoVista[];
   /** Abonos (con facturas emitidas) y cargos (con facturas recibidas) que calzan exacto, por id de movimiento (de todo el banco, no solo de lo que se ve). */
   calces?: Record<string, CalceSugerido>;
+  /** Movimientos sin clasificar con una sugerencia completa (de todo el banco), para revisarlos y aceptarlos en bloque. */
+  sugeridosRevision?: SugeridoRevision[];
   /** Pendientes que la IA todavía no revisa (sin clasificar, sin sugerencia, no nóminas). */
   paraIa?: number;
   categorias: OpcionCategoria[];
@@ -84,12 +88,9 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   porConciliar?: DocPorConciliar[];
 }) {
   const [abierto, setAbierto] = useState<string | null>(null);
-  const conSub = new Set(subcategorias.map((s) => s.categoriaId));
   const nombreCat = (id: string) => categorias.find((c) => c.id === id)?.nombre ?? "";
   const nombreSub = (id: string | null) => (id ? subcategorias.find((s) => s.id === id)?.nombre ?? null : null);
-  // Solo las sugerencias completas se aceptan en bloque (con subcategoría si la categoría las tiene).
-  const sugeridos = movimientos.filter((m) => m.sugerencia && !m.categoriaId && (!conSub.has(m.sugerencia.categoriaId) || m.sugerencia.subcategoriaId));
-  const seguros = sugeridos.filter((m) => esSegura(m.sugerencia));
+  const nSeguras = sugeridosRevision.filter((x) => x.segura).length;
   // Del más reciente al más antiguo, como la bandeja.
   const todosLosCalces = Object.values(calces).sort((a, b) => b.movimiento.fecha.localeCompare(a.movimiento.fecha));
   const calcesAbonos = todosLosCalces.filter((c) => c.sentido === "abono");
@@ -143,31 +144,23 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </BotonAccion>
         </div>
       )}
-      {sugeridos.length > 0 && (
+      {sugeridosRevision.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-400/40 bg-violet-500/[0.06] px-4 py-2.5 text-sm">
           <IconWand size={17} className="text-violet-600" />
           <span className="min-w-0 flex-1 text-tinta">
-            {sugeridos.length} movimiento(s) con clasificación sugerida. <b>{seguros.length}</b> son seguras (reglas, movimientos anteriores iguales o IA con 90 % o más); las demás
-            conviene abrirlas y revisarlas una por una.
+            <b>{sugeridosRevision.length}</b> {sugeridosRevision.length === 1 ? "movimiento con clasificación sugerida" : "movimientos con clasificación sugerida"}. <b>{nSeguras}</b>{" "}
+            {nSeguras === 1 ? "es segura" : "son seguras"} (reglas, movimientos anteriores iguales o IA con 90 % o más); las demás conviene mirarlas una por una. Primero se abre una ventana para <b>revisarlas</b>; no se clasifica nada hasta que
+            confirmes.
           </span>
-          {seguros.length > 0 && (
-            <BotonAccion
-              accion={() => aceptarSugerenciasAction(seguros.map((m) => m.id))}
-              confirmar={`¿Clasificar ${seguros.length} movimiento(s) con su sugerencia? Puedes deshacerlo después.`}
-              className={BOTON}
-            >
-              Aceptar las seguras ({seguros.length})
-            </BotonAccion>
-          )}
-          {sugeridos.length > seguros.length && (
-            <BotonAccion
-              accion={() => aceptarSugerenciasAction(sugeridos.map((m) => m.id))}
-              confirmar={`¿Aceptar las ${sugeridos.length}, incluidas ${sugeridos.length - seguros.length} de la IA con menos de 90 % de seguridad? Lo recomendable es revisar esas una por una. Puedes deshacerlo después.`}
-              className={BOTON_SEC}
-            >
-              Aceptar todas ({sugeridos.length})
-            </BotonAccion>
-          )}
+          <ConVentana
+            boton={`Revisar y aceptar (${sugeridosRevision.length})`}
+            titulo="Revisar antes de aceptar las sugerencias"
+            descripcion="Estos movimientos quedan con la categoría que se les sugiere; tú eliges cuáles."
+            ancho="max-w-5xl"
+            className={BOTON}
+          >
+            {(cerrar) => <RevisarSugerencias sugeridos={sugeridosRevision} alCerrar={cerrar} />}
+          </ConVentana>
         </div>
       )}
       <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie">
