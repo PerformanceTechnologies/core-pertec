@@ -10,7 +10,8 @@ import { documentosParaCalce, etiquetaDoc, motivoParaNoAplicar, movimientosParaC
 //
 //  Un calce aplicado hace lo mismo que «Es un cobro de…» y «Cobra facturas por conciliar…» a mano: crea el cobro con
 //  su aplicación a cada factura, lo liga al movimiento del banco y, si la factura estaba «por conciliar», le quita esa marca.
-//  Cada tanda queda en la auditoría («conciliar_lote») con lo de antes, para poder deshacerla.
+//  Cada tanda queda en la auditoría («conciliar_lote») con lo de antes, para poder deshacerla. La tanda se anota aunque
+//  algo falle a medias: lo que ya se aplicó siempre se puede deshacer.
 // -----------------------------------------------------------------------------
 
 export interface PedidoConciliar {
@@ -43,7 +44,7 @@ interface Hecho {
   documentoIds: string[];
   /** Las que estaban «por conciliar»: al deshacer vuelven a estarlo. */
   porConciliarIds: string[];
-  antes: AntesMovimiento | null;
+  antes: AntesMovimiento;
 }
 
 /** Concilia los abonos pedidos con sus facturas, si todavía calzan exacto. Registra una tanda para poder deshacerla. */
@@ -64,31 +65,19 @@ export async function conciliarAbonos(ctx: ContextoFin, pedidos: PedidoConciliar
     motivos.add(porQue);
   };
 
-  for (const p of pedidos) {
+  const aplicarPedido = async (p: PedidoConciliar): Promise<void> => {
     const sugerida = hoy.get(p.movimientoId);
     const mov = movPorId.get(p.movimientoId);
-    if (!sugerida || !mov || [...new Set(p.documentoIds)].sort().join() !== [...sugerida.documentoIds].sort().join()) {
-      omitir("ya no calza igual (alguien lo cambió)");
-      continue;
-    }
+    if (!sugerida || !mov || [...new Set(p.documentoIds)].sort().join() !== [...sugerida.documentoIds].sort().join()) return omitir("ya no calza igual (alguien lo cambió)");
     const delCalce = sugerida.documentoIds.map((id) => docPorId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
     const malo = delCalce.length !== sugerida.documentoIds.length ? "falta una factura" : motivoParaNoAplicar(mov, delCalce);
-    if (malo) {
-      omitir(malo);
-      continue;
-    }
+    if (malo) return omitir(malo);
     // La vista puede tener unos segundos: se revisa en la base que nadie ligó este movimiento mientras tanto.
     const { data: ya, error: eYa } = await supabaseAdmin.from("fin_conciliaciones").select("id").eq("empresa_id", ctx.empresa.id).eq("movimiento_id", mov.id).limit(1);
     revienta("revisar el movimiento", eYa);
-    if (ya?.length) {
-      omitir("el movimiento ya está ligado");
-      continue;
-    }
+    if (ya?.length) return omitir("el movimiento ya está ligado");
     const cerrado = await periodoCerrado(ctx.empresa.id, mov.fecha);
-    if (cerrado) {
-      omitir(cerrado);
-      continue;
-    }
+    if (cerrado) return omitir(cerrado);
 
     const { data: fila } = await supabaseAdmin
       .from("fin_movimientos")
@@ -96,10 +85,7 @@ export async function conciliarAbonos(ctx: ContextoFin, pedidos: PedidoConciliar
       .eq("id", mov.id)
       .eq("empresa_id", ctx.empresa.id)
       .maybeSingle();
-    if (!fila) {
-      omitir("el movimiento ya no existe");
-      continue;
-    }
+    if (!fila) return omitir("el movimiento ya no existe");
     const antes: AntesMovimiento = {
       id: mov.id, categoriaId: fila.categoria_id ?? null, subcategoriaId: fila.subcategoria_id ?? null, clasificadoPor: fila.clasificado_por ?? null,
       proyectoId: fila.proyecto_id ?? null, tieneRespaldo: Boolean(fila.tiene_respaldo), reglaId: fila.regla_id ?? null, iaResultado: fila.ia_resultado ?? null,
@@ -127,29 +113,34 @@ export async function conciliarAbonos(ctx: ContextoFin, pedidos: PedidoConciliar
     }
     await conciliarConMovimiento(ctx.empresa.id, mov.id, "cobro", cobroId, Math.abs(mov.monto), clasificacionHeredada(vista, "cobro", cobroId, aplicaciones));
     const porConciliarIds = delCalce.filter((d) => d.porConciliar).map((d) => d.id);
+    // Desde acá el cobro ya existe y está ligado: se anota en la tanda ANTES de seguir, para poder deshacerlo aunque algo falle después.
+    hechos.push({ movimientoId: mov.id, cobroId, documentoIds: delCalce.map((d) => d.id), porConciliarIds, antes });
     if (porConciliarIds.length) {
       const { error } = await supabaseAdmin.from("fin_documentos").update({ por_conciliar: false }).in("id", porConciliarIds).eq("empresa_id", ctx.empresa.id);
       revienta("quitar «por conciliar»", error);
     }
     await auditar(ctx, "fin_cobros", cobroId, "crear", `Cobro ${numero} por ${monto}, conciliado desde el banco con ${delCalce.map(etiquetaDoc).join(", ")}`);
     await registrarEvento(ctx, "cobro_registrado", "cobro", cobroId, { monto });
-    hechos.push({ movimientoId: mov.id, cobroId, documentoIds: delCalce.map((d) => d.id), porConciliarIds, antes });
-  }
+  };
 
   let loteId: string | null = null;
-  if (hechos.length) {
-    const { data, error } = await supabaseAdmin
-      .from("fin_auditoria")
-      .insert({
-        empresa_id: ctx.empresa.id, tabla: "fin_cobros", registro_id: null, accion: "conciliar_lote", usuario: ctx.usuario.correo,
-        detalle: `${hechos.length} abono(s) conciliado(s) con sus facturas desde el banco`,
-        antes: { movs: hechos.map((h) => h.antes).filter(Boolean) },
-        despues: { items: hechos.map((h) => ({ movimientoId: h.movimientoId, cobroId: h.cobroId, documentoIds: h.documentoIds, porConciliarIds: h.porConciliarIds })) },
-      })
-      .select("id")
-      .single();
-    if (error) console.warn("[fin] auditoría del lote de conciliación:", error.message);
-    loteId = (data?.id as string | undefined) ?? null;
+  try {
+    for (const p of pedidos) await aplicarPedido(p);
+  } finally {
+    if (hechos.length) {
+      const { data, error } = await supabaseAdmin
+        .from("fin_auditoria")
+        .insert({
+          empresa_id: ctx.empresa.id, tabla: "fin_cobros", registro_id: null, accion: "conciliar_lote", usuario: ctx.usuario.correo,
+          detalle: `${hechos.length} abono(s) conciliado(s) con sus facturas desde el banco`,
+          antes: { movs: hechos.map((h) => h.antes) },
+          despues: { items: hechos.map((h) => ({ movimientoId: h.movimientoId, cobroId: h.cobroId, documentoIds: h.documentoIds, porConciliarIds: h.porConciliarIds })) },
+        })
+        .select("id")
+        .single();
+      if (error) console.warn("[fin] auditoría del lote de conciliación:", error.message);
+      loteId = (data?.id as string | undefined) ?? null;
+    }
   }
   return { aplicados: hechos.length, omitidos, motivos: [...motivos], loteId };
 }
