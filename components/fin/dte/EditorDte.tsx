@@ -374,7 +374,7 @@ export default function EditorDte({
       <Seccion
         n={t === 52 ? 4 : 3}
         titulo="Referencias y observaciones"
-        ayuda={nota ? "El documento que esta nota modifica (obligatorio) y qué hace sobre él." : "OC, HES, HEM o contrato que el cliente exige ver en la factura (la minería no paga sin ellas)."}
+        ayuda={nota ? "El documento que esta nota modifica (obligatorio) y qué hace sobre él." : "OC, HES, HEM, EDP o contrato que el cliente exige ver en la factura (la minería no paga sin ellas)."}
         error={conProblema("referencias")}
       >
         {doc.referencias.length > 0 && (

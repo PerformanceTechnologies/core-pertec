@@ -9,6 +9,7 @@ import {
   montoLinea,
   normalizarDocumento,
   referenciasDeHitos,
+  TIPOS_REFERENCIA,
   validarCesion,
   validarDocumento,
   vencimientoDesde,
@@ -158,6 +159,17 @@ prueba("factura afecta: encabezado, totales y detalle", () => {
   assert.equal(j.Documento.Referencia?.[0].TpoDocRef, "801");
   assert.equal(j.Documento.Referencia?.[0].NroLinRef, 1);
   assert.equal(j.Documento.Referencia?.[0].RazonRef, "Orden de compra");
+});
+prueba("referencia a un estado de pago (EDP): código libre de 3 letras, sin problemas y con su glosa", () => {
+  const d = normalizarDocumento(doc({ referencias: [{ tipo: "801", folio: "4500123", fecha: "2026-10-01", codRef: null, razon: null }, { tipo: "EDP", folio: "EDP-0007", fecha: "2026-11-10", codRef: null, razon: null }] }));
+  assert.deepEqual(validarDocumento(d, HOY, IVA), []);
+  const r = armarDocumentoSimpleFactura(EMISOR, d, IVA).Documento.Referencia ?? [];
+  assert.equal(r[1].TpoDocRef, "EDP");
+  assert.equal(r[1].FolioRef, "EDP-0007");
+  assert.equal(r[1].RazonRef, "Estado de pago (EDP)");
+  // El SII define TpoDocRef como ALFA de hasta 3 caracteres: ningún tipo del selector puede pasarse.
+  assert.ok(TIPOS_REFERENCIA.every((t) => t.codigo.length <= 3), "TpoDocRef: máximo 3 caracteres");
+  assert.ok(TIPOS_REFERENCIA.some((t) => t.codigo === "EDP") && TIPOS_REFERENCIA.some((t) => t.codigo === "HES"));
 });
 prueba("factura exenta: sin MntNeto ni IVA, líneas con IndExe", () => {
   const j = armarDocumentoSimpleFactura(EMISOR, normalizarDocumento(doc({ tipo: 34 })), IVA);
