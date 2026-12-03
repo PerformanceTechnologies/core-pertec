@@ -6,6 +6,9 @@
 - **Qué hace al conciliar:** lo mismo que «Es un cobro de…» y «Cobra facturas por conciliar…» a mano: registra el cobro de cada factura, lo liga al movimiento del banco y quita la marca «por conciliar». Queda en una tanda que se puede **deshacer durante 7 días** (el cobro se anula, el abono vuelve a quedar sin ligar y las facturas «por conciliar» vuelven a estarlo).
 - **Solo se ofrece lo exacto:** una sola combinación de facturas de ese RUT suma justo el monto, y ningún otro abono la reclama. Lo ambiguo, con diferencia o sin RUT se sigue conciliando a mano. El servidor vuelve a calzar con los datos de ese momento y solo aplica lo que coincide.
 - **El RUT** sale del movimiento o, si el banco no lo informó, de la glosa: «TRANSF. DE 12345678-5» y también «Pago Proveedores 123456785» (cuerpo y dígito pegados, sin guion), siempre validado con su dígito verificador.
+- **Revisar antes de confirmar:** los botones «Revisar y conciliar» abren una ventana con cada abono del banco y las facturas que paga (cliente, RUT, fecha, monto), con una casilla por abono; no se concilia nada hasta «Confirmar y conciliar».
+- **Tesorería › Conciliaciones:** la lista de todo lo ya conciliado, sin el límite de la bandeja: cada abono ligado a sus facturas emitidas (cobros) y cada cargo ligado a sus facturas recibidas (pagos), con el N° de cobro o pago. Del más reciente al más antiguo (`lib/fin/conciliaciones-lista.ts`).
+- **La bandeja del Banco diario se pagina:** antes cortaba en los 300 movimientos más recientes y no había forma de ver los anteriores; ahora dice «Mostrando 1–300 de N (del … al …)» y trae «Más antiguos →» / «← Más recientes».
 - La regla vive en `lib/fin/conciliacion-auto.ts` (`npm run probar-calce-auto`) y lo que escribe, en `lib/fin/conciliar-abonos.ts`. Sin migración. Los cargos con facturas recibidas siguen a mano.
 
 ## 2026-11-24 · Rendir gastos con la lista de Finanzas

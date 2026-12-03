@@ -16,6 +16,7 @@ import {
   type DocumentoParaCalce,
   type MovimientoParaCalce,
 } from "../lib/fin/conciliacion-auto";
+import { listaConciliada } from "../lib/fin/conciliaciones-lista";
 
 let n = 0;
 const prueba = (nombre: string, f: () => void) => {
@@ -246,6 +247,51 @@ prueba("solo se aplica un abono con facturas emitidas del mismo cliente que suma
   assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, doc({ pendiente: 40_000, direccion: "recibido" })]) ?? "", /emitidas/);
   const muchas = Array.from({ length: MAX_FACTURAS_POR_CALCE + 1 }, () => doc({ pendiente: 1_000 }));
   assert.match(motivoParaNoAplicar({ monto: 1_000 * muchas.length }, muchas) ?? "", /hasta 8/);
+});
+
+console.log("\nLista de lo ya conciliado");
+prueba("cada cobro y pago ligado a un movimiento, con sus facturas, del más reciente al más antiguo", () => {
+  const documentos = [
+    { id: "f1", tipoDte: 33, folio: "224", razonSocial: "Cliente de Prueba SpA", rutContraparte: RUT_A },
+    { id: "f2", tipoDte: 33, folio: "148", razonSocial: null, rutContraparte: RUT_B },
+    { id: "f3", tipoDte: 33, folio: "9", razonSocial: "Proveedor de Prueba Ltda", rutContraparte: RUT_B },
+  ];
+  const movimientos = [
+    { id: "m1", fecha: "2026-11-13", glosa: "Pago Proveedores 123456785", monto: 100_000 },
+    { id: "m2", fecha: "2026-04-09", glosa: "Pago Proveedores 987654321", monto: 60_000 },
+    { id: "m3", fecha: "2026-05-02", glosa: "TRANSF. A PROVEEDOR", monto: -40_000 },
+  ];
+  const r = listaConciliada({
+    cobros: [
+      { id: "c-viejo", numero: "COB-000001", fecha: "2026-04-10", monto: 60_000, estado: "registrado", movimientoId: "m2", referencia: "Conciliado desde el banco: FAC 148", aplicaciones: [{ documentoId: "f2", monto: 60_000 }] },
+      { id: "c-nuevo", numero: "COB-000002", fecha: "2026-11-13", monto: 100_000, estado: "registrado", movimientoId: "m1", referencia: null, aplicaciones: [{ documentoId: "f1", monto: 100_000 }] },
+      { id: "c-anulado", numero: "COB-000003", fecha: "2026-11-14", monto: 5_000, estado: "anulado", movimientoId: "m1", referencia: null, aplicaciones: [] },
+      { id: "c-sin-banco", numero: "COB-000004", fecha: "2026-11-15", monto: 7_000, estado: "registrado", movimientoId: null, referencia: null, aplicaciones: [] },
+    ],
+    pagos: [
+      { id: "p-ok", numero: "PAG-000001", fechaPago: "2026-05-02", fechaProgramada: null, monto: 40_000, estado: "pagado", movimientoId: "m3", referencia: null, aplicaciones: [{ documentoId: "f3", monto: 40_000 }] },
+      { id: "p-programado", numero: "PAG-000002", fechaPago: null, fechaProgramada: "2026-06-01", monto: 1_000, estado: "programado", movimientoId: "m3", referencia: null, aplicaciones: [] },
+    ],
+    movimientos,
+    documentos,
+  });
+  assert.deepEqual(r.cobros.map((c) => c.numero), ["COB-000002", "COB-000001"], "el más reciente primero; sin anulados ni sin banco");
+  assert.deepEqual(r.cobros[0], { id: "c-nuevo", tipo: "cobro", numero: "COB-000002", fecha: "2026-11-13", glosa: "Pago Proveedores 123456785", monto: 100_000, documentos: [{ id: "f1", etiqueta: "FAC 224", nombre: "Cliente de Prueba SpA", monto: 100_000 }], referencia: null });
+  assert.equal(r.cobros[1].documentos[0].nombre, RUT_B, "sin nombre, se muestra el RUT");
+  assert.equal(r.cobros[1].referencia, "Conciliado desde el banco: FAC 148");
+  assert.deepEqual(r.pagos.map((p) => [p.numero, p.monto, p.glosa]), [["PAG-000001", 40_000, "TRANSF. A PROVEEDOR"]], "el pago programado no cuenta; el cargo se muestra en positivo");
+});
+prueba("si el movimiento ya no está a la vista, se usa la fecha y el monto del cobro; una factura que no está se avisa", () => {
+  const r = listaConciliada({
+    cobros: [{ id: "c", numero: "COB-000009", fecha: "2026-03-03", monto: 8_000, estado: "registrado", movimientoId: "m-lejano", referencia: null, aplicaciones: [{ documentoId: "no-existe", monto: 8_000 }] }],
+    pagos: [],
+    movimientos: [],
+    documentos: [],
+  });
+  assert.equal(r.cobros[0].fecha, "2026-03-03");
+  assert.equal(r.cobros[0].glosa, null);
+  assert.equal(r.cobros[0].monto, 8_000);
+  assert.equal(r.cobros[0].documentos[0].nombre, "(ya no está a la vista)");
 });
 
 console.log(`\n${n} pruebas ok`);

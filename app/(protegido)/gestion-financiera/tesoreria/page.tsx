@@ -11,13 +11,17 @@ import { BotonAccion, Campo, CampoEnLinea, ConVentana, FormAccion } from "@/comp
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import BandejaBanco, { ImportarCartola, type CalceSugerido } from "@/components/fin/BandejaBanco";
 import ResumenCategorias from "@/components/fin/ResumenCategorias";
+import TablaConciliaciones from "@/components/fin/TablaConciliaciones";
 import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, sugerenciasDeAbonos } from "@/lib/fin/conciliacion-auto";
 import { ultimaConciliacionEnLote } from "@/lib/fin/conciliar-abonos";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
 
 export const dynamic = "force-dynamic";
 
-export default async function TesoreriaPage({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string }> }) {
+/** Cuántos movimientos muestra la bandeja del banco por página. */
+const MOVIMIENTOS_POR_PAGINA = 300;
+
+export default async function TesoreriaPage({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string; pag?: string }> }) {
   const sp = await searchParams;
   const v = await cargarVista();
   const ver = sp.ver ?? "banco";
@@ -29,6 +33,25 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
     : ver === "conciliados" ? v.movimientos.filter((m) => m.estado !== "Por aclarar")
     : ver === "escalar" ? v.movimientos.filter((m) => m.escalar)
     : porAclarar;
+  // La bandeja muestra de a MOVIMIENTOS_POR_PAGINA, del más reciente al más antiguo: «Más antiguos» sigue con los demás.
+  const paginas = Math.max(1, Math.ceil(movs.length / MOVIMIENTOS_POR_PAGINA));
+  const pag = Math.min(Math.max(1, Number.parseInt(sp.pag ?? "1", 10) || 1), paginas);
+  const visibles = movs.slice((pag - 1) * MOVIMIENTOS_POR_PAGINA, pag * MOVIMIENTOS_POR_PAGINA);
+  const hrefPagina = (n: number) => `${RUTA_FIN}/tesoreria?${ver === "banco" ? "" : `ver=${ver}&`}pag=${n}`;
+  const nConciliaciones = v.cobros.filter((c) => c.estado !== "anulado" && c.movimientoId).length + v.pagos.filter((p) => p.estado === "pagado" && p.movimientoId).length;
+  // «Mostrando 1–300 de 626», con los enlaces para seguir hacia los más antiguos (o volver). Va arriba y abajo de la bandeja.
+  const pager =
+    movs.length > MOVIMIENTOS_POR_PAGINA && visibles.length > 0 ? (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-gris">
+        <span>
+          Mostrando <b className="text-tinta">{(pag - 1) * MOVIMIENTOS_POR_PAGINA + 1}–{(pag - 1) * MOVIMIENTOS_POR_PAGINA + visibles.length}</b> de <b className="text-tinta">{movs.length}</b> movimientos
+          (del {fechaCl(visibles[0].fecha)} al {fechaCl(visibles[visibles.length - 1].fecha)})
+        </span>
+        <span className="flex-1" />
+        {pag > 1 && <Link href={hrefPagina(pag - 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta hover:border-naranjo/50">← Más recientes</Link>}
+        {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
+      </div>
+    ) : null;
   const facturasAbiertas = v.documentos
     .filter((d) => d.direccion === "emitido" && d.estado === "vigente" && [33, 34, 56].includes(d.tipoDte) && d.saldo > 0 && !d.cedido)
     .map((d) => ({ id: d.id, folio: d.folio, clienteId: d.contraparteId, clienteNombre: d.razonSocial, fechaEmision: d.fechaEmision, vence: d.fechaVencimiento, saldo: d.saldo }));
@@ -73,7 +96,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
       <Pestanas
         base={`${RUTA_FIN}/tesoreria`}
         actual={pestanaBanco ? "banco" : ver}
-        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
+        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "conciliaciones", etiqueta: "Conciliaciones", n: nConciliaciones }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
       />
 
       {pestanaBanco && (
@@ -141,7 +164,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               <span className="min-w-0 flex-1 text-tinta">
                 Se {ultimaConciliacion.abonos === 1 ? "concilió 1 abono" : `conciliaron ${ultimaConciliacion.abonos} abonos`} con {ultimaConciliacion.abonos === 1 ? "su factura" : "sus facturas"} el{" "}
                 {new Date(ultimaConciliacion.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
-                {ultimaConciliacion.usuario ? ` (${ultimaConciliacion.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.
+                {ultimaConciliacion.usuario ? ` (${ultimaConciliacion.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.{" "}
+                <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
               </span>
               <BotonAccion
                 accion={deshacerConciliacionAction.bind(null, ultimaConciliacion.id)}
@@ -155,8 +179,10 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
           {movs.length === 0 ? (
             <Vacio titulo={v.movimientos.length ? "Nada en esta bandeja ✓" : "Aún no hay movimientos"} texto={v.movimientos.length ? undefined : "Importa tu primera cartola (CSV o Excel del banco o de la tarjeta)."} />
           ) : (
+            <>
+            {pager}
             <BandejaBanco
-              movimientos={movs.slice(0, 300)}
+              movimientos={visibles}
               categorias={v.categorias.filter((c) => c.activa).sort((a, b) => a.orden - b.orden).map((c) => ({ id: c.id, nombre: c.nombre, sentido: c.sentido, requiereProyecto: c.requiereProyecto, afectaResultado: c.afectaResultado }))}
               subcategorias={v.subcategorias.filter((s) => s.activa).map((s) => ({ id: s.id, categoriaId: s.categoriaId, nombre: s.nombre }))}
               proyectos={v.proyectos.filter((p) => p.estado === "activo").map((p) => ({ id: p.id, nombre: p.nombre }))}
@@ -169,9 +195,13 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               hoy={v.hoy}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
             />
+            {pager}
+            </>
           )}
         </>
       )}
+
+      {ver === "conciliaciones" && <TablaConciliaciones v={v} />}
 
       {ver === "categorias" && <PorCategoria v={v} mes={sp.mes} />}
 
