@@ -569,6 +569,8 @@ export type DatosParaConciliar =
       /** Los que vienen marcados de entrada (la única combinación exacta de un mismo RUT). */
       preseleccion: string[];
       totalAbiertos: number;
+      /** Cuántos documentos abiertos son del RUT del movimiento (0 si no trae RUT). */
+      abiertosDelRut: number;
       /** Cobros (abono) o pagos (cargo) ya registrados que aún no se ligan al banco. */
       registrados: { id: string; tipo: "cobro" | "pago"; numero: string; monto: number; contraparte: string | null; fecha: string | null; hecho: boolean; igualMonto: boolean }[];
     }
@@ -606,7 +608,7 @@ export async function candidatosConciliacionAction(movimientoId: string, busqued
     return {
       ok: true,
       movimiento: { id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, rut: mov.contraparteRut, cuenta: m.cuentaNombre },
-      sugeridos: r.sugeridos, otros: r.otros, preseleccion: r.preseleccion, totalAbiertos: r.totalAbiertos,
+      sugeridos: r.sugeridos, otros: r.otros, preseleccion: r.preseleccion, totalAbiertos: r.totalAbiertos, abiertosDelRut: r.abiertosDelRut,
       registrados: registrados.slice(0, 12),
     };
   } catch (e) {

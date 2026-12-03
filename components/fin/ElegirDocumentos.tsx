@@ -164,6 +164,15 @@ export default function ElegirDocumentos({ movimiento, alCerrar }: { movimiento:
         <span className={`text-[15px] font-bold tabular-nums ${abono ? "text-ok" : "text-alerta"}`}>{clp(movimiento.monto)}</span>
       </div>
 
+      {ok?.movimiento.rut && (
+        <p className={`text-[12px] ${ok.abiertosDelRut > 0 ? "text-gris" : "text-aviso"}`}>
+          RUT del movimiento <strong className="text-tinta">{rutBonito(ok.movimiento.rut)}</strong>:{" "}
+          {ok.abiertosDelRut > 0
+            ? `${ok.abiertosDelRut} ${abono ? "factura emitida abierta" : "factura recibida abierta"}${ok.abiertosDelRut === 1 ? "" : "s"} de este RUT.`
+            : `no tiene facturas ${abono ? "emitidas" : "recibidas"} abiertas. Puede ser un pago sin factura (sueldo, impuesto, rendición): clasifícalo en el paso 2.`}
+        </p>
+      )}
+
       <label className="relative block">
         <IconSearch size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gris" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por folio, nombre, RUT o monto…" className={`${CAMPO} pl-8`} aria-label="Buscar documento" autoFocus />

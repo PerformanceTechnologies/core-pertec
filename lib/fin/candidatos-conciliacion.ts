@@ -53,6 +53,8 @@ export interface ResultadoCandidatos {
   preseleccion: string[];
   /** Cuántos documentos abiertos hay de ese sentido (antes de buscar). */
   totalAbiertos: number;
+  /** Cuántos de esos son del RUT del movimiento (0 si el movimiento no trae RUT): explica por qué no hay sugeridos. */
+  abiertosDelRut: number;
 }
 
 /** Puntaje mínimo para considerar «sugerido» a un documento. */
@@ -86,8 +88,9 @@ function puntuar(mov: MovimientoParaCalce, d: DocumentoParaCalce, ctx: { objetiv
   if (ctx.rutMov && rut === ctx.rutMov) sumar("mismo_rut", 50);
   if (pendiente === ctx.objetivo) sumar("mismo_monto", 60);
   else if (Math.abs(pendiente - ctx.objetivo) <= Math.max(TOLERANCIA_MINIMA, Math.round(ctx.objetivo * TOLERANCIA_PORCENTAJE))) sumar("monto_cercano", 15);
+  // El nombre solo ayuda cuando el movimiento no trae RUT (o es el mismo): con otro RUT es otra persona o empresa, aunque comparta una palabra.
   const nombre = normal(d.razonSocial ?? "");
-  if (nombre && ctx.palabras.some((w) => new RegExp(`(^|[^a-z])${w}`).test(nombre))) sumar("nombre_en_glosa", 25);
+  if (nombre && (!ctx.rutMov || rut === ctx.rutMov) && ctx.palabras.some((w) => new RegExp(`(^|[^a-z])${w}`).test(nombre))) sumar("nombre_en_glosa", 25);
   if (d.fechaEmision > mov.fecha) sumar("posterior", -40);
   else score += Math.max(0, 10 - Math.floor(dias(mov.fecha, d.fechaEmision) / 30));
   if (d.porConciliar) razones.push("por_conciliar");
@@ -130,6 +133,7 @@ export function candidatosParaMovimiento(
   }
   const ctx = { objetivo, rutMov: rutComparable(mov.contraparteRut), palabras: palabrasDeGlosa(mov.glosa), exactos, sumanJusto, hoy };
   const todos = abiertos.map((d) => puntuar(mov, d, ctx));
+  const abiertosDelRut = ctx.rutMov ? abiertos.filter((d) => rutComparable(d.rutContraparte) === ctx.rutMov).length : 0;
 
   const q = normal(busqueda.trim()).replace(/\./g, "");
   if (q) {
@@ -137,11 +141,11 @@ export function candidatosParaMovimiento(
       .filter((c) => normal(`${c.etiqueta} ${c.folio} ${c.nombre} ${c.rut} ${c.pendiente}`).replace(/\./g, "").includes(q))
       .sort(porProbabilidad)
       .slice(0, maxOtros + maxSugeridos);
-    return { sugeridos: [], otros: hallados, preseleccion: preseleccion.filter((id) => hallados.some((h) => h.id === id)), totalAbiertos: abiertos.length };
+    return { sugeridos: [], otros: hallados, preseleccion: preseleccion.filter((id) => hallados.some((h) => h.id === id)), totalAbiertos: abiertos.length, abiertosDelRut };
   }
   const ordenados = [...todos].sort(porProbabilidad);
   const sugeridos = ordenados.filter((c) => c.score >= PUNTAJE_SUGERIDO).slice(0, maxSugeridos);
   const ids = new Set(sugeridos.map((c) => c.id));
   const otros = ordenados.filter((c) => !ids.has(c.id)).slice(0, maxOtros);
-  return { sugeridos, otros, preseleccion, totalAbiertos: abiertos.length };
+  return { sugeridos, otros, preseleccion, totalAbiertos: abiertos.length, abiertosDelRut };
 }
