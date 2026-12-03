@@ -5,13 +5,14 @@ import { RUTA_FIN, cargarVista, RUTA_VENTAS, RUTA_COMPRAS, gastosRendidos, ultim
 import { CONCEPTOS_MANUALES, clp, clpCorto, fechaCl, finDeMes, inicioDeMes, mesLargo, type MesFlujo } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
 import { actualizarSaldoAction, guardarPartidaAction } from "../acciones-config";
-import { actualizarCesionAction, crearMovimientoAction, crearOperacionFactoringAction, deshacerLoteAction } from "../acciones-tesoreria";
+import { actualizarCesionAction, crearMovimientoAction, crearOperacionFactoringAction, deshacerConciliacionAction, deshacerLoteAction } from "../acciones-tesoreria";
 import { Banda, Chip, Monto, Pestanas, Seccion, TD, TH, Vacio, tonoFactoring } from "@/components/fin/piezas";
 import { BotonAccion, Campo, CampoEnLinea, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
-import BandejaBanco, { ImportarCartola } from "@/components/fin/BandejaBanco";
+import BandejaBanco, { ImportarCartola, type CalceSugerido } from "@/components/fin/BandejaBanco";
 import ResumenCategorias from "@/components/fin/ResumenCategorias";
-import CalceAutomatico from "@/components/fin/CalceAutomatico";
+import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, sugerenciasDeAbonos } from "@/lib/fin/conciliacion-auto";
+import { ultimaConciliacionEnLote } from "@/lib/fin/conciliar-abonos";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,9 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const porConciliar = v.documentos
     .filter((d) => d.porConciliar && ![61, 52].includes(d.tipoDte))
     .map((d) => ({ id: d.id, direccion: d.direccion, tipo: DTE_CORTO[d.tipoDte] ?? String(d.tipoDte), folio: d.folio, fecha: d.fechaEmision, nombre: d.razonSocial, rut: d.rutContraparte, monto: Math.max(0, d.total - d.aplicado) }));
+  // Los abonos que calzan justo con sus facturas (mismo cliente y monto) y la última tanda conciliada, para poder deshacerla.
+  const calces = pestanaBanco ? calcesDeAbonos(v) : {};
+  const ultimaConciliacion = pestanaBanco ? await ultimaConciliacionEnLote(v.empresa.id) : null;
 
   return (
     <div className="space-y-3">
@@ -69,7 +73,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
       <Pestanas
         base={`${RUTA_FIN}/tesoreria`}
         actual={pestanaBanco ? "banco" : ver}
-        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "calce", etiqueta: "Calce automático (prueba)" }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
+        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
       />
 
       {pestanaBanco && (
@@ -132,6 +136,22 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               </BotonAccion>
             </div>
           )}
+          {ultimaConciliacion && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
+              <span className="min-w-0 flex-1 text-tinta">
+                Se {ultimaConciliacion.abonos === 1 ? "concilió 1 abono" : `conciliaron ${ultimaConciliacion.abonos} abonos`} con {ultimaConciliacion.abonos === 1 ? "su factura" : "sus facturas"} el{" "}
+                {new Date(ultimaConciliacion.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
+                {ultimaConciliacion.usuario ? ` (${ultimaConciliacion.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.
+              </span>
+              <BotonAccion
+                accion={deshacerConciliacionAction.bind(null, ultimaConciliacion.id)}
+                confirmar={`¿Deshacer? ${ultimaConciliacion.abonos === 1 ? "El cobro se anula" : `Los ${ultimaConciliacion.abonos} cobros se anulan`} y ${ultimaConciliacion.abonos === 1 ? "el abono vuelve" : "los abonos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
+                className={BOTON_SEC}
+              >
+                Deshacer
+              </BotonAccion>
+            </div>
+          )}
           {movs.length === 0 ? (
             <Vacio titulo={v.movimientos.length ? "Nada en esta bandeja ✓" : "Aún no hay movimientos"} texto={v.movimientos.length ? undefined : "Importa tu primera cartola (CSV o Excel del banco o de la tarjeta)."} />
           ) : (
@@ -144,6 +164,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               pagos={pagosProgramados}
               cobros={cobrosSinBanco}
               porConciliar={porConciliar}
+              calces={calces}
               cuentasBanco={cuentasActivas.filter((c) => c.tipo === "banco").map((c) => ({ id: c.id, nombre: c.nombre }))}
               hoy={v.hoy}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
@@ -151,8 +172,6 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
           )}
         </>
       )}
-
-      {ver === "calce" && <CalceAutomatico v={v} />}
 
       {ver === "categorias" && <PorCategoria v={v} mes={sp.mes} />}
 
@@ -163,6 +182,25 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
 }
 
 type V = Awaited<ReturnType<typeof cargarVista>>;
+
+/** Los abonos sin ligar que calzan EXACTO con facturas emitidas abiertas (mismo RUT, monto justo), por id de movimiento. */
+function calcesDeAbonos(v: V): Record<string, CalceSugerido> {
+  const salida: Record<string, CalceSugerido> = {};
+  // Las sugerencias son una ayuda: si algo raro en los datos hiciera fallar el cálculo, la bandeja sigue funcionando sin ellas.
+  try {
+    const docs = documentosParaCalce(v.documentos);
+    const porId = new Map(docs.map((d) => [d.id, d]));
+    for (const s of sugerenciasDeAbonos(movimientosParaCalce(v.movimientos), docs)) {
+      const ds = s.documentoIds.map((id) => porId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
+      if (ds.length !== s.documentoIds.length) continue;
+      salida[s.movimientoId] = { suma: s.suma, documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, monto: d.pendiente, porConciliar: d.porConciliar })) };
+    }
+  } catch (e) {
+    console.warn("[fin] sugerencias de conciliación:", e instanceof Error ? e.message : e);
+    return {};
+  }
+  return salida;
+}
 
 /** El mes elegido (?mes=AAAA-MM) por categoría; por omisión, el mes en curso. */
 async function PorCategoria({ v, mes }: { v: V; mes?: string }) {

@@ -26,6 +26,7 @@ import { categoriasConSubcategorias, resultadoIa, type SugerenciaIa } from "@/li
 import { clasificarConIa, iaConfigurada } from "@/lib/fin/clasificacion-ia";
 import { generarAsientos } from "@/lib/fin/contabilidad";
 import { exigirRol } from "@/lib/fin/flujos";
+import { conciliarAbonos, deshacerConciliacion } from "@/lib/fin/conciliar-abonos";
 
 export type Resultado = { ok: true; id?: string; mensaje?: string } | { ok: false; error: string };
 
@@ -535,6 +536,45 @@ export async function marcarPorConciliarAction(documentoId: string, porConciliar
     refrescar();
     revalidatePath("/finanzas/facturacion");
     return { ok: true, mensaje: porConciliar ? "Marcado como pagado, por conciliar." : "Marcado como pendiente." };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/**
+ * Concilia abonos del banco con las facturas que el Core calza exacto (mismo RUT, monto justo): de un abono o en bloque.
+ * El servidor vuelve a calzar con los datos de ahora y solo aplica lo que coincide con lo pedido. Queda en una tanda que se
+ * puede deshacer durante 7 días.
+ */
+export async function conciliarSugeridosAction(pedidos: { movimientoId: string; documentoIds: string[] }[]): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "conciliar abonos con sus facturas" });
+    const limpios = (Array.isArray(pedidos) ? pedidos : [])
+      .filter((p) => uuid(p?.movimientoId) && Array.isArray(p.documentoIds) && p.documentoIds.length > 0 && p.documentoIds.every((id) => uuid(id)))
+      .slice(0, 300);
+    if (limpios.length === 0) return { ok: false, error: "No hay nada para conciliar." };
+    const r = await conciliarAbonos(ctx, limpios);
+    refrescar();
+    revalidatePath("/finanzas/facturacion");
+    if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
+    const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
+    return { ok: true, mensaje: `${r.aplicados} abono(s) conciliado(s) con sus facturas.${omitidos} Si te equivocaste, puedes deshacerlo.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Deshace una tanda de conciliaciones (ver conciliarSugeridosAction). */
+export async function deshacerConciliacionAction(loteId: string): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "deshacer la conciliación" });
+    if (!uuid(loteId)) return { ok: false, error: "Tanda inválida." };
+    const r = await deshacerConciliacion(ctx, loteId);
+    refrescar();
+    revalidatePath("/finanzas/facturacion");
+    return { ok: true, mensaje: `${r.revertidos} abono(s) volvieron a estar sin ligar.${r.omitidos ? ` ${r.omitidos} no se tocaron (ya estaban anulados o su período está cerrado).` : ""}` };
   } catch (e) {
     return fallo(e);
   }
