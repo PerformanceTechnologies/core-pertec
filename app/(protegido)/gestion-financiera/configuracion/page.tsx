@@ -131,21 +131,17 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       {ver === "plantillas" && <Plantillas plantillas={plantillas} correo={ctx.usuario.correo} esAdmin={esAdmin} />}
 
       {ver === "automatizaciones" && avisos && (
-        <div className="space-y-3">
-          <div className="max-w-5xl">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-tinta"><IconBell size={15} className="text-naranjo" /> Avisos de arriendo</h2>
-            <p className="mt-0.5 text-xs text-gris">Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció.</p>
-          </div>
-          <AvisosArriendo {...avisos} esAdmin={esAdmin} />
-          <div className="max-w-5xl pt-4">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-tinta"><IconFileSpreadsheet size={15} className="text-naranjo" /> Compras del mes en Excel</h2>
-            <p className="mt-0.5 text-xs text-gris">Todas las compras del Registro de Compras del SII del mes, con la descripción de cada gasto (desde Odoo) y si falta ingresarla. En prueba: se genera a mano.</p>
-          </div>
-          <form action="/api/finanzas/automatizaciones/compras-mes" method="get" className={`${TARJETA} flex max-w-5xl flex-wrap items-end gap-3 p-4`}>
-            <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Mes</span><input type="month" name="periodo" required defaultValue={mesAnterior(ctx.hoy)} className={`${CAMPO} !min-h-0 !h-9 !py-0`} /></label>
-            <button type="submit" className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Generar Excel</button>
-            <p className="text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
-          </form>
+        <div className="max-w-5xl space-y-8">
+          <CategoriaAuto titulo="Arriendos" icono={<IconBell size={14} />}>
+            <Automatizacion titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció.">
+              <AvisosArriendo {...avisos} esAdmin={esAdmin} />
+            </Automatizacion>
+          </CategoriaAuto>
+          <CategoriaAuto titulo="Compras y contabilidad" icono={<IconShoppingCart size={14} />}>
+            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. En prueba: se genera a mano.">
+              <ExcelComprasMes hoy={ctx.hoy} />
+            </Automatizacion>
+          </CategoriaAuto>
         </div>
       )}
 
@@ -529,10 +525,51 @@ function FormPlantilla({ pl }: { pl?: PlantillaCondiciones }) {
   );
 }
 
-const mesAnterior = (hoy: string) => {
+// ---------- Automatizaciones ------------------------------------------------------------
+
+function CategoriaAuto({ titulo, icono, children }: { titulo: string; icono: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">{icono} {titulo}</h2>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function Automatizacion({ titulo, texto, children }: { titulo: string; texto: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2.5">
+      <div>
+        <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
+        <p className="mt-0.5 text-xs text-gris">{texto}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+/** Mes y año en listas (no se puede escribir a mano). Por omisión, el mes anterior. */
+function ExcelComprasMes({ hoy }: { hoy: string }) {
   const [a, m] = hoy.split("-").map(Number);
-  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
-};
+  const anioDef = m === 1 ? a - 1 : a;
+  const mesDef = m === 1 ? 12 : m - 1;
+  const anios = Array.from({ length: a - 2024 + 1 }, (_, i) => a - i);
+  const SELECT = `${CAMPO} !min-h-0 !h-9 !py-0`;
+  return (
+    <form action="/api/finanzas/automatizaciones/compras-mes" method="get" className={`${TARJETA} flex flex-wrap items-end gap-3 p-4`}>
+      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Mes</span>
+        <select name="mes" defaultValue={mesDef} className={SELECT}>{MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
+      </label>
+      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Año</span>
+        <select name="anio" defaultValue={anioDef} className={SELECT}>{anios.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+      </label>
+      <button type="submit" className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Generar Excel</button>
+      <p className="text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
+    </form>
+  );
+}
 
 // ---------- Avisos de vencimiento de arriendos ------------------------------------------
 
