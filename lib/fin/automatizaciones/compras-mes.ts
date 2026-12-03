@@ -417,8 +417,8 @@ export async function enviarComprasDelMes(empresa: { id: string; nombre: string 
   const mes = `${NOMBRE_MES[m - 1]} ${a}`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2937">
 <p>Hola:</p>
-<p>Adjunto el Excel con las compras de <b>${mes}</b> de ${empresa.nombre.replace(/[<>&]/g, "")}: ${filas} documento(s) del Registro de Compras del SII, con la descripción de cada gasto y las que falta ingresar en Odoo.</p>
-<p style="color:#6b7280;font-size:12px">Enviado automáticamente por el Core de PERTEC (Configuración › Automatizaciones).</p>
+<p>Adjunto el Excel con las compras de <b>${mes}</b> de ${empresa.nombre.replace(/[<>&]/g, "")}: ${filas} documento(s) del Registro de Compras del SII.</p>
+<p style="color:#6b7280;font-size:12px">Enviado automáticamente por el Core de PERTEC.</p>
 </div>`;
   await enviarCorreoConAdjunto(correos, `Compras de ${mes} – ${empresa.nombre}`, html, {
     nombre,
