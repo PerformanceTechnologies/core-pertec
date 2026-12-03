@@ -1,0 +1,118 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { IconArrowRight, IconLoader2 } from "@tabler/icons-react";
+import { conciliarSugeridosAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { clp, fechaCl } from "@/lib/fin/reglas";
+import { BOTON, BOTON_SEC } from "./ui";
+import { avisar } from "./dialogos";
+
+/** Un abono del banco y las facturas con que calza justo (mismo cliente y monto exacto): lo que se revisa antes de conciliar. */
+export interface CalceSugerido {
+  movimiento: { id: string; fecha: string; glosa: string; monto: number; rut: string | null };
+  documentos: { id: string; etiqueta: string; cliente: string; rut: string; fechaEmision: string; monto: number; porConciliar: boolean }[];
+  /** Lo que suman las facturas (igual al abono). */
+  suma: number;
+}
+
+/** «12345678-5» → «12.345.678-5». */
+function rutBonito(rut: string | null | undefined): string {
+  const limpio = (rut ?? "").replace(/[^0-9kK]/g, "").toUpperCase();
+  if (limpio.length < 2) return rut ?? "";
+  return `${limpio.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}-${limpio.slice(-1)}`;
+}
+
+/**
+ * La ventana para REVISAR antes de conciliar: cada abono del banco con las facturas que paga, sus montos, el cliente y la
+ * fecha de cada una, y una casilla para dejar fuera lo que no convenza. Recién al confirmar se registra el cobro de cada
+ * factura y se liga al banco (el servidor vuelve a comprobar que todo siga calzando).
+ */
+export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSugerido[]; alCerrar?: () => void }) {
+  const router = useRouter();
+  const [quitados, setQuitados] = useState<Set<string>>(new Set());
+  const [pendiente, iniciar] = useTransition();
+  const elegidos = calces.filter((c) => !quitados.has(c.movimiento.id));
+  const total = elegidos.reduce((s, c) => s + c.suma, 0);
+  const facturas = elegidos.reduce((s, c) => s + c.documentos.length, 0);
+  const alternar = (id: string) => setQuitados((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-[12px] text-gris">
+        Revisa que cada abono del banco corresponda a las facturas de su derecha. Calzan porque el <strong className="text-tinta">RUT es el mismo</strong> y el <strong className="text-tinta">monto es idéntico</strong>.
+        Quita la casilla de lo que no te convenza: no se concilia.
+      </p>
+
+      <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
+        {calces.map((c) => {
+          const marcado = !quitados.has(c.movimiento.id);
+          return (
+            <label key={c.movimiento.id} className={`grid cursor-pointer gap-3 rounded-xl border p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1.2fr)] sm:items-center ${marcado ? "border-emerald-500/40 bg-emerald-500/[0.05]" : "border-borde opacity-60"}`}>
+              <input type="checkbox" checked={marcado} onChange={() => alternar(c.movimiento.id)} aria-label="Incluir este abono" />
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">Abono del banco · {fechaCl(c.movimiento.fecha)}</span>
+                <span className="block break-words text-[13px] font-semibold text-tinta">{c.movimiento.glosa}</span>
+                <span className="block text-[15px] font-bold tabular-nums text-ok">{clp(c.movimiento.monto)}</span>
+                {c.movimiento.rut && <span className="block text-[11px] text-gris">RUT {rutBonito(c.movimiento.rut)}</span>}
+              </span>
+              <IconArrowRight size={18} className="hidden text-gris sm:block" />
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">{c.documentos.length === 1 ? "Factura que paga" : `${c.documentos.length} facturas que paga`}</span>
+                <ul className="space-y-1">
+                  {c.documentos.map((d) => (
+                    <li key={d.id} className="text-[13px]">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-bold text-tinta">{d.etiqueta}</span>
+                        <span className="text-[11px] text-gris">emitida {fechaCl(d.fechaEmision)}</span>
+                        {d.porConciliar && <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-violet-700">por conciliar</span>}
+                        <span className="ml-auto font-semibold tabular-nums">{clp(d.monto)}</span>
+                      </span>
+                      <span className="block break-words text-[12px] text-gris">{d.cliente} · RUT {rutBonito(d.rut)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+
+      <div className="rounded-xl border border-borde bg-tinta/[0.03] p-3 text-[12px] text-gris">
+        <p>
+          <strong className="text-tinta">Qué pasa al confirmar:</strong> se registra el cobro de cada factura y se liga al abono del banco; las facturas quedan en{" "}
+          <strong className="text-tinta">«Cobrado · conciliado»</strong>. Si algo no te cuadra después, aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex-1 text-[13px]">
+          {elegidos.length === 0 ? (
+            <span className="text-gris">No hay ningún abono marcado.</span>
+          ) : (
+            <>
+              Se conciliarán <strong>{elegidos.length}</strong> {elegidos.length === 1 ? "abono" : "abonos"} con <strong>{facturas}</strong> {facturas === 1 ? "factura" : "facturas"} por <strong>{clp(total)}</strong>.
+            </>
+          )}
+        </span>
+        <button type="button" className={BOTON_SEC} onClick={() => alCerrar?.()} disabled={pendiente}>Cancelar</button>
+        <button
+          type="button"
+          disabled={pendiente || elegidos.length === 0}
+          className={BOTON}
+          onClick={() =>
+            iniciar(async () => {
+              const r = await conciliarSugeridosAction(elegidos.map((c) => ({ movimientoId: c.movimiento.id, documentoIds: c.documentos.map((d) => d.id) })));
+              if (!r.ok) return avisar(r.error);
+              if (r.mensaje) avisar(r.mensaje, "ok");
+              router.refresh();
+              alCerrar?.();
+            })
+          }
+        >
+          {pendiente && <IconLoader2 size={14} className="animate-spin" />} Confirmar y conciliar {elegidos.length > 0 ? `(${elegidos.length})` : ""}
+        </button>
+      </div>
+    </div>
+  );
+}
