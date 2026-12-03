@@ -6,8 +6,13 @@ import {
   MAX_FACTURAS_POR_CALCE,
   calzarMovimientos,
   documentosParaCalce,
+  dvRut,
+  etiquetaDoc,
+  motivoParaNoAplicar,
   movimientosParaCalce,
-  resumirCalce,
+  pendienteDe,
+  rutDeGlosa,
+  sugerenciasDeAbonos,
   type DocumentoParaCalce,
   type MovimientoParaCalce,
 } from "../lib/fin/conciliacion-auto";
@@ -153,30 +158,94 @@ prueba("documentos: lo que falta; por conciliar usa total menos aplicado; sin NC
   assert.deepEqual(r.map((d) => [d.id, d.pendiente]), [["normal", 119_000], ["parcial", 150_000], ["porconciliar", 200_000], ["compra", 10_000]]);
 });
 
-console.log("\nResumen");
-prueba("cuenta por nivel y por motivo, abonos y cargos por separado, y las «por conciliar» que se resolverían", () => {
-  const porConc = doc({ pendiente: 100_000, porConciliar: true });
-  const normal = doc({ pendiente: 40_000, rutContraparte: RUT_B });
-  const compra = doc({ pendiente: 70_000, direccion: "recibido" });
+console.log("\nRUT dentro de la glosa del banco");
+// RUT inventados con su dígito verificador bien (el repositorio es público).
+const RUT_X = "12.345.678-5";
+const cuerpoK = Array.from({ length: 60 }, (_, i) => String(20_000_000 + i)).find((c) => dvRut(c) === "K")!;
+prueba("dígito verificador (módulo 11)", () => {
+  assert.equal(dvRut("12345678"), "5");
+  assert.equal(dvRut("11111111"), "1");
+  assert.equal(dvRut("22222222"), "2");
+  assert.ok(cuerpoK, "hay un cuerpo con dígito K entre los de prueba");
+});
+prueba("con guion, con o sin puntos", () => {
+  assert.equal(rutDeGlosa("TRANSF. DE 12.345.678-5 EMPRESA DE PRUEBA"), "12345678-5");
+  assert.equal(rutDeGlosa("TRANSF. DE 12345678-5 EMPRESA DE PRUEBA"), "12345678-5");
+});
+prueba("pegado y sin guion: «Pago Proveedores 123456785»", () => {
+  assert.equal(rutDeGlosa("Pago Proveedores 123456785"), "12345678-5");
+  assert.equal(rutDeGlosa("RECHAZO DE PAGO 123456785"), "12345678-5");
+});
+prueba("dígito K, en mayúscula o minúscula", () => {
+  assert.equal(rutDeGlosa(`Pago Proveedores ${cuerpoK}K`), `${cuerpoK}-K`);
+  assert.equal(rutDeGlosa(`Pago Proveedores ${cuerpoK}k`), `${cuerpoK}-K`);
+  assert.equal(rutDeGlosa(`TRANSF. DE ${cuerpoK}-k X`), `${cuerpoK}-K`);
+});
+prueba("con el dígito equivocado no es un RUT (ni con guion ni sin él)", () => {
+  assert.equal(rutDeGlosa("Pago Proveedores 123456786"), null);
+  assert.equal(rutDeGlosa("TRANSF. A 12345678-9 PERSONA"), null);
+});
+prueba("números de nómina, impuestos, fechas y montos no se toman por RUT", () => {
+  for (const g of ["PAGO BDP TGR 23084407816", "BDP PREVIRED 23084093308", "NOMINA02.12.2026", "NOMINA13.11.2026", "PAYU UBER TRIP", "ABONO OP. FACTORING", "COM MANTENCION PLAN CUENTA E", "", null, undefined]) assert.equal(rutDeGlosa(g), null, String(g));
+});
+prueba("el movimiento usa el RUT que informó el banco; si no, el de la glosa", () => {
+  const base = { fecha: "2026-11-13", conciliaciones: 0 };
+  const r = movimientosParaCalce([
+    { id: "a", monto: 100, glosa: "Pago Proveedores 123456785", contraparteRut: null, ...base },
+    { id: "b", monto: 100, glosa: "Pago Proveedores 123456785", contraparteRut: "99999999-9", ...base },
+    { id: "c", monto: 100, glosa: "ABONO OP. FACTORING", contraparteRut: null, ...base },
+  ]);
+  assert.deepEqual(r.map((x) => x.contraparteRut), ["12345678-5", "99999999-9", null]);
+});
+
+console.log("\nLo que se ofrece conciliar de un clic");
+prueba("«Pago Proveedores <RUT>» calza con la factura de ese cliente por ese monto, y con las «por conciliar» también", () => {
+  const abierta = doc({ pendiente: 1_234_560, rutContraparte: RUT_X });
+  const otra = doc({ pendiente: 1_200_000, rutContraparte: RUT_X });
+  const vieja = doc({ pendiente: 777_000, rutContraparte: RUT_X, porConciliar: true });
+  const movs = movimientosParaCalce([
+    { id: "m1", fecha: "2026-11-13", glosa: "Pago Proveedores 123456785", monto: 1_234_560, contraparteRut: null, conciliaciones: 0 },
+    { id: "m2", fecha: "2026-11-14", glosa: "Pago Proveedores 123456785", monto: 777_000, contraparteRut: null, conciliaciones: 0 },
+  ]);
+  const s = sugerenciasDeAbonos(movs, [abierta, otra, vieja]);
+  assert.deepEqual(s.map((x) => [x.movimientoId, x.documentoIds]), [["m1", [abierta.id]], ["m2", [vieja.id]]]);
+});
+prueba("solo abonos con facturas emitidas, y solo los exactos: ni ambiguos, ni con diferencia, ni disputados", () => {
+  const unica = doc({ pendiente: 100_000 });
+  const gemelaA = doc({ pendiente: 50_000, rutContraparte: RUT_B });
+  const gemelaB = doc({ pendiente: 50_000, rutContraparte: RUT_B });
+  const compra = doc({ pendiente: 30_000, direccion: "recibido" });
   const movs = [
-    mov({ monto: 100_000 }), // exacto, por conciliar
-    mov({ monto: 39_800, contraparteRut: RUT_B }), // con diferencia
-    mov({ monto: 5_000, contraparteRut: null }), // sin RUT
-    mov({ monto: -70_000 }), // cargo exacto
-    mov({ monto: -9_000, contraparteRut: null }), // cargo sin RUT
+    mov({ id: "ok", monto: 100_000 }),
+    mov({ id: "ambiguo", monto: 50_000, contraparteRut: RUT_B }),
+    mov({ id: "diferencia", monto: 99_900, contraparteRut: RUT_A, fecha: "2026-11-11" }),
+    mov({ id: "cargo", monto: -30_000 }),
   ];
-  const docs = [porConc, normal, compra];
-  const res = calzarMovimientos(movs, docs);
-  const abonos = resumirCalce(res, movs, docs, "emitido");
-  assert.deepEqual(abonos.analizados, { n: 3, monto: 144_800 });
-  assert.deepEqual(abonos.exacto, { n: 1, monto: 100_000 });
-  assert.deepEqual(abonos.con_diferencia, { n: 1, monto: 39_800 });
-  assert.deepEqual(abonos.sinCalce.sin_rut, { n: 1, monto: 5_000 });
-  assert.equal(abonos.porConciliarResueltas, 1);
-  const cargos = resumirCalce(res, movs, docs, "recibido");
-  assert.deepEqual(cargos.analizados, { n: 2, monto: 79_000 });
-  assert.deepEqual(cargos.exacto, { n: 1, monto: 70_000 });
-  assert.deepEqual(cargos.sinCalce.sin_rut, { n: 1, monto: 9_000 });
+  assert.deepEqual(sugerenciasDeAbonos(movs, [unica, gemelaA, gemelaB, compra]).map((x) => x.movimientoId), ["ok"]);
+  // Si dos abonos se disputan la misma factura, ninguno se ofrece.
+  assert.deepEqual(sugerenciasDeAbonos([mov({ id: "x", monto: 100_000 }), mov({ id: "y", monto: 100_000, fecha: "2026-11-12" })], [unica]), []);
+});
+prueba("lo pendiente de un documento y su nombre corto", () => {
+  assert.equal(pendienteDe({ porConciliar: false, total: 119_000, aplicado: 0, saldo: 119_000 }), 119_000);
+  assert.equal(pendienteDe({ porConciliar: true, total: 300_000, aplicado: 100_000, saldo: 0 }), 200_000);
+  assert.equal(pendienteDe({ porConciliar: true, total: 100_000, aplicado: 120_000, saldo: 0 }), 0);
+  assert.equal(etiquetaDoc({ tipoDte: 33, folio: "224" }), "FAC 224");
+  assert.equal(etiquetaDoc({ tipoDte: 61, folio: "5" }), "NC 5");
+});
+
+console.log("\nAntes de aplicar");
+prueba("solo se aplica un abono con facturas emitidas del mismo cliente que suman justo", () => {
+  const a = doc({ pendiente: 60_000 });
+  const b = doc({ pendiente: 40_000 });
+  assert.equal(motivoParaNoAplicar({ monto: 100_000 }, [a, b]), null);
+  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, b]) ?? "", /abonos/);
+  assert.match(motivoParaNoAplicar({ monto: 100_000 }, []) ?? "", /elegir/);
+  assert.match(motivoParaNoAplicar({ monto: 100_001 }, [a, b]) ?? "", /suman 100000 y el abono es 100001/);
+  assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, a]) ?? "", /repetida/);
+  assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, doc({ pendiente: 40_000, rutContraparte: RUT_B })]) ?? "", /distintos clientes/);
+  assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, doc({ pendiente: 40_000, direccion: "recibido" })]) ?? "", /emitidas/);
+  const muchas = Array.from({ length: MAX_FACTURAS_POR_CALCE + 1 }, () => doc({ pendiente: 1_000 }));
+  assert.match(motivoParaNoAplicar({ monto: 1_000 * muchas.length }, muchas) ?? "", /hasta 8/);
 });
 
 console.log(`\n${n} pruebas ok`);

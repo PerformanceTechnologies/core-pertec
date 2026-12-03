@@ -1,11 +1,12 @@
 # Gestión financiera · Cambios
 
-## 2026-12-03 · Calce automático banco ↔ facturas (prueba)
+## 2026-12-03 · Conciliar abonos con sus facturas, de un clic
 
-- **Tesorería › Calce automático (prueba):** para cada abono o cargo del banco que aún no se liga a nada, propone a qué facturas corresponde, cruzando el RUT que informa el banco y el monto. Abonos con facturas emitidas (cobros), cargos con recibidas (pagos). Incluye las facturas «por conciliar», que son las que este calce viene a resolver.
-- **Solo lee: no cambia nada.** Muestra cuántos calces son exactos (una sola combinación suma justo el monto), cuántos van «con diferencia» (retención, redondeo; hasta lo mayor entre $1.000 y 0,5 %), cuántos son ambiguos (varias combinaciones, o dos movimientos se disputan la misma factura) y cuántos no calzan (sin RUT, RUT sin facturas abiertas, monto que no suma).
-- La regla vive en `lib/fin/conciliacion-auto.ts` y se prueba con `npm run probar-calce-auto`. Sin migración.
-- Siguiente paso, cuando los exactos se vean bien con los datos reales: aplicarlos (con «Deshacer», como las sugerencias) y correrlo cada mañana después de traer el banco.
+- **Tesorería › Banco diario:** cada abono que calza justo con facturas emitidas (mismo cliente y monto exacto) muestra «Calza con FAC 224 · Cliente» y, al abrirlo, un cuadro verde con un botón **Conciliar**. Arriba aparece «Conciliar los N abonos» para hacerlo en bloque. Incluye las facturas «por conciliar».
+- **Qué hace al conciliar:** lo mismo que «Es un cobro de…» y «Cobra facturas por conciliar…» a mano: registra el cobro de cada factura, lo liga al movimiento del banco y quita la marca «por conciliar». Queda en una tanda que se puede **deshacer durante 7 días** (el cobro se anula, el abono vuelve a quedar sin ligar y las facturas «por conciliar» vuelven a estarlo).
+- **Solo se ofrece lo exacto:** una sola combinación de facturas de ese RUT suma justo el monto, y ningún otro abono la reclama. Lo ambiguo, con diferencia o sin RUT se sigue conciliando a mano. El servidor vuelve a calzar con los datos de ese momento y solo aplica lo que coincide.
+- **El RUT** sale del movimiento o, si el banco no lo informó, de la glosa: «TRANSF. DE 12345678-5» y también «Pago Proveedores 123456785» (cuerpo y dígito pegados, sin guion), siempre validado con su dígito verificador.
+- La regla vive en `lib/fin/conciliacion-auto.ts` (`npm run probar-calce-auto`) y lo que escribe, en `lib/fin/conciliar-abonos.ts`. Sin migración. Los cargos con facturas recibidas siguen a mano.
 
 ## 2026-11-24 · Rendir gastos con la lista de Finanzas
 

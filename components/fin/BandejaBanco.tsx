@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconChevronDown, IconSparkles, IconUpload, IconWand } from "@tabler/icons-react";
-import { aceptarSugerenciasAction, categorizarMovimientoAction, conciliarMovimientoAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { IconChevronDown, IconLink, IconSparkles, IconUpload, IconWand } from "@tabler/icons-react";
+import { aceptarSugerenciasAction, categorizarMovimientoAction, conciliarMovimientoAction, conciliarSugeridosAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
 import { ETIQUETA_ORIGEN, esSegura } from "@/lib/fin/clasificacion";
@@ -16,6 +16,12 @@ import FormCobro, { type FacturaAbierta } from "./FormCobro";
 import ConciliarDocumentos, { type DocPorConciliar } from "./ConciliarDocumentos";
 
 interface Ref { id: string; nombre: string }
+
+/** Las facturas con que un abono calza exacto (mismo RUT y monto justo): lo que se ofrece conciliar de un clic. */
+export interface CalceSugerido {
+  documentos: { id: string; etiqueta: string; cliente: string; monto: number; porConciliar: boolean }[];
+  suma: number;
+}
 
 /** Subir la cartola de una cuenta (CSV o Excel). Detecta columnas y no duplica lo ya cargado. */
 export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
@@ -63,8 +69,10 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
  * La bandeja del banco diario: cada movimiento con su clasificación sugerida (un clic), y al abrirlo, categoría y
  * subcategoría de la lista maestra, proyecto, a quién preguntar, respaldo, «es un cobro / es un pago» y guardar regla.
  */
-export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, facturas, pagos, cobros, cuentasBanco, hoy, paraIa = 0, porConciliar = [] }: {
+export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, facturas, pagos, cobros, cuentasBanco, hoy, paraIa = 0, porConciliar = [], calces = {} }: {
   movimientos: MovimientoVista[];
+  /** Abonos que calzan exacto con sus facturas, por id de movimiento (de todo el banco, no solo de lo que se ve). */
+  calces?: Record<string, CalceSugerido>;
   /** Pendientes que la IA todavía no revisa (sin clasificar, sin sugerencia, no nóminas). */
   paraIa?: number;
   categorias: OpcionCategoria[];
@@ -85,8 +93,25 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   // Solo las sugerencias completas se aceptan en bloque (con subcategoría si la categoría las tiene).
   const sugeridos = movimientos.filter((m) => m.sugerencia && !m.categoriaId && (!conSub.has(m.sugerencia.categoriaId) || m.sugerencia.subcategoriaId));
   const seguros = sugeridos.filter((m) => esSegura(m.sugerencia));
+  const pedidosCalce = Object.entries(calces).map(([movimientoId, c]) => ({ movimientoId, documentoIds: c.documentos.map((d) => d.id) }));
   return (
     <div className="space-y-2">
+      {pedidosCalce.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
+          <IconLink size={17} className="text-ok" />
+          <span className="min-w-0 flex-1 text-tinta">
+            <b>{pedidosCalce.length}</b> {pedidosCalce.length === 1 ? "abono calza" : "abonos calzan"} justo con {pedidosCalce.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Cada uno trae su botón{" "}
+            <b>Conciliar</b>, o puedes conciliarlos todos juntos.
+          </span>
+          <BotonAccion
+            accion={() => conciliarSugeridosAction(pedidosCalce)}
+            confirmar={`¿Conciliar ${pedidosCalce.length} ${pedidosCalce.length === 1 ? "abono con su factura" : "abonos con sus facturas"}? Se registra el cobro de cada una y queda ligada al banco. Puedes deshacerlo durante 7 días.`}
+            className={BOTON}
+          >
+            Conciliar {pedidosCalce.length === 1 ? "el abono" : `los ${pedidosCalce.length} abonos`}
+          </BotonAccion>
+        </div>
+      )}
       {paraIa > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
           <IconSparkles size={17} className="text-naranjo" />
@@ -129,7 +154,9 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {movimientos.map((m) => {
           const sug = m.sugerencia && !m.categoriaId ? m.sugerencia : null;
           const textoSug = sug ? nombreSub(sug.subcategoriaId) ?? nombreCat(sug.categoriaId) : null;
-          const exactas = m.monto > 0 ? facturas.filter((f) => f.saldo === m.monto) : [];
+          const calce = m.monto > 0 ? calces[m.id] : undefined;
+          // La pista vieja (solo por monto) se muestra únicamente si el calce por cliente y monto no encontró nada.
+          const exactas = m.monto > 0 && !calce ? facturas.filter((f) => f.saldo === m.monto) : [];
           const pagosCalzan = m.monto < 0 ? pagos.filter((p) => p.monto === -m.monto) : [];
           return (
             <li key={m.id}>
@@ -154,6 +181,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                     />
                   </span>
                 )}
+                {calce && <Chip texto={`Calza con ${calce.documentos.map((d) => d.etiqueta).join(" + ")} · ${calce.documentos[0].cliente}`} tono="bg-emerald-500/10 text-ok" />}
                 {exactas.length > 0 && <Chip texto={`Calza con factura ${exactas[0].folio}`} tono="bg-emerald-500/10 text-ok" />}
                 {pagosCalzan.length > 0 && <Chip texto={`Calza con pago ${pagosCalzan[0].numero}`} tono="bg-emerald-500/10 text-ok" />}
                 <Chip
@@ -194,6 +222,24 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                   </FormAccion>
                   <div className="space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-gris">Ligar a un documento</p>
+                    {calce && (
+                      <div className="space-y-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ok">Calza justo con</p>
+                        <ul className="space-y-0.5 text-[13px] text-tinta">
+                          {calce.documentos.map((d) => (
+                            <li key={d.id} className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="font-semibold">{d.etiqueta}</span>
+                              <span className="min-w-0 truncate text-gris" title={d.cliente}>{d.cliente}</span>
+                              <span className="ml-auto tabular-nums">{clp(d.monto)}</span>
+                              {d.porConciliar && <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-violet-700">por conciliar</span>}
+                            </li>
+                          ))}
+                        </ul>
+                        <BotonAccion accion={() => conciliarSugeridosAction([{ movimientoId: m.id, documentoIds: calce.documentos.map((d) => d.id) }])} className={`${BOTON} w-full`}>
+                          Conciliar
+                        </BotonAccion>
+                      </div>
+                    )}
                     {m.monto > 0 && (
                       <ConVentana boton="Es un cobro de…" titulo="Registrar cobro desde el banco" ancho="max-w-3xl" className={`${BOTON_SEC} w-full`}>
                         {(cerrar) => <FormCobro facturas={facturas} cuentas={cuentasBanco} hoy={hoy} alOk={cerrar} movimiento={{ id: m.id, fecha: m.fecha, monto: m.monto, cuentaId: m.cuentaId }} />}

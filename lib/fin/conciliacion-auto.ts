@@ -1,22 +1,64 @@
-// Calce automático entre el banco y los documentos: dado un abono (o un cargo) del banco, a qué facturas corresponde.
-// Lógica pura, sin base de datos ni «server-only»: la usan la pantalla de prueba de Tesorería y scripts/probar-calce-auto.mts.
+// Calce entre el banco y los documentos: dado un abono (o un cargo) del banco, a qué facturas corresponde.
+// Lógica pura, sin base de datos ni «server-only»: la usan la bandeja del banco de Tesorería (la sugerencia de cada
+// abono y «Conciliar los seguros»), conciliar-abonos.ts (que aplica) y scripts/probar-calce-auto.mts.
 //
-// Esta primera versión SOLO PROPONE: no escribe nada. Sirve para medir, con los datos reales, cuántos cobros y pagos
-// calzarían solos antes de dejar que se apliquen. La regla:
-//  · Un abono se calza con facturas EMITIDAS del mismo RUT; un cargo, con RECIBIDAS.
+// La regla:
+//  · Un abono se calza con facturas EMITIDAS del mismo RUT; un cargo, con RECIBIDAS. Hoy la bandeja solo ofrece los abonos.
 //  · «Exacto»: hay UNA sola combinación de facturas abiertas de ese RUT cuya suma es justo el monto del banco. Es lo único
-//    que más adelante podría aplicarse solo.
+//    que se ofrece conciliar de un clic.
 //  · «Ambiguo»: hay varias combinaciones exactas, o dos movimientos se disputan la misma factura: lo decide una persona.
 //  · «Con diferencia»: la mejor combinación difiere poco (retención, redondeo, comisión): lo revisa una persona.
 //  · Sin calce: el movimiento no trae RUT, el RUT no tiene facturas abiertas, o el monto no calza con nada.
+//  · El RUT sale del movimiento o, si el banco no lo informó, de la glosa («TRANSF. DE 12345678-5», «Pago Proveedores
+//    123456785»), siempre validado con su dígito verificador.
 //
 // «Abierta» es lo que todavía se debe (saldo) o, si está «pagada, por conciliar», lo que se pagó fuera del Core y aún no
 // se liga al banco (total menos lo aplicado): son justo las que este calce viene a resolver.
 
 import { rutComparable } from "./reglas";
+import { DTE_CORTO } from "./modelo";
 import type { Documento, MovimientoVista } from "./datos";
 
 type Iso = string;
+
+/** Dígito verificador de un RUT (módulo 11): «5» para 12345678. */
+export function dvRut(cuerpo: string): string {
+  let suma = 0;
+  let mult = 2;
+  for (let i = cuerpo.length - 1; i >= 0; i--) {
+    suma += Number(cuerpo[i]) * mult;
+    mult = mult === 7 ? 2 : mult + 1;
+  }
+  const r = 11 - (suma % 11);
+  return r === 11 ? "0" : r === 10 ? "K" : String(r);
+}
+
+/**
+ * El RUT que viene dentro de la glosa del banco, con su dígito verificador bien, o null. Los pagos llegan como
+ * «TRANSF. DE 12.345.678-5 …» (con guion) y también como «Pago Proveedores 123456785» (cuerpo y dígito pegados, sin
+ * guion): se reconocen las dos formas. Un número cualquiera (de nómina, de operación) casi nunca pasa el dígito
+ * verificador, y de todos modos el calce exige que ese RUT tenga facturas abiertas por ese mismo monto.
+ */
+export function rutDeGlosa(glosa: string | null | undefined): string | null {
+  const t = String(glosa ?? "");
+  const valido = (cuerpo: string, dv: string): string | null => (Number(cuerpo) >= 1_000_000 && dvRut(cuerpo) === dv.toUpperCase() ? `${cuerpo}-${dv.toUpperCase()}` : null);
+  // Con guion, con o sin puntos: 12.345.678-5 o 12345678-5.
+  for (const m of t.matchAll(/(?<![\d.])(\d{1,2}(?:\.\d{3}){2}|\d{7,8})-([\dkK])(?![\dA-Za-z])/g)) {
+    const r = valido(m[1].replace(/\./g, ""), m[2]);
+    if (r) return r;
+  }
+  // Pegado, sin guion: 123456785 (cuerpo de 7 u 8 cifras y su dígito).
+  for (const m of t.matchAll(/(?<![\dA-Za-z.-])(\d{7,8})([\dkK])(?![\dA-Za-z]|-[\dkK])/g)) {
+    const r = valido(m[1], m[2]);
+    if (r) return r;
+  }
+  return null;
+}
+
+/** Lo que falta de un documento: su saldo, o (si está «por conciliar») lo que se pagó fuera del Core y aún no se liga al banco. */
+export function pendienteDe(d: Pick<Documento, "porConciliar" | "total" | "aplicado" | "saldo">): number {
+  return d.porConciliar ? Math.max(0, d.total - d.aplicado) : d.saldo;
+}
 
 export interface MovimientoParaCalce {
   id: string;
@@ -192,11 +234,14 @@ export function calzarMovimientos(movimientos: MovimientoParaCalce[], documentos
 
 // ---------- Armar las entradas desde lo que ya lee Tesorería -------------------------------------
 
-/** Los movimientos del banco que todavía no se ligan a nada (ni cobro, ni pago, ni traspaso). */
+/**
+ * Los movimientos del banco que todavía no se ligan a nada (ni cobro, ni pago, ni traspaso). Si el banco no informó el
+ * RUT de la contraparte, se busca en la glosa.
+ */
 export function movimientosParaCalce(movimientos: Pick<MovimientoVista, "id" | "fecha" | "glosa" | "monto" | "contraparteRut" | "conciliaciones">[]): MovimientoParaCalce[] {
   return movimientos
     .filter((m) => m.conciliaciones === 0 && m.monto !== 0)
-    .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, contraparteRut: m.contraparteRut }));
+    .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, contraparteRut: m.contraparteRut || rutDeGlosa(m.glosa) }));
 }
 
 /** Los documentos abiertos que un movimiento del banco podría estar cobrando o pagando. */
@@ -207,52 +252,45 @@ export function documentosParaCalce(
     .filter((d) => d.estado === "vigente" && !d.cedido && TIPOS_CALZABLES[d.direccion].includes(d.tipoDte))
     .map((d) => ({
       id: d.id, direccion: d.direccion, tipoDte: d.tipoDte, folio: d.folio, fechaEmision: d.fechaEmision, rutContraparte: d.rutContraparte, razonSocial: d.razonSocial,
-      pendiente: d.porConciliar ? Math.max(0, d.total - d.aplicado) : d.saldo,
+      pendiente: pendienteDe(d),
       porConciliar: d.porConciliar,
     }))
     .filter((d) => d.pendiente > 0);
 }
 
-// ---------- Resumen -----------------------------------------------------------------------------
+// ---------- Lo que se ofrece conciliar de un clic -------------------------------------------------
 
-export interface CuentaMonto {
-  n: number;
-  monto: number;
+export interface SugerenciaAbono {
+  movimientoId: string;
+  documentoIds: string[];
+  /** Lo que suman las facturas (igual al abono). */
+  suma: number;
 }
 
-export interface ResumenCalce {
-  /** Movimientos revisados (los de esa dirección que no se ligan a nada). */
-  analizados: CuentaMonto;
-  exacto: CuentaMonto;
-  con_diferencia: CuentaMonto;
-  ambiguo: CuentaMonto;
-  sinCalce: Record<MotivoSinCalce, CuentaMonto>;
-  /** Cuántas facturas «por conciliar» se resolverían con los calces exactos. */
-  porConciliarResueltas: number;
+/** Los abonos que calzan EXACTO con facturas emitidas abiertas: una sola combinación y nadie más la reclama. */
+export function sugerenciasDeAbonos(movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[]): SugerenciaAbono[] {
+  const abonos = movimientos.filter((m) => m.monto > 0);
+  const emitidos = documentos.filter((d) => d.direccion === "emitido");
+  return calzarMovimientos(abonos, emitidos)
+    .calces.filter((c) => c.nivel === "exacto")
+    .map((c) => ({ movimientoId: c.movimientoId, documentoIds: c.documentoIds, suma: c.suma }));
 }
 
-/** Cuenta y suma por nivel y por motivo, para los abonos («emitido») o los cargos («recibido»). */
-export function resumirCalce(resultado: ResultadoCalce, movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[], direccion: "emitido" | "recibido"): ResumenCalce {
-  const delLado = new Map(movimientos.filter((m) => (m.monto > 0 ? "emitido" : "recibido") === direccion).map((m) => [m.id, Math.abs(m.monto)]));
-  const vacio = (): CuentaMonto => ({ n: 0, monto: 0 });
-  const r: ResumenCalce = { analizados: vacio(), exacto: vacio(), con_diferencia: vacio(), ambiguo: vacio(), sinCalce: { sin_rut: vacio(), rut_sin_documentos: vacio(), monto_no_calza: vacio() }, porConciliarResueltas: 0 };
-  for (const monto of delLado.values()) {
-    r.analizados.n++;
-    r.analizados.monto += monto;
-  }
-  const porId = new Map(documentos.map((d) => [d.id, d]));
-  for (const c of resultado.calces) {
-    const monto = delLado.get(c.movimientoId);
-    if (monto === undefined) continue;
-    r[c.nivel].n++;
-    r[c.nivel].monto += monto;
-    if (c.nivel === "exacto") r.porConciliarResueltas += c.documentoIds.filter((id) => porId.get(id)?.porConciliar).length;
-  }
-  for (const s of resultado.sinCalce) {
-    const monto = delLado.get(s.movimientoId);
-    if (monto === undefined) continue;
-    r.sinCalce[s.motivo].n++;
-    r.sinCalce[s.motivo].monto += monto;
-  }
-  return r;
+/** Nombre corto de una factura: «FAC 224». */
+export const etiquetaDoc = (d: Pick<DocumentoParaCalce, "tipoDte" | "folio">): string => `${DTE_CORTO[d.tipoDte] ?? d.tipoDte} ${d.folio}`;
+
+/**
+ * Por qué un calce NO se puede aplicar, o null si se puede. La acción del servidor lo corre antes de escribir: aunque el
+ * navegador mande otra cosa, solo se concilia lo que el motor propondría hoy y que además cuadra al peso.
+ */
+export function motivoParaNoAplicar(movimiento: Pick<MovimientoParaCalce, "monto">, documentos: DocumentoParaCalce[]): string | null {
+  if (!(movimiento.monto > 0)) return "Solo se concilian abonos con facturas emitidas.";
+  if (documentos.length === 0) return "Falta elegir las facturas.";
+  if (documentos.length > MAX_FACTURAS_POR_CALCE) return `Un abono se concilia con hasta ${MAX_FACTURAS_POR_CALCE} facturas.`;
+  if (new Set(documentos.map((d) => d.id)).size !== documentos.length) return "Una factura está repetida.";
+  if (documentos.some((d) => d.direccion !== "emitido")) return "Un abono se concilia con facturas emitidas.";
+  if (new Set(documentos.map((d) => rutComparable(d.rutContraparte))).size !== 1) return "Las facturas son de distintos clientes.";
+  const suma = documentos.reduce((s, d) => s + Math.round(d.pendiente), 0);
+  if (suma !== Math.round(movimiento.monto)) return `Las facturas suman ${suma} y el abono es ${Math.round(movimiento.monto)}.`;
+  return null;
 }
