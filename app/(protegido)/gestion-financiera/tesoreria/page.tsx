@@ -5,15 +5,16 @@ import { RUTA_FIN, cargarVista, RUTA_VENTAS, RUTA_COMPRAS, gastosRendidos, ultim
 import { CONCEPTOS_MANUALES, clp, clpCorto, fechaCl, finDeMes, inicioDeMes, mesLargo, type MesFlujo } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
 import { actualizarSaldoAction, guardarPartidaAction } from "../acciones-config";
-import { actualizarCesionAction, crearMovimientoAction, crearOperacionFactoringAction, deshacerConciliacionAction, deshacerLoteAction } from "../acciones-tesoreria";
+import { actualizarCesionAction, crearMovimientoAction, crearOperacionFactoringAction, deshacerConciliacionAction, deshacerConciliacionCargosAction, deshacerLoteAction } from "../acciones-tesoreria";
 import { Banda, Chip, Monto, Pestanas, Seccion, TD, TH, Vacio, tonoFactoring } from "@/components/fin/piezas";
 import { BotonAccion, Campo, CampoEnLinea, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import BandejaBanco, { ImportarCartola, type CalceSugerido } from "@/components/fin/BandejaBanco";
 import ResumenCategorias from "@/components/fin/ResumenCategorias";
 import TablaConciliaciones from "@/components/fin/TablaConciliaciones";
-import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, sugerenciasDeAbonos } from "@/lib/fin/conciliacion-auto";
+import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, resolverPagoProgramado, sugerenciasDeAbonos, sugerenciasDeCargos } from "@/lib/fin/conciliacion-auto";
 import { ultimaConciliacionEnLote } from "@/lib/fin/conciliar-abonos";
+import { ultimaConciliacionDeCargosEnLote } from "@/lib/fin/conciliar-cargos";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
 
 export const dynamic = "force-dynamic";
@@ -68,9 +69,10 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const porConciliar = v.documentos
     .filter((d) => d.porConciliar && ![61, 52].includes(d.tipoDte))
     .map((d) => ({ id: d.id, direccion: d.direccion, tipo: DTE_CORTO[d.tipoDte] ?? String(d.tipoDte), folio: d.folio, fecha: d.fechaEmision, nombre: d.razonSocial, rut: d.rutContraparte, monto: Math.max(0, d.total - d.aplicado) }));
-  // Los abonos que calzan justo con sus facturas (mismo cliente y monto) y la última tanda conciliada, para poder deshacerla.
-  const calces = pestanaBanco ? calcesDeAbonos(v) : {};
+  // Los abonos y cargos que calzan justo con sus facturas (mismo RUT y monto) y la última tanda conciliada de cada uno, para poder deshacerla.
+  const calces = pestanaBanco ? calcesDelBanco(v) : {};
   const ultimaConciliacion = pestanaBanco ? await ultimaConciliacionEnLote(v.empresa.id) : null;
+  const ultimaConciliacionCargos = pestanaBanco ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
 
   return (
     <div className="space-y-3">
@@ -176,6 +178,23 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               </BotonAccion>
             </div>
           )}
+          {ultimaConciliacionCargos && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
+              <span className="min-w-0 flex-1 text-tinta">
+                Se {ultimaConciliacionCargos.cargos === 1 ? "concilió 1 cargo" : `conciliaron ${ultimaConciliacionCargos.cargos} cargos`} con {ultimaConciliacionCargos.cargos === 1 ? "su factura recibida" : "sus facturas recibidas"} el{" "}
+                {new Date(ultimaConciliacionCargos.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
+                {ultimaConciliacionCargos.usuario ? ` (${ultimaConciliacionCargos.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.{" "}
+                <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
+              </span>
+              <BotonAccion
+                accion={deshacerConciliacionCargosAction.bind(null, ultimaConciliacionCargos.id)}
+                confirmar={`¿Deshacer? ${ultimaConciliacionCargos.cargos === 1 ? "El pago se anula" : `Los ${ultimaConciliacionCargos.cargos} pagos se anulan`} (o vuelven a quedar programados, si ya lo estaban) y ${ultimaConciliacionCargos.cargos === 1 ? "el cargo vuelve" : "los cargos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
+                className={BOTON_SEC}
+              >
+                Deshacer
+              </BotonAccion>
+            </div>
+          )}
           {movs.length === 0 ? (
             <Vacio titulo={v.movimientos.length ? "Nada en esta bandeja ✓" : "Aún no hay movimientos"} texto={v.movimientos.length ? undefined : "Importa tu primera cartola (CSV o Excel del banco o de la tarjeta)."} />
           ) : (
@@ -213,8 +232,12 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
 
 type V = Awaited<ReturnType<typeof cargarVista>>;
 
-/** Los abonos sin ligar que calzan EXACTO con facturas emitidas abiertas (mismo RUT, monto justo), por id de movimiento. */
-function calcesDeAbonos(v: V): Record<string, CalceSugerido> {
+/**
+ * Los movimientos sin ligar que calzan EXACTO con facturas abiertas del mismo RUT y monto justo, por id de movimiento:
+ * los abonos con facturas emitidas, y los cargos con facturas recibidas. Un cargo cuya factura ya tiene un pago programado que
+ * no calza igual no se ofrece (se concilia a mano); si calza, se avisa que se marcará pagado ese pago.
+ */
+function calcesDelBanco(v: V): Record<string, CalceSugerido> {
   const salida: Record<string, CalceSugerido> = {};
   // Las sugerencias son una ayuda: si algo raro en los datos hiciera fallar el cálculo, la bandeja sigue funcionando sin ellas.
   try {
@@ -222,16 +245,28 @@ function calcesDeAbonos(v: V): Record<string, CalceSugerido> {
     const porId = new Map(docs.map((d) => [d.id, d]));
     const movs = movimientosParaCalce(v.movimientos);
     const movPorId = new Map(movs.map((m) => [m.id, m]));
-    for (const s of sugerenciasDeAbonos(movs, docs)) {
-      const mov = movPorId.get(s.movimientoId);
-      const ds = s.documentoIds.map((id) => porId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
-      if (!mov || ds.length !== s.documentoIds.length) continue;
-      salida[s.movimientoId] = {
-        suma: s.suma,
-        movimiento: { id: mov.id, fecha: mov.fecha, glosa: mov.glosa, monto: mov.monto, rut: mov.contraparteRut },
-        documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, rut: d.rutContraparte, fechaEmision: d.fechaEmision, monto: d.pendiente, porConciliar: d.porConciliar })),
-      };
-    }
+    const agregar = (sentido: CalceSugerido["sentido"], sugerencias: ReturnType<typeof sugerenciasDeAbonos>) => {
+      for (const s of sugerencias) {
+        const mov = movPorId.get(s.movimientoId);
+        const ds = s.documentoIds.map((id) => porId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
+        if (!mov || ds.length !== s.documentoIds.length) continue;
+        let pagoProgramado: string | null = null;
+        if (sentido === "cargo") {
+          const r = resolverPagoProgramado(ds, mov.monto, v.pagos);
+          if (r.tipo === "choca") continue;
+          if (r.tipo === "liga") pagoProgramado = r.numero;
+        }
+        salida[s.movimientoId] = {
+          sentido,
+          suma: s.suma,
+          pagoProgramado,
+          movimiento: { id: mov.id, fecha: mov.fecha, glosa: mov.glosa, monto: mov.monto, rut: mov.contraparteRut },
+          documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, rut: d.rutContraparte, fechaEmision: d.fechaEmision, monto: d.pendiente, porConciliar: d.porConciliar })),
+        };
+      }
+    };
+    agregar("abono", sugerenciasDeAbonos(movs, docs));
+    agregar("cargo", sugerenciasDeCargos(movs, docs));
   } catch (e) {
     console.warn("[fin] sugerencias de conciliación:", e instanceof Error ? e.message : e);
     return {};

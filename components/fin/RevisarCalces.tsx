@@ -3,17 +3,24 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconArrowRight, IconLoader2 } from "@tabler/icons-react";
-import { conciliarSugeridosAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { conciliarCargosSugeridosAction, conciliarSugeridosAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { BOTON, BOTON_SEC } from "./ui";
 import { avisar } from "./dialogos";
 
-/** Un abono del banco y las facturas con que calza justo (mismo cliente y monto exacto): lo que se revisa antes de conciliar. */
+/**
+ * Un movimiento del banco y las facturas con que calza justo (mismo RUT y monto exacto): lo que se revisa antes de conciliar.
+ * Un abono calza con facturas emitidas (el cliente paga); un cargo, con facturas recibidas (se le paga al proveedor).
+ */
 export interface CalceSugerido {
+  sentido: "abono" | "cargo";
   movimiento: { id: string; fecha: string; glosa: string; monto: number; rut: string | null };
+  /** `cliente` es el cliente (abono) o el proveedor (cargo). */
   documentos: { id: string; etiqueta: string; cliente: string; rut: string; fechaEmision: string; monto: number; porConciliar: boolean }[];
-  /** Lo que suman las facturas (igual al abono). */
+  /** Lo que suman las facturas (igual al monto del movimiento). */
   suma: number;
+  /** Solo cargos: número del pago programado que ya existe para esas facturas y que se marca pagado en vez de crear otro («PAG-000012»). */
+  pagoProgramado?: string | null;
 }
 
 /** «12345678-5» → «12.345.678-5». */
@@ -30,6 +37,11 @@ function rutBonito(rut: string | null | undefined): string {
  */
 export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSugerido[]; alCerrar?: () => void }) {
   const router = useRouter();
+  // La lista es de un solo sentido: o todos abonos o todos cargos (cada uno se concilia con su propia acción).
+  const cargos = calces[0]?.sentido === "cargo";
+  const t = cargos
+    ? { mov: "Cargo del banco", movs: "cargos", uno: "cargo", incluir: "Incluir este cargo", quien: "proveedor", factura: "Factura que paga", facturas: "facturas que paga", emitida: "recibida", accion: conciliarCargosSugeridosAction, registro: "el pago de cada factura" }
+    : { mov: "Abono del banco", movs: "abonos", uno: "abono", incluir: "Incluir este abono", quien: "cliente", factura: "Factura que paga", facturas: "facturas que paga", emitida: "emitida", accion: conciliarSugeridosAction, registro: "el cobro de cada factura" };
   const [quitados, setQuitados] = useState<Set<string>>(new Set());
   const [pendiente, iniciar] = useTransition();
   const elegidos = calces.filter((c) => !quitados.has(c.movimiento.id));
@@ -40,7 +52,7 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
   return (
     <div className="space-y-3 text-sm">
       <p className="text-[12px] text-gris">
-        Revisa que cada abono del banco corresponda a las facturas de su derecha. Calzan porque el <strong className="text-tinta">RUT es el mismo</strong> y el <strong className="text-tinta">monto es idéntico</strong>.
+        Revisa que cada {t.uno} del banco corresponda a las facturas de su derecha. Calzan porque el <strong className="text-tinta">RUT del {t.quien} es el mismo</strong> y el <strong className="text-tinta">monto es idéntico</strong>.
         Quita la casilla de lo que no te convenza: no se concilia.
       </p>
 
@@ -49,22 +61,22 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
           const marcado = !quitados.has(c.movimiento.id);
           return (
             <label key={c.movimiento.id} className={`grid cursor-pointer gap-3 rounded-xl border p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1.2fr)] sm:items-center ${marcado ? "border-emerald-500/40 bg-emerald-500/[0.05]" : "border-borde opacity-60"}`}>
-              <input type="checkbox" checked={marcado} onChange={() => alternar(c.movimiento.id)} aria-label="Incluir este abono" />
+              <input type="checkbox" checked={marcado} onChange={() => alternar(c.movimiento.id)} aria-label={t.incluir} />
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">Abono del banco · {fechaCl(c.movimiento.fecha)}</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">{t.mov} · {fechaCl(c.movimiento.fecha)}</span>
                 <span className="block break-words text-[13px] font-semibold text-tinta">{c.movimiento.glosa}</span>
-                <span className="block text-[15px] font-bold tabular-nums text-ok">{clp(c.movimiento.monto)}</span>
+                <span className={`block text-[15px] font-bold tabular-nums ${cargos ? "text-alerta" : "text-ok"}`}>{clp(c.movimiento.monto)}</span>
                 {c.movimiento.rut && <span className="block text-[11px] text-gris">RUT {rutBonito(c.movimiento.rut)}</span>}
               </span>
               <IconArrowRight size={18} className="hidden text-gris sm:block" />
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">{c.documentos.length === 1 ? "Factura que paga" : `${c.documentos.length} facturas que paga`}</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">{c.documentos.length === 1 ? t.factura : `${c.documentos.length} ${t.facturas}`}</span>
                 <ul className="space-y-1">
                   {c.documentos.map((d) => (
                     <li key={d.id} className="text-[13px]">
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-bold text-tinta">{d.etiqueta}</span>
-                        <span className="text-[11px] text-gris">emitida {fechaCl(d.fechaEmision)}</span>
+                        <span className="text-[11px] text-gris">{t.emitida} {fechaCl(d.fechaEmision)}</span>
                         {d.porConciliar && <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-violet-700">por conciliar</span>}
                         <span className="ml-auto font-semibold tabular-nums">{clp(d.monto)}</span>
                       </span>
@@ -72,6 +84,7 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
                     </li>
                   ))}
                 </ul>
+                {c.pagoProgramado && <span className="mt-1 block text-[11.5px] text-gris">Ya tiene el pago programado <strong className="text-tinta">{c.pagoProgramado}</strong>: se marca pagado con este cargo (no se crea otro).</span>}
               </span>
             </label>
           );
@@ -80,18 +93,18 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
 
       <div className="rounded-xl border border-borde bg-tinta/[0.03] p-3 text-[12px] text-gris">
         <p>
-          <strong className="text-tinta">Qué pasa al confirmar:</strong> se registra el cobro de cada factura y se liga al abono del banco; las facturas quedan en{" "}
-          <strong className="text-tinta">«Cobrado · conciliado»</strong>. Si algo no te cuadra después, aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
+          <strong className="text-tinta">Qué pasa al confirmar:</strong> se registra {t.registro} y se liga al {t.uno} del banco; las facturas quedan en{" "}
+          <strong className="text-tinta">{cargos ? "«Pagado · conciliado»" : "«Cobrado · conciliado»"}</strong>. Si algo no te cuadra después, aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex-1 text-[13px]">
           {elegidos.length === 0 ? (
-            <span className="text-gris">No hay ningún abono marcado.</span>
+            <span className="text-gris">No hay ningún {t.uno} marcado.</span>
           ) : (
             <>
-              Se conciliarán <strong>{elegidos.length}</strong> {elegidos.length === 1 ? "abono" : "abonos"} con <strong>{facturas}</strong> {facturas === 1 ? "factura" : "facturas"} por <strong>{clp(total)}</strong>.
+              Se conciliarán <strong>{elegidos.length}</strong> {elegidos.length === 1 ? t.uno : t.movs} con <strong>{facturas}</strong> {facturas === 1 ? "factura" : "facturas"} por <strong>{clp(total)}</strong>.
             </>
           )}
         </span>
@@ -102,7 +115,7 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
           className={BOTON}
           onClick={() =>
             iniciar(async () => {
-              const r = await conciliarSugeridosAction(elegidos.map((c) => ({ movimientoId: c.movimiento.id, documentoIds: c.documentos.map((d) => d.id) })));
+              const r = await t.accion(elegidos.map((c) => ({ movimientoId: c.movimiento.id, documentoIds: c.documentos.map((d) => d.id) })));
               if (!r.ok) return avisar(r.error);
               if (r.mensaje) avisar(r.mensaje, "ok");
               router.refresh();

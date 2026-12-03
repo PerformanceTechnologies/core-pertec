@@ -68,7 +68,7 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
  */
 export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, facturas, pagos, cobros, cuentasBanco, hoy, paraIa = 0, porConciliar = [], calces = {} }: {
   movimientos: MovimientoVista[];
-  /** Abonos que calzan exacto con sus facturas, por id de movimiento (de todo el banco, no solo de lo que se ve). */
+  /** Abonos (con facturas emitidas) y cargos (con facturas recibidas) que calzan exacto, por id de movimiento (de todo el banco, no solo de lo que se ve). */
   calces?: Record<string, CalceSugerido>;
   /** Pendientes que la IA todavía no revisa (sin clasificar, sin sugerencia, no nóminas). */
   paraIa?: number;
@@ -91,24 +91,44 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   const sugeridos = movimientos.filter((m) => m.sugerencia && !m.categoriaId && (!conSub.has(m.sugerencia.categoriaId) || m.sugerencia.subcategoriaId));
   const seguros = sugeridos.filter((m) => esSegura(m.sugerencia));
   // Del más reciente al más antiguo, como la bandeja.
-  const listaCalces = Object.values(calces).sort((a, b) => b.movimiento.fecha.localeCompare(a.movimiento.fecha));
+  const todosLosCalces = Object.values(calces).sort((a, b) => b.movimiento.fecha.localeCompare(a.movimiento.fecha));
+  const calcesAbonos = todosLosCalces.filter((c) => c.sentido === "abono");
+  const calcesCargos = todosLosCalces.filter((c) => c.sentido === "cargo");
   return (
     <div className="space-y-2">
-      {listaCalces.length > 0 && (
+      {calcesAbonos.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
           <IconLink size={17} className="text-ok" />
           <span className="min-w-0 flex-1 text-tinta">
-            <b>{listaCalces.length}</b> {listaCalces.length === 1 ? "abono calza" : "abonos calzan"} justo con {listaCalces.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Primero se abre una ventana para{" "}
+            <b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} justo con {calcesAbonos.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Primero se abre una ventana para{" "}
             <b>revisarlos</b>; no se concilia nada hasta que confirmes.
           </span>
           <ConVentana
-            boton={listaCalces.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${listaCalces.length})`}
-            titulo="Revisar antes de conciliar"
-            descripcion="Estos abonos del banco calzan con facturas por RUT y monto exacto."
+            boton={calcesAbonos.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${calcesAbonos.length})`}
+            titulo="Revisar antes de conciliar los abonos"
+            descripcion="Estos abonos del banco calzan con facturas emitidas por RUT y monto exacto."
             ancho="max-w-4xl"
             className={BOTON}
           >
-            {(cerrar) => <RevisarCalces calces={listaCalces} alCerrar={cerrar} />}
+            {(cerrar) => <RevisarCalces calces={calcesAbonos} alCerrar={cerrar} />}
+          </ConVentana>
+        </div>
+      )}
+      {calcesCargos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
+          <IconLink size={17} className="text-ok" />
+          <span className="min-w-0 flex-1 text-tinta">
+            <b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} justo con {calcesCargos.length === 1 ? "una factura recibida" : "facturas recibidas"} (mismo proveedor y mismo monto). Primero se abre una ventana para{" "}
+            <b>revisarlos</b>; no se concilia nada hasta que confirmes.
+          </span>
+          <ConVentana
+            boton={calcesCargos.length === 1 ? "Revisar y conciliar el cargo" : `Revisar y conciliar cargos (${calcesCargos.length})`}
+            titulo="Revisar antes de conciliar los cargos"
+            descripcion="Estos cargos del banco calzan con facturas recibidas por RUT del proveedor y monto exacto."
+            ancho="max-w-4xl"
+            className={BOTON}
+          >
+            {(cerrar) => <RevisarCalces calces={calcesCargos} alCerrar={cerrar} />}
           </ConVentana>
         </div>
       )}
@@ -154,10 +174,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {movimientos.map((m) => {
           const sug = m.sugerencia && !m.categoriaId ? m.sugerencia : null;
           const textoSug = sug ? nombreSub(sug.subcategoriaId) ?? nombreCat(sug.categoriaId) : null;
-          const calce = m.monto > 0 ? calces[m.id] : undefined;
+          const calce = calces[m.id];
           // La pista vieja (solo por monto) se muestra únicamente si el calce por cliente y monto no encontró nada.
           const exactas = m.monto > 0 && !calce ? facturas.filter((f) => f.saldo === m.monto) : [];
-          const pagosCalzan = m.monto < 0 ? pagos.filter((p) => p.monto === -m.monto) : [];
+          const pagosCalzan = m.monto < 0 && !calce ? pagos.filter((p) => p.monto === -m.monto) : [];
           return (
             <li key={m.id}>
               <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-2.5 text-left transition hover:bg-tinta/[0.02]">
@@ -224,7 +244,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-gris">Ligar a un documento</p>
                     {calce && (
                       <div className="space-y-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] p-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ok">Calza justo con</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ok">Calza justo con{calce.sentido === "cargo" ? " (factura recibida)" : ""}</p>
                         <ul className="space-y-0.5 text-[13px] text-tinta">
                           {calce.documentos.map((d) => (
                             <li key={d.id} className="flex flex-wrap items-baseline gap-x-2">
@@ -235,7 +255,14 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                             </li>
                           ))}
                         </ul>
-                        <ConVentana boton="Revisar y conciliar" titulo="Revisar antes de conciliar" descripcion="Este abono del banco calza con facturas por RUT y monto exacto." ancho="max-w-3xl" className={`${BOTON} w-full`}>
+                        {calce.pagoProgramado && <p className="text-[11.5px] text-gris">Ya tiene el pago programado <b className="text-tinta">{calce.pagoProgramado}</b>: se marca pagado con este cargo.</p>}
+                        <ConVentana
+                          boton="Revisar y conciliar"
+                          titulo={calce.sentido === "cargo" ? "Revisar antes de conciliar el cargo" : "Revisar antes de conciliar el abono"}
+                          descripcion={calce.sentido === "cargo" ? "Este cargo del banco calza con facturas recibidas por RUT del proveedor y monto exacto." : "Este abono del banco calza con facturas emitidas por RUT y monto exacto."}
+                          ancho="max-w-3xl"
+                          className={`${BOTON} w-full`}
+                        >
                           {(cerrar) => <RevisarCalces calces={[calce]} alCerrar={cerrar} />}
                         </ConVentana>
                       </div>

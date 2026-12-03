@@ -63,6 +63,8 @@ Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendid
 - **Que se aplique sola** está apagado. Actívalo ahí mismo cuando el acierto lleve varias semanas sobre el umbral (por omisión, 95 %). Aun así, lo que pide proyecto nunca se aplica solo.
 - Se envía a Claude solo la fecha, la glosa, el monto y el RUT de la contraparte; nada de saldos ni datos de personas.
 
+**Conciliar con sus facturas, de un clic:** cuando un movimiento del banco trae el RUT de la contraparte (o lo lleva en la glosa, como «Pago Proveedores 123456785») y suma justo lo que se debe de ese RUT, el Banco diario lo marca «Calza con FAC …». Los **abonos** calzan con facturas emitidas (cobros) y los **cargos** con facturas recibidas (pagos). El aviso de arriba abre una ventana para **revisar** cada uno; al confirmar se registra el cobro o el pago, se liga al banco y la factura queda «Cobrado · conciliado» o «Pagado · conciliado». Hay un botón **Deshacer** durante 7 días. Lo que no calza exacto (monto distinto, varios RUT, traspasos, factoring) se sigue ligando a mano. Todo lo conciliado se ve en Tesorería → **Conciliaciones**.
+
 **Ver el mes por categoría:** Tesorería → **Por categoría**. Ingresos y gastos del mes, aparte Financiamiento y Traspasos, y lo que falta clasificar. Cada categoría se abre para ver sus subcategorías.
 
 **Cambiar la lista:** Configuración → Categorías y reglas. Solo quien tiene el permiso «Mantiene las categorías» puede agregar o desactivar categorías, subcategorías y reglas (si nadie lo tiene asignado, cualquiera con Finanzas). Nunca se borran: se desactivan, para no perder lo ya clasificado.

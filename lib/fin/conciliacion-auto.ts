@@ -3,7 +3,7 @@
 // abono y «Conciliar los seguros»), conciliar-abonos.ts (que aplica) y scripts/probar-calce-auto.mts.
 //
 // La regla:
-//  · Un abono se calza con facturas EMITIDAS del mismo RUT; un cargo, con RECIBIDAS. Hoy la bandeja solo ofrece los abonos.
+//  · Un abono se calza con facturas EMITIDAS del mismo RUT; un cargo, con RECIBIDAS. La bandeja ofrece de un clic los dos.
 //  · «Exacto»: hay UNA sola combinación de facturas abiertas de ese RUT cuya suma es justo el monto del banco. Es lo único
 //    que se ofrece conciliar de un clic.
 //  · «Ambiguo»: hay varias combinaciones exactas, o dos movimientos se disputan la misma factura: lo decide una persona.
@@ -260,20 +260,29 @@ export function documentosParaCalce(
 
 // ---------- Lo que se ofrece conciliar de un clic -------------------------------------------------
 
-export interface SugerenciaAbono {
+export interface SugerenciaCalce {
   movimientoId: string;
   documentoIds: string[];
-  /** Lo que suman las facturas (igual al abono). */
+  /** Lo que suman las facturas (igual al monto del movimiento). */
   suma: number;
+}
+/** Se llamaba así cuando solo había abonos. */
+export type SugerenciaAbono = SugerenciaCalce;
+
+function sugerenciasExactas(movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[]): SugerenciaCalce[] {
+  return calzarMovimientos(movimientos, documentos)
+    .calces.filter((c) => c.nivel === "exacto")
+    .map((c) => ({ movimientoId: c.movimientoId, documentoIds: c.documentoIds, suma: c.suma }));
 }
 
 /** Los abonos que calzan EXACTO con facturas emitidas abiertas: una sola combinación y nadie más la reclama. */
-export function sugerenciasDeAbonos(movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[]): SugerenciaAbono[] {
-  const abonos = movimientos.filter((m) => m.monto > 0);
-  const emitidos = documentos.filter((d) => d.direccion === "emitido");
-  return calzarMovimientos(abonos, emitidos)
-    .calces.filter((c) => c.nivel === "exacto")
-    .map((c) => ({ movimientoId: c.movimientoId, documentoIds: c.documentoIds, suma: c.suma }));
+export function sugerenciasDeAbonos(movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[]): SugerenciaCalce[] {
+  return sugerenciasExactas(movimientos.filter((m) => m.monto > 0), documentos.filter((d) => d.direccion === "emitido"));
+}
+
+/** Los cargos que calzan EXACTO con facturas recibidas abiertas (lo que se le debe a un proveedor): una sola combinación y nadie más la reclama. */
+export function sugerenciasDeCargos(movimientos: MovimientoParaCalce[], documentos: DocumentoParaCalce[]): SugerenciaCalce[] {
+  return sugerenciasExactas(movimientos.filter((m) => m.monto < 0), documentos.filter((d) => d.direccion === "recibido"));
 }
 
 /** Nombre corto de una factura: «FAC 224». */
@@ -282,15 +291,53 @@ export const etiquetaDoc = (d: Pick<DocumentoParaCalce, "tipoDte" | "folio">): s
 /**
  * Por qué un calce NO se puede aplicar, o null si se puede. La acción del servidor lo corre antes de escribir: aunque el
  * navegador mande otra cosa, solo se concilia lo que el motor propondría hoy y que además cuadra al peso.
+ * Un abono (monto positivo) va con facturas emitidas; un cargo (negativo), con recibidas.
  */
 export function motivoParaNoAplicar(movimiento: Pick<MovimientoParaCalce, "monto">, documentos: DocumentoParaCalce[]): string | null {
-  if (!(movimiento.monto > 0)) return "Solo se concilian abonos con facturas emitidas.";
+  if (!movimiento.monto) return "El movimiento no tiene monto.";
+  const abono = movimiento.monto > 0;
+  const que = abono ? "abono" : "cargo";
   if (documentos.length === 0) return "Falta elegir las facturas.";
-  if (documentos.length > MAX_FACTURAS_POR_CALCE) return `Un abono se concilia con hasta ${MAX_FACTURAS_POR_CALCE} facturas.`;
+  if (documentos.length > MAX_FACTURAS_POR_CALCE) return `Un ${que} se concilia con hasta ${MAX_FACTURAS_POR_CALCE} facturas.`;
   if (new Set(documentos.map((d) => d.id)).size !== documentos.length) return "Una factura está repetida.";
-  if (documentos.some((d) => d.direccion !== "emitido")) return "Un abono se concilia con facturas emitidas.";
-  if (new Set(documentos.map((d) => rutComparable(d.rutContraparte))).size !== 1) return "Las facturas son de distintos clientes.";
+  if (documentos.some((d) => d.direccion !== (abono ? "emitido" : "recibido"))) return abono ? "Un abono se concilia con facturas emitidas." : "Un cargo se concilia con facturas recibidas.";
+  if (new Set(documentos.map((d) => rutComparable(d.rutContraparte))).size !== 1) return abono ? "Las facturas son de distintos clientes." : "Las facturas son de distintos proveedores.";
   const suma = documentos.reduce((s, d) => s + Math.round(d.pendiente), 0);
-  if (suma !== Math.round(movimiento.monto)) return `Las facturas suman ${suma} y el abono es ${Math.round(movimiento.monto)}.`;
+  if (suma !== Math.round(Math.abs(movimiento.monto))) return `Las facturas suman ${suma} y el ${que} es ${Math.round(Math.abs(movimiento.monto))}.`;
   return null;
+}
+
+// ---------- Pagos programados que ya existen para esas facturas ---------------------------------
+
+export interface PagoParaCalce {
+  id: string;
+  numero: string;
+  estado: "programado" | "pagado" | "anulado";
+  movimientoId: string | null;
+  monto: number;
+  aplicaciones: { documentoId: string; monto: number }[];
+}
+
+/**
+ * Qué hacer con los pagos que ya existen para las facturas de un cargo que calza:
+ *  · «nuevo»: ninguna tiene un pago programado: al conciliar nace el pago (ya pagado) y se liga al cargo.
+ *  · «liga»: hay UN pago programado que cubre justo esas facturas y ese monto: no se crea otro, ese pago se marca pagado y se
+ *    liga al cargo (si no, quedaría un pago programado duplicado esperando a que alguien pague dos veces).
+ *  · «choca»: hay un pago programado que toca esas facturas pero no calza igual (cubre otras, o por otro monto): lo decide una persona.
+ */
+export type ResolucionPago = { tipo: "nuevo" } | { tipo: "liga"; pagoId: string; numero: string } | { tipo: "choca"; numero: string };
+
+export function resolverPagoProgramado(documentos: Pick<DocumentoParaCalce, "id" | "pendiente">[], montoBanco: number, pagos: PagoParaCalce[]): ResolucionPago {
+  const ids = new Set(documentos.map((d) => d.id));
+  const vivos = pagos.filter((p) => p.estado === "programado" && p.aplicaciones.some((a) => ids.has(a.documentoId)));
+  if (vivos.length === 0) return { tipo: "nuevo" };
+  const p = vivos[0];
+  const pendiente = new Map(documentos.map((d) => [d.id, Math.round(d.pendiente)]));
+  const calza =
+    vivos.length === 1 &&
+    !p.movimientoId &&
+    Math.round(p.monto) === Math.round(Math.abs(montoBanco)) &&
+    p.aplicaciones.length === ids.size &&
+    p.aplicaciones.every((a) => pendiente.get(a.documentoId) === Math.round(a.monto));
+  return calza ? { tipo: "liga", pagoId: p.id, numero: p.numero } : { tipo: "choca", numero: p.numero };
 }
