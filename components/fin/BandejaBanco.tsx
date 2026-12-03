@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconChevronDown, IconLink, IconSparkles, IconUpload, IconWand } from "@tabler/icons-react";
-import { aceptarSugerenciasAction, categorizarMovimientoAction, conciliarMovimientoAction, conciliarSugeridosAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { aceptarSugerenciasAction, categorizarMovimientoAction, conciliarMovimientoAction, pedirSugerenciasIaAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
 import { ETIQUETA_ORIGEN, esSegura } from "@/lib/fin/clasificacion";
@@ -14,14 +14,11 @@ import { BOTON, BOTON_SEC, BotonAccion, CAMPO, Campo, ConVentana, FormAccion, Su
 import { avisar, pedirTexto } from "./dialogos";
 import FormCobro, { type FacturaAbierta } from "./FormCobro";
 import ConciliarDocumentos, { type DocPorConciliar } from "./ConciliarDocumentos";
+import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
+
+export type { CalceSugerido };
 
 interface Ref { id: string; nombre: string }
-
-/** Las facturas con que un abono calza exacto (mismo RUT y monto justo): lo que se ofrece conciliar de un clic. */
-export interface CalceSugerido {
-  documentos: { id: string; etiqueta: string; cliente: string; monto: number; porConciliar: boolean }[];
-  suma: number;
-}
 
 /** Subir la cartola de una cuenta (CSV o Excel). Detecta columnas y no duplica lo ya cargado. */
 export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
@@ -93,23 +90,26 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   // Solo las sugerencias completas se aceptan en bloque (con subcategoría si la categoría las tiene).
   const sugeridos = movimientos.filter((m) => m.sugerencia && !m.categoriaId && (!conSub.has(m.sugerencia.categoriaId) || m.sugerencia.subcategoriaId));
   const seguros = sugeridos.filter((m) => esSegura(m.sugerencia));
-  const pedidosCalce = Object.entries(calces).map(([movimientoId, c]) => ({ movimientoId, documentoIds: c.documentos.map((d) => d.id) }));
+  // Del más reciente al más antiguo, como la bandeja.
+  const listaCalces = Object.values(calces).sort((a, b) => b.movimiento.fecha.localeCompare(a.movimiento.fecha));
   return (
     <div className="space-y-2">
-      {pedidosCalce.length > 0 && (
+      {listaCalces.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
           <IconLink size={17} className="text-ok" />
           <span className="min-w-0 flex-1 text-tinta">
-            <b>{pedidosCalce.length}</b> {pedidosCalce.length === 1 ? "abono calza" : "abonos calzan"} justo con {pedidosCalce.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Cada uno trae su botón{" "}
-            <b>Conciliar</b>, o puedes conciliarlos todos juntos.
+            <b>{listaCalces.length}</b> {listaCalces.length === 1 ? "abono calza" : "abonos calzan"} justo con {listaCalces.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Primero se abre una ventana para{" "}
+            <b>revisarlos</b>; no se concilia nada hasta que confirmes.
           </span>
-          <BotonAccion
-            accion={() => conciliarSugeridosAction(pedidosCalce)}
-            confirmar={`¿Conciliar ${pedidosCalce.length} ${pedidosCalce.length === 1 ? "abono con su factura" : "abonos con sus facturas"}? Se registra el cobro de cada una y queda ligada al banco. Puedes deshacerlo durante 7 días.`}
+          <ConVentana
+            boton={listaCalces.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${listaCalces.length})`}
+            titulo="Revisar antes de conciliar"
+            descripcion="Estos abonos del banco calzan con facturas por RUT y monto exacto."
+            ancho="max-w-4xl"
             className={BOTON}
           >
-            Conciliar {pedidosCalce.length === 1 ? "el abono" : `los ${pedidosCalce.length} abonos`}
-          </BotonAccion>
+            {(cerrar) => <RevisarCalces calces={listaCalces} alCerrar={cerrar} />}
+          </ConVentana>
         </div>
       )}
       {paraIa > 0 && (
@@ -235,9 +235,9 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                             </li>
                           ))}
                         </ul>
-                        <BotonAccion accion={() => conciliarSugeridosAction([{ movimientoId: m.id, documentoIds: calce.documentos.map((d) => d.id) }])} className={`${BOTON} w-full`}>
-                          Conciliar
-                        </BotonAccion>
+                        <ConVentana boton="Revisar y conciliar" titulo="Revisar antes de conciliar" descripcion="Este abono del banco calza con facturas por RUT y monto exacto." ancho="max-w-3xl" className={`${BOTON} w-full`}>
+                          {(cerrar) => <RevisarCalces calces={[calce]} alCerrar={cerrar} />}
+                        </ConVentana>
                       </div>
                     )}
                     {m.monto > 0 && (

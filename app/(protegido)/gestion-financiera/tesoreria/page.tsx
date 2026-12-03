@@ -190,10 +190,17 @@ function calcesDeAbonos(v: V): Record<string, CalceSugerido> {
   try {
     const docs = documentosParaCalce(v.documentos);
     const porId = new Map(docs.map((d) => [d.id, d]));
-    for (const s of sugerenciasDeAbonos(movimientosParaCalce(v.movimientos), docs)) {
+    const movs = movimientosParaCalce(v.movimientos);
+    const movPorId = new Map(movs.map((m) => [m.id, m]));
+    for (const s of sugerenciasDeAbonos(movs, docs)) {
+      const mov = movPorId.get(s.movimientoId);
       const ds = s.documentoIds.map((id) => porId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
-      if (ds.length !== s.documentoIds.length) continue;
-      salida[s.movimientoId] = { suma: s.suma, documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, monto: d.pendiente, porConciliar: d.porConciliar })) };
+      if (!mov || ds.length !== s.documentoIds.length) continue;
+      salida[s.movimientoId] = {
+        suma: s.suma,
+        movimiento: { id: mov.id, fecha: mov.fecha, glosa: mov.glosa, monto: mov.monto, rut: mov.contraparteRut },
+        documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, rut: d.rutContraparte, fechaEmision: d.fechaEmision, monto: d.pendiente, porConciliar: d.porConciliar })),
+      };
     }
   } catch (e) {
     console.warn("[fin] sugerencias de conciliación:", e instanceof Error ? e.message : e);
