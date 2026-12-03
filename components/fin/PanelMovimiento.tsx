@@ -66,7 +66,7 @@ export default function PanelMovimiento({
   const conciliado = m.conciliaciones > 0;
   const abono = m.monto > 0;
   return (
-    <div className="space-y-2.5 border-t border-borde bg-tinta/[0.015] px-4 py-3">
+    <div className="space-y-2.5 border-t border-naranjo/30 px-4 py-3">
       {conciliado ? (
         <p className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2 text-[12.5px] text-tinta">
           <IconLink size={15} className="shrink-0 text-ok" /> Este movimiento ya está conciliado con un documento. Aquí abajo puedes corregir su clasificación.
