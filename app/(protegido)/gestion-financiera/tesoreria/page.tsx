@@ -11,6 +11,7 @@ import { BotonAccion, Campo, CampoEnLinea, ConVentana, FormAccion } from "@/comp
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import BandejaBanco, { ImportarCartola } from "@/components/fin/BandejaBanco";
 import ResumenCategorias from "@/components/fin/ResumenCategorias";
+import CalceAutomatico from "@/components/fin/CalceAutomatico";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
       <Pestanas
         base={`${RUTA_FIN}/tesoreria`}
         actual={pestanaBanco ? "banco" : ver}
-        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
+        opciones={[{ clave: "banco", etiqueta: "Banco diario", n: porAclarar.length }, { clave: "calce", etiqueta: "Calce automático (prueba)" }, { clave: "categorias", etiqueta: "Por categoría" }, { clave: "factoring", etiqueta: "Factoring", n: v.cesiones.filter((c) => c.estado !== "Liquidada").length }, { clave: "flujo", etiqueta: "Flujo de caja" }]}
       />
 
       {pestanaBanco && (
@@ -150,6 +151,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
           )}
         </>
       )}
+
+      {ver === "calce" && <CalceAutomatico v={v} />}
 
       {ver === "categorias" && <PorCategoria v={v} mes={sp.mes} />}
 

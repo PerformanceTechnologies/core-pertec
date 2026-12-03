@@ -1,5 +1,12 @@
 # Gestión financiera · Cambios
 
+## 2026-12-03 · Calce automático banco ↔ facturas (prueba)
+
+- **Tesorería › Calce automático (prueba):** para cada abono o cargo del banco que aún no se liga a nada, propone a qué facturas corresponde, cruzando el RUT que informa el banco y el monto. Abonos con facturas emitidas (cobros), cargos con recibidas (pagos). Incluye las facturas «por conciliar», que son las que este calce viene a resolver.
+- **Solo lee: no cambia nada.** Muestra cuántos calces son exactos (una sola combinación suma justo el monto), cuántos van «con diferencia» (retención, redondeo; hasta lo mayor entre $1.000 y 0,5 %), cuántos son ambiguos (varias combinaciones, o dos movimientos se disputan la misma factura) y cuántos no calzan (sin RUT, RUT sin facturas abiertas, monto que no suma).
+- La regla vive en `lib/fin/conciliacion-auto.ts` y se prueba con `npm run probar-calce-auto`. Sin migración.
+- Siguiente paso, cuando los exactos se vean bien con los datos reales: aplicarlos (con «Deshacer», como las sugerencias) y correrlo cada mañana después de traer el banco.
+
 ## 2026-11-24 · Rendir gastos con la lista de Finanzas
 
 - Cada boleta tiene **«Tipo de gasto (Finanzas)»** (subcategoría de la lista maestra). La IA que lee la boleta lo propone; si no, se toma de la categoría rápida (Combustible y Peajes → Vehículos (Autorenta/Combustible); Alimentación, Alojamiento y Transporte → Personal y Dotación; «Insumos / Otros» se elige a mano). También en «Mis gastos».

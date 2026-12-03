@@ -1,0 +1,182 @@
+// Calce automático banco ↔ documentos: la regla que propone a qué facturas corresponde cada abono o cargo.
+// Datos INVENTADOS (el repositorio es público: acá no hay clientes, RUT ni montos reales).
+//   npm run probar-calce-auto
+import assert from "node:assert/strict";
+import {
+  MAX_FACTURAS_POR_CALCE,
+  calzarMovimientos,
+  documentosParaCalce,
+  movimientosParaCalce,
+  resumirCalce,
+  type DocumentoParaCalce,
+  type MovimientoParaCalce,
+} from "../lib/fin/conciliacion-auto";
+
+let n = 0;
+const prueba = (nombre: string, f: () => void) => {
+  f();
+  n++;
+  console.log(`  ok  ${nombre}`);
+};
+
+const RUT_A = "11.111.111-1";
+const RUT_B = "22.222.222-2";
+
+let seq = 0;
+const doc = (p: Partial<DocumentoParaCalce> & { pendiente: number }): DocumentoParaCalce => ({
+  id: `d${++seq}`, direccion: "emitido", tipoDte: 33, folio: String(100 + seq), fechaEmision: "2026-10-01", rutContraparte: RUT_A, razonSocial: "Cliente de Prueba SpA", porConciliar: false, ...p,
+});
+const mov = (p: Partial<MovimientoParaCalce> & { monto: number }): MovimientoParaCalce => ({ id: `m${++seq}`, fecha: "2026-11-10", glosa: "TRANSF. DE CLIENTE DE PRUEBA", contraparteRut: RUT_A, ...p });
+
+console.log("Calce exacto");
+prueba("un abono = una factura", () => {
+  const docs = [doc({ pendiente: 100_000 }), doc({ pendiente: 119_000 }), doc({ pendiente: 50_000 })];
+  const m = mov({ monto: 119_000 });
+  const r = calzarMovimientos([m], docs);
+  assert.equal(r.calces.length, 1);
+  assert.equal(r.calces[0].nivel, "exacto");
+  assert.deepEqual(r.calces[0].documentoIds, [docs[1].id]);
+  assert.equal(r.calces[0].diferencia, 0);
+  assert.equal(r.sinCalce.length, 0);
+});
+prueba("un abono = varias facturas del mismo cliente", () => {
+  const docs = [doc({ pendiente: 100_000 }), doc({ pendiente: 50_000 }), doc({ pendiente: 70_000 })];
+  const r = calzarMovimientos([mov({ monto: 150_000 })], docs);
+  assert.equal(r.calces[0].nivel, "exacto");
+  assert.deepEqual([...r.calces[0].documentoIds].sort(), [docs[0].id, docs[1].id].sort());
+});
+prueba("el RUT se compara sin puntos ni guion", () => {
+  const docs = [doc({ pendiente: 80_000, rutContraparte: "111111111" })];
+  const r = calzarMovimientos([mov({ monto: 80_000, contraparteRut: "11111111-1" })], docs);
+  assert.equal(r.calces[0].nivel, "exacto");
+});
+prueba("un cargo se calza con facturas RECIBIDAS, nunca con las emitidas", () => {
+  const emitida = doc({ pendiente: 60_000 });
+  const recibida = doc({ pendiente: 60_000, direccion: "recibido" });
+  const r = calzarMovimientos([mov({ monto: -60_000 })], [emitida, recibida]);
+  assert.equal(r.calces[0].nivel, "exacto");
+  assert.deepEqual(r.calces[0].documentoIds, [recibida.id]);
+  // Y un abono, con las emitidas.
+  assert.deepEqual(calzarMovimientos([mov({ monto: 60_000 })], [emitida, recibida]).calces[0].documentoIds, [emitida.id]);
+});
+prueba("no calza con facturas de otro RUT ni con las posteriores al pago", () => {
+  const otra = doc({ pendiente: 90_000, rutContraparte: RUT_B });
+  const futura = doc({ pendiente: 90_000, fechaEmision: "2026-11-20" });
+  const r = calzarMovimientos([mov({ monto: 90_000 })], [otra, futura]);
+  assert.equal(r.calces.length, 0);
+  assert.equal(r.sinCalce[0].motivo, "rut_sin_documentos");
+});
+
+console.log("\nAmbiguo y con diferencia");
+prueba("dos facturas iguales y un abono: ambiguo, con la otra opción a la vista", () => {
+  const a = doc({ pendiente: 100_000 });
+  const b = doc({ pendiente: 100_000 });
+  const r = calzarMovimientos([mov({ monto: 100_000 })], [a, b]);
+  assert.equal(r.calces[0].nivel, "ambiguo");
+  assert.equal(r.calces[0].alternativas.length, 1);
+  assert.notDeepEqual(r.calces[0].documentoIds, r.calces[0].alternativas[0]);
+});
+prueba("una factura sola y una combinación que suman lo mismo: ambiguo", () => {
+  const solo = doc({ pendiente: 150_000 });
+  const x = doc({ pendiente: 100_000 });
+  const y = doc({ pendiente: 50_000 });
+  assert.equal(calzarMovimientos([mov({ monto: 150_000 })], [solo, x, y]).calces[0].nivel, "ambiguo");
+});
+prueba("dos abonos que reclaman la misma factura: los dos quedan ambiguos y disputados", () => {
+  const unica = doc({ pendiente: 100_000 });
+  const r = calzarMovimientos([mov({ monto: 100_000, fecha: "2026-11-10" }), mov({ monto: 100_000, fecha: "2026-11-12" })], [unica]);
+  assert.equal(r.calces.length, 2);
+  assert.ok(r.calces.every((c) => c.nivel === "ambiguo" && c.disputado));
+});
+prueba("diferencia chica (retención, redondeo): con diferencia, nunca exacto", () => {
+  const d = doc({ pendiente: 100_000 });
+  const c = calzarMovimientos([mov({ monto: 99_500 })], [d]).calces[0];
+  assert.equal(c.nivel, "con_diferencia");
+  assert.equal(c.diferencia, -500);
+  assert.equal(c.suma, 100_000);
+  // El banco movió de más: la diferencia es positiva.
+  assert.equal(calzarMovimientos([mov({ monto: 100_400 })], [d]).calces[0].diferencia, 400);
+});
+prueba("la tolerancia crece con el monto: 0,5 % de un millón son $5.000", () => {
+  const d = doc({ pendiente: 1_004_000 });
+  assert.equal(calzarMovimientos([mov({ monto: 1_000_000 })], [d]).calces[0].nivel, "con_diferencia");
+  assert.equal(calzarMovimientos([mov({ monto: 990_000 })], [d]).calces.length, 0);
+});
+
+console.log("\nSin calce");
+prueba("sin RUT, RUT sin facturas y monto que no calza", () => {
+  const docs = [doc({ pendiente: 100_000 }), doc({ pendiente: 50_000 })];
+  const r = calzarMovimientos([mov({ monto: 100_000, contraparteRut: null }), mov({ monto: 100_000, contraparteRut: RUT_B }), mov({ monto: 10_000 })], docs);
+  assert.deepEqual(r.sinCalce.map((s) => s.motivo), ["sin_rut", "rut_sin_documentos", "monto_no_calza"]);
+  assert.equal(r.sinCalce[2].candidatos, 2);
+});
+prueba("un pago parcial (menos que cualquier factura) no se adivina", () => {
+  assert.equal(calzarMovimientos([mov({ monto: 30_000 })], [doc({ pendiente: 100_000 }), doc({ pendiente: 80_000 })]).sinCalce[0].motivo, "monto_no_calza");
+});
+prueba("nada se propone con monto cero", () => assert.deepEqual(calzarMovimientos([mov({ monto: 0 })], [doc({ pendiente: 10 })]), { calces: [], sinCalce: [] }));
+
+console.log("\nLímites");
+prueba("muchas facturas abiertas: responde rápido y sin inventar", () => {
+  // 40 facturas de montos «raros» que no suman el objetivo: la búsqueda tiene que podarse y terminar.
+  const docs = Array.from({ length: 40 }, (_, i) => doc({ pendiente: 100_003 + i * 7_919 * (i % 5 === 0 ? 3 : 1), fechaEmision: `2026-${String(1 + (i % 9)).padStart(2, "0")}-15` }));
+  const inicio = Date.now();
+  const r = calzarMovimientos([mov({ monto: 1_234_567 })], docs);
+  assert.ok(Date.now() - inicio < 3_000, "la búsqueda no puede colgarse");
+  assert.ok(r.calces.every((c) => c.nivel !== "exacto" || c.suma === 1_234_567));
+});
+prueba(`un pago junta como mucho ${MAX_FACTURAS_POR_CALCE} facturas`, () => {
+  const docs = Array.from({ length: MAX_FACTURAS_POR_CALCE + 1 }, (_, i) => doc({ pendiente: 10_000 * (i + 1) * (i + 1) + i }));
+  const total = docs.reduce((s, d) => s + d.pendiente, 0);
+  assert.equal(calzarMovimientos([mov({ monto: total })], docs).calces.filter((c) => c.nivel === "exacto").length, 0);
+});
+
+console.log("\nEntradas desde Tesorería");
+prueba("movimientos: solo los que no se ligan a nada y con monto", () => {
+  const base = { fecha: "2026-11-10", glosa: "x", contraparteRut: RUT_A };
+  const r = movimientosParaCalce([{ id: "a", monto: 5, conciliaciones: 0, ...base }, { id: "b", monto: 5, conciliaciones: 1, ...base }, { id: "c", monto: 0, conciliaciones: 0, ...base }]);
+  assert.deepEqual(r.map((x) => x.id), ["a"]);
+});
+prueba("documentos: lo que falta; por conciliar usa total menos aplicado; sin NC, guías, anulados ni cedidos", () => {
+  const base = { fechaEmision: "2026-10-01", rutContraparte: RUT_A, razonSocial: "X", aplicado: 0, saldo: 0, porConciliar: false, cedido: false, estado: "vigente" as const, direccion: "emitido" as const };
+  const r = documentosParaCalce([
+    { id: "normal", tipoDte: 33, folio: "1", total: 119_000, ...base, saldo: 119_000 },
+    { id: "parcial", tipoDte: 33, folio: "2", total: 200_000, ...base, aplicado: 50_000, saldo: 150_000 },
+    { id: "porconciliar", tipoDte: 33, folio: "3", total: 300_000, ...base, aplicado: 100_000, saldo: 0, porConciliar: true },
+    { id: "nc", tipoDte: 61, folio: "4", total: 10_000, ...base, saldo: 10_000 },
+    { id: "guia", tipoDte: 52, folio: "5", total: 10_000, ...base, saldo: 10_000 },
+    { id: "anulado", tipoDte: 33, folio: "6", total: 10_000, ...base, saldo: 10_000, estado: "anulado" as unknown as "vigente" },
+    { id: "cedido", tipoDte: 33, folio: "7", total: 10_000, ...base, saldo: 10_000, cedido: true },
+    { id: "saldada", tipoDte: 33, folio: "8", total: 10_000, ...base, saldo: 0 },
+    { id: "compra", tipoDte: 46, folio: "9", total: 10_000, ...base, saldo: 10_000, direccion: "recibido" as const },
+    { id: "venta46", tipoDte: 46, folio: "10", total: 10_000, ...base, saldo: 10_000 },
+  ]);
+  assert.deepEqual(r.map((d) => [d.id, d.pendiente]), [["normal", 119_000], ["parcial", 150_000], ["porconciliar", 200_000], ["compra", 10_000]]);
+});
+
+console.log("\nResumen");
+prueba("cuenta por nivel y por motivo, abonos y cargos por separado, y las «por conciliar» que se resolverían", () => {
+  const porConc = doc({ pendiente: 100_000, porConciliar: true });
+  const normal = doc({ pendiente: 40_000, rutContraparte: RUT_B });
+  const compra = doc({ pendiente: 70_000, direccion: "recibido" });
+  const movs = [
+    mov({ monto: 100_000 }), // exacto, por conciliar
+    mov({ monto: 39_800, contraparteRut: RUT_B }), // con diferencia
+    mov({ monto: 5_000, contraparteRut: null }), // sin RUT
+    mov({ monto: -70_000 }), // cargo exacto
+    mov({ monto: -9_000, contraparteRut: null }), // cargo sin RUT
+  ];
+  const docs = [porConc, normal, compra];
+  const res = calzarMovimientos(movs, docs);
+  const abonos = resumirCalce(res, movs, docs, "emitido");
+  assert.deepEqual(abonos.analizados, { n: 3, monto: 144_800 });
+  assert.deepEqual(abonos.exacto, { n: 1, monto: 100_000 });
+  assert.deepEqual(abonos.con_diferencia, { n: 1, monto: 39_800 });
+  assert.deepEqual(abonos.sinCalce.sin_rut, { n: 1, monto: 5_000 });
+  assert.equal(abonos.porConciliarResueltas, 1);
+  const cargos = resumirCalce(res, movs, docs, "recibido");
+  assert.deepEqual(cargos.analizados, { n: 2, monto: 79_000 });
+  assert.deepEqual(cargos.exacto, { n: 1, monto: 70_000 });
+  assert.deepEqual(cargos.sinCalce.sin_rut, { n: 1, monto: 9_000 });
+});
+
+console.log(`\n${n} pruebas ok`);
