@@ -14,6 +14,7 @@ import TablaConciliaciones from "@/components/fin/TablaConciliaciones";
 import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, resolverPagoProgramado, sugerenciasDeAbonos, sugerenciasDeCargos } from "@/lib/fin/conciliacion-auto";
 import { ultimaConciliacionEnLote } from "@/lib/fin/conciliar-abonos";
 import { ultimaConciliacionDeCargosEnLote } from "@/lib/fin/conciliar-cargos";
+import { resumenNominasDeMovimientos } from "@/lib/fin/conciliar-nomina";
 import { LISTA, resumenPorCategoria } from "@/lib/fin/clasificacion";
 import { sugeridosParaRevisar } from "@/lib/fin/sugeridos-revision";
 
@@ -65,6 +66,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   // Los movimientos con sugerencia completa de todo el banco (no solo de la página que se ve), para revisarlos antes de aceptarlos.
   const sugeridosRevision = pestanaBanco ? sugeridosParaRevisar(v.movimientos, v.categorias, v.subcategorias, v.proyectos) : [];
   const ultimaConciliacion = pestanaBanco ? await ultimaConciliacionEnLote(v.empresa.id) : null;
+  // Los cargos de esta página que son una nómina de pago masivo del banco (con cuántos pagos a proveedores calzan con facturas).
+  const nominas = pestanaBanco ? await resumenNominasDeMovimientos(v, visibles.map((m) => m.id)) : {};
   const ultimaConciliacionCargos = pestanaBanco ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
 
   return (
@@ -174,14 +177,15 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
           {ultimaConciliacionCargos && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
               <span className="min-w-0 flex-1 text-tinta">
-                Se {ultimaConciliacionCargos.cargos === 1 ? "concilió 1 cargo" : `conciliaron ${ultimaConciliacionCargos.cargos} cargos`} con {ultimaConciliacionCargos.cargos === 1 ? "su factura recibida" : "sus facturas recibidas"} el{" "}
+                Se {ultimaConciliacionCargos.cargos === 1 ? "concilió 1 cargo" : `conciliaron ${ultimaConciliacionCargos.cargos} cargos`} con{" "}
+                {ultimaConciliacionCargos.pagos > ultimaConciliacionCargos.cargos ? `${ultimaConciliacionCargos.pagos} pagos a proveedores` : ultimaConciliacionCargos.cargos === 1 ? "su factura recibida" : "sus facturas recibidas"} el{" "}
                 {new Date(ultimaConciliacionCargos.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
                 {ultimaConciliacionCargos.usuario ? ` (${ultimaConciliacionCargos.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.{" "}
                 <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
               </span>
               <BotonAccion
                 accion={deshacerConciliacionCargosAction.bind(null, ultimaConciliacionCargos.id)}
-                confirmar={`¿Deshacer? ${ultimaConciliacionCargos.cargos === 1 ? "El pago se anula" : `Los ${ultimaConciliacionCargos.cargos} pagos se anulan`} (o vuelven a quedar programados, si ya lo estaban) y ${ultimaConciliacionCargos.cargos === 1 ? "el cargo vuelve" : "los cargos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
+                confirmar={`¿Deshacer? ${ultimaConciliacionCargos.pagos === 1 ? "El pago se anula" : `Los ${ultimaConciliacionCargos.pagos} pagos se anulan`} (o vuelven a quedar programados, si ya lo estaban) y ${ultimaConciliacionCargos.cargos === 1 ? "el cargo vuelve" : "los cargos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
                 className={BOTON_SEC}
               >
                 Deshacer
@@ -200,6 +204,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               proyectos={v.proyectos.filter((p) => p.estado === "activo").map((p) => ({ id: p.id, nombre: p.nombre }))}
               pagos={pagosSinBanco}
               calces={calces}
+              nominas={nominas}
               sugeridosRevision={sugeridosRevision}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
             />

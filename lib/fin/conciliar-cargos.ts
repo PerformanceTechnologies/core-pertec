@@ -211,7 +211,10 @@ export async function deshacerConciliacionCargos(ctx: ContextoFin, loteId: strin
 
 export interface ConciliacionDeCargosEnLote {
   id: string;
+  /** Cuántos cargos del banco se concilian en la tanda. */
   cargos: number;
+  /** Cuántos pagos nacieron (más que los cargos cuando un cargo es una nómina que paga a varios proveedores). */
+  pagos: number;
   usuario: string | null;
   creadoEn: string;
 }
@@ -231,6 +234,7 @@ export async function ultimaConciliacionDeCargosEnLote(empresaId: string): Promi
   if (!data) return null;
   const { data: deshecho } = await supabaseAdmin.from("fin_auditoria").select("id").eq("empresa_id", empresaId).eq("accion", "deshacer_conciliar_lote_pagos").eq("registro_id", data.id).limit(1);
   if (deshecho?.length) return null;
-  const cargos = ((data.despues as { items?: unknown[] } | null)?.items ?? []).length;
-  return cargos ? { id: data.id as string, cargos, usuario: (data.usuario as string | null) ?? null, creadoEn: data.creado_en as string } : null;
+  const items = ((data.despues as { items?: { movimientoId?: string }[] } | null)?.items ?? []);
+  const cargos = new Set(items.map((i) => i.movimientoId ?? "")).size;
+  return cargos ? { id: data.id as string, cargos, pagos: items.length, usuario: (data.usuario as string | null) ?? null, creadoEn: data.creado_en as string } : null;
 }

@@ -29,6 +29,8 @@ import { exigirRol } from "@/lib/fin/flujos";
 import { conciliarAbonos, deshacerConciliacion } from "@/lib/fin/conciliar-abonos";
 import { conciliarCargos, deshacerConciliacionCargos } from "@/lib/fin/conciliar-cargos";
 import { conciliarConDocumentos } from "@/lib/fin/conciliar-manual";
+import { conciliarNomina, datosNomina } from "@/lib/fin/conciliar-nomina";
+import type { DatosNomina } from "@/lib/fin/nomina-calce";
 import { candidatosParaMovimiento, type Candidato } from "@/lib/fin/candidatos-conciliacion";
 import { documentosParaCalce, movimientosParaCalce } from "@/lib/fin/conciliacion-auto";
 
@@ -552,7 +554,7 @@ export async function deshacerConciliacionCargosAction(loteId: string): Promise<
     const r = await deshacerConciliacionCargos(ctx, loteId);
     refrescar();
     revalidatePath("/finanzas/facturacion");
-    return { ok: true, mensaje: `${r.revertidos} cargo(s) volvieron a estar sin ligar.${r.omitidos ? ` ${r.omitidos} no se tocaron (ya estaban anulados, ligados a otro movimiento o su período está cerrado).` : ""}` };
+    return { ok: true, mensaje: `${r.revertidos} pago(s) deshecho(s): sus cargos volvieron a estar sin ligar.${r.omitidos ? ` ${r.omitidos} no se tocaron (ya estaban anulados, ligados a otro movimiento o su período está cerrado).` : ""}` };
   } catch (e) {
     return fallo(e);
   }
@@ -635,6 +637,48 @@ export async function conciliarElegidosAction(movimientoId: string, aplicaciones
     refrescar();
     revalidatePath("/finanzas/facturacion");
     return { ok: true, mensaje: r.mensaje };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/**
+ * Para revisar un cargo que es una nómina de pago masivo: los pagos a proveedores que calzan con sus facturas recibidas (con
+ * el proveedor, el monto y la factura) y, del resto, solo cuántos son y cuánto suman: nunca nombres ni RUT de personas.
+ * Solo lee: no cambia nada.
+ */
+export async function datosNominaAction(movimientoId: string): Promise<{ ok: true; datos: DatosNomina } | { ok: false; error: string }> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "ver la nómina del banco" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const datos = await datosNomina(await cargarVista(), movimientoId);
+    if (!datos) return { ok: false, error: "Este cargo no tiene una nómina del banco ligada, o ya está conciliado." };
+    return { ok: true, datos };
+  } catch (e) {
+    const r = fallo(e);
+    return { ok: false, error: r.ok ? "" : r.error };
+  }
+}
+
+/**
+ * Concilia un cargo de nómina con las facturas de sus proveedores: a cada pago elegido le nace su pago ligado al cargo (o se marca
+ * pagado el pago programado que ya existía). El servidor vuelve a calzar con los datos de ahora y solo aplica lo que coincide con
+ * lo pedido. Queda en una tanda que se puede deshacer durante 7 días.
+ */
+export async function conciliarNominaAction(movimientoId: string, idLineas: string[]): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "conciliar la nómina con sus facturas" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const limpias = (Array.isArray(idLineas) ? idLineas : []).filter((x) => typeof x === "string" && x.length > 0 && x.length <= 120).slice(0, 300);
+    if (limpias.length === 0) return { ok: false, error: "Elige al menos un pago." };
+    const r = await conciliarNomina(ctx, movimientoId, limpias);
+    refrescar();
+    revalidatePath("/finanzas/facturacion");
+    if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
+    const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
+    return { ok: true, mensaje: `${r.aplicados} pago(s) a proveedores conciliado(s) con sus facturas.${omitidos} Si te equivocaste, puedes deshacerlo.` };
   } catch (e) {
     return fallo(e);
   }

@@ -373,10 +373,27 @@ prueba("cada cobro y pago ligado a un movimiento, con sus facturas, del más rec
     documentos,
   });
   assert.deepEqual(r.cobros.map((c) => c.numero), ["COB-000002", "COB-000001"], "el más reciente primero; sin anulados ni sin banco");
-  assert.deepEqual(r.cobros[0], { id: "c-nuevo", tipo: "cobro", numero: "COB-000002", fecha: "2026-11-13", glosa: "Pago Proveedores 123456785", monto: 100_000, documentos: [{ id: "f1", etiqueta: "FAC 224", nombre: "Cliente de Prueba SpA", monto: 100_000 }], referencia: null });
+  assert.deepEqual(r.cobros[0], { id: "c-nuevo", tipo: "cobro", numero: "COB-000002", movimientoId: "m1", compartido: false, fecha: "2026-11-13", glosa: "Pago Proveedores 123456785", monto: 100_000, documentos: [{ id: "f1", etiqueta: "FAC 224", nombre: "Cliente de Prueba SpA", monto: 100_000 }], referencia: null });
   assert.equal(r.cobros[1].documentos[0].nombre, RUT_B, "sin nombre, se muestra el RUT");
   assert.equal(r.cobros[1].referencia, "Conciliado desde el banco: FAC 148");
   assert.deepEqual(r.pagos.map((p) => [p.numero, p.monto, p.glosa]), [["PAG-000001", 40_000, "TRANSF. A PROVEEDOR"]], "el pago programado no cuenta; el cargo se muestra en positivo");
+});
+prueba("una nómina del banco es un movimiento con varios pagos: cada fila muestra solo lo que pagó, y se avisa que es compartido", () => {
+  const r = listaConciliada({
+    cobros: [],
+    pagos: [
+      { id: "p1", numero: "PAG-000010", fechaPago: "2026-11-30", fechaProgramada: null, monto: 30_000, estado: "pagado", movimientoId: "mn", referencia: null, aplicaciones: [{ documentoId: "f1", monto: 30_000 }] },
+      { id: "p2", numero: "PAG-000011", fechaPago: "2026-11-30", fechaProgramada: null, monto: 20_000, estado: "pagado", movimientoId: "mn", referencia: null, aplicaciones: [{ documentoId: "f2", monto: 20_000 }] },
+      { id: "p3", numero: "PAG-000012", fechaPago: "2026-11-29", fechaProgramada: null, monto: 7_000, estado: "pagado", movimientoId: "m-solo", referencia: null, aplicaciones: [] },
+    ],
+    movimientos: [{ id: "mn", fecha: "2026-11-30", glosa: "NOMINA30.11.2026", monto: -100_000 }, { id: "m-solo", fecha: "2026-11-29", glosa: "TRANSF. A PROVEEDOR", monto: -7_000 }],
+    documentos: [],
+  });
+  const por = Object.fromEntries(r.pagos.map((p) => [p.numero, p]));
+  assert.deepEqual([por["PAG-000010"].monto, por["PAG-000010"].compartido], [30_000, true]);
+  assert.deepEqual([por["PAG-000011"].monto, por["PAG-000011"].compartido], [20_000, true]);
+  assert.deepEqual([por["PAG-000012"].monto, por["PAG-000012"].compartido], [7_000, false], "un pago que está solo en su movimiento muestra el monto del banco");
+  assert.equal(new Set(r.pagos.map((p) => p.movimientoId)).size, 2);
 });
 prueba("si el movimiento ya no está a la vista, se usa la fecha y el monto del cobro; una factura que no está se avisa", () => {
   const r = listaConciliada({
