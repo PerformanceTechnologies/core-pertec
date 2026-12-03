@@ -11,10 +11,13 @@ import {
   motivoParaNoAplicar,
   movimientosParaCalce,
   pendienteDe,
+  resolverPagoProgramado,
   rutDeGlosa,
   sugerenciasDeAbonos,
+  sugerenciasDeCargos,
   type DocumentoParaCalce,
   type MovimientoParaCalce,
+  type PagoParaCalce,
 } from "../lib/fin/conciliacion-auto";
 import { listaConciliada } from "../lib/fin/conciliaciones-lista";
 
@@ -239,7 +242,7 @@ prueba("solo se aplica un abono con facturas emitidas del mismo cliente que suma
   const a = doc({ pendiente: 60_000 });
   const b = doc({ pendiente: 40_000 });
   assert.equal(motivoParaNoAplicar({ monto: 100_000 }, [a, b]), null);
-  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, b]) ?? "", /abonos/);
+  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, b]) ?? "", /cargo se concilia con facturas recibidas/);
   assert.match(motivoParaNoAplicar({ monto: 100_000 }, []) ?? "", /elegir/);
   assert.match(motivoParaNoAplicar({ monto: 100_001 }, [a, b]) ?? "", /suman 100000 y el abono es 100001/);
   assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, a]) ?? "", /repetida/);
@@ -247,6 +250,100 @@ prueba("solo se aplica un abono con facturas emitidas del mismo cliente que suma
   assert.match(motivoParaNoAplicar({ monto: 100_000 }, [a, doc({ pendiente: 40_000, direccion: "recibido" })]) ?? "", /emitidas/);
   const muchas = Array.from({ length: MAX_FACTURAS_POR_CALCE + 1 }, () => doc({ pendiente: 1_000 }));
   assert.match(motivoParaNoAplicar({ monto: 1_000 * muchas.length }, muchas) ?? "", /hasta 8/);
+});
+
+console.log("\nCargos con facturas recibidas");
+const compra = (p: Partial<DocumentoParaCalce> & { pendiente: number }) => doc({ direccion: "recibido", rutContraparte: RUT_B, razonSocial: "Proveedor de Prueba Ltda", ...p });
+prueba("un cargo calza con la factura recibida de ese proveedor por ese monto", () => {
+  const f1 = compra({ pendiente: 238_000 });
+  const f2 = compra({ pendiente: 119_000 });
+  const movs = movimientosParaCalce([{ id: "c1", fecha: "2026-11-20", glosa: "TRANSF. A 22.222.222-2 PROVEEDOR", monto: -357_000, contraparteRut: null, conciliaciones: 0 }]);
+  const s = sugerenciasDeCargos(movs, [f1, f2]);
+  assert.equal(s.length, 1);
+  assert.deepEqual([...s[0].documentoIds].sort(), [f1.id, f2.id].sort());
+  assert.equal(s[0].suma, 357_000);
+});
+prueba("un cargo no se calza con facturas EMITIDAS, ni un abono con las recibidas", () => {
+  const emitida = doc({ pendiente: 50_000, rutContraparte: RUT_B });
+  const recibida = compra({ pendiente: 50_000 });
+  const cargo = mov({ id: "cargo", monto: -50_000, contraparteRut: RUT_B });
+  const abono = mov({ id: "abono", monto: 50_000, contraparteRut: RUT_B });
+  assert.deepEqual(sugerenciasDeCargos([cargo, abono], [emitida, recibida]).map((x) => [x.movimientoId, x.documentoIds]), [["cargo", [recibida.id]]]);
+  assert.deepEqual(sugerenciasDeAbonos([cargo, abono], [emitida, recibida]).map((x) => [x.movimientoId, x.documentoIds]), [["abono", [emitida.id]]]);
+});
+prueba("solo cargos exactos: ni ambiguos, ni con diferencia, ni disputados, ni de otro proveedor", () => {
+  const unica = compra({ pendiente: 80_000 });
+  const gemelaA = compra({ pendiente: 30_000, rutContraparte: RUT_A });
+  const gemelaB = compra({ pendiente: 30_000, rutContraparte: RUT_A });
+  const movs = [
+    mov({ id: "ok", monto: -80_000, contraparteRut: RUT_B }),
+    mov({ id: "ambiguo", monto: -30_000, contraparteRut: RUT_A }),
+    mov({ id: "diferencia", monto: -79_900, contraparteRut: RUT_B, fecha: "2026-11-11" }),
+    mov({ id: "otro", monto: -80_000, contraparteRut: "33.333.333-3", fecha: "2026-11-12" }),
+  ];
+  assert.deepEqual(sugerenciasDeCargos(movs, [unica, gemelaA, gemelaB]).map((x) => x.movimientoId), ["ok"]);
+  assert.deepEqual(sugerenciasDeCargos([mov({ id: "x", monto: -80_000, contraparteRut: RUT_B }), mov({ id: "y", monto: -80_000, contraparteRut: RUT_B, fecha: "2026-11-12" })], [unica]), []);
+});
+prueba("una factura recibida ya pagada o «por conciliar» (pagada fuera del Core) también calza por lo que falta", () => {
+  const pagadaFuera = compra({ pendiente: 500_000, porConciliar: true });
+  const yaPagada = compra({ pendiente: 0 });
+  const documentos = documentosParaCalce([
+    { id: "a", direccion: "recibido", tipoDte: 33, folio: "1", fechaEmision: "2026-09-01", rutContraparte: RUT_B, razonSocial: "P", total: 700_000, aplicado: 200_000, saldo: 0, porConciliar: true, cedido: false, estado: "vigente" },
+    { id: "b", direccion: "recibido", tipoDte: 33, folio: "2", fechaEmision: "2026-09-02", rutContraparte: RUT_B, razonSocial: "P", total: 100_000, aplicado: 100_000, saldo: 0, porConciliar: false, cedido: false, estado: "vigente" },
+    { id: "c", direccion: "recibido", tipoDte: 61, folio: "3", fechaEmision: "2026-09-03", rutContraparte: RUT_B, razonSocial: "P", total: 50_000, aplicado: 0, saldo: 0, porConciliar: false, cedido: false, estado: "vigente" },
+  ]);
+  assert.deepEqual(documentos.map((d) => [d.id, d.pendiente]), [["a", 500_000]], "solo la que aún falta; ni la pagada ni la nota de crédito");
+  const s = sugerenciasDeCargos([mov({ id: "m", monto: -500_000, contraparteRut: RUT_B })], [{ ...pagadaFuera, id: "a", fechaEmision: "2026-09-01" }, yaPagada]);
+  assert.deepEqual(s.map((x) => x.documentoIds), [["a"]]);
+});
+prueba("antes de aplicar un cargo: facturas recibidas, de un solo proveedor, que sumen justo", () => {
+  const a = compra({ pendiente: 60_000 });
+  const b = compra({ pendiente: 40_000 });
+  assert.equal(motivoParaNoAplicar({ monto: -100_000 }, [a, b]), null);
+  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, doc({ pendiente: 40_000, rutContraparte: RUT_B })]) ?? "", /cargo se concilia con facturas recibidas/);
+  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, compra({ pendiente: 40_000, rutContraparte: RUT_A })]) ?? "", /distintos proveedores/);
+  assert.match(motivoParaNoAplicar({ monto: -100_001 }, [a, b]) ?? "", /suman 100000 y el cargo es 100001/);
+  assert.match(motivoParaNoAplicar({ monto: -100_000 }, [a, a]) ?? "", /repetida/);
+  assert.match(motivoParaNoAplicar({ monto: 0 }, [a]) ?? "", /no tiene monto/);
+});
+
+console.log("\nPagos programados que ya existen");
+const pago = (p: Partial<PagoParaCalce> & { aplicaciones: PagoParaCalce["aplicaciones"] }): PagoParaCalce => ({
+  id: `p${++seq}`, numero: `PAG-00000${seq % 10}`, estado: "programado", movimientoId: null, monto: p.aplicaciones.reduce((s, a) => s + a.monto, 0), ...p,
+});
+prueba("sin pago programado para esas facturas, nace el pago al conciliar", () => {
+  const a = compra({ pendiente: 100_000 });
+  assert.deepEqual(resolverPagoProgramado([a], -100_000, []), { tipo: "nuevo" });
+  const deOtra = pago({ aplicaciones: [{ documentoId: "otra-factura", monto: 100_000 }] });
+  assert.deepEqual(resolverPagoProgramado([a], -100_000, [deOtra]), { tipo: "nuevo" });
+});
+prueba("un pago ya hecho, anulado o ligado al banco no cuenta como programado", () => {
+  const a = compra({ pendiente: 100_000 });
+  const apl = [{ documentoId: a.id, monto: 100_000 }];
+  assert.deepEqual(resolverPagoProgramado([a], -100_000, [pago({ aplicaciones: apl, estado: "pagado" }), pago({ aplicaciones: apl, estado: "anulado" })]), { tipo: "nuevo" });
+});
+prueba("un pago programado que cubre justo esas facturas y ese monto se liga (no se crea otro)", () => {
+  const a = compra({ pendiente: 60_000 });
+  const b = compra({ pendiente: 40_000 });
+  const p = pago({ numero: "PAG-000042", aplicaciones: [{ documentoId: a.id, monto: 60_000 }, { documentoId: b.id, monto: 40_000 }] });
+  assert.deepEqual(resolverPagoProgramado([a, b], -100_000, [p]), { tipo: "liga", pagoId: p.id, numero: "PAG-000042" });
+});
+prueba("un pago programado que no calza igual no se toca: lo decide una persona", () => {
+  const a = compra({ pendiente: 60_000 });
+  const b = compra({ pendiente: 40_000 });
+  // cubre además otra factura
+  const masGrande = pago({ numero: "PAG-000050", aplicaciones: [{ documentoId: a.id, monto: 60_000 }, { documentoId: b.id, monto: 40_000 }, { documentoId: "extra", monto: 10_000 }] });
+  assert.deepEqual(resolverPagoProgramado([a, b], -100_000, [masGrande]), { tipo: "choca", numero: "PAG-000050" });
+  // cubre solo una de las dos
+  const parcial = pago({ numero: "PAG-000051", aplicaciones: [{ documentoId: a.id, monto: 60_000 }] });
+  assert.deepEqual(resolverPagoProgramado([a, b], -100_000, [parcial]), { tipo: "choca", numero: "PAG-000051" });
+  // otro monto (por ejemplo, la factura cambió por una nota de crédito)
+  const otroMonto = pago({ numero: "PAG-000052", aplicaciones: [{ documentoId: a.id, monto: 70_000 }, { documentoId: b.id, monto: 40_000 }] });
+  assert.deepEqual(resolverPagoProgramado([a, b], -100_000, [otroMonto]), { tipo: "choca", numero: "PAG-000052" });
+  // dos pagos programados para la misma factura
+  const p1 = pago({ numero: "PAG-000053", aplicaciones: [{ documentoId: a.id, monto: 60_000 }] });
+  const p2 = pago({ numero: "PAG-000054", aplicaciones: [{ documentoId: a.id, monto: 60_000 }] });
+  assert.equal(resolverPagoProgramado([a], -60_000, [p1, p2]).tipo, "choca");
 });
 
 console.log("\nLista de lo ya conciliado");

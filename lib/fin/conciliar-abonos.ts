@@ -27,7 +27,8 @@ export interface ResultadoConciliar {
   loteId: string | null;
 }
 
-interface AntesMovimiento {
+/** Cómo estaba la clasificación del movimiento antes de conciliarlo (para devolverla al deshacer). */
+export interface AntesMovimiento {
   id: string;
   categoriaId: string | null;
   subcategoriaId: string | null;
@@ -146,6 +147,31 @@ export async function conciliarAbonos(ctx: ContextoFin, pedidos: PedidoConciliar
 }
 
 /**
+ * Devuelve al movimiento la clasificación de antes de conciliarlo. Solo si sigue como la dejó la conciliación (heredada):
+ * lo que alguien cambió a mano se respeta. Si la conciliación no cambió la clasificación (el movimiento ya era manual, o no
+ * había categoría que heredar), igual se quita el respaldo que ella puso.
+ */
+export async function restaurarMovimiento(empresaId: string, a: AntesMovimiento): Promise<void> {
+  await supabaseAdmin
+    .from("fin_movimientos")
+    .update({
+      categoria_id: a.categoriaId, subcategoria_id: a.subcategoriaId, clasificado_por: a.clasificadoPor, proyecto_id: a.proyectoId, tiene_respaldo: a.tieneRespaldo,
+      regla_id: a.reglaId, ia_resultado: a.iaResultado, actualizado_en: new Date().toISOString(),
+    })
+    .eq("id", a.id)
+    .eq("empresa_id", empresaId)
+    .eq("clasificado_por", "heredado");
+  if (!a.tieneRespaldo) {
+    await supabaseAdmin
+      .from("fin_movimientos")
+      .update({ tiene_respaldo: false, actualizado_en: new Date().toISOString() })
+      .eq("id", a.id)
+      .eq("empresa_id", empresaId)
+      .or("clasificado_por.is.null,clasificado_por.neq.heredado");
+  }
+}
+
+/**
  * Deshace una tanda: cada cobro se anula y suelta su movimiento del banco, las facturas que estaban «por conciliar»
  * vuelven a estarlo, y el movimiento recupera la clasificación de antes (solo si sigue como la dejó la conciliación).
  * Lo que cambió después a mano o está en un período cerrado no se toca: se informa cuántos quedaron así.
@@ -169,28 +195,7 @@ export async function deshacerConciliacion(ctx: ContextoFin, loteId: string): Pr
     await supabaseAdmin.from("fin_conciliaciones").delete().eq("empresa_id", ctx.empresa.id).eq("entidad_tipo", "cobro").eq("entidad_id", it.cobroId);
     if (it.porConciliarIds?.length) await supabaseAdmin.from("fin_documentos").update({ por_conciliar: true }).in("id", it.porConciliarIds).eq("empresa_id", ctx.empresa.id);
     const a = antes.get(it.movimientoId);
-    if (a) {
-      // Solo si la clasificación sigue siendo la heredada de la conciliación: lo que alguien cambió a mano se respeta.
-      await supabaseAdmin
-        .from("fin_movimientos")
-        .update({
-          categoria_id: a.categoriaId, subcategoria_id: a.subcategoriaId, clasificado_por: a.clasificadoPor, proyecto_id: a.proyectoId, tiene_respaldo: a.tieneRespaldo,
-          regla_id: a.reglaId, ia_resultado: a.iaResultado, actualizado_en: new Date().toISOString(),
-        })
-        .eq("id", it.movimientoId)
-        .eq("empresa_id", ctx.empresa.id)
-        .eq("clasificado_por", "heredado");
-      // Si la conciliación no cambió la clasificación (el movimiento ya era manual, o no había categoría que heredar), igual
-      // se quita el respaldo que ella puso.
-      if (!a.tieneRespaldo) {
-        await supabaseAdmin
-          .from("fin_movimientos")
-          .update({ tiene_respaldo: false, actualizado_en: new Date().toISOString() })
-          .eq("id", it.movimientoId)
-          .eq("empresa_id", ctx.empresa.id)
-          .or("clasificado_por.is.null,clasificado_por.neq.heredado");
-      }
-    }
+    if (a) await restaurarMovimiento(ctx.empresa.id, a);
     await auditar(ctx, "fin_cobros", it.cobroId, "anular", `Cobro ${cobro.numero} anulado al deshacer la conciliación`);
     revertidos++;
   }

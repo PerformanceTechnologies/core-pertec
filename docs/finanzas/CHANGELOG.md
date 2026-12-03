@@ -1,5 +1,13 @@
 # Gestión financiera · Cambios
 
+## 2026-12-03 · Conciliar cargos con facturas recibidas, de un clic
+
+- **Tesorería › Banco diario:** igual que con los abonos, cada cargo que calza justo con facturas recibidas (mismo RUT del proveedor y monto exacto) muestra «Calza con FAC 9 · Proveedor» y, arriba, un aviso «N cargos calzan justo…» con **Revisar y conciliar cargos**. Se abre una ventana con cada cargo del banco y las facturas que paga; no se concilia nada hasta «Confirmar y conciliar».
+- **Qué hace al conciliar:** lo mismo que «Paga facturas por conciliar…» a mano: registra el pago (ya pagado) de cada factura, lo liga al cargo del banco y quita la marca «por conciliar». Las facturas quedan en «Pagado · conciliado». Queda en una tanda que se puede **deshacer durante 7 días** (el pago se anula, el cargo vuelve a quedar sin ligar y las facturas «por conciliar» vuelven a estarlo).
+- **Pagos programados:** si la factura ya tenía un pago programado que cubre justo esas facturas y ese monto, no se crea otro: ese pago se marca pagado con la fecha del banco y se liga al cargo (la ventana lo avisa: «Ya tiene el pago programado PAG-…»). Al deshacer, vuelve a quedar programado. Si el pago programado no calza igual (cubre otras facturas u otro monto), el cargo no se ofrece y se concilia a mano.
+- **Solo se ofrece lo exacto**, como en los abonos: una sola combinación de facturas de ese RUT suma justo y ningún otro cargo la reclama. Lo ambiguo, con diferencia, sin RUT, los traspasos y los anticipos de factoring siguen a mano.
+- Sin migración. La regla vive en `lib/fin/conciliacion-auto.ts` (`npm run probar-calce-auto`) y lo que escribe, en `lib/fin/conciliar-cargos.ts`.
+
 ## 2026-12-03 · Conciliar abonos con sus facturas, de un clic
 
 - **Tesorería › Banco diario:** cada abono que calza justo con facturas emitidas (mismo cliente y monto exacto) muestra «Calza con FAC 224 · Cliente» y, al abrirlo, un cuadro verde con un botón **Conciliar**. Arriba aparece «Conciliar los N abonos» para hacerlo en bloque. Incluye las facturas «por conciliar».
