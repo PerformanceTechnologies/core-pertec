@@ -236,3 +236,38 @@ export async function enviarCorreoAUsuario(destinatario: string, asunto: string,
   }
   return enviar(correo, asunto, cuerpoHtml, "HTML", correo);
 }
+
+/**
+ * Un correo con un archivo adjunto (p. ej. un Excel de una automatización) a uno o más correos, desde la casilla
+ * genérica de avisos (o las otras casillas generales si Microsoft no la deja). Hasta ~3 MB de adjunto.
+ */
+export async function enviarCorreoConAdjunto(
+  destinatarios: string[],
+  asunto: string,
+  cuerpoHtml: string,
+  adjunto: { nombre: string; tipo: string; contenido: Buffer },
+): Promise<string> {
+  if (destinatarios.length === 0) throw new Error("No hay destinatarios.");
+  const token = await obtenerCredencial().getToken(GRAPH_SCOPE);
+  if (!token) throw new Error("No fue posible autenticar contra Microsoft Graph para enviar el correo.");
+  const graph = Client.init({ authProvider: (done) => done(null, token.token) });
+  let ultimoError: unknown = null;
+  for (const casilla of CASILLAS_GENERALES) {
+    try {
+      await graph.api(`/users/${encodeURIComponent(casilla)}/sendMail`).post({
+        message: {
+          subject: asunto,
+          body: { contentType: "HTML", content: cuerpoHtml },
+          toRecipients: destinatarios.map((address) => ({ emailAddress: { address } })),
+          attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: adjunto.nombre, contentType: adjunto.tipo, contentBytes: adjunto.contenido.toString("base64") }],
+        },
+        saveToSentItems: false,
+      });
+      return casilla;
+    } catch (e) {
+      ultimoError = e;
+      console.error(`[correo] No se pudo enviar desde ${casilla}; se prueba la siguiente:`, e instanceof Error ? e.message : e);
+    }
+  }
+  throw ultimoError instanceof Error ? ultimoError : new Error("No se pudo enviar el correo.");
+}

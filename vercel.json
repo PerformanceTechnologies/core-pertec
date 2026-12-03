@@ -79,6 +79,10 @@
     {
       "path": "/api/cron/avisos-arriendo",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/compras-mes",
+      "schedule": "0 13 * * *"
     }
   ]
 }

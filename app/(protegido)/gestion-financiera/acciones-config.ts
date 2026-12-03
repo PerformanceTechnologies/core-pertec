@@ -643,3 +643,47 @@ export async function enviarEjemploAvisoAction(): Promise<Resultado & { mensaje?
     return fallo(e);
   }
 }
+
+// ---------- Automatización: Excel de compras del mes por correo ----------
+
+export async function guardarComprasMesAction(fd: FormData): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    if (ctx.usuario.rol !== "admin") return { ok: false, error: "Solo el administrador del sistema configura este envío." };
+    const { guardarConfigComprasMes, CORREO_VALIDO } = await import("@/lib/fin/automatizaciones/compras-mes");
+    const correos = [...new Set(String(fd.get("correos") ?? "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    const malos = correos.filter((c) => !CORREO_VALIDO.test(c));
+    if (malos.length) return { ok: false, error: `Revisa ${malos.length === 1 ? "este correo" : "estos correos"}: ${malos.join(", ")}` };
+    if (correos.length > 10) return { ok: false, error: "Hasta 10 correos." };
+    const dia = entero(fd, "dia") ?? 5;
+    if (dia < 1 || dia > 28) return { ok: false, error: "El día va de 1 a 28." };
+    const activo = fd.get("activo") === "on";
+    if (activo && correos.length === 0) return { ok: false, error: "Para activar el envío, escribe al menos un correo." };
+    const config = await guardarConfigComprasMes(ctx.empresa.id, { activo, dia, correos });
+    await auditar(ctx, "fin_parametros", null, "editar", `Excel de compras del mes: ${activo ? `día ${dia}` : "apagado"}, ${correos.length} correo(s)`, { despues: config });
+    refrescar();
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Manda ahora el Excel del mes elegido a los correos configurados (no cambia el envío automático). */
+export async function enviarComprasMesAhoraAction(fd: FormData): Promise<Resultado & { mensaje?: string }> {
+  try {
+    const ctx = await contextoFin();
+    if (ctx.usuario.rol !== "admin") return { ok: false, error: "Solo el administrador del sistema puede enviarlo." };
+    const { configComprasMes, enviarComprasDelMes } = await import("@/lib/fin/automatizaciones/compras-mes");
+    const anio = entero(fd, "anio");
+    const mes = entero(fd, "mes");
+    if (!anio || !mes || mes < 1 || mes > 12) return { ok: false, error: "Elige el mes y el año." };
+    const c = await configComprasMes(ctx.empresa.id);
+    if (c.correos.length === 0) return { ok: false, error: "Primero guarda al menos un correo." };
+    const periodo = `${anio}-${String(mes).padStart(2, "0")}`;
+    const filas = await enviarComprasDelMes(ctx.empresa, periodo, c.correos);
+    await auditar(ctx, "fin_parametros", null, "editar", `Excel de compras ${periodo} enviado a ${c.correos.join(", ")}`, { despues: { periodo, correos: c.correos } });
+    return { ok: true, mensaje: `Enviado a ${c.correos.join(", ")} (${filas} documentos).` };
+  } catch (e) {
+    return fallo(e);
+  }
+}

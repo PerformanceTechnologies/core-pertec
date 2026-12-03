@@ -1,6 +1,8 @@
-import { IconBell, IconFileSpreadsheet, IconBuildingBank, IconCalculator, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconBuildingBank, IconCalculator, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
 import { plantillasDeCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { FALTA_SQL_AVISOS, avisosDeHoy, configAvisosArriendo, type AvisoPendiente, type ConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
+import { configComprasMes, type ConfigComprasMes } from "@/lib/fin/automatizaciones/compras-mes";
+import ComprasMesExcel from "@/components/fin/ComprasMesExcel";
 import { candidatosDeFlujo, type PersonaFlujo } from "@/lib/fin/flujos";
 import { MAX_CARACTERES_GENERALES } from "@/lib/fin/modelo";
 import { RUTA_FIN, cargarVista, contextoFin, type Categoria, type Perfil, type Subcategoria } from "@/lib/fin/datos";
@@ -8,7 +10,7 @@ import { perfilDeEmpresa } from "@/lib/fin/empresa-perfil";
 import { clp, fechaCl, sumarDias } from "@/lib/fin/reglas";
 import { aciertoIa, proponerReglas, type Clasificado } from "@/lib/fin/clasificacion";
 import { TARJETA } from "@/lib/estilos";
-import { borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
+import { guardarComprasMesAction, borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
 import { Pestanas, Seccion, TD, TH } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON_SEC, CAMPO } from "@/components/fin/estilos";
@@ -23,6 +25,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
   const perfilEmpresa = ver === "empresa" ? await perfilDeEmpresa(ctx.empresa.id) : null;
   const plantillas = ver === "plantillas" ? await plantillasDeCondiciones(ctx.empresa.id) : [];
   const avisos = ver === "automatizaciones" ? await datosAvisos(ctx.empresa.id, ctx.hoy) : null;
+  const comprasMes = ver === "automatizaciones" ? await configComprasMes(ctx.empresa.id) : null;
   const esAdmin = ctx.usuario.rol === "admin";
   const p = v.p;
   return (
@@ -138,8 +141,8 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
             </Automatizacion>
           </CategoriaAuto>
           <CategoriaAuto titulo="Compras y contabilidad" icono={<IconShoppingCart size={14} />}>
-            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. En prueba: se genera a mano.">
-              <ExcelComprasMes hoy={ctx.hoy} />
+            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes.">
+              <ExcelComprasMes hoy={ctx.hoy} config={comprasMes!} esAdmin={esAdmin} />
             </Automatizacion>
           </CategoriaAuto>
         </div>
@@ -548,26 +551,35 @@ function Automatizacion({ titulo, texto, children }: { titulo: string; texto: st
   );
 }
 
-const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-
-/** Mes y año en listas (no se puede escribir a mano). Por omisión, el mes anterior. */
-function ExcelComprasMes({ hoy }: { hoy: string }) {
-  const [a, m] = hoy.split("-").map(Number);
-  const anioDef = m === 1 ? a - 1 : a;
-  const mesDef = m === 1 ? 12 : m - 1;
-  const anios = Array.from({ length: a - 2024 + 1 }, (_, i) => a - i);
-  const SELECT = `${CAMPO} !min-h-0 !h-9 !py-0`;
+/** Descargar o enviar ahora (mes y año solo desde listas) y el envío automático de cada mes. */
+function ExcelComprasMes({ hoy, config, esAdmin }: { hoy: string; config: ConfigComprasMes; esAdmin: boolean }) {
   return (
-    <form action="/api/finanzas/automatizaciones/compras-mes" method="get" className={`${TARJETA} flex flex-wrap items-end gap-3 p-4`}>
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Mes</span>
-        <select name="mes" defaultValue={mesDef} className={SELECT}>{MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
-      </label>
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Año</span>
-        <select name="anio" defaultValue={anioDef} className={SELECT}>{anios.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-      </label>
-      <button type="submit" className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Generar Excel</button>
-      <p className="text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
-    </form>
+    <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className={`${TARJETA} p-5`}>
+        {!esAdmin && <p className="mb-4 rounded-lg bg-tinta/[0.04] px-3 py-2 text-xs text-gris">Solo el administrador del sistema puede cambiar el envío.</p>}
+        <FormAccion accion={guardarComprasMesAction} className="space-y-6">
+          <GrupoParametros titulo="Envío automático" icono={<IconSend size={15} />}>
+            <label className="flex items-center gap-2.5 rounded-xl border border-borde p-3 text-sm sm:col-span-3">
+              <input type="checkbox" name="activo" defaultChecked={config.activo} />
+              <span className="font-semibold text-tinta">Enviar cada mes</span>
+            </label>
+            <Campo etiqueta="Día del mes" ayuda="Se envía el Excel del mes anterior">
+              <select name="dia" defaultValue={config.dia} className={CAMPO}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select>
+            </Campo>
+            <div className="sm:col-span-2">
+              <Campo etiqueta="Correos" ayuda="Separados por coma. Pueden ser de fuera de PERTEC (p. ej. el contador)">
+                <input name="correos" defaultValue={config.correos.join(", ")} className={CAMPO} placeholder="contabilidad@pertec.cl, contador@ejemplo.cl" />
+              </Campo>
+            </div>
+            <p className="text-[11px] text-gris sm:col-span-3">Sale en la mañana del día elegido (si ese día falla, al siguiente){config.ultimo ? ` · último envío automático: ${config.ultimo.split("-").reverse().join("-")}` : ""}.</p>
+          </GrupoParametros>
+        </FormAccion>
+      </div>
+      <div className={`${TARJETA} p-4`}>
+        <h3 className="mb-3 text-sm font-bold text-tinta">Generar ahora</h3>
+        <ComprasMesExcel hoy={hoy} puedeEnviar={esAdmin && config.correos.length > 0} />
+      </div>
+    </div>
   );
 }
 

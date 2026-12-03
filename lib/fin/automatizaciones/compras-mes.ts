@@ -307,3 +307,94 @@ export async function excelComprasDelMes(empresaId: string, periodo: string): Pr
   const buffer = Buffer.from(await libro.xlsx.writeBuffer());
   return { buffer, nombre: `Compras_${m}-${a}_con_descripcion.xlsx`, filas: filas.length };
 }
+
+// ---------- Envío por correo, un día de cada mes ----------------------------------------------------------------
+//  La configuración vive en fin_parametros.flags.compras_mes (sin tabla nueva). El día elegido (o el primer día que
+//  corra el cron después, si ese día falló) se manda el Excel del MES ANTERIOR; `ultimo` guarda el período ya
+//  enviado para no repetirlo.
+
+export interface ConfigComprasMes {
+  activo: boolean;
+  /** Día del mes en que se envía (1 a 28). */
+  dia: number;
+  correos: string[];
+  /** Último período enviado por el envío automático («AAAA-MM»). */
+  ultimo: string | null;
+}
+
+export const CONFIG_COMPRAS_MES: ConfigComprasMes = { activo: false, dia: 5, correos: [], ultimo: null };
+export const CORREO_VALIDO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+
+async function flagsDe(empresaId: string): Promise<Record<string, unknown>> {
+  const { data } = await supabaseAdmin.from("fin_parametros").select("flags").eq("empresa_id", empresaId).maybeSingle();
+  return ((data as { flags?: Record<string, unknown> } | null)?.flags ?? {}) as Record<string, unknown>;
+}
+
+export async function configComprasMes(empresaId: string): Promise<ConfigComprasMes> {
+  const c = (await flagsDe(empresaId)).compras_mes as Partial<ConfigComprasMes> | undefined;
+  return { ...CONFIG_COMPRAS_MES, ...(c ?? {}) };
+}
+
+export async function guardarConfigComprasMes(empresaId: string, c: Partial<ConfigComprasMes>): Promise<ConfigComprasMes> {
+  // Se relee justo antes para no pisar otros flags (contabilidad, IA…).
+  const flags = await flagsDe(empresaId);
+  const nueva = { ...CONFIG_COMPRAS_MES, ...((flags.compras_mes as Partial<ConfigComprasMes>) ?? {}), ...c };
+  const { error } = await supabaseAdmin.from("fin_parametros").upsert({ empresa_id: empresaId, flags: { ...flags, compras_mes: nueva } }, { onConflict: "empresa_id" });
+  if (error) throw new Error(`No se pudo guardar: ${error.message}`);
+  return nueva;
+}
+
+/** «AAAA-MM» del mes anterior a `hoy` (ISO). */
+export function periodoAnterior(hoy: string): string {
+  const [a, m] = hoy.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+}
+
+const NOMBRE_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** Genera el Excel del período y lo manda a los correos. Devuelve cuántas filas iban. */
+export async function enviarComprasDelMes(empresa: { id: string; nombre: string }, periodo: string, correos: string[]): Promise<number> {
+  const { enviarCorreoConAdjunto } = await import("../../notificaciones");
+  const { buffer, nombre, filas } = await excelComprasDelMes(empresa.id, periodo);
+  const [a, m] = periodo.split("-").map(Number);
+  const mes = `${NOMBRE_MES[m - 1]} ${a}`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2937">
+<p>Hola:</p>
+<p>Adjunto el Excel con las compras de <b>${mes}</b> de ${empresa.nombre.replace(/[<>&]/g, "")}: ${filas} documento(s) del Registro de Compras del SII, con la descripción de cada gasto y las que falta ingresar en Odoo.</p>
+<p style="color:#6b7280;font-size:12px">Enviado automáticamente por el Core de PERTEC (Configuración › Automatizaciones).</p>
+</div>`;
+  await enviarCorreoConAdjunto(correos, `Compras de ${mes} – ${empresa.nombre}`, html, {
+    nombre,
+    tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    contenido: buffer,
+  });
+  return filas;
+}
+
+/** Lo que corre el cron cada día: para cada empresa con el envío activo, si ya llegó su día y no se mandó el mes anterior. */
+export async function correrComprasDelMes(hoy: string): Promise<{ empresa: string; periodo?: string; filas?: number; omitido?: string; error?: string }[]> {
+  const { data: filas, error } = await supabaseAdmin.from("fin_parametros").select("empresa_id, flags");
+  if (error) throw new Error(error.message);
+  const r: { empresa: string; periodo?: string; filas?: number; omitido?: string; error?: string }[] = [];
+  const dia = Number(hoy.slice(8, 10));
+  const periodo = periodoAnterior(hoy);
+  for (const f of filas ?? []) {
+    const c = { ...CONFIG_COMPRAS_MES, ...(((f.flags as Record<string, unknown> | null)?.compras_mes as Partial<ConfigComprasMes>) ?? {}) };
+    if (!c.activo || c.correos.length === 0) continue;
+    const { data: emp } = await supabaseAdmin.from("empresas").select("id, nombre").eq("id", f.empresa_id).maybeSingle();
+    const nombreEmp = emp?.nombre ?? f.empresa_id;
+    if (dia < c.dia) { r.push({ empresa: nombreEmp, omitido: `se envía el día ${c.dia}` }); continue; }
+    if (c.ultimo === periodo) { r.push({ empresa: nombreEmp, omitido: `${periodo} ya enviado` }); continue; }
+    try {
+      // Se anota antes de enviar: si la función se corta a mitad, no se manda dos veces.
+      await guardarConfigComprasMes(f.empresa_id, { ultimo: periodo });
+      const n = await enviarComprasDelMes({ id: f.empresa_id, nombre: nombreEmp }, periodo, c.correos);
+      r.push({ empresa: nombreEmp, periodo, filas: n });
+    } catch (e) {
+      // Falló: se suelta la marca para que mañana se reintente.
+      await guardarConfigComprasMes(f.empresa_id, { ultimo: c.ultimo }).catch(() => {});
+      r.push({ empresa: nombreEmp, periodo, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return r;
+}
