@@ -167,8 +167,14 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           const calce = calces[m.id];
           const pagosCalzan = m.monto < 0 && !calce ? pagos.filter((p) => p.monto === -m.monto) : [];
           return (
-            <li key={m.id} id={`mov-${m.id}`}>
-              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-2.5 text-left transition hover:bg-tinta/[0.02]">
+            // El movimiento abierto se distingue del resto: barra naranja a la izquierda, borde y fondo teñidos (todos llevan la barra
+            // transparente para que al abrir uno no se corra nada).
+            <li
+              key={m.id}
+              id={`mov-${m.id}`}
+              className={`border-l-4 transition-colors ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12]" : "border-l-transparent"}`}
+            >
+              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-3 px-4 py-2.5 text-left transition ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
                 <span className="w-20 text-xs tabular-nums text-gris">{fechaCl(m.fecha)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-tinta">{m.glosa}</span>

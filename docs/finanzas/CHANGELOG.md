@@ -8,6 +8,7 @@
 - **Qué hace al conciliar:** un abono registra el cobro y un cargo el pago (ya pagado), ligados al movimiento, y el movimiento hereda la clasificación del documento. Si el cargo es de una factura con un pago programado que cubre justo ese monto, se marca pagado ese pago en vez de crear otro. El servidor vuelve a comprobar todo (movimiento libre, período abierto, lo que le queda a cada factura, un solo RUT, que no se pase del banco). Queda como una tanda con **Deshacer durante 7 días**, igual que las demás.
 - Reemplaza a «Es un cobro de…», «Es un cobro ya registrado…», «Es un pago programado o ya hecho…» y «Paga facturas por conciliar…», que eran cuatro botones distintos. Lo que la bandeja ya hacía solo («Calza justo» con un clic) sigue igual.
 - **La ventana dice qué RUT detectó y cuántas facturas abiertas tiene** («no tiene facturas recibidas abiertas: puede ser un pago sin factura…»). Si el movimiento trae RUT, el nombre en la glosa ya no sugiere facturas de otro RUT (compartir un nombre de pila no es una coincidencia).
+- **El movimiento abierto se distingue del resto:** barra naranja a la izquierda, borde y fondo teñidos, tanto en su fila como en su panel.
 - Sin migración. La lógica del ranking vive en `lib/fin/candidatos-conciliacion.ts` (`npm run probar-candidatos-conciliacion`) y lo que escribe, en `lib/fin/conciliar-manual.ts`.
 
 ## 2026-12-03 · Revisar las clasificaciones sugeridas antes de aceptarlas
