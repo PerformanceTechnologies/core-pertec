@@ -544,7 +544,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
               <input type="checkbox" name="avisoVencido" defaultChecked={config.avisoVencido} className="mt-0.5" />
               <span className="text-tinta">Cada día, ya vencido<span className="block text-[11px] text-gris">Hasta que se facture o se marque terminado</span></span>
             </label>
-            <p className="text-[11px] text-gris sm:col-span-3">Un solo envío al día (entre las 8 y las 9 de la mañana), solo de arriendos en curso. El aviso previo y el del día de vencimiento salen una vez; el de vencido, un correo por día.</p>
+            <p className="text-[11px] text-gris sm:col-span-3">Un solo envío al día, a las 8 de la mañana, solo de arriendos en curso. El aviso previo y el del día de vencimiento salen una vez; el de vencido, un correo por día.</p>
           </GrupoParametros>
           <GrupoParametros titulo="A quién le llegan" icono={<IconUsers size={15} />}>
             <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-borde p-2 sm:col-span-3">

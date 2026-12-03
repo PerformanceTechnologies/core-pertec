@@ -70,7 +70,19 @@ export interface DatosAviso {
   codigo: string;
   empresa: string; // el cliente del hito
   dias: number; // días que faltan (solo para «antes»)
+  /** N° de la cotización del arriendo. */
+  cotizacion?: string | null;
+  desde?: string | null;
+  vence?: string;
+  /** Lo arrendado, según la cotización. */
+  detalle?: { descripcion: string; cantidad: number; unidad: string | null }[];
 }
+
+/** Con más líneas que esto el correo no lleva la tabla: se ve completa en el Core. */
+export const MAX_LINEAS_TABLA = 8;
+
+const fechaCl = (iso: string) => iso.slice(0, 10).split("-").reverse().join("-");
+const cantidadCl = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 export function correoAviso(tipo: TipoAviso, d: DatosAviso): { asunto: string; html: string } {
   const cuando = tipo === "antes" ? `vence en ${d.dias} ${d.dias === 1 ? "día" : "días"}` : tipo === "hoy" ? "vence hoy" : "ya venció";
@@ -80,11 +92,35 @@ export function correoAviso(tipo: TipoAviso, d: DatosAviso): { asunto: string; h
     : `Arriendo de equipo, Hito ${d.codigo}, vencido`;
   const url = `${URL_CORE}${RUTA_VENTAS}/hito/${d.hitoId}`;
   const p = (t: string) => `<p style="margin:0 0 14px 0">${t}</p>`;
+  const celda = "padding:6px 10px;border-bottom:1px solid #ece7e1";
+  const cab = "padding:6px 10px;border-bottom:1px solid #d9d2ca;font-size:11px;font-weight:600;color:#8a8178;text-transform:uppercase;letter-spacing:.04em";
+
+  // Datos del arriendo y, si no es muy largo, la tabla de lo arrendado.
+  const datos = [
+    d.cotizacion ? ["Cotización", escapar(d.cotizacion)] : null,
+    d.desde ? ["Desde", fechaCl(d.desde)] : null,
+    d.vence ? ["Vence", fechaCl(d.vence)] : null,
+  ].filter((x): x is string[] => x !== null);
+  const resumen = datos.length
+    ? `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 14px 0;font-size:13px">${datos.map(([k, v]) => `<tr><td style="padding:2px 16px 2px 0;color:#8a8178">${k}</td><td style="padding:2px 0;font-weight:600">${v}</td></tr>`).join("")}</table>`
+    : "";
+  const lineas = d.detalle ?? [];
+  const tabla = lineas.length === 0 ? ""
+    : lineas.length > MAX_LINEAS_TABLA
+      ? p(`El arriendo incluye ${lineas.length} líneas de equipos: el detalle completo está en el Core.`)
+      : `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px;margin:0 0 18px 0;font-size:13px">
+          <tr><th align="left" style="${cab}">Equipo</th><th align="right" style="${cab}">Cantidad</th></tr>
+          ${lineas.map((l) => `<tr><td style="${celda}">${escapar(l.descripcion)}</td><td align="right" style="${celda};white-space:nowrap">${cantidadCl(l.cantidad)}${l.unidad ? ` ${escapar(l.unidad)}` : ""}</td></tr>`).join("")}
+        </table>`;
+  const boton = `<table cellpadding="0" cellspacing="0" style="margin:4px 0 18px 0"><tr><td style="border-radius:8px;background:#c2410c"><a href="${url}" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">Ver el arriendo en el Core</a></td></tr></table>`;
+
   const html = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5;color:#171411">${[
     p("Estimados,"),
     p(`Les informamos que el arriendo de equipo a <b>${escapar(d.empresa)}</b>, correspondiente al Hito <b>${escapar(d.codigo)}</b>, ${cuando}.`),
-    p(`Pueden revisar el detalle del hito en el siguiente enlace:<br><a href="${url}" style="color:#c2410c">${url}</a>`),
-    p("Favor revisar el estado del hito en el Core y actualizarlo según corresponda."),
+    resumen,
+    tabla,
+    boton,
+    p("Favor revisar el estado del arriendo en el Core: registrar la devolución, o extenderlo si el cliente lo mantiene."),
     p("Saludos cordiales,<br>Sistema Core"),
     `<p style="margin:0;font-size:12px;color:#8a8178">Este es un mensaje automático.</p>`,
   ].join("")}</div>`;
@@ -106,7 +142,7 @@ export async function avisosDeHoy(empresaId: string, c: ConfigAvisosArriendo, ho
   const limite = new Date(Date.parse(`${hoy}T00:00:00Z`) + c.diasAntes * 86_400_000).toISOString().slice(0, 10);
   const { data: hitos, error } = await supabaseAdmin
     .from("fin_hitos")
-    .select("id, codigo, cliente_id, periodo_hasta, estado_trabajo")
+    .select("id, codigo, cliente_id, cotizacion_id, periodo_desde, periodo_hasta, estado_trabajo")
     .eq("empresa_id", empresaId)
     .eq("tipo", "arriendo")
     .eq("anulado", false)
@@ -147,12 +183,32 @@ export async function avisosDeHoy(empresaId: string, c: ConfigAvisosArriendo, ho
     for (const id of [padre, ...exts.map((e) => e.id)]) if (id !== ultima?.id) cubiertos.add(id);
   }
 
+  // Lo arrendado de cada cotización, para la tabla del correo.
+  const cotIds = [...new Set(hitos.map((h) => h.cotizacion_id as string | null).filter((x): x is string => Boolean(x)))];
+  const numeroCot = new Map<string, string>();
+  const lineasCot = new Map<string, { descripcion: string; cantidad: number; unidad: string | null }[]>();
+  if (cotIds.length) {
+    const [{ data: cots }, { data: ls }] = await Promise.all([
+      supabaseAdmin.from("fin_cotizaciones").select("id, numero").in("id", cotIds),
+      supabaseAdmin.from("fin_cotizacion_lineas").select("cotizacion_id, descripcion, cantidad, unidad, orden").in("cotizacion_id", cotIds).order("orden"),
+    ]);
+    for (const c of cots ?? []) numeroCot.set(c.id as string, c.numero as string);
+    for (const l of ls ?? []) {
+      const k = l.cotizacion_id as string;
+      lineasCot.set(k, [...(lineasCot.get(k) ?? []), { descripcion: String(l.descripcion ?? "").split("\n")[0], cantidad: Number(l.cantidad ?? 0), unidad: (l.unidad as string | null) ?? null }]);
+    }
+  }
+
   const avisos: AvisoPendiente[] = [];
   for (const h of hitos) {
     if (facturados.has(h.id as string) || cubiertos.has(h.id as string)) continue;
     const vence = String(h.periodo_hasta).slice(0, 10);
     const dias = diasEntre(hoy, vence);
-    const base = { hitoId: h.id as string, codigo: h.codigo as string, empresa: (h.cliente_id && nombres.get(h.cliente_id as string)) || "el cliente", dias, vence };
+    const cot = (h.cotizacion_id as string | null) ?? null;
+    const base = {
+      hitoId: h.id as string, codigo: h.codigo as string, empresa: (h.cliente_id && nombres.get(h.cliente_id as string)) || "el cliente", dias, vence,
+      cotizacion: cot ? numeroCot.get(cot) ?? null : null, desde: (h.periodo_desde as string | null) ?? null, detalle: cot ? lineasCot.get(cot) ?? [] : [],
+    };
     const tipo = tipoDeAviso(dias, c, h.estado_trabajo as string | null);
     if (tipo) avisos.push({ ...base, tipo, clave: hoy });
   }

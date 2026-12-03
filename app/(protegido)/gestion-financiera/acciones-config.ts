@@ -636,7 +636,7 @@ export async function enviarEjemploAvisoAction(): Promise<Resultado & { mensaje?
     const config = (await configAvisosArriendo(ctx.empresa.id)) ?? CONFIG_POR_OMISION;
     const pendientes = await avisosDeHoy(ctx.empresa.id, config, ctx.hoy).catch(() => []);
     const a = pendientes[0];
-    const { asunto, html } = a ? correoAviso(a.tipo, a) : correoAviso("antes", { hitoId: "00000000-0000-0000-0000-000000000000", codigo: "H-EJEMPLO", empresa: "Cliente de ejemplo", dias: config.diasAntes || 3 });
+    const { asunto, html } = a ? correoAviso(a.tipo, a) : correoAviso("antes", { hitoId: "00000000-0000-0000-0000-000000000000", codigo: "H-EJEMPLO", empresa: "Cliente de ejemplo", dias: config.diasAntes || 3, cotizacion: "COT-EJEMPLO", desde: "2026-11-01", vence: "2026-12-01", detalle: [{ descripcion: "Equipo de ejemplo", cantidad: 2, unidad: "un" }] });
     await enviarCorreoAUsuario(ctx.usuario.correo, `[Ejemplo] ${asunto}`, html);
     return { ok: true, mensaje: `Te enviamos un ejemplo a ${ctx.usuario.correo}.` };
   } catch (e) {

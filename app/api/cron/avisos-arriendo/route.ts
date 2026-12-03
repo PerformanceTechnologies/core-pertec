@@ -5,9 +5,10 @@ import { correrAvisosArriendo } from "@/lib/fin/avisos-arriendo";
 
 export const maxDuration = 300;
 
-// Los avisos salen UNA vez al día. Vercel agenda en UTC fijo y Chile cambia de huso (UTC-3 en verano, UTC-4 en invierno),
-// pero las 12:05 UTC caen entre las 8:05 y las 9:05 de Chile todo el año, dentro de la ventana de abajo. Aun así cada aviso
-// se anota antes de enviarse (hito + tipo + día), así que si el proceso corriera dos veces no repetiría nada.
+// Los avisos salen UNA vez al día, a las 8 de la mañana de Chile. Vercel agenda en UTC fijo y Chile cambia de huso
+// (UTC-3 en verano, UTC-4 en invierno), así que hay dos corridas: 11:00 UTC (las 8 en verano) y 12:00 UTC (las 8 en
+// invierno). La que cae a las 7 queda fuera de la ventana y no hace nada; la que cae a las 9 no repite nada, porque
+// cada aviso se anota antes de enviarse (hito + tipo + día).
 const HORA_DESDE = 8;
 const HORA_HASTA = 18;
 
