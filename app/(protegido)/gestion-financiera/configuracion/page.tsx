@@ -1,4 +1,4 @@
-import { IconBell, IconBuildingBank, IconCalculator, IconChevronRight, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconBuilding, IconBuildingBank, IconCalculator, IconChevronRight, IconCreditCard, IconFileText, IconSparkles, IconTruckDelivery, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
 import { plantillasDeCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { FALTA_SQL_AVISOS, avisosDeHoy, configAvisosArriendo, type AvisoPendiente, type ConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
 import { configComprasMes, type ConfigComprasMes } from "@/lib/fin/automatizaciones/compras-mes";
@@ -36,58 +36,12 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
         opciones={[{ clave: "parametros", etiqueta: "Parámetros" }, { clave: "empresa", etiqueta: "Datos de la empresa" }, { clave: "cuentas", etiqueta: "Cuentas y factores" }, { clave: "categorias", etiqueta: "Categorías y reglas" }, { clave: "perfiles", etiqueta: "Clientes y proveedores" }, { clave: "plantillas", etiqueta: "Plantillas de condiciones" }, { clave: "automatizaciones", etiqueta: "Automatizaciones" }]}
       />
 
-      {ver === "parametros" && (
-        <div className={`${TARJETA} max-w-3xl p-5`}>
-          <p className="mb-5 text-sm text-gris">Las reglas con que se calcula todo en {v.empresa.nombre}. Vienen con valores razonables: cambia solo lo que tu empresa haga distinto.</p>
-          <FormAccion accion={guardarParametrosAction} className="space-y-6">
-            <GrupoParametros titulo="Ventas y cobros" icono={<IconReceipt2 size={15} />}>
-              <Campo etiqueta="IVA (%)"><input name="tasaIva" defaultValue={p.tasaIva * 100} inputMode="decimal" className={CAMPO} /></Campo>
-              <Campo etiqueta="Días para pagar (por omisión)" ayuda="Lo que se le da al cliente si su ficha no dice otra cosa"><input name="condicionPagoDefault" defaultValue={p.condicionPagoDefault} inputMode="numeric" className={CAMPO} /></Campo>
-            </GrupoParametros>
-            <GrupoParametros titulo="Compras y pagos" icono={<IconShoppingCart size={15} />}>
-              <Campo etiqueta="Diferencia aceptada factura vs OC ($)" ayuda="Si la factura difiere menos que esto, sigue sin revisión"><input name="toleranciaFacturaOc" defaultValue={p.toleranciaFacturaOc} inputMode="numeric" className={CAMPO} /></Campo>
-              <Campo etiqueta="Días para pagar a proveedores" ayuda="Para proyectar el pago de una OC que aún no trae factura"><input name="plazoPagoProveedorDias" defaultValue={p.plazoPagoProveedorDias} inputMode="numeric" className={CAMPO} /></Campo>
-              <Campo etiqueta="Días para reclamar una factura" ayuda="Ley 19.983; confírmalo con el contador"><input name="plazoReclamoFacturaDias" defaultValue={p.plazoReclamoFacturaDias} inputMode="numeric" className={CAMPO} /></Campo>
-            </GrupoParametros>
-            <GrupoParametros titulo="Caja y banco" icono={<IconBuildingBank size={15} />}>
-              <Campo etiqueta="Mínimo de caja ($)" ayuda="El piso que no quieres perforar: el flujo avisa si se proyecta bajo él"><input name="minimoCaja" defaultValue={p.minimoCaja} inputMode="numeric" className={CAMPO} /></Campo>
-              <Campo etiqueta="Meses a proyectar" ayuda="Cuántos meses muestra el flujo de caja"><input name="horizonteMeses" defaultValue={p.horizonteMeses} inputMode="numeric" className={CAMPO} /></Campo>
-              <Campo etiqueta="Días para aclarar un movimiento" ayuda="Pasado este plazo, el movimiento se marca para escalar"><input name="plazoAclararDias" defaultValue={p.plazoAclararDias} inputMode="numeric" className={CAMPO} /></Campo>
-            </GrupoParametros>
-            <GrupoParametros titulo="Factoring" icono={<IconCreditCard size={15} />}>
-              <Campo etiqueta="Mora del factor (% mensual)" ayuda="Se usa para estimar el costo si el cliente paga tarde"><input name="tasaMoraFactoring" defaultValue={(p.tasaMoraFactoring * 100).toLocaleString("es-CL")} inputMode="decimal" className={CAMPO} /></Campo>
-            </GrupoParametros>
-            <GrupoParametros titulo="Contabilidad" icono={<IconCalculator size={15} />}>
-              <label className="flex items-start gap-2.5 rounded-xl border border-borde p-3 text-sm sm:col-span-3">
-                <input type="checkbox" name="contabilidadActiva" defaultChecked={Boolean(v.flags.contabilidad_activa)} className="mt-0.5" />
-                <span>
-                  <span className="font-semibold text-tinta">Llevar la contabilidad aquí</span>
-                  <span className="block text-xs text-gris">Si lo dejas apagado (lo normal), el contador externo recibe los libros y los asientos propuestos. Actívalo solo cuando el contador haya validado el plan de cuentas.</span>
-                </span>
-              </label>
-            </GrupoParametros>
-          </FormAccion>
-        </div>
-      )}
+      {ver === "parametros" && <Parametros v={v} />}
 
       {ver === "empresa" && perfilEmpresa && (
-        <div className={`${TARJETA} max-w-3xl p-5`}>
-          <p className="mb-5 text-sm text-gris">Lo que sale en el encabezado y el pie del PDF de las cotizaciones y de las órdenes de compra de {v.empresa.nombre}. Cada empresa del grupo tiene los suyos: cambia de empresa en el menú para completarlos.</p>
-          <FormAccion accion={guardarPerfilEmpresaAction} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Campo etiqueta="Razón social *" ayuda="Es el nombre que se ve en el menú y en el PDF"><input name="nombre" required defaultValue={perfilEmpresa.nombre} className={CAMPO} maxLength={120} /></Campo>
-              <Campo etiqueta="RUT" ayuda="Sale en el PDF de la cotización"><input name="rut" defaultValue={perfilEmpresa.rut ?? ""} className={CAMPO} placeholder="76.123.456-7" autoComplete="off" /></Campo>
-              <Campo etiqueta="Giro"><input name="giro" defaultValue={perfilEmpresa.giro ?? ""} className={CAMPO} placeholder="Servicios de ingeniería y mantención industrial" /></Campo>
-              <Campo etiqueta="Dirección"><input name="direccion" defaultValue={perfilEmpresa.direccion ?? ""} className={CAMPO} placeholder="Calle 123, comuna, ciudad" /></Campo>
-              <Campo etiqueta="Teléfono"><input name="telefono" defaultValue={perfilEmpresa.telefono ?? ""} className={CAMPO} placeholder="+56 2 2345 6789" /></Campo>
-              <Campo etiqueta="Correo comercial"><input name="correo" type="email" defaultValue={perfilEmpresa.correo ?? ""} className={CAMPO} placeholder="comercial@empresa.cl" /></Campo>
-              <Campo etiqueta="Sitio web"><input name="web" defaultValue={perfilEmpresa.web ?? ""} className={CAMPO} placeholder="www.empresa.cl" /></Campo>
-              <Campo etiqueta="Prefijo del N° de cotización" ayuda="Ej.: COT → COT-000123. Cada empresa lleva su propio correlativo"><input name="prefijo" defaultValue={perfilEmpresa.prefijo} className={CAMPO} maxLength={6} /></Campo>
-            </div>
-            <Campo etiqueta="Datos bancarios" ayuda="Salen al pie de la cotización, para que el cliente sepa dónde pagar"><textarea name="datosBancarios" defaultValue={perfilEmpresa.datosBancarios ?? ""} rows={4} className={CAMPO} placeholder={"Banco: …\nCuenta corriente N°: …\nTitular y RUT: …\nCorreo de pagos: …"} /></Campo>
-            <Campo etiqueta="Texto del pie" ayuda="Opcional: una línea de cierre, por ejemplo condiciones generales"><textarea name="pie" defaultValue={perfilEmpresa.pie ?? ""} rows={2} className={CAMPO} /></Campo>
-            <Campo etiqueta="Condiciones generales de las órdenes de compra" ayuda="Una condición por línea. Salen al pie de cada OC; se pueden ajustar en cada solicitud. Vacío = las condiciones estándar."><textarea name="condicionesOc" defaultValue={perfilEmpresa.condicionesOc ?? ""} rows={5} className={CAMPO} placeholder={"La factura debe emitirse a nombre de la empresa y citar el N° de la OC.\nEl proveedor debe confirmar la recepción y aceptación de esta orden."} /></Campo>
-          </FormAccion>
+        <div className="max-w-3xl space-y-3">
+          <p className="text-sm text-gris">Lo que sale en el encabezado y el pie del PDF de las cotizaciones y de las órdenes de compra de {v.empresa.nombre}. Cada empresa del grupo tiene los suyos: cambia de empresa en el menú para completarlos.</p>
+          <DatosEmpresa pe={perfilEmpresa} />
         </div>
       )}
 
@@ -136,14 +90,14 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       {ver === "automatizaciones" && avisos && (
         <div className="max-w-3xl space-y-6">
           <CategoriaAuto titulo="Arriendos" icono={<IconBell size={14} />}>
-            <Automatizacion titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció." estado={estadoAvisos(avisos.config)} ancho="max-w-5xl">
+            <FilaVentana titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció." estado={estadoAvisos(avisos.config)} ancho="max-w-5xl">
               <AvisosArriendo {...avisos} esAdmin={esAdmin} />
-            </Automatizacion>
+            </FilaVentana>
           </CategoriaAuto>
           <CategoriaAuto titulo="Compras y contabilidad" icono={<IconShoppingCart size={14} />}>
-            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes." estado={estadoComprasMes(comprasMes!)} ancho="max-w-3xl">
+            <FilaVentana titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes." estado={estadoComprasMes(comprasMes!)} ancho="max-w-3xl">
               <ExcelComprasMes hoy={ctx.hoy} config={comprasMes!} esAdmin={esAdmin} />
-            </Automatizacion>
+            </FilaVentana>
           </CategoriaAuto>
         </div>
       )}
@@ -348,7 +302,13 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
 
         <div className="space-y-6">
         <Seccion titulo="Clasificación con IA">
-          <div className={`${TARJETA} space-y-3 p-4 text-sm`}>
+          <FilaVentana
+            titulo="Sugerencias de categoría"
+            icono={<IconSparkles size={16} />}
+            texto={`Acierto en 30 días: ${pct(acierto30.pct)} · ${acierto.aceptadas} aceptadas, ${acierto.corregidas} corregidas`}
+            estado={iaAuto ? { activo: true, texto: `Se aplica sola desde ${Math.round(iaUmbral * 100)} %` } : { activo: false, texto: "Solo sugiere" }}
+          >
+          <div className="space-y-3 text-sm">
             <p className="text-xs text-gris">
               Cada mañana, la IA sugiere categoría y subcategoría para los movimientos que ni las reglas ni los movimientos anteriores reconocen. Aprende de cómo
               clasifica Finanzas: cada sugerencia que se acepta o se corrige la mejora.
@@ -374,6 +334,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
               </Campo>
             </FormAccion>
           </div>
+          </FilaVentana>
         </Seccion>
 
         {propuestas.length > 0 && (
@@ -472,6 +433,126 @@ function FormPerfil({ contactoId, pf }: { contactoId: string; pf?: Perfil }) {
   );
 }
 
+// ---------- Parámetros y datos de la empresa, por partes ----------------------------------
+
+/**
+ * Un formulario con solo una parte de los campos. Las acciones de parámetros y de datos de la empresa
+ * guardan la fila completa (lo que no llega vuelve a su valor por omisión), así que el resto viaja oculto
+ * con su valor actual: guardar una parte no toca las demás.
+ */
+function FormParte({ accion, valores, campos, columnas = "sm:grid-cols-3", children }: { accion: Parameters<typeof FormAccion>[0]["accion"]; valores: Record<string, string>; campos: string[]; columnas?: string; children: React.ReactNode }) {
+  return (
+    <FormAccion accion={accion}>
+      {Object.entries(valores)
+        .filter(([k, val]) => !campos.includes(k) && val !== "")
+        .map(([k, val]) => <textarea key={k} name={k} defaultValue={val} hidden readOnly />)}
+      <div className={`grid gap-3 ${columnas}`}>{children}</div>
+    </FormAccion>
+  );
+}
+
+const pctCl = (x: number) => `${(x * 100).toLocaleString("es-CL")} %`;
+
+/** Las reglas con que se calcula todo, en filas plegadas por tema. */
+function Parametros({ v }: { v: VistaConfig }) {
+  const p = v.p;
+  const contabilidad = Boolean(v.flags.contabilidad_activa);
+  // Mismos textos que los valores por omisión de los campos: lo que se reenvía oculto es idéntico a lo guardado.
+  const valores: Record<string, string> = {
+    tasaIva: String(p.tasaIva * 100),
+    condicionPagoDefault: String(p.condicionPagoDefault),
+    toleranciaFacturaOc: String(p.toleranciaFacturaOc),
+    plazoPagoProveedorDias: String(p.plazoPagoProveedorDias),
+    plazoReclamoFacturaDias: String(p.plazoReclamoFacturaDias),
+    minimoCaja: String(p.minimoCaja),
+    horizonteMeses: String(p.horizonteMeses),
+    plazoAclararDias: String(p.plazoAclararDias),
+    tasaMoraFactoring: (p.tasaMoraFactoring * 100).toLocaleString("es-CL"),
+    contabilidadActiva: contabilidad ? "on" : "",
+  };
+  return (
+    <div className="max-w-3xl space-y-3">
+      <p className="text-sm text-gris">Las reglas con que se calcula todo en {v.empresa.nombre}. Vienen con valores razonables: cambia solo lo que tu empresa haga distinto.</p>
+      <FilaVentana titulo="Ventas y cobros" icono={<IconReceipt2 size={16} />} texto={`IVA ${pctCl(p.tasaIva)} · el cliente paga a ${p.condicionPagoDefault} días si su ficha no dice otra cosa`}>
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaIva", "condicionPagoDefault"]} columnas="sm:grid-cols-2">
+          <Campo etiqueta="IVA (%)"><input name="tasaIva" defaultValue={valores.tasaIva} inputMode="decimal" className={CAMPO} /></Campo>
+          <Campo etiqueta="Días para pagar (por omisión)" ayuda="Lo que se le da al cliente si su ficha no dice otra cosa"><input name="condicionPagoDefault" defaultValue={valores.condicionPagoDefault} inputMode="numeric" className={CAMPO} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Compras y pagos" icono={<IconShoppingCart size={16} />} texto={`Diferencia aceptada factura vs OC ${clp(p.toleranciaFacturaOc)} · pago a proveedores a ${p.plazoPagoProveedorDias} días · reclamo en ${p.plazoReclamoFacturaDias} días`}>
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["toleranciaFacturaOc", "plazoPagoProveedorDias", "plazoReclamoFacturaDias"]}>
+          <Campo etiqueta="Diferencia aceptada factura vs OC ($)" ayuda="Si la factura difiere menos que esto, sigue sin revisión"><input name="toleranciaFacturaOc" defaultValue={valores.toleranciaFacturaOc} inputMode="numeric" className={CAMPO} /></Campo>
+          <Campo etiqueta="Días para pagar a proveedores" ayuda="Para proyectar el pago de una OC que aún no trae factura"><input name="plazoPagoProveedorDias" defaultValue={valores.plazoPagoProveedorDias} inputMode="numeric" className={CAMPO} /></Campo>
+          <Campo etiqueta="Días para reclamar una factura" ayuda="Ley 19.983; confírmalo con el contador"><input name="plazoReclamoFacturaDias" defaultValue={valores.plazoReclamoFacturaDias} inputMode="numeric" className={CAMPO} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Caja y banco" icono={<IconBuildingBank size={16} />} texto={`Mínimo de caja ${clp(p.minimoCaja)} · proyecta ${p.horizonteMeses} meses · ${p.plazoAclararDias} días para aclarar un movimiento`}>
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["minimoCaja", "horizonteMeses", "plazoAclararDias"]}>
+          <Campo etiqueta="Mínimo de caja ($)" ayuda="El piso que no quieres perforar: el flujo avisa si se proyecta bajo él"><input name="minimoCaja" defaultValue={valores.minimoCaja} inputMode="numeric" className={CAMPO} /></Campo>
+          <Campo etiqueta="Meses a proyectar" ayuda="Cuántos meses muestra el flujo de caja"><input name="horizonteMeses" defaultValue={valores.horizonteMeses} inputMode="numeric" className={CAMPO} /></Campo>
+          <Campo etiqueta="Días para aclarar un movimiento" ayuda="Pasado este plazo, el movimiento se marca para escalar"><input name="plazoAclararDias" defaultValue={valores.plazoAclararDias} inputMode="numeric" className={CAMPO} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Factoring" icono={<IconCreditCard size={16} />} texto={`Mora del factor ${pctCl(p.tasaMoraFactoring)} mensual, para estimar el costo si el cliente paga tarde`}>
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaMoraFactoring"]} columnas="sm:grid-cols-2">
+          <Campo etiqueta="Mora del factor (% mensual)" ayuda="Se usa para estimar el costo si el cliente paga tarde"><input name="tasaMoraFactoring" defaultValue={valores.tasaMoraFactoring} inputMode="decimal" className={CAMPO} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Contabilidad" icono={<IconCalculator size={16} />} texto="Si la contabilidad se lleva aquí o la lleva el contador externo con los libros y asientos propuestos." estado={contabilidad ? { activo: true, texto: "Se lleva aquí" } : { activo: false, texto: "La lleva el contador" }}>
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["contabilidadActiva"]} columnas="">
+          <label className="flex items-start gap-2.5 rounded-xl border border-borde p-3 text-sm">
+            <input type="checkbox" name="contabilidadActiva" defaultChecked={contabilidad} className="mt-0.5" />
+            <span>
+              <span className="font-semibold text-tinta">Llevar la contabilidad aquí</span>
+              <span className="block text-xs text-gris">Si lo dejas apagado (lo normal), el contador externo recibe los libros y los asientos propuestos. Actívalo solo cuando el contador haya validado el plan de cuentas.</span>
+            </span>
+          </label>
+        </FormParte>
+      </FilaVentana>
+    </div>
+  );
+}
+
+/** Los datos de la empresa para el PDF de cotizaciones y OC, en filas plegadas. */
+function DatosEmpresa({ pe }: { pe: NonNullable<Awaited<ReturnType<typeof perfilDeEmpresa>>> }) {
+  const valores: Record<string, string> = {
+    nombre: pe.nombre, rut: pe.rut ?? "", giro: pe.giro ?? "", direccion: pe.direccion ?? "", telefono: pe.telefono ?? "", correo: pe.correo ?? "", web: pe.web ?? "",
+    prefijo: pe.prefijo, pie: pe.pie ?? "", datosBancarios: pe.datosBancarios ?? "", condicionesOc: pe.condicionesOc ?? "",
+  };
+  const nCondiciones = (pe.condicionesOc ?? "").split("\n").filter((l) => l.trim()).length;
+  return (
+    <>
+      <FilaVentana titulo="Identificación" icono={<IconBuilding size={16} />} texto={[pe.nombre, pe.rut ? `RUT ${pe.rut}` : "sin RUT", pe.giro].filter(Boolean).join(" · ")}>
+        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["nombre", "rut", "giro", "direccion", "telefono", "correo", "web"]} columnas="sm:grid-cols-2">
+          <Campo etiqueta="Razón social *" ayuda="Es el nombre que se ve en el menú y en el PDF"><input name="nombre" required defaultValue={pe.nombre} className={CAMPO} maxLength={120} /></Campo>
+          <Campo etiqueta="RUT" ayuda="Sale en el PDF de la cotización"><input name="rut" defaultValue={pe.rut ?? ""} className={CAMPO} placeholder="76.123.456-7" autoComplete="off" /></Campo>
+          <Campo etiqueta="Giro"><input name="giro" defaultValue={pe.giro ?? ""} className={CAMPO} placeholder="Servicios de ingeniería y mantención industrial" /></Campo>
+          <Campo etiqueta="Dirección"><input name="direccion" defaultValue={pe.direccion ?? ""} className={CAMPO} placeholder="Calle 123, comuna, ciudad" /></Campo>
+          <Campo etiqueta="Teléfono"><input name="telefono" defaultValue={pe.telefono ?? ""} className={CAMPO} placeholder="+56 2 2345 6789" /></Campo>
+          <Campo etiqueta="Correo comercial"><input name="correo" type="email" defaultValue={pe.correo ?? ""} className={CAMPO} placeholder="comercial@empresa.cl" /></Campo>
+          <Campo etiqueta="Sitio web"><input name="web" defaultValue={pe.web ?? ""} className={CAMPO} placeholder="www.empresa.cl" /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Cotizaciones" icono={<IconFileText size={16} />} texto={`N° ${pe.prefijo}-000123 · ${pe.pie ? "con texto al pie" : "sin texto al pie"}`}>
+        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["prefijo", "pie"]} columnas="">
+          <Campo etiqueta="Prefijo del N° de cotización" ayuda="Ej.: COT → COT-000123. Cada empresa lleva su propio correlativo"><input name="prefijo" defaultValue={pe.prefijo} className={CAMPO} maxLength={6} /></Campo>
+          <Campo etiqueta="Texto del pie" ayuda="Opcional: una línea de cierre, por ejemplo condiciones generales"><textarea name="pie" defaultValue={pe.pie ?? ""} rows={2} className={CAMPO} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Datos bancarios" icono={<IconBuildingBank size={16} />} texto="Salen al pie de la cotización, para que el cliente sepa dónde pagar." estado={pe.datosBancarios ? { activo: true, texto: "Completos" } : { activo: false, texto: "Sin datos" }}>
+        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["datosBancarios"]} columnas="">
+          <Campo etiqueta="Datos bancarios"><textarea name="datosBancarios" defaultValue={pe.datosBancarios ?? ""} rows={5} className={CAMPO} placeholder={"Banco: …\nCuenta corriente N°: …\nTitular y RUT: …\nCorreo de pagos: …"} /></Campo>
+        </FormParte>
+      </FilaVentana>
+      <FilaVentana titulo="Condiciones de las órdenes de compra" icono={<IconTruckDelivery size={16} />} texto="Salen al pie de cada OC; se pueden ajustar en cada solicitud." estado={nCondiciones > 0 ? { activo: true, texto: `${nCondiciones} condicion${nCondiciones === 1 ? "" : "es"}` } : { activo: false, texto: "Las estándar" }} ancho="max-w-3xl">
+        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["condicionesOc"]} columnas="">
+          <Campo etiqueta="Condiciones generales" ayuda="Una condición por línea. Vacío = las condiciones estándar."><textarea name="condicionesOc" defaultValue={pe.condicionesOc ?? ""} rows={8} className={CAMPO} placeholder={"La factura debe emitirse a nombre de la empresa y citar el N° de la OC.\nEl proveedor debe confirmar la recepción y aceptación de esta orden."} /></Campo>
+        </FormParte>
+      </FilaVentana>
+    </>
+  );
+}
+
 /** Un bloque de parámetros con su título: ordena el formulario por tema. */
 function GrupoParametros({ titulo, icono, children }: { titulo: string; icono: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -542,10 +623,10 @@ function CategoriaAuto({ titulo, icono, children }: { titulo: string; icono: Rea
 type EstadoAuto = { activo: boolean; texto: string };
 
 /**
- * Una automatización plegada: una fila con el nombre, qué hace y si está andando. Al hacer clic se abre
- * su configuración en una ventana, para que la página no sea un solo pergamino de formularios.
+ * Una sección plegada: una fila con el nombre, un resumen y, si aplica, si está andando. Al hacer clic se abre
+ * en una ventana, para que la configuración no sea un solo pergamino de formularios.
  */
-function Automatizacion({ titulo, texto, estado, ancho, children }: { titulo: string; texto: string; estado: EstadoAuto; ancho?: string; children: React.ReactNode }) {
+function FilaVentana({ titulo, texto, icono, estado, ancho, children }: { titulo: string; texto: string; icono?: React.ReactNode; estado?: EstadoAuto; ancho?: string; children: React.ReactNode }) {
   return (
     <ConVentana
       titulo={titulo}
@@ -554,11 +635,12 @@ function Automatizacion({ titulo, texto, estado, ancho, children }: { titulo: st
       className={`${TARJETA} group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:border-naranjo/50`}
       boton={
         <>
+          {icono && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-naranjo/10 text-naranjo">{icono}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-tinta group-hover:text-naranjo">{titulo}</span>
             <span className="mt-0.5 block text-xs text-gris">{texto}</span>
           </span>
-          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${estado.activo ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}`}>{estado.texto}</span>
+          {estado && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${estado.activo ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}`}>{estado.texto}</span>}
           <IconChevronRight size={16} className="shrink-0 text-gris group-hover:text-naranjo" />
         </>
       }
