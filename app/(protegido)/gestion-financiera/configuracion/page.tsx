@@ -1,4 +1,4 @@
-import { IconBell, IconBuildingBank, IconCalculator, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconFileSpreadsheet, IconBuildingBank, IconCalculator, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
 import { plantillasDeCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { FALTA_SQL_AVISOS, avisosDeHoy, configAvisosArriendo, type AvisoPendiente, type ConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
 import { candidatosDeFlujo, type PersonaFlujo } from "@/lib/fin/flujos";
@@ -137,6 +137,15 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
             <p className="mt-0.5 text-xs text-gris">Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció.</p>
           </div>
           <AvisosArriendo {...avisos} esAdmin={esAdmin} />
+          <div className="max-w-5xl pt-4">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-tinta"><IconFileSpreadsheet size={15} className="text-naranjo" /> Compras del mes en Excel</h2>
+            <p className="mt-0.5 text-xs text-gris">Todas las compras del Registro de Compras del SII del mes, con la descripción de cada gasto (desde Odoo) y si falta ingresarla. En prueba: se genera a mano.</p>
+          </div>
+          <form action="/api/finanzas/automatizaciones/compras-mes" method="get" className={`${TARJETA} flex max-w-5xl flex-wrap items-end gap-3 p-4`}>
+            <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Mes</span><input type="month" name="periodo" required defaultValue={mesAnterior(ctx.hoy)} className={`${CAMPO} !min-h-0 !h-9 !py-0`} /></label>
+            <button type="submit" className={BOTON_SEC}><IconFileSpreadsheet size={14} /> Generar Excel</button>
+            <p className="text-[11px] text-gris">Tarda hasta un minuto: la IA escribe la descripción de cada factura.</p>
+          </form>
         </div>
       )}
 
@@ -519,6 +528,11 @@ function FormPlantilla({ pl }: { pl?: PlantillaCondiciones }) {
     </FormAccion>
   );
 }
+
+const mesAnterior = (hoy: string) => {
+  const [a, m] = hoy.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+};
 
 // ---------- Avisos de vencimiento de arriendos ------------------------------------------
 
