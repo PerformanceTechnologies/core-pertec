@@ -196,7 +196,7 @@ function FormClasificar({
       {paso ? <Paso n={paso} titulo="¿O solo clasificarlo?" ayuda="Categoría y subcategoría; con «tiene respaldo» sale de «Por aclarar»." /> : <Paso n={1} titulo="Clasificación" ayuda="Categoría y subcategoría; con «tiene respaldo» sale de «Por aclarar»." />}
       {sug && (
         <p className={`line-clamp-2 text-[11.5px] ${sug.origen === "ia" ? "text-naranjo" : "text-violet-700"}`} title={sug.motivo}>
-          {sug.origen === "ia" ? sug.motivo : `Sugerencia: ${sug.motivo}`}. Ya viene elegida: revísala y guarda.
+          {sug.origen === "ia" ? sug.motivo.replace(/[.\s]+$/, "") : `Sugerencia: ${sug.motivo.replace(/[.\s]+$/, "")}`}. Ya viene elegida: revísala y guarda.
         </p>
       )}
       <SelectorClasificacion

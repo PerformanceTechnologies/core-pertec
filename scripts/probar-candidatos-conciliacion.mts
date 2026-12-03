@@ -66,6 +66,18 @@ prueba("sin RUT en el movimiento, el mismo monto y el nombre de la glosa ordenan
   assert.deepEqual(r.otros.map((x) => x.id), [nada.id]);
   assert.deepEqual(r.preseleccion, []);
 });
+prueba("si el movimiento trae RUT, el nombre en la glosa no sugiere facturas de otro RUT; y se cuenta cuántas hay de ese RUT", () => {
+  const otraPersona = doc({ pendiente: 80_000, rutContraparte: RUT_B, razonSocial: "Enrique Alfonso Cabrera" });
+  const delRut = doc({ pendiente: 55_000 });
+  const r = candidatosParaMovimiento(mov({ glosa: "TRANSF. A 11111111-1 ALFONSO" }), [otraPersona, delRut], HOY);
+  assert.deepEqual(r.sugeridos.map((x) => x.id), [delRut.id], "la otra persona no se sugiere por compartir una palabra");
+  assert.ok(!r.otros[0].razones.includes("nombre_en_glosa"));
+  assert.equal(r.abiertosDelRut, 1);
+  const sinFacturas = candidatosParaMovimiento(mov({ contraparteRut: "33.333.333-3", glosa: "TRANSF. A 33333333-3 ALFONSO" }), [otraPersona], HOY);
+  assert.equal(sinFacturas.sugeridos.length, 0);
+  assert.equal(sinFacturas.abiertosDelRut, 0);
+  assert.equal(candidatosParaMovimiento(mov({ contraparteRut: null, glosa: "TRANSF. A ALFONSO" }), [otraPersona], HOY).abiertosDelRut, 0, "sin RUT no se cuenta");
+});
 prueba("el mismo RUT sin monto exacto sigue siendo sugerido; una factura posterior al pago baja", () => {
   const delRut = doc({ pendiente: 55_000 });
   const posterior = doc({ pendiente: 100_000, rutContraparte: RUT_B, fechaEmision: "2026-12-01" });
