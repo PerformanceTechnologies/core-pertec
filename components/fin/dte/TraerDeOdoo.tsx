@@ -20,9 +20,10 @@ export default function TraerDeOdoo({ sinArchivo }: { sinArchivo: number }) {
       const res = await fetch("/api/finanzas/dte/recibidos-odoo?formato=json", { cache: "no-store" });
       const r = await res.json().catch(() => null);
       if (!res.ok || !r || r.error) return avisar(r?.error ?? "No se pudo traer desde Odoo.");
-      const partes = [`${r.completados} ${r.completados === 1 ? "documento quedó" : "documentos quedaron"} con PDF y XML.`];
-      const noEsta = r.sinArchivo - r.enOdoo;
-      if (noEsta > 0) partes.push(`${noEsta} no ${noEsta === 1 ? "está" : "están"} en Odoo: hay que subirlos a mano.`);
+      const partes = [`${r.completados} ${r.completados === 1 ? "documento quedó" : "documentos quedaron"} con PDF y XML desde Odoo.`];
+      if (r.deSimpleFactura) partes.push(`${r.deSimpleFactura} con su PDF original desde SimpleFactura.`);
+      const quedan = r.sinArchivo - r.completados - r.deSimpleFactura;
+      if (quedan > 0 && !r.pendientes) partes.push(`${quedan} no están ni en Odoo ni en SimpleFactura: se ven con un resumen del SII hasta que se suba el original.`);
       if (r.errores?.length) partes.push(`${r.errores.length} con error.`);
       if (r.pendientes > 0) partes.push(`Faltan ${r.pendientes}: vuelve a apretar para seguir.`);
       avisar(partes.join(" "), r.errores?.length ? "error" : "ok");
@@ -36,7 +37,7 @@ export default function TraerDeOdoo({ sinArchivo }: { sinArchivo: number }) {
   return (
     <button type="button" onClick={traer} disabled={trabajando} className={BOTON_MINI} title="Busca en Odoo el PDF y el XML de los recibidos que están «Sin archivo»">
       {trabajando ? <IconLoader2 size={15} className="animate-spin" /> : <IconCloudDownload size={15} />}
-      {trabajando ? "Trayendo de Odoo…" : `Traer de Odoo${sinArchivo ? ` (${sinArchivo} sin archivo)` : ""}`}
+      {trabajando ? "Trayendo archivos…" : `Traer archivos${sinArchivo ? ` (${sinArchivo} sin archivo)` : ""}`}
     </button>
   );
 }

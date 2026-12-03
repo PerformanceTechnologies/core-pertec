@@ -124,7 +124,9 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
   const ctx = await contextoFin();
   const f = await filaDelArchivo(ctx.empresa.id, id);
   if (!f) notFound();
-  const comoXml = sp.como === "xml" || !f.pdfRef;
+  // Sin PDF ni XML (llegó del SII solo con montos): se muestra el PDF de resumen, marcado como tal.
+  const sinArchivos = !f.pdfRef && !f.xmlRef;
+  const comoXml = !sinArchivos && (sp.como === "xml" || !f.pdfRef);
   let vista: VistaDte | null = null;
   let error: string | null = null;
   if (comoXml && f.xmlRef) {
@@ -154,11 +156,12 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
             <Link href={`?como=xml${sp.volver ? `&volver=${encodeURIComponent(sp.volver)}` : ""}`} className={`rounded-full px-3 py-1 ${comoXml ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>Desde el XML</Link>
           </div>
         )}
-        {f.pdfRef && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={BOTON_SEC}><IconFileTypePdf size={15} /> Abrir PDF</a>}
+        {(f.pdfRef || sinArchivos) && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={BOTON_SEC}><IconFileTypePdf size={15} /> {sinArchivos ? "Abrir resumen" : "Abrir PDF"}</a>}
         {f.xmlRef && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={BOTON_SEC}><IconDownload size={15} /> XML</a>}
         {comoXml && vista && <BotonImprimir className={BOTON_SEC} />}
         {f.clase === "emitido" && (f.pdfRef || f.xmlRef) && <BotonEnviarDte fuente={{ archivo: f.id }} variante="primario" />}
       </div>
+      {sinArchivos && <p className="text-[12px] text-gris print:hidden">No llegó el PDF ni el XML de este documento: se muestra un resumen con los montos del SII. El original se puede subir con «Subir documento».</p>}
       {!comoXml ? (
         <iframe src={`/api/finanzas/dte/archivo/${f.id}/pdf`} title={titulo} className="h-[80vh] w-full rounded-xl border border-borde bg-white" />
       ) : vista ? (

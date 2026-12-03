@@ -229,12 +229,12 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
                       <td className={TD}><Chip texto={c.texto} tono={c.tono} /></td>
                       <td className={TD}>
                         <span className="flex flex-wrap gap-2 text-[12px] font-semibold">
-                          {ver && (f.pdf || f.xml) && (
-                            <Link href={ver} className="inline-flex items-center gap-1 rounded-md bg-naranjo/10 px-2 py-0.5 text-naranjo hover:bg-naranjo/20"><IconEye size={14} /> Ver</Link>
-                          )}
-                          {f.pdf && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-tinta/70 hover:underline"><IconFileTypePdf size={14} /> PDF</a>}
-                          {f.xml && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className="inline-flex items-center gap-1 text-tinta/70 hover:underline"><IconDownload size={14} /> XML</a>}
-                          {!f.pdf && !f.xml && <span className="font-normal text-gris" title="Llegó del SII sin archivo: se puede subir, o lo traerá SimpleFactura">Sin archivo</span>}
+                          {/* Siempre Ver, PDF y XML. Sin original, Ver y PDF muestran un resumen con los montos del SII (en gris). */}
+                          <Link href={ver ?? `/api/finanzas/dte/archivo/${f.id}/pdf`} target={ver ? undefined : "_blank"} className="inline-flex items-center gap-1 rounded-md bg-naranjo/10 px-2 py-0.5 text-naranjo hover:bg-naranjo/20"><IconEye size={14} /> Ver</Link>
+                          <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" title={f.pdf ? undefined : "Resumen con los montos del SII: no llegó el PDF original"} className={`inline-flex items-center gap-1 hover:underline ${f.pdf ? "text-tinta/70" : "font-normal text-gris"}`}><IconFileTypePdf size={14} /> PDF</a>
+                          {f.xml
+                            ? <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className="inline-flex items-center gap-1 text-tinta/70 hover:underline"><IconDownload size={14} /> XML</a>
+                            : <span title="No llegó el XML: el SII informa solo los montos. Pídeselo al proveedor y súbelo con «Subir documento»." className="inline-flex cursor-help items-center gap-1 font-normal text-gris-suave"><IconDownload size={14} /> XML</span>}
                         </span>
                       </td>
                     </tr>

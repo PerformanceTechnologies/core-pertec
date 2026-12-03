@@ -79,6 +79,11 @@ export interface OpcionesPdfDte {
   borrador?: boolean;
   /** Líneas extra bajo los totales (referencias, observaciones, traslado…), como «Etiqueta: texto». */
   notas?: string[];
+  /**
+   * Resumen de un documento del que no llegó ni el PDF ni el XML: solo los montos del Registro de Compras y Ventas del
+   * SII. Marca de agua «RESUMEN» y un pie que dice que no es el documento original.
+   */
+  resumen?: boolean;
 }
 
 export async function pdfDesdeDte(dte: DteParseado, opciones: OpcionesPdfDte = {}): Promise<Uint8Array> {
@@ -221,12 +226,17 @@ export async function pdfDesdeDte(dte: DteParseado, opciones: OpcionesPdfDte = {
   // ── Pie en cada página (y la marca de agua si es un borrador) ──
   const paginas = doc.getPages();
   paginas.forEach((p, i) => {
+    if (opciones.resumen) {
+      p.drawText("RESUMEN", { x: 130, y: 270, size: 96, font: negrita, color: rgb(0.85, 0.85, 0.85), opacity: 0.45, rotate: degrees(35) });
+    }
     if (opciones.borrador) {
       p.drawText("BORRADOR", { x: 120, y: 260, size: 96, font: negrita, color: rgb(0.85, 0.85, 0.85), opacity: 0.45, rotate: degrees(35) });
     }
     const pie = limpio(
       normal,
-      opciones.borrador
+      opciones.resumen
+        ? `Resumen con los datos del Registro de Compras y Ventas del SII. No es el documento original: su PDF y XML no llegaron al Core · Página ${i + 1} de ${paginas.length}`
+        : opciones.borrador
         ? `Borrador: vista previa sin valor tributario. Al emitir se asignan el folio y el timbre del SII · Página ${i + 1} de ${paginas.length}`
         : `Representación generada desde el XML del documento tributario electrónico · Página ${i + 1} de ${paginas.length}`,
     );

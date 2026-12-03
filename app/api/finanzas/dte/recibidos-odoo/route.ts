@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       try {
         const r = await completarRecibidosDesdeOdoo(empresa, { desde, hasta: Date.now() + 270_000, alAvanzar: (t) => escribir(`<div>${esc(t)}</div>`) });
         const titulo = r.pendientes > 0 ? `⏳ Faltan ${r.pendientes}: recarga para seguir.` : r.errores.length ? `⚠️ Terminó con ${r.errores.length} errores.` : "✅ Listo.";
-        escribir(`<p><b>${esc(titulo)}</b></p><p>Sin archivo ${r.sinArchivo} · en Odoo ${r.enOdoo} · completados ${r.completados}</p>${r.errores.map((e) => `<div style="color:#c0262d">${esc(e)}</div>`).join("")}<pre>${esc(JSON.stringify(r))}</pre>`);
+        escribir(`<p><b>${esc(titulo)}</b></p><p>Sin archivo ${r.sinArchivo} · en Odoo ${r.enOdoo} · completados desde Odoo ${r.completados} · PDF de SimpleFactura ${r.deSimpleFactura}</p>${r.errores.map((e) => `<div style="color:#c0262d">${esc(e)}</div>`).join("")}<pre>${esc(JSON.stringify(r))}</pre>`);
       } catch (e) {
         escribir(`<p style="color:#c0262d"><b>Falló:</b> ${esc(e instanceof Error ? e.message : String(e))}</p>`);
       }

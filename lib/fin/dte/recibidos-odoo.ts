@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "../../supabase-admin";
 import { odooSearchRead } from "../../odoo/cliente";
 import { archivarDte } from "./archivo";
+import { proveedorDe } from "./servicio";
 
 // -----------------------------------------------------------------------------
 //  Completar con Odoo el PDF y el XML de los documentos RECIBIDOS del archivo (fin_dte_archivo) que llegaron sin
@@ -34,6 +35,8 @@ export interface ResultadoRecibidosOdoo {
   /** De esos, los que Odoo tiene con XML. */
   enOdoo: number;
   completados: number;
+  /** PDF originales traídos de SimpleFactura (los que Odoo no tiene). */
+  deSimpleFactura: number;
   errores: string[];
   /** Se cortó por tiempo: falta completar algunos (se retoman en la próxima corrida). */
   pendientes: number;
@@ -43,14 +46,14 @@ export async function completarRecibidosDesdeOdoo(
   empresa: { id: string; nombre: string; rut: string | null },
   opciones: { desde: string; hasta?: number; alAvanzar?: (texto: string) => void },
 ): Promise<ResultadoRecibidosOdoo> {
-  const r: ResultadoRecibidosOdoo = { sinArchivo: 0, enOdoo: 0, completados: 0, errores: [], pendientes: 0 };
+  const r: ResultadoRecibidosOdoo = { sinArchivo: 0, enOdoo: 0, completados: 0, deSimpleFactura: 0, errores: [], pendientes: 0 };
   if (soloRut(empresa.rut) !== RUT_ODOO) return r;
 
   const filas: any[] = [];
   for (let i = 0; ; i += 1000) {
     const { data, error } = await supabaseAdmin
       .from("fin_dte_archivo")
-      .select("id, tipo_dte, folio, fecha, rut_contraparte, nombre_contraparte, neto, iva, exento, total, documento_id, origen, pdf_ref, xml_ref")
+      .select("id, tipo_dte, folio, fecha, rut_contraparte, nombre_contraparte, neto, iva, exento, total, documento_id, origen, pdf_ref, xml_ref, actualizado_en")
       .eq("empresa_id", empresa.id)
       .eq("clase", "recibido")
       .gte("fecha", opciones.desde)
@@ -106,6 +109,41 @@ export async function completarRecibidosDesdeOdoo(
         opciones.alAvanzar?.(`${etiqueta}: PDF y XML guardados${pdf ? " (PDF de Odoo)" : " (PDF armado desde el XML)"}`);
       } else {
         r.errores.push(`${etiqueta}: ${aviso ?? "no quedó con PDF y XML"}`);
+      }
+    }
+  }
+  // 2) Los que Odoo no tiene y siguen sin PDF: el PDF original desde SimpleFactura, si la cuenta está conectada.
+  //    Primero los que hace más tiempo no se intentan (al fallar se marca la hora del intento, así cada corrida avanza
+  //    con otros); la API admite 2 llamadas por segundo. El XML no lo entrega: queda pendiente.
+  const enOdoo = new Set(pares.map((x) => x.f.id));
+  const restantes = filas.filter((f) => !f.pdf_ref && !enOdoo.has(f.id)).sort((a, b) => String(a.actualizado_en ?? "").localeCompare(String(b.actualizado_en ?? "")));
+  if (restantes.length && r.pendientes === 0) {
+    const sf = await proveedorDe(empresa.id, "consulta").catch(() => null);
+    if (sf?.prov.pdfRecibido) {
+      for (let i = 0; i < restantes.length; i++) {
+        if (opciones.hasta && Date.now() > opciones.hasta) {
+          r.pendientes += restantes.length - i;
+          break;
+        }
+        const f = restantes[i];
+        const etiqueta = `${f.tipo_dte === 34 ? "FEX" : f.tipo_dte === 61 ? "NC" : "FAC"} ${f.folio} ${f.nombre_contraparte ?? f.rut_contraparte}`;
+        const inicio = Date.now();
+        const pdf = await sf.prov.pdfRecibido(sf.cfg.emisor, { tipoDte: f.tipo_dte, folio: String(f.folio), rutEmisor: f.rut_contraparte }).catch(() => null);
+        if (pdf && pdf.length > 500 && pdf.subarray(0, 5).toString() === "%PDF-") {
+          const aviso = await archivarDte(empresa, {
+            clase: "recibido", tipoDte: f.tipo_dte, folio: f.folio, fecha: f.fecha, rut: f.rut_contraparte || null, nombre: f.nombre_contraparte,
+            neto: f.neto, iva: f.iva, exento: f.exento, total: f.total, documentoId: f.documento_id, pdf, origen: f.origen ?? "sii_rcv",
+          });
+          if (aviso) r.errores.push(`${etiqueta}: ${aviso}`);
+          else {
+            r.deSimpleFactura++;
+            opciones.alAvanzar?.(`${etiqueta}: PDF original de SimpleFactura`);
+          }
+        } else {
+          await supabaseAdmin.from("fin_dte_archivo").update({ actualizado_en: new Date().toISOString() }).eq("id", f.id);
+        }
+        const espera = 550 - (Date.now() - inicio);
+        if (espera > 0) await new Promise((ok) => setTimeout(ok, espera));
       }
     }
   }
