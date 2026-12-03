@@ -1,4 +1,4 @@
-import { IconBell, IconBuildingBank, IconCalculator, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconBuildingBank, IconCalculator, IconChevronRight, IconCreditCard, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
 import { plantillasDeCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { FALTA_SQL_AVISOS, avisosDeHoy, configAvisosArriendo, type AvisoPendiente, type ConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
 import { configComprasMes, type ConfigComprasMes } from "@/lib/fin/automatizaciones/compras-mes";
@@ -134,14 +134,14 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       {ver === "plantillas" && <Plantillas plantillas={plantillas} correo={ctx.usuario.correo} esAdmin={esAdmin} />}
 
       {ver === "automatizaciones" && avisos && (
-        <div className="max-w-5xl space-y-8">
+        <div className="max-w-3xl space-y-6">
           <CategoriaAuto titulo="Arriendos" icono={<IconBell size={14} />}>
-            <Automatizacion titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció.">
+            <Automatizacion titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció." estado={estadoAvisos(avisos.config)} ancho="max-w-5xl">
               <AvisosArriendo {...avisos} esAdmin={esAdmin} />
             </Automatizacion>
           </CategoriaAuto>
           <CategoriaAuto titulo="Compras y contabilidad" icono={<IconShoppingCart size={14} />}>
-            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes.">
+            <Automatizacion titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes." estado={estadoComprasMes(comprasMes!)} ancho="max-w-3xl">
               <ExcelComprasMes hoy={ctx.hoy} config={comprasMes!} esAdmin={esAdmin} />
             </Automatizacion>
           </CategoriaAuto>
@@ -533,22 +533,50 @@ function FormPlantilla({ pl }: { pl?: PlantillaCondiciones }) {
 function CategoriaAuto({ titulo, icono, children }: { titulo: string; icono: React.ReactNode; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">{icono} {titulo}</h2>
-      <div className="space-y-5">{children}</div>
+      <h2 className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">{icono} {titulo}</h2>
+      <div className="space-y-2">{children}</div>
     </section>
   );
 }
 
-function Automatizacion({ titulo, texto, children }: { titulo: string; texto: string; children: React.ReactNode }) {
+type EstadoAuto = { activo: boolean; texto: string };
+
+/**
+ * Una automatización plegada: una fila con el nombre, qué hace y si está andando. Al hacer clic se abre
+ * su configuración en una ventana, para que la página no sea un solo pergamino de formularios.
+ */
+function Automatizacion({ titulo, texto, estado, ancho, children }: { titulo: string; texto: string; estado: EstadoAuto; ancho?: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-2.5">
-      <div>
-        <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
-        <p className="mt-0.5 text-xs text-gris">{texto}</p>
-      </div>
+    <ConVentana
+      titulo={titulo}
+      descripcion={texto}
+      ancho={ancho}
+      className={`${TARJETA} group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:border-naranjo/50`}
+      boton={
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-tinta group-hover:text-naranjo">{titulo}</span>
+            <span className="mt-0.5 block text-xs text-gris">{texto}</span>
+          </span>
+          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${estado.activo ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}`}>{estado.texto}</span>
+          <IconChevronRight size={16} className="shrink-0 text-gris group-hover:text-naranjo" />
+        </>
+      }
+    >
       {children}
-    </div>
+    </ConVentana>
   );
+}
+
+function estadoAvisos(config: ConfigAvisosArriendo | null): EstadoAuto {
+  if (!config) return { activo: false, texto: "Sin configurar" };
+  if (!config.activo) return { activo: false, texto: "Apagado" };
+  const n = config.destinatarios.length;
+  return n > 0 ? { activo: true, texto: `Activo · ${n} persona${n === 1 ? "" : "s"}` } : { activo: false, texto: "Activo · sin destinatarios" };
+}
+
+function estadoComprasMes(config: ConfigComprasMes): EstadoAuto {
+  return config.activo ? { activo: true, texto: `Envío el día ${config.dia}` } : { activo: false, texto: "Solo descarga" };
 }
 
 function ExcelComprasMes({ hoy, config, esAdmin }: { hoy: string; config: ConfigComprasMes; esAdmin: boolean }) {
