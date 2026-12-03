@@ -1,0 +1,245 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { IconChevronDown, IconLink, IconLoader2, IconSearch, IconWand } from "@tabler/icons-react";
+import { categorizarMovimientoAction, conciliarMovimientoAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { clp } from "@/lib/fin/reglas";
+import type { MovimientoVista } from "@/lib/fin/datos";
+import SelectorClasificacion, { type OpcionCategoria, type OpcionSubcategoria } from "./SelectorClasificacion";
+import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
+import ElegirDocumentos from "./ElegirDocumentos";
+import { BOTON, BOTON_SEC, BotonAccion, ConVentana, SubirAdjunto } from "./ui";
+import { pedirTexto } from "./dialogos";
+
+interface Ref {
+  id: string;
+  nombre: string;
+}
+
+/** Campo suelto del formulario de «Más datos»: etiqueta chica arriba y un campo bajo. */
+const CAMPO_C =
+  "min-h-9 w-full rounded-lg border border-transparent bg-tinta/[0.05] px-2.5 py-1.5 text-[13px] text-tinta placeholder:text-gris-suave transition hover:bg-tinta/[0.07] focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-2 focus:ring-cian/15";
+
+function Etiqueta({ texto, children }: { texto: string; children: React.ReactNode }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-0.5 block text-[10.5px] font-semibold uppercase tracking-wide text-gris">{texto}</span>
+      {children}
+    </label>
+  );
+}
+
+/** El número del paso: «1» documento, «2» clasificar. */
+function Paso({ n, titulo, ayuda }: { n: number; titulo: string; ayuda: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-naranjo/10 text-[11px] font-bold text-naranjo">{n}</span>
+      <span className="text-[13px] font-bold text-tinta">{titulo}</span>
+      <span className="text-[11.5px] text-gris">{ayuda}</span>
+    </div>
+  );
+}
+
+/**
+ * Lo que se abre al tocar un movimiento del banco, en tres pasos y compacto:
+ *   1 · ¿Es el pago de una factura? Se concilia con su documento (la ventana sugiere los que podrían ser) y el movimiento se
+ *       clasifica solo con lo del documento. Si ya calza justo con uno, se avisa y se concilia con un clic.
+ *   2 · ¿O solo clasificarlo? Categoría y subcategoría de la lista maestra, proyecto y «tiene respaldo»: con esas tres cosas el
+ *       movimiento sale de «Por aclarar». El resto de los datos (a quién preguntar, documento, rendición, comentario) va plegado.
+ *   3 · Otras acciones: respaldo adjunto, guardar una regla para los próximos, o dejarlo conciliado sin documento.
+ */
+export default function PanelMovimiento({
+  m, sug, calce, categorias, subcategorias, proyectos, siguienteId, alCerrar, alAbrir,
+}: {
+  m: MovimientoVista;
+  sug: MovimientoVista["sugerencia"];
+  calce?: CalceSugerido;
+  categorias: OpcionCategoria[];
+  subcategorias: OpcionSubcategoria[];
+  proyectos: Ref[];
+  /** El movimiento que sigue en la lista, para «Guardar y siguiente». */
+  siguienteId: string | null;
+  alCerrar: () => void;
+  alAbrir: (id: string) => void;
+}) {
+  const conciliado = m.conciliaciones > 0;
+  const abono = m.monto > 0;
+  return (
+    <div className="space-y-2.5 border-t border-borde bg-tinta/[0.015] px-4 py-3">
+      {conciliado ? (
+        <p className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2 text-[12.5px] text-tinta">
+          <IconLink size={15} className="shrink-0 text-ok" /> Este movimiento ya está conciliado con un documento. Aquí abajo puedes corregir su clasificación.
+        </p>
+      ) : (
+        <section className="rounded-xl border border-borde bg-superficie p-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Paso n={1} titulo={abono ? "¿Es el cobro de una factura?" : "¿Es el pago de una factura?"} ayuda="Concíliala con su documento y el movimiento se clasifica solo." />
+            </div>
+            <ConVentana
+              boton={<><IconSearch size={14} /> Buscar documento…</>}
+              titulo="Conciliar con documentos"
+              descripcion={abono ? "Facturas emitidas que podrían ser. Elige una o varias." : "Facturas recibidas que podrían ser. Elige una o varias."}
+              ancho="max-w-3xl"
+              className={calce ? BOTON_SEC : BOTON}
+            >
+              {(cerrar) => <ElegirDocumentos movimiento={{ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto }} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+          {calce && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.07] px-2.5 py-1.5">
+              <IconLink size={15} className="shrink-0 text-ok" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-ok">Calza justo</span>
+              <span className="min-w-0 flex-1 text-[12.5px] text-tinta">
+                <span className="font-semibold">{calce.documentos.map((d) => d.etiqueta).join(" + ")}</span> · {calce.documentos[0].cliente} · <span className="tabular-nums">{clp(calce.suma)}</span>
+                {calce.documentos.some((d) => d.porConciliar) && <span className="ml-1.5 rounded-full bg-violet-500/10 px-1.5 py-px text-[10px] font-semibold text-violet-700">por conciliar</span>}
+                {calce.pagoProgramado && <span className="text-gris"> · ya tiene el pago programado {calce.pagoProgramado}: se marca pagado</span>}
+              </span>
+              <ConVentana
+                boton="Revisar y conciliar"
+                titulo={calce.sentido === "cargo" ? "Revisar antes de conciliar el cargo" : "Revisar antes de conciliar el abono"}
+                descripcion={calce.sentido === "cargo" ? "Este cargo del banco calza con facturas recibidas por RUT del proveedor y monto exacto." : "Este abono del banco calza con facturas emitidas por RUT y monto exacto."}
+                ancho="max-w-3xl"
+                className={BOTON}
+              >
+                {(cerrar) => <RevisarCalces calces={[calce]} alCerrar={cerrar} />}
+              </ConVentana>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="rounded-xl border border-borde bg-superficie p-2.5">
+        <FormClasificar m={m} sug={sug} categorias={categorias} subcategorias={subcategorias} proyectos={proyectos} haySiguiente={Boolean(siguienteId)} alGuardar={(siguiente) => (siguiente && siguienteId ? alAbrir(siguienteId) : alCerrar())} paso={conciliado ? null : 2} />
+      </section>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-gris">Otras acciones</span>
+        <SubirAdjunto entidadTipo="movimiento" entidadId={m.id} tipo="comprobante" texto="Adjuntar respaldo" />
+        {m.categoriaId && !m.faltaSubcategoria && (
+          <>
+            <BotonAccion
+              accion={async () => {
+                const patron = await pedirTexto({
+                  titulo: "¿Qué texto de la glosa reconoce este tipo de movimiento?",
+                  ayuda: "Los próximos movimientos que lo contengan se clasificarán solos, con esta misma categoría y subcategoría.",
+                  inicial: m.glosa.split(/\s+/).slice(0, 3).join(" "),
+                  boton: "Guardar regla",
+                });
+                if (!patron) return { ok: true };
+                return reglaDesdeMovimientoAction(m.id, "texto", patron);
+              }}
+              titulo="Los próximos movimientos con este texto en la glosa se clasificarán solos"
+              className={BOTON_SEC}
+            >
+              <IconWand size={14} /> Regla por texto
+            </BotonAccion>
+            {m.contraparteRut && (
+              <BotonAccion accion={() => reglaDesdeMovimientoAction(m.id, "rut", "")} titulo="Los próximos movimientos de este RUT se clasificarán solos" className={BOTON_SEC}>
+                <IconWand size={14} /> Regla por RUT {m.contraparteRut}
+              </BotonAccion>
+            )}
+          </>
+        )}
+        {m.estado === "Por aclarar" && m.categoriaId && !m.faltaSubcategoria && (
+          <BotonAccion accion={() => conciliarMovimientoAction(m.id, "otro", null)} titulo="Lo deja conciliado sin ligarlo a ninguna factura" className={BOTON_SEC}>
+            Conciliar sin documento
+          </BotonAccion>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** El formulario de clasificar: categoría, subcategoría y proyecto en una fila, «tiene respaldo» a la vista y el resto plegado. */
+function FormClasificar({
+  m, sug, categorias, subcategorias, proyectos, haySiguiente, alGuardar, paso,
+}: {
+  m: MovimientoVista;
+  sug: MovimientoVista["sugerencia"];
+  categorias: OpcionCategoria[];
+  subcategorias: OpcionSubcategoria[];
+  proyectos: Ref[];
+  haySiguiente: boolean;
+  alGuardar: (siguiente: boolean) => void;
+  paso: number | null;
+}) {
+  const router = useRouter();
+  const formulario = useRef<HTMLFormElement>(null);
+  const [pendiente, iniciar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [mas, setMas] = useState(Boolean(m.responsable || m.documentoRef || m.comentario));
+
+  const guardar = (siguiente: boolean) => {
+    if (!formulario.current) return;
+    // Los campos de «Más datos» siguen en el formulario aunque estén plegados: así guardar no borra lo que ya tenían.
+    const fd = new FormData(formulario.current);
+    setError(null);
+    iniciar(async () => {
+      const r = await categorizarMovimientoAction(m.id, fd);
+      if (!r.ok) return setError(r.error);
+      router.refresh();
+      alGuardar(siguiente);
+    });
+  };
+
+  return (
+    <form
+      ref={formulario}
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        guardar(false);
+      }}
+    >
+      {paso ? <Paso n={paso} titulo="¿O solo clasificarlo?" ayuda="Categoría y subcategoría; con «tiene respaldo» sale de «Por aclarar»." /> : <Paso n={1} titulo="Clasificación" ayuda="Categoría y subcategoría; con «tiene respaldo» sale de «Por aclarar»." />}
+      {sug && (
+        <p className={`line-clamp-2 text-[11.5px] ${sug.origen === "ia" ? "text-naranjo" : "text-violet-700"}`} title={sug.motivo}>
+          {sug.origen === "ia" ? sug.motivo : `Sugerencia: ${sug.motivo}`}. Ya viene elegida: revísala y guarda.
+        </p>
+      )}
+      <SelectorClasificacion
+        monto={m.monto}
+        categorias={categorias}
+        subcategorias={subcategorias}
+        categoriaInicial={m.categoriaId ?? sug?.categoriaId ?? null}
+        subcategoriaInicial={m.categoriaId ? m.subcategoriaId ?? null : sug?.subcategoriaId ?? null}
+        extra={
+          <Etiqueta texto="Proyecto">
+            <select name="proyectoId" defaultValue={m.proyectoId ?? sug?.proyectoId ?? ""} className={CAMPO_C}>
+              <option value="">—</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre}</option>
+              ))}
+            </select>
+          </Etiqueta>
+        }
+      />
+      <div className={`grid gap-2 sm:grid-cols-2 lg:grid-cols-4 ${mas ? "" : "hidden"}`}>
+        <Etiqueta texto="A quién preguntar"><input name="responsable" defaultValue={m.responsable ?? ""} placeholder="Titular de la tarjeta, JP…" className={CAMPO_C} /></Etiqueta>
+        <Etiqueta texto="Documento relacionado"><input name="documentoRef" defaultValue={m.documentoRef ?? ""} placeholder="Factura, OC, nómina…" className={CAMPO_C} /></Etiqueta>
+        <Etiqueta texto="Rendición (Rendir Gastos)"><input name="rendicionRef" placeholder="N° o nombre" className={CAMPO_C} /></Etiqueta>
+        <Etiqueta texto="Comentario"><input name="comentario" defaultValue={m.comentario ?? ""} className={CAMPO_C} /></Etiqueta>
+      </div>
+      {error && <p role="alert" className="rounded-lg bg-rose-500/[0.08] px-2.5 py-1.5 text-[12.5px] font-medium text-alerta">{error}</p>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex items-center gap-1.5 text-[13px] text-tinta" title="Sin respaldo el movimiento sigue «Por aclarar»">
+          <input type="checkbox" name="tieneRespaldo" defaultChecked={m.tieneRespaldo} /> Tiene respaldo <span className="hidden text-[11px] text-gris sm:inline">(boleta, factura o comprobante)</span>
+        </label>
+        <button type="button" onClick={() => setMas((x) => !x)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-naranjo hover:underline" aria-expanded={mas}>
+          Más datos <IconChevronDown size={13} className={`transition ${mas ? "rotate-180" : ""}`} />
+        </button>
+        <span className="flex-1" />
+        {haySiguiente && (
+          <button type="button" disabled={pendiente} onClick={() => guardar(true)} className={BOTON_SEC}>
+            Guardar y siguiente →
+          </button>
+        )}
+        <button type="submit" disabled={pendiente} className={BOTON}>
+          {pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar
+        </button>
+      </div>
+    </form>
+  );
+}

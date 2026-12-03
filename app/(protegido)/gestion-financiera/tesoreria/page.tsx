@@ -1,4 +1,3 @@
-import { DTE_CORTO } from "@/lib/fin/modelo";
 import Link from "next/link";
 import { IconBuildingBank, IconCreditCard, IconPlus } from "@tabler/icons-react";
 import { RUTA_FIN, cargarVista, RUTA_VENTAS, RUTA_COMPRAS, gastosRendidos, ultimoLoteAceptado } from "@/lib/fin/datos";
@@ -54,22 +53,13 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
         {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
       </div>
     ) : null;
-  const facturasAbiertas = v.documentos
-    .filter((d) => d.direccion === "emitido" && d.estado === "vigente" && [33, 34, 56].includes(d.tipoDte) && d.saldo > 0 && !d.cedido)
-    .map((d) => ({ id: d.id, folio: d.folio, clienteId: d.contraparteId, clienteNombre: d.razonSocial, fechaEmision: d.fechaEmision, vence: d.fechaVencimiento, saldo: d.saldo }));
-  // Pagos y cobros que todavía no se ligan a un movimiento del banco: lo que el banco puede confirmar.
-  const pagosProgramados = v.pagos
+  // Pagos que todavía no se ligan a un movimiento del banco: la bandeja avisa «Calza con pago …» cuando el monto es igual.
+  const pagosSinBanco = v.pagos
     .filter((p) => (p.estado === "programado" || p.estado === "pagado") && !p.movimientoId)
     // Un programado cuya factura ya se pagó por otro lado no se ofrece (se pagaría dos veces).
     .filter((p) => p.estado !== "programado" || p.aplicaciones.length === 0 || p.aplicaciones.some((a) => (v.documentos.find((d) => d.id === a.documentoId)?.saldo ?? 0) > 0))
-    .map((p) => ({ id: p.id, numero: p.numero, monto: p.monto, proveedor: p.proveedorId ? v.nombreDe.get(p.proveedorId) ?? null : null, fecha: p.fechaPago ?? p.fechaProgramada, hecho: p.estado === "pagado" }));
-  const cobrosSinBanco = v.cobros
-    .filter((c) => c.estado !== "anulado" && !c.movimientoId)
-    .map((c) => ({ id: c.id, numero: c.numero, monto: c.monto, cliente: c.clienteId ? v.nombreDe.get(c.clienteId) ?? null : null, fecha: c.fecha }));
+    .map((p) => ({ id: p.id, numero: p.numero, monto: p.monto }));
   const cuentasActivas = v.cuentas.filter((c) => c.activa);
-  const porConciliar = v.documentos
-    .filter((d) => d.porConciliar && ![61, 52].includes(d.tipoDte))
-    .map((d) => ({ id: d.id, direccion: d.direccion, tipo: DTE_CORTO[d.tipoDte] ?? String(d.tipoDte), folio: d.folio, fecha: d.fechaEmision, nombre: d.razonSocial, rut: d.rutContraparte, monto: Math.max(0, d.total - d.aplicado) }));
   // Los abonos y cargos que calzan justo con sus facturas (mismo RUT y monto) y la última tanda conciliada de cada uno, para poder deshacerla.
   const calces = pestanaBanco ? calcesDelBanco(v) : {};
   // Los movimientos con sugerencia completa de todo el banco (no solo de la página que se ve), para revisarlos antes de aceptarlos.
@@ -208,14 +198,9 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               categorias={v.categorias.filter((c) => c.activa).sort((a, b) => a.orden - b.orden).map((c) => ({ id: c.id, nombre: c.nombre, sentido: c.sentido, requiereProyecto: c.requiereProyecto, afectaResultado: c.afectaResultado }))}
               subcategorias={v.subcategorias.filter((s) => s.activa).map((s) => ({ id: s.id, categoriaId: s.categoriaId, nombre: s.nombre }))}
               proyectos={v.proyectos.filter((p) => p.estado === "activo").map((p) => ({ id: p.id, nombre: p.nombre }))}
-              facturas={facturasAbiertas}
-              pagos={pagosProgramados}
-              cobros={cobrosSinBanco}
-              porConciliar={porConciliar}
+              pagos={pagosSinBanco}
               calces={calces}
               sugeridosRevision={sugeridosRevision}
-              cuentasBanco={cuentasActivas.filter((c) => c.tipo === "banco").map((c) => ({ id: c.id, nombre: c.nombre }))}
-              hoy={v.hoy}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
             />
             {pager}
