@@ -191,7 +191,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       )}
 
       {ver === "recibidos" && (
-        <RecibidosDocumentos empresaId={ctx.empresa.id} ruta={RUTA} sp={sp} recibidos={recibidos} plazoDias={v.p.plazoReclamoFacturaDias} />
+        <RecibidosDocumentos empresaId={ctx.empresa.id} ruta={RUTA} sp={sp} recibidos={recibidos} plazoDias={v.p.plazoReclamoFacturaDias} puedeTraerDeOdoo={ctx.usuario.rol === "admin"} />
       )}
 
       {ver === "cesiones" && (

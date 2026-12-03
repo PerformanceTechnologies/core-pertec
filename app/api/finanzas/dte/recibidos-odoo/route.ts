@@ -9,7 +9,7 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /**
  * Completa con Odoo el PDF y el XML de los recibidos que están «Sin archivo» en Facturación › Recibidos.
- * Solo administradores, para la empresa activa. Se puede repetir: lo que ya tiene archivo no se toca.
+ * Solo administradores, para la empresa activa. Lo usa el botón «Traer de Odoo» de Recibidos (con &formato=json). Se puede repetir: lo que ya tiene archivo no se toca.
  *   /api/finanzas/dte/recibidos-odoo?desde=2026-11-01
  * Lo mismo corre cada día con el cron de recibidos (últimos 60 días).
  */
@@ -19,6 +19,14 @@ export async function GET(request: NextRequest) {
   const d = request.nextUrl.searchParams.get("desde") ?? "";
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "2026-01-01";
   const empresa = { id: ctx.empresa.id, nombre: ctx.empresa.nombre, rut: (ctx.empresa as { rut?: string | null }).rut ?? null };
+
+  if (request.nextUrl.searchParams.get("formato") === "json") {
+    try {
+      return NextResponse.json(await completarRecibidosDesdeOdoo(empresa, { desde, hasta: Date.now() + 270_000 }));
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    }
+  }
 
   const cod = new TextEncoder();
   const flujo = new ReadableStream<Uint8Array>({
