@@ -1,5 +1,14 @@
 # Gestión financiera · Cambios
 
+## 2026-12-03 · Conciliar una nómina de pagos a proveedores con sus facturas
+
+- **El problema:** una nómina de pago masivo aparece en la cartola como UN solo cargo («NOMINA30.11.2026»), aunque pague a muchos proveedores, y quedaba «Por aclarar». Emisso entrega cada pago de la nómina con el RUT y el monto del beneficiario, y el Core ya liga cada nómina con su cargo de Tesorería: ahora se cruzan.
+- **Tesorería › Banco diario:** los cargos que son una nómina muestran «Nómina · N pagos calzan con facturas» y, al abrirlos, un cuadro «Este cargo es una nómina de pagos» con **Revisar la nómina**.
+- **La ventana** lista los pagos a **proveedores** que calzan con una factura recibida abierta (mismo RUT y monto exacto, igual que los cargos), con proveedor, factura y monto, y una casilla por pago. Aparte, plegado, lo que no se concilia de un clic: proveedores cuyo pago no calza (se concilian a mano) y pagos que el banco no ejecutó. Los pagos a personas (sueldos) **no se muestran**: solo se dice cuántos son y cuánto suman; no se exponen nombres ni RUT de personas.
+- **Al confirmar**, a cada proveedor marcado le nace su pago (ya pagado) con sus facturas y todos quedan ligados al mismo cargo; si la factura ya tenía ese pago programado, se marca pagado ese en vez de crear otro. El cargo queda conciliado por lo que tiene factura; el resto de la nómina sigue sin factura (la ventana dice cuánto). El servidor vuelve a comprobar todo, y queda una tanda con **Deshacer durante 7 días** (el aviso dice «N cargos con M pagos a proveedores»).
+- **Tesorería › Conciliaciones:** cuando un cargo tiene varios pagos, cada fila muestra solo lo que pagó ese pago (y dice «parte de un movimiento con varios pagos»); los movimientos se cuentan sin repetir.
+- Sin migración (usa `fin_banco_nominas` y `fin_banco_nomina_lineas` de la 0013). La regla vive en `lib/fin/nomina-calce.ts` (`npm run probar-nomina-calce`) y lo que escribe, en `lib/fin/conciliar-nomina.ts`.
+
 ## 2026-12-03 · Tesorería: el panel de cada movimiento, compacto y con un buscador de documentos
 
 - **Panel compacto en tres pasos.** Al tocar un movimiento del banco ya no se abre el formulario largo de dos columnas: ahora son (1) **¿Es el pago o cobro de una factura?** con el botón «Buscar documento…», (2) **¿O solo clasificarlo?** con categoría, subcategoría y proyecto en una sola fila, y (3) **Otras acciones** (adjuntar respaldo, reglas, conciliar sin documento). «Tiene respaldo» queda a la vista junto al botón Guardar (sin respaldo el movimiento sigue «Por aclarar») y lo demás (a quién preguntar, documento relacionado, rendición, comentario) va plegado en «Más datos»; guardar no borra lo que ya tenían.

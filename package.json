@@ -49,6 +49,7 @@
     "probar-banco-emisso": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-banco-emisso.mts",
     "probar-simplefactura": "node --env-file=.env.local --import tsx scripts/e2e-simplefactura.mts",
     "probar-calce-auto": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-calce-auto.mts",
+    "probar-nomina-calce": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-nomina-calce.mts",
     "probar-candidatos-conciliacion": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-candidatos-conciliacion.mts",
     "probar-sugeridos-revision": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-sugeridos-revision.mts",
     "probar-dte": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-dte.mts",

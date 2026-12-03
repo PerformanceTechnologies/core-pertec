@@ -32,10 +32,12 @@ function Bloque({ titulo, etiqueta, filas, vacio }: { titulo: string; etiqueta: 
   if (filas.length === 0) return <Seccion titulo={titulo}><p className="text-sm text-gris">{vacio}</p></Seccion>;
   const total = filas.reduce((s, f) => s + f.monto, 0);
   const facturas = filas.reduce((s, f) => s + f.documentos.length, 0);
+  // Una nómina del banco es UN movimiento con varios pagos: los movimientos se cuentan sin repetir.
+  const movimientos = new Set(filas.map((f) => f.movimientoId)).size;
   return (
     <Seccion titulo={titulo}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi etiqueta="Movimientos conciliados" valor={String(filas.length)} detalle={`con ${facturas} ${facturas === 1 ? "factura" : "facturas"}`} />
+        <Kpi etiqueta="Movimientos conciliados" valor={String(movimientos)} detalle={`con ${facturas} ${facturas === 1 ? "factura" : "facturas"}${filas.length > movimientos ? ` en ${filas.length} ${etiqueta === "Pago" ? "pagos" : "cobros"}` : ""}`} />
         <Kpi etiqueta="Monto" valor={clp(total)} />
         <Kpi etiqueta="Más reciente" valor={fechaCl(filas[0].fecha)} detalle={`el más antiguo: ${fechaCl(filas[filas.length - 1].fecha)}`} />
       </div>
@@ -51,7 +53,10 @@ function Bloque({ titulo, etiqueta, filas, vacio }: { titulo: string; etiqueta: 
               <tr key={f.id} className="border-b border-borde/60 last:border-0">
                 <td className={`${TD} whitespace-nowrap text-gris`}>{fechaCl(f.fecha)}</td>
                 <td className={`${TD} max-w-[20rem] truncate`} title={f.glosa ?? ""}>{f.glosa ?? <span className="text-gris-suave">(movimiento fuera de la vista)</span>}</td>
-                <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{clp(f.monto)}</td>
+                <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>
+                  {clp(f.monto)}
+                  {f.compartido && <span className="block text-[11px] font-normal text-gris">parte de un movimiento con varios {f.tipo === "pago" ? "pagos" : "cobros"}</span>}
+                </td>
                 <td className={`${TD} whitespace-nowrap`}>
                   <span className="font-semibold text-tinta">{f.numero}</span>
                   {f.referencia && <span className="block max-w-[14rem] truncate text-[11px] text-gris" title={f.referencia}>{f.referencia}</span>}

@@ -9,6 +9,7 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
 import { ETIQUETA_ORIGEN } from "@/lib/fin/clasificacion";
 import type { SugeridoRevision } from "@/lib/fin/sugeridos-revision";
+import type { ResumenNomina } from "@/lib/fin/nomina-calce";
 import { Chip } from "./piezas";
 import type { OpcionCategoria, OpcionSubcategoria } from "./SelectorClasificacion";
 import { BOTON, BOTON_SEC, BotonAccion, ConVentana } from "./ui";
@@ -66,10 +67,12 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
  * La bandeja del banco diario: cada movimiento con su clasificación sugerida (un clic), y al abrirlo, categoría y
  * subcategoría de la lista maestra, proyecto, a quién preguntar, respaldo, «es un cobro / es un pago» y guardar regla.
  */
-export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [] }: {
+export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [], nominas = {} }: {
   movimientos: MovimientoVista[];
   /** Abonos (con facturas emitidas) y cargos (con facturas recibidas) que calzan exacto, por id de movimiento (de todo el banco, no solo de lo que se ve). */
   calces?: Record<string, CalceSugerido>;
+  /** Los cargos que son una nómina de pago masivo del banco, por id de movimiento (cuántos pagos a proveedores calzan con facturas). */
+  nominas?: Record<string, ResumenNomina>;
   /** Movimientos sin clasificar con una sugerencia completa (de todo el banco), para revisarlos y aceptarlos en bloque. */
   sugeridosRevision?: SugeridoRevision[];
   /** Pendientes que la IA todavía no revisa (sin clasificar, sin sugerencia, no nóminas). */
@@ -195,6 +198,12 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                     />
                   </span>
                 )}
+                {nominas[m.id] && (
+                  <Chip
+                    texto={nominas[m.id].proveedores > 0 ? `Nómina · ${nominas[m.id].proveedores} ${nominas[m.id].proveedores === 1 ? "pago calza" : "pagos calzan"} con facturas` : `Nómina · ${nominas[m.id].pagos} pagos`}
+                    tono={nominas[m.id].proveedores > 0 ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}
+                  />
+                )}
                 {calce && <Chip texto={`Calza con ${calce.documentos.map((d) => d.etiqueta).join(" + ")} · ${calce.documentos[0].cliente}`} tono="bg-emerald-500/10 text-ok" />}
                 {pagosCalzan.length > 0 && <Chip texto={`Calza con pago ${pagosCalzan[0].numero}`} tono="bg-emerald-500/10 text-ok" />}
                 <Chip
@@ -209,6 +218,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                   m={m}
                   sug={m.sugerencia}
                   calce={calce}
+                  nomina={nominas[m.id]}
                   categorias={categorias}
                   subcategorias={subcategorias}
                   proyectos={proyectos}

@@ -2,13 +2,15 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IconChevronDown, IconLink, IconLoader2, IconSearch, IconWand } from "@tabler/icons-react";
+import { IconChevronDown, IconLink, IconListDetails, IconLoader2, IconSearch, IconWand } from "@tabler/icons-react";
 import { categorizarMovimientoAction, conciliarMovimientoAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
+import type { ResumenNomina } from "@/lib/fin/nomina-calce";
 import SelectorClasificacion, { type OpcionCategoria, type OpcionSubcategoria } from "./SelectorClasificacion";
 import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
 import ElegirDocumentos from "./ElegirDocumentos";
+import RevisarNomina from "./RevisarNomina";
 import { BOTON, BOTON_SEC, BotonAccion, ConVentana, SubirAdjunto } from "./ui";
 import { pedirTexto } from "./dialogos";
 
@@ -50,11 +52,13 @@ function Paso({ n, titulo, ayuda }: { n: number; titulo: string; ayuda: string }
  *   3 · Otras acciones: respaldo adjunto, guardar una regla para los próximos, o dejarlo conciliado sin documento.
  */
 export default function PanelMovimiento({
-  m, sug, calce, categorias, subcategorias, proyectos, siguienteId, alCerrar, alAbrir,
+  m, sug, calce, nomina, categorias, subcategorias, proyectos, siguienteId, alCerrar, alAbrir,
 }: {
   m: MovimientoVista;
   sug: MovimientoVista["sugerencia"];
   calce?: CalceSugerido;
+  /** Si el cargo es una nómina de pago masivo del banco: cuántos pagos a proveedores calzan con sus facturas. */
+  nomina?: ResumenNomina;
   categorias: OpcionCategoria[];
   subcategorias: OpcionSubcategoria[];
   proyectos: Ref[];
@@ -67,6 +71,30 @@ export default function PanelMovimiento({
   const abono = m.monto > 0;
   return (
     <div className="space-y-2.5 border-t border-naranjo/30 px-4 py-3">
+      {nomina && !conciliado && (
+        <section className="rounded-xl border border-naranjo/40 bg-superficie p-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <IconListDetails size={18} className="shrink-0 text-naranjo" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-tinta">Este cargo es una nómina de pagos <span className="font-normal text-gris">(N.º {nomina.idNomina} · {nomina.pagos} {nomina.pagos === 1 ? "pago" : "pagos"})</span></p>
+              <p className="text-[11.5px] text-gris">
+                {nomina.proveedores > 0
+                  ? `${nomina.proveedores} ${nomina.proveedores === 1 ? "pago a proveedor calza" : "pagos a proveedores calzan"} con su factura (${clp(nomina.suma)} de ${clp(nomina.total)}). Revísalos y concilia el cargo de una vez.`
+                  : "Ningún pago de esta nómina calza con una factura recibida abierta; igual puedes revisar su contenido."}
+              </p>
+            </div>
+            <ConVentana
+              boton={<><IconListDetails size={14} /> Revisar la nómina</>}
+              titulo="Revisar la nómina antes de conciliar"
+              descripcion="Los pagos de esta nómina a proveedores que calzan con una factura recibida."
+              ancho="max-w-3xl"
+              className={nomina.proveedores > 0 ? BOTON : BOTON_SEC}
+            >
+              {(cerrar) => <RevisarNomina movimiento={{ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto }} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+        </section>
+      )}
       {conciliado ? (
         <p className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2 text-[12.5px] text-tinta">
           <IconLink size={15} className="shrink-0 text-ok" /> Este movimiento ya está conciliado con un documento. Aquí abajo puedes corregir su clasificación.

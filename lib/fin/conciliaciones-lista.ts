@@ -23,10 +23,14 @@ export interface FilaConciliada {
   tipo: "cobro" | "pago";
   /** «COB-000012» o «PAG-000034». */
   numero: string;
+  /** El movimiento del banco al que quedó ligado. */
+  movimientoId: string;
+  /** El movimiento tiene varios cobros o pagos (una nómina que paga a varios proveedores): `monto` es solo la parte de este. */
+  compartido: boolean;
   /** Fecha del movimiento del banco (o la del cobro o pago, si el movimiento ya no está a la vista). */
   fecha: Iso;
   glosa: string | null;
-  /** Monto del movimiento del banco, en positivo. */
+  /** Monto del movimiento del banco, en positivo (o, si el movimiento se reparte en varios pagos, lo que pagó este). */
   monto: number;
   documentos: FacturaConciliada[];
   /** Cómo nació (por ejemplo «Conciliado desde el banco: FAC 224»). */
@@ -59,18 +63,35 @@ export function listaConciliada(entrada: {
     });
   const orden = (a: FilaConciliada, b: FilaConciliada) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero);
 
-  const cobros: FilaConciliada[] = entrada.cobros
-    .filter((c) => c.estado !== "anulado" && c.movimientoId)
+  const cobrosVigentes = entrada.cobros.filter((c) => c.estado !== "anulado" && c.movimientoId);
+  const pagosHechos = entrada.pagos.filter((p) => p.estado === "pagado" && p.movimientoId);
+  // Cuántos cobros o pagos comparten cada movimiento: una nómina del banco es un solo cargo que paga a varios proveedores.
+  const usos = (xs: { movimientoId: string | null }[]) => {
+    const u = new Map<string, number>();
+    for (const x of xs) u.set(x.movimientoId!, (u.get(x.movimientoId!) ?? 0) + 1);
+    return u;
+  };
+  const usosCobro = usos(cobrosVigentes);
+  const usosPago = usos(pagosHechos);
+
+  const cobros: FilaConciliada[] = cobrosVigentes
     .map((c) => {
       const m = movPorId.get(c.movimientoId!);
-      return { id: c.id, tipo: "cobro" as const, numero: c.numero, fecha: m?.fecha ?? c.fecha, glosa: m?.glosa ?? null, monto: Math.abs(m?.monto ?? c.monto), documentos: facturas(c.aplicaciones), referencia: c.referencia };
+      const compartido = (usosCobro.get(c.movimientoId!) ?? 0) > 1;
+      return {
+        id: c.id, tipo: "cobro" as const, numero: c.numero, movimientoId: c.movimientoId!, compartido, fecha: m?.fecha ?? c.fecha, glosa: m?.glosa ?? null,
+        monto: compartido ? c.monto : Math.abs(m?.monto ?? c.monto), documentos: facturas(c.aplicaciones), referencia: c.referencia,
+      };
     })
     .sort(orden);
-  const pagos: FilaConciliada[] = entrada.pagos
-    .filter((p) => p.estado === "pagado" && p.movimientoId)
+  const pagos: FilaConciliada[] = pagosHechos
     .map((p) => {
       const m = movPorId.get(p.movimientoId!);
-      return { id: p.id, tipo: "pago" as const, numero: p.numero, fecha: m?.fecha ?? p.fechaPago ?? p.fechaProgramada ?? "", glosa: m?.glosa ?? null, monto: Math.abs(m?.monto ?? p.monto), documentos: facturas(p.aplicaciones), referencia: p.referencia };
+      const compartido = (usosPago.get(p.movimientoId!) ?? 0) > 1;
+      return {
+        id: p.id, tipo: "pago" as const, numero: p.numero, movimientoId: p.movimientoId!, compartido, fecha: m?.fecha ?? p.fechaPago ?? p.fechaProgramada ?? "", glosa: m?.glosa ?? null,
+        monto: compartido ? p.monto : Math.abs(m?.monto ?? p.monto), documentos: facturas(p.aplicaciones), referencia: p.referencia,
+      };
     })
     .sort(orden);
   return { cobros, pagos };
