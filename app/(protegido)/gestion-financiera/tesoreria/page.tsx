@@ -46,19 +46,35 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const visibles = movs.slice((pag - 1) * MOVIMIENTOS_POR_PAGINA, pag * MOVIMIENTOS_POR_PAGINA);
   const hrefPagina = (n: number) => `${RUTA_FIN}/tesoreria?${ver === "banco" ? "" : `ver=${ver}&`}pag=${n}`;
   const nConciliaciones = v.cobros.filter((c) => c.estado !== "anulado" && c.movimientoId).length + v.pagos.filter((p) => p.estado === "pagado" && p.movimientoId).length;
-  // «Mostrando 1–300 de 626», con los enlaces para seguir hacia los más antiguos (o volver). Va arriba y abajo de la bandeja.
-  const pager =
-    movs.length > MOVIMIENTOS_POR_PAGINA && visibles.length > 0 ? (
-      <div className="flex flex-wrap items-center gap-2 text-xs text-gris">
-        <span>
-          Mostrando <b className="text-tinta">{(pag - 1) * MOVIMIENTOS_POR_PAGINA + 1}–{(pag - 1) * MOVIMIENTOS_POR_PAGINA + visibles.length}</b> de <b className="text-tinta">{movs.length}</b> movimientos
-          (del {fechaCl(visibles[0].fecha)} al {fechaCl(visibles[visibles.length - 1].fecha)})
-        </span>
-        <span className="flex-1" />
-        {pag > 1 && <Link href={hrefPagina(pag - 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 font-semibold text-tinta hover:border-naranjo/50">← Más recientes</Link>}
-        {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
-      </div>
-    ) : null;
+  // «Mostrando 1–300 de 626» y los enlaces para seguir hacia los más antiguos (o volver). Arriba va dentro de la barra de filtros
+  // (una sola línea, con el rango de fechas al pasar el mouse); abajo, al final de la bandeja, va completo.
+  const hayPaginas = movs.length > MOVIMIENTOS_POR_PAGINA && visibles.length > 0;
+  const primero = (pag - 1) * MOVIMIENTOS_POR_PAGINA + 1;
+  const ultimo = (pag - 1) * MOVIMIENTOS_POR_PAGINA + visibles.length;
+  const enlacesPagina = (
+    <>
+      {pag > 1 && <Link href={hrefPagina(pag - 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 text-xs font-semibold text-tinta hover:border-naranjo/50">← Más recientes</Link>}
+      {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 text-xs font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
+    </>
+  );
+  const pagerBarra = hayPaginas ? (
+    <>
+      <span className="text-xs text-gris" title={`Del ${fechaCl(visibles[0].fecha)} al ${fechaCl(visibles[visibles.length - 1].fecha)}`}>
+        Mostrando <b className="text-tinta">{primero}–{ultimo}</b> de <b className="text-tinta">{movs.length}</b>
+      </span>
+      {enlacesPagina}
+    </>
+  ) : null;
+  const pager = hayPaginas ? (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-gris">
+      <span>
+        Mostrando <b className="text-tinta">{primero}–{ultimo}</b> de <b className="text-tinta">{movs.length}</b> movimientos
+        (del {fechaCl(visibles[0].fecha)} al {fechaCl(visibles[visibles.length - 1].fecha)})
+      </span>
+      <span className="flex-1" />
+      {enlacesPagina}
+    </div>
+  ) : null;
   // Pagos que todavía no se ligan a un movimiento del banco: la bandeja avisa «Calza con pago …» cuando el monto es igual.
   const pagosSinBanco = v.pagos
     .filter((p) => (p.estado === "programado" || p.estado === "pagado") && !p.movimientoId)
@@ -140,6 +156,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               ))}
             </div>
             <span className="flex-1" />
+            {pagerBarra}
             <ImportarCartola cuentas={cuentasActivas.map((c) => ({ id: c.id, nombre: c.nombre }))} />
             <ConVentana boton={<><IconPlus size={15} /> Movimiento a mano</>} titulo="Agregar movimiento" className={BOTON_SEC}>
               {(
@@ -212,7 +229,6 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
             <Vacio titulo={v.movimientos.length ? "Nada en esta bandeja ✓" : "Aún no hay movimientos"} texto={v.movimientos.length ? undefined : "Importa tu primera cartola (CSV o Excel del banco o de la tarjeta)."} />
           ) : (
             <>
-            {pager}
             <BandejaBanco
               movimientos={visibles}
               categorias={v.categorias.filter((c) => c.activa).sort((a, b) => a.orden - b.orden).map((c) => ({ id: c.id, nombre: c.nombre, sentido: c.sentido, requiereProyecto: c.requiereProyecto, afectaResultado: c.afectaResultado }))}
