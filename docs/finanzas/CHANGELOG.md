@@ -1,5 +1,14 @@
 # Gestión financiera · Cambios
 
+## 2026-12-04 · Facturas recibidas: columna «Pago» y conciliar desde la factura
+
+- **Columna «Pago» en Compras › Facturas recibidas.** Dice cómo está cada factura: *Pagada* (con la fecha del cargo del banco al que quedó ligada), *Pago parcial* (con lo que falta), *Sin pagar* (con el pago programado si lo hay), *Pagada · sin ligar al banco* (el Core tiene su pago, pero no está ligado a un movimiento) y *Pagada antes del Core · por ligar* (las del historial anterior al 24-11-2026).
+- **Lo que se sugiere desde la factura** es lo mismo que ya propone la bandeja del banco, mirado al revés: si un cargo del banco calza justo con la factura (mismo RUT y monto), aparece «Calza con el cargo del dd-mm» y **Revisar y conciliar** abre la ventana de siempre; si el proveedor figura en una nómina de pago masivo, «Está en la nómina del dd-mm» (calza exacto) o «Posible pago en la nómina…» con el porqué (otra factura igual, la mitad de la factura, monto parecido), y el botón abre **Revisar la nómina** para elegir.
+- **Filtros** sobre la lista: Con sugerencia, Sin pagar, Por ligar al banco y Pagadas, cada uno con su contador.
+- **Se concilia por los mismos caminos que en Tesorería** (revisar antes, el servidor vuelve a calzar con los datos de ese momento y solo aplica lo exacto, tanda con «Deshacer» de 7 días en «Conciliados»): no hay una segunda forma de escribir, así que no se duplican pagos.
+- **Quién ve qué:** los cargos y las nóminas del banco solo se leen y se muestran a quien tiene el paso «Conciliar en Tesorería»; el resto ve el estado de pago que ya está registrado en el Core. Los pagos a personas (sueldos) nunca aparecen: solo proveedores.
+- Interno: `calcesDelBanco` pasó a `lib/fin/calces-del-banco.ts` (lo usan Tesorería y Compras); la regla de qué mostrar vive en `lib/fin/pago-de-facturas.ts` con pruebas (`npm run probar-pago-facturas`). Sin migración.
+
 ## 2026-12-04 · Tesorería más compacta, y los avisos de «Deshacer» solo en «Conciliados»
 
 - **Los avisos de «Deshacer»** (sugerencias aceptadas en bloque, abonos y cargos conciliados) ya no ocupan la parte de arriba de la bandeja: aparecen solo al entrar a **Conciliados**, juntos en una sola tarjeta («Hecho en bloque · se puede deshacer durante 7 días»), con su texto, el enlace «Ver todas las conciliaciones» y su botón **Deshacer** (los mismos 7 días). En el resto de las vistas ni siquiera se consultan. Los mensajes al conciliar o aceptar dicen dónde está el botón.

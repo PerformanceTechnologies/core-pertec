@@ -28,6 +28,7 @@ Márcala al terminar.
    - Pasado el plazo para aclarar, aparece en **Escalar**.
 3. **Facturas recibidas:**
    - Compras → Facturas recibidas: lígalas a su compra.
+   - La columna **Pago** dice cómo está cada una: *Pagada* (con la fecha del cargo del banco), *Pago parcial*, *Sin pagar*, o *Pagada antes del Core · por ligar* (las cargadas del historial, que faltan ligar al banco). Si sigue abierta y hay un **cargo del banco** o un **pago de nómina** que la paga, lo dice ahí mismo y el botón **Revisar y conciliar** abre la misma ventana de Tesorería. Los filtros de arriba (Con sugerencia, Sin pagar, Por ligar al banco, Pagadas) acotan la lista. Lo que viene del banco solo lo ve quien concilia en Tesorería.
    - Si llega una **sin OC**, aparece como «Factura sin OC: regularizar» con los días que quedan para reclamarla.
 4. **Facturas emitidas:** Ventas → Facturas emitidas; toda factura debe estar ligada a su hito.
 5. **Lista para facturar:**

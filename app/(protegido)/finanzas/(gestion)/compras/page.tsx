@@ -13,6 +13,10 @@ import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
 import TablaCompras, { type HolguraCompra } from "@/components/fin/TablaCompras";
 import ListaRecepcion from "@/components/fin/ListaRecepcion";
 import RegistrarFacturaCompra from "@/components/fin/RegistrarFacturaCompra";
+import PagoDeFactura, { type FilaPagoFactura } from "@/components/fin/PagoDeFactura";
+import { calcesDelBanco } from "@/lib/fin/calces-del-banco";
+import { leerNominasDeMovimientos } from "@/lib/fin/conciliar-nomina";
+import { cumpleFiltroPago, pagoDeFacturas, textoDeRazon, type FiltroPago, type PagoDeFactura as EstadoDePago } from "@/lib/fin/pago-de-facturas";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +26,7 @@ const numeroOc = (oc: string | null | undefined): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-export default async function ComprasPage({ searchParams }: { searchParams: Promise<{ ver?: string; q?: string }> }) {
+export default async function ComprasPage({ searchParams }: { searchParams: Promise<{ ver?: string; q?: string; pago?: string }> }) {
   const sp = await searchParams;
   const [v, ctx] = await Promise.all([cargarVista(), contextoFin()]);
   const puede = await permisosDeUsuario(ctx);
@@ -34,6 +38,38 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   const recibidas = v.documentos.filter((d) => d.direccion === "recibido").sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
   const proveedores = v.contrapartes.filter((c) => c.esProveedor || !c.esCliente).map((c) => ({ id: c.id, nombre: c.nombre, rut: c.rut }));
   const cuentas = v.cuentas.filter((c) => c.activa && c.tipo !== "tarjeta").map((c) => ({ id: c.id, nombre: c.nombre }));
+
+  // Facturas recibidas: cómo está el pago de cada una (pagada con qué cargo, parcial, sin pagar…) y, si sigue abierta, el cargo o la
+  // nómina del banco que la paga. Se calcula solo en esa pestaña. Lo que viene del banco (cargos y nóminas) solo lo ve quien concilia en
+  // Tesorería: el resto ve únicamente lo que ya está registrado como pago en el Core.
+  const puedeConciliar = puede.tesoreria_conciliador;
+  const filtroPago: FiltroPago = (["sugerencia", "abiertas", "por_ligar", "pagadas"] as const).find((f) => f === sp.pago) ?? "todas";
+  const pagoPorDoc = new Map<string, EstadoDePago>();
+  const filasPago = new Map<string, FilaPagoFactura>();
+  if (ver === "facturas" && recibidas.length > 0) {
+    try {
+      const calces = puedeConciliar ? calcesDelBanco(v) : {};
+      const cargosQueCalzan = Object.values(calces)
+        .filter((c) => c.sentido === "cargo")
+        .map((c) => ({ movimientoId: c.movimiento.id, documentoIds: c.documentos.map((d) => d.id) }));
+      const nominas = puedeConciliar ? await leerNominasDeMovimientos(v.empresa.id, v.movimientos.filter((m) => m.monto < 0 && m.conciliaciones === 0).map((m) => m.id)) : new Map();
+      for (const [id, p] of pagoDeFacturas({ documentos: v.documentos, pagos: v.pagos, movimientos: v.movimientos, cargosQueCalzan, nominas })) {
+        pagoPorDoc.set(id, p);
+        filasPago.set(id, {
+          estado: p.estado, pendiente: p.pendiente, pagos: p.pagos, programado: p.programado,
+          calce: p.cargoId ? calces[p.cargoId] ?? null : null,
+          nomina: p.nomina ? { movimiento: p.nomina.movimiento, monto: p.nomina.monto, exacta: p.nomina.exacta, texto: textoDeRazon(p.nomina.razon, p.nomina.divisor) } : null,
+        });
+      }
+    } catch (e) {
+      // Es una ayuda: si algo raro en los datos hiciera fallar el cálculo, la lista sigue funcionando sin la columna.
+      console.warn("[fin] pago de facturas recibidas:", e instanceof Error ? e.message : e);
+      pagoPorDoc.clear();
+      filasPago.clear();
+    }
+  }
+  const recibidasVista = filtroPago === "todas" ? recibidas : recibidas.filter((d) => cumpleFiltroPago(pagoPorDoc.get(d.id), filtroPago));
+  const FILTROS_PAGO: [FiltroPago, string][] = [["todas", "Todas"], ...(puedeConciliar ? ([["sugerencia", "Con sugerencia"]] as [FiltroPago, string][]) : []), ["abiertas", "Sin pagar"], ["por_ligar", "Por ligar al banco"], ["pagadas", "Pagadas"]];
 
   // Widget de holgura al visar: el mes en que se pagaría y cuánto queda sobre el mínimo antes y después.
   const holguras: Record<string, HolguraCompra> = {};
@@ -192,13 +228,27 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
         recibidas.length === 0 ? (
           <Vacio titulo="No hay facturas recibidas" texto="Se registran desde la compra («Registrar factura») o, si llegó sin OC, con «Factura sin OC»." icono={<IconFileInvoice size={24} stroke={1.6} />} />
         ) : (
+          <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {FILTROS_PAGO.map(([k, t]) => (
+              <Link
+                key={k}
+                href={k === "todas" ? `${RUTA_COMPRAS}?ver=facturas` : `${RUTA_COMPRAS}?ver=facturas&pago=${k}`}
+                scroll={false}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${filtroPago === k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}
+              >
+                {t} · {k === "todas" ? recibidas.length : recibidas.filter((d) => cumpleFiltroPago(pagoPorDoc.get(d.id), k)).length}
+              </Link>
+            ))}
+          </div>
           <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
-            <table className="w-full min-w-[64rem] text-sm">
-              <thead><tr className="border-b border-borde"><th className={TH}>Documento</th><th className={TH}>Proveedor</th><th className={TH}>Emisión / vence</th><th className={TH}>Compra</th><th className={`${TH} text-right`}>Total</th><th className={`${TH} text-right`}>Saldo</th><th className={TH}>Reclamo SII</th><th className={TH} /></tr></thead>
+            <table className="w-full min-w-[80rem] text-sm">
+              <thead><tr className="border-b border-borde"><th className={TH}>Documento</th><th className={TH}>Proveedor</th><th className={TH}>Emisión / vence</th><th className={TH}>Compra</th><th className={`${TH} text-right`}>Total</th><th className={`${TH} text-right`}>Saldo</th><th className={TH}>Pago</th><th className={TH}>Reclamo SII</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-borde">
-                {recibidas.map((d) => {
+                {recibidasVista.map((d) => {
                   const compra = v.compras.find((c) => d.compraIds.includes(c.id));
                   const sinOc = compra?.paso === "Factura sin OC: regularizar";
+                  const fila = filasPago.get(d.id);
                   return (
                     <tr key={d.id} className={d.estado === "anulado" ? "opacity-50" : ""}>
                       <td className={TD}><span className="rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold">{DTE_CORTO[d.tipoDte] ?? d.tipoDte}</span> <span className="font-semibold text-tinta">{d.folio}</span></td>
@@ -207,6 +257,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
                       <td className={`${TD} text-xs`}>{compra ? <>{compra.codigo} {sinOc && <Chip texto="Sin OC" tono="bg-rose-500/12 text-alerta" />}</> : "—"}</td>
                       <td className={`${TD} text-right font-semibold`}><Monto valor={d.total} /></td>
                       <td className={`${TD} text-right`}><Monto valor={d.saldo} tono={d.saldo > 0 ? "font-semibold" : "text-ok"} /></td>
+                      <td className={TD}>{fila ? <PagoDeFactura fila={fila} puedeConciliar={puedeConciliar} /> : <span className="text-xs text-gris">—</span>}</td>
                       <td className={`${TD} text-xs`}>{sinOc && d.diasParaReclamo !== null ? (d.diasParaReclamo >= 0 ? <span className={d.diasParaReclamo <= 2 ? "font-bold text-alerta" : "text-aviso"}>{d.diasParaReclamo} día(s) para reclamar</span> : <span className="text-gris">Plazo vencido</span>) : "—"}</td>
                       <td className={`${TD} text-right`}><SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />{compra && <> <SubirAdjunto entidadTipo="compra" entidadId={compra.id} tipo="cotizacion_proveedor" texto="Cotización" /></>}</td>
                     </tr>
@@ -214,6 +265,8 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
                 })}
               </tbody>
             </table>
+            {recibidasVista.length === 0 && <p className="p-6 text-center text-sm text-gris">Ninguna factura en este filtro.</p>}
+          </div>
           </div>
         )
       )}
