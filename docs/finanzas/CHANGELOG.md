@@ -1,5 +1,14 @@
 # Gestión financiera · Cambios
 
+## 2026-12-04 · Nóminas: elegir la factura de los pagos que no calzan exacto
+
+- **Lo que se vio con datos reales.** Los pagos de una nómina que quedaban «sin calzar» no eran siempre diferencias de monto: uno pagaba **justo la mitad** de una factura (un pago parcial) y otro tenía **dos facturas iguales** del mismo proveedor y monto (ambiguo). El motor no podía elegir solo, y el mensaje decía «ninguna factura suma justo este monto», que no era cierto en el segundo caso.
+- **Ahora, en «Revisar la nómina», una sección «No calzan exacto: elige la factura».** Cada pago de proveedor que no calza trae su motivo («hay varias facturas que suman justo este monto: elige cuál», «otro pago de esta nómina reclama la misma factura», «el monto no calza con ninguna factura abierta») y el botón **Elegir factura…**, que abre las facturas abiertas de ese RUT, las más probables primero, con la razón de cada una: «Mismo monto del pago», «El pago es la mitad / un tercio… de la factura» y «Monto parecido». Una factura posterior al cargo no se ofrece.
+- **Vista previa antes de confirmar.** El pago se reparte entre las facturas elegidas de la más antigua a la más nueva, y la ventana dice cuánto se aplica a cada una y cuánto **saldo queda por pagar** («queda pagada» si la cubre completa). No se puede confirmar si las elegidas no alcanzan a cubrir el pago ni si se elige una factura de más; esos pagos quedan fuera con un aviso.
+- **Si la factura estaba «por conciliar»** (se daba por pagada) y el pago la cubre solo en parte, deja de estarlo y queda con su saldo por pagar: el banco muestra que no se pagó completa. Al deshacer vuelve a «por conciliar».
+- **El servidor vuelve a comprobar todo:** que el pago siga sin calzar exacto, que las facturas sean abiertas y del mismo RUT del pago, que alcancen a cubrirlo, que ninguna se use dos veces en la misma nómina y que no choquen con un pago programado. Misma tanda y mismo **Deshacer de 7 días**.
+- La bandeja avisa también «N por elegir» en el chip de la nómina. Sin migración. La lógica vive en `lib/fin/nomina-calce.ts` (`npm run probar-nomina-calce`).
+
 ## 2026-12-03 · Conciliar una nómina de pagos a proveedores con sus facturas
 
 - **El problema:** una nómina de pago masivo aparece en la cartola como UN solo cargo («NOMINA30.11.2026»), aunque pague a muchos proveedores, y quedaba «Por aclarar». Emisso entrega cada pago de la nómina con el RUT y el monto del beneficiario, y el Core ya liga cada nómina con su cargo de Tesorería: ahora se cruzan.

@@ -80,7 +80,9 @@ export default function PanelMovimiento({
               <p className="text-[11.5px] text-gris">
                 {nomina.proveedores > 0
                   ? `${nomina.proveedores} ${nomina.proveedores === 1 ? "pago a proveedor calza" : "pagos a proveedores calzan"} con su factura (${clp(nomina.suma)} de ${clp(nomina.total)}). Revísalos y concilia el cargo de una vez.`
-                  : "Ningún pago de esta nómina calza con una factura recibida abierta; igual puedes revisar su contenido."}
+                  : "Ningún pago de esta nómina calza exacto con una factura recibida abierta."}
+                {nomina.porElegir > 0 && ` ${nomina.porElegir} ${nomina.porElegir === 1 ? "pago a proveedor no calza exacto" : "pagos a proveedores no calzan exacto"}: eliges la factura (pagos parciales, facturas iguales…).`}
+                {nomina.proveedores === 0 && nomina.porElegir === 0 && " Igual puedes revisar su contenido."}
               </p>
             </div>
             <ConVentana
@@ -88,7 +90,7 @@ export default function PanelMovimiento({
               titulo="Revisar la nómina antes de conciliar"
               descripcion="Los pagos de esta nómina a proveedores que calzan con una factura recibida."
               ancho="max-w-3xl"
-              className={nomina.proveedores > 0 ? BOTON : BOTON_SEC}
+              className={nomina.proveedores > 0 || nomina.porElegir > 0 ? BOTON : BOTON_SEC}
             >
               {(cerrar) => <RevisarNomina movimiento={{ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto }} alCerrar={cerrar} />}
             </ConVentana>

@@ -663,17 +663,21 @@ export async function datosNominaAction(movimientoId: string): Promise<{ ok: tru
 
 /**
  * Concilia un cargo de nómina con las facturas de sus proveedores: a cada pago elegido le nace su pago ligado al cargo (o se marca
- * pagado el pago programado que ya existía). El servidor vuelve a calzar con los datos de ahora y solo aplica lo que coincide con
- * lo pedido. Queda en una tanda que se puede deshacer durante 7 días.
+ * pagado el pago programado que ya existía). Un pago que calza exacto va solo con su id; uno que no calza exacto (paga una parte de
+ * una factura, hay dos iguales…) va con las facturas que la persona eligió. El servidor vuelve a calzar con los datos de ahora y
+ * solo aplica lo que coincide con lo pedido. Queda en una tanda que se puede deshacer durante 7 días.
  */
-export async function conciliarNominaAction(movimientoId: string, idLineas: string[]): Promise<Resultado> {
+export async function conciliarNominaAction(movimientoId: string, pedidos: { idLinea: string; documentoIds?: string[] }[]): Promise<Resultado> {
   try {
     const ctx = await contextoFin();
     await exigirRol(ctx, "tesoreria_conciliador", { accion: "conciliar la nómina con sus facturas" });
     if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
-    const limpias = (Array.isArray(idLineas) ? idLineas : []).filter((x) => typeof x === "string" && x.length > 0 && x.length <= 120).slice(0, 300);
-    if (limpias.length === 0) return { ok: false, error: "Elige al menos un pago." };
-    const r = await conciliarNomina(ctx, movimientoId, limpias);
+    const limpios = (Array.isArray(pedidos) ? pedidos : [])
+      .filter((p) => typeof p?.idLinea === "string" && p.idLinea.length > 0 && p.idLinea.length <= 120 && (p.documentoIds === undefined || (Array.isArray(p.documentoIds) && p.documentoIds.length <= 30 && p.documentoIds.every((id) => uuid(id)))))
+      .map((p) => ({ idLinea: p.idLinea, ...(p.documentoIds?.length ? { documentoIds: p.documentoIds } : {}) }))
+      .slice(0, 300);
+    if (limpios.length === 0) return { ok: false, error: "Elige al menos un pago." };
+    const r = await conciliarNomina(ctx, movimientoId, limpios);
     refrescar();
     revalidatePath("/finanzas/facturacion");
     if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };

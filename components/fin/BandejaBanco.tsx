@@ -200,8 +200,14 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                 )}
                 {nominas[m.id] && (
                   <Chip
-                    texto={nominas[m.id].proveedores > 0 ? `Nómina · ${nominas[m.id].proveedores} ${nominas[m.id].proveedores === 1 ? "pago calza" : "pagos calzan"} con facturas` : `Nómina · ${nominas[m.id].pagos} pagos`}
-                    tono={nominas[m.id].proveedores > 0 ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}
+                    texto={
+                      nominas[m.id].proveedores > 0
+                        ? `Nómina · ${nominas[m.id].proveedores} ${nominas[m.id].proveedores === 1 ? "pago calza" : "pagos calzan"} con facturas${nominas[m.id].porElegir > 0 ? ` · ${nominas[m.id].porElegir} por elegir` : ""}`
+                        : nominas[m.id].porElegir > 0
+                          ? `Nómina · ${nominas[m.id].porElegir} ${nominas[m.id].porElegir === 1 ? "pago" : "pagos"} por elegir factura`
+                          : `Nómina · ${nominas[m.id].pagos} ${nominas[m.id].pagos === 1 ? "pago" : "pagos"}`
+                    }
+                    tono={nominas[m.id].proveedores > 0 ? "bg-emerald-500/10 text-ok" : nominas[m.id].porElegir > 0 ? "bg-amber-500/12 text-aviso" : "bg-tinta/[0.06] text-gris"}
                   />
                 )}
                 {calce && <Chip texto={`Calza con ${calce.documentos.map((d) => d.etiqueta).join(" + ")} · ${calce.documentos[0].cliente}`} tono="bg-emerald-500/10 text-ok" />}
