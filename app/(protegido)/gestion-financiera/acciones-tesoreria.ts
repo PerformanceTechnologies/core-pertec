@@ -39,7 +39,11 @@ export type Resultado = { ok: true; id?: string; mensaje?: string } | { ok: fals
 function fallo(e: unknown): Resultado {
   return { ok: false, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "Ocurrió un error inesperado." };
 }
-const refrescar = () => revalidatePath(RUTA_FIN, "layout");
+// Conciliar se hace también desde Compras (desde la factura): esa lista tiene que verse al día igual que la bandeja del banco.
+const refrescar = () => {
+  revalidatePath(RUTA_FIN, "layout");
+  revalidatePath("/finanzas/compras");
+};
 const texto = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, max) || null;
 const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
 const ahora = () => new Date().toISOString();
