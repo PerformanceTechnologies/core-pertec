@@ -1,5 +1,9 @@
 # Gestión financiera · Cambios
 
+## 2026-12-04 · Recibidos: se quita el botón «Traer archivos»
+
+- Facturación › Recibidos ya no tiene el botón **«Traer archivos (N sin archivo)»**. Lo que Odoo tenía ya está traído (Odoo recibe facturas de proveedor solo desde julio de 2026); los recibidos que siguen sin XML no están en Odoo, así que el botón no traía nada. El proceso diario que completa los recientes desde Odoo (cron de recibidos) sigue igual. Sin migración.
+
 ## 2026-12-04 · Facturas recibidas: columna «Pago» y conciliar desde la factura
 
 - **Columna «Pago» en Compras › Facturas recibidas.** Dice cómo está cada factura: *Pagada* (con la fecha del cargo del banco al que quedó ligada), *Pago parcial* (con lo que falta), *Sin pagar* (con el pago programado si lo hay), *Pagada · sin ligar al banco* (el Core tiene su pago, pero no está ligado a un movimiento) y *Pagada antes del Core · por ligar* (las del historial anterior al 24-11-2026).

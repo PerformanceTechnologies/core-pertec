@@ -12,7 +12,6 @@ import { CAMPO } from "@/components/fin/estilos";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import RespuestaSii from "./RespuestaSii";
 import SubirDocumento from "./SubirDocumento";
-import TraerDeOdoo from "./TraerDeOdoo";
 
 const CAMPO_MINI = `${CAMPO} min-h-9! py-1! text-[13px]`;
 const BOTON_MINI = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-tinta/[0.06] px-3 text-[13px] font-semibold hover:bg-tinta/[0.1]";
@@ -47,10 +46,8 @@ interface Fila extends FilaArchivo {
  * conectado, lo que trae la API cada día) en una sola lista. Cada fila: su PDF, el plazo para responder, Aceptar /
  * Reclamar y si ya está conciliada en los libros.
  */
-export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibidos, plazoDias, puedeTraerDeOdoo = false }: {
+export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibidos, plazoDias }: {
   empresaId: string;
-  /** Administradores: botón para traer de Odoo el PDF y XML de los que están «Sin archivo». */
-  puedeTraerDeOdoo?: boolean;
   ruta: string;
   sp: { anio?: string; mes?: string; q?: string; orden?: string; dir?: string; pag?: string; estado?: string };
   recibidos: Recibido[];
@@ -151,7 +148,6 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
         <a href={`/api/finanzas/dte/archivo/excel?clase=recibido${anio ? `&anio=${anio}` : ""}${mes ? `&mes=${mes}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={BOTON_MINI}>
           <IconFileSpreadsheet size={15} /> Excel
         </a>
-        {puedeTraerDeOdoo && <TraerDeOdoo sinArchivo={filas.filter((f) => !f.soloBandeja && (f.fecha ?? "") >= "2026-01-01" && (!f.pdf || !f.xml)).length} />}
         <SubirDocumento />
       </div>
 
