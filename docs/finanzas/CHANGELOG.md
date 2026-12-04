@@ -1,5 +1,15 @@
 # Gestión financiera · Cambios
 
+## 2026-12-04 · Tesorería más compacta, y los avisos de «Deshacer» solo en «Conciliados»
+
+- **Los avisos de «Deshacer»** (sugerencias aceptadas en bloque, abonos y cargos conciliados) ya no ocupan la parte de arriba de la bandeja: aparecen solo al entrar a **Conciliados**, juntos en una sola tarjeta («Hecho en bloque · se puede deshacer durante 7 días»), con su texto, el enlace «Ver todas las conciliaciones» y su botón **Deshacer** (los mismos 7 días). En el resto de las vistas ni siquiera se consultan. Los mensajes al conciliar o aceptar dicen dónde está el botón.
+- **Cabecera en una línea:** la banda de Tesorería usa el formato denso (la caja y las cuatro cifras en una fila, la explicación en el ícono ⓘ y los cuatro pasos como celdas con su contador).
+- **Saldos de las cuentas en una franja** de una línea por cuenta (nombre, saldo, «según banco al…», «calculado…» y «Actualizar saldo»), en vez de una tarjeta grande por cuenta.
+- **Una sola barra de herramientas:** los filtros (Por aclarar, Sugeridos, Escalar, Conciliados) a la izquierda y, a la derecha, la cuenta, «Importar cartola» y «Movimiento a mano».
+- **Avisos de acciones en bloque** (abonos y cargos que calzan, sugerencias, IA) en dos columnas y con textos más cortos; la explicación completa queda en el cursor y en la ventana de revisión.
+- **Filas de la bandeja más bajas** (menos relleno y letra apenas menor) con los mismos datos: fecha, glosa, cuenta, clasificación, proyecto, a quién preguntar, chips de sugerencia, calce y nómina, estado y monto.
+- Sin migración.
+
 ## 2026-12-04 · Nóminas: elegir la factura de los pagos que no calzan exacto
 
 - **Lo que se vio con datos reales.** Los pagos de una nómina que quedaban «sin calzar» no eran siempre diferencias de monto: uno pagaba **justo la mitad** de una factura (un pago parcial) y otro tenía **dos facturas iguales** del mismo proveedor y monto (ambiguo). El motor no podía elegir solo, y el mensaje decía «ninguna factura suma justo este monto», que no era cierto en el segundo caso.

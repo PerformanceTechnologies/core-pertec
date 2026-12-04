@@ -94,7 +94,7 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
       <div className="rounded-xl border border-borde bg-tinta/[0.03] p-3 text-[12px] text-gris">
         <p>
           <strong className="text-tinta">Qué pasa al confirmar:</strong> se registra {t.registro} y se liga al {t.uno} del banco; las facturas quedan en{" "}
-          <strong className="text-tinta">{cargos ? "«Pagado · conciliado»" : "«Cobrado · conciliado»"}</strong>. Si algo no te cuadra después, aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
+          <strong className="text-tinta">{cargos ? "«Pagado · conciliado»" : "«Cobrado · conciliado»"}</strong>. Si algo no te cuadra después, en la vista <strong className="text-tinta">«Conciliados»</strong> aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
         </p>
       </div>
 

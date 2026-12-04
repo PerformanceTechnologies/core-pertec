@@ -96,73 +96,72 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   const calcesAbonos = todosLosCalces.filter((c) => c.sentido === "abono");
   const calcesCargos = todosLosCalces.filter((c) => c.sentido === "cargo");
   return (
-    <div className="space-y-2">
-      {calcesAbonos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
-          <IconLink size={17} className="text-ok" />
-          <span className="min-w-0 flex-1 text-tinta">
-            <b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} justo con {calcesAbonos.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y mismo monto). Primero se abre una ventana para{" "}
-            <b>revisarlos</b>; no se concilia nada hasta que confirmes.
-          </span>
-          <ConVentana
-            boton={calcesAbonos.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${calcesAbonos.length})`}
-            titulo="Revisar antes de conciliar los abonos"
-            descripcion="Estos abonos del banco calzan con facturas emitidas por RUT y monto exacto."
-            ancho="max-w-4xl"
-            className={BOTON}
-          >
-            {(cerrar) => <RevisarCalces calces={calcesAbonos} alCerrar={cerrar} />}
-          </ConVentana>
-        </div>
-      )}
-      {calcesCargos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-4 py-2.5 text-sm">
-          <IconLink size={17} className="text-ok" />
-          <span className="min-w-0 flex-1 text-tinta">
-            <b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} justo con {calcesCargos.length === 1 ? "una factura recibida" : "facturas recibidas"} (mismo proveedor y mismo monto). Primero se abre una ventana para{" "}
-            <b>revisarlos</b>; no se concilia nada hasta que confirmes.
-          </span>
-          <ConVentana
-            boton={calcesCargos.length === 1 ? "Revisar y conciliar el cargo" : `Revisar y conciliar cargos (${calcesCargos.length})`}
-            titulo="Revisar antes de conciliar los cargos"
-            descripcion="Estos cargos del banco calzan con facturas recibidas por RUT del proveedor y monto exacto."
-            ancho="max-w-4xl"
-            className={BOTON}
-          >
-            {(cerrar) => <RevisarCalces calces={calcesCargos} alCerrar={cerrar} />}
-          </ConVentana>
-        </div>
-      )}
-      {paraIa > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
-          <IconSparkles size={17} className="text-naranjo" />
-          <span className="flex-1 text-tinta">
-            {paraIa} movimiento(s) sin sugerencia. La IA los revisa cada mañana; si no quieres esperar, pídelo ahora. Solo sugiere: tú decides.
-          </span>
-          <BotonAccion accion={() => pedirSugerenciasIaAction()} className={BOTON_SEC}>
-            <IconSparkles size={14} /> Sugerir con IA
-          </BotonAccion>
-        </div>
-      )}
-      {sugeridosRevision.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-400/40 bg-violet-500/[0.06] px-4 py-2.5 text-sm">
-          <IconWand size={17} className="text-violet-600" />
-          <span className="min-w-0 flex-1 text-tinta">
-            <b>{sugeridosRevision.length}</b> {sugeridosRevision.length === 1 ? "movimiento con clasificación sugerida" : "movimientos con clasificación sugerida"}. <b>{nSeguras}</b>{" "}
-            {nSeguras === 1 ? "es segura" : "son seguras"} (reglas, movimientos anteriores iguales o IA con 90 % o más); las demás conviene mirarlas una por una. Primero se abre una ventana para <b>revisarlas</b>; no se clasifica nada hasta que
-            confirmes.
-          </span>
-          <ConVentana
-            boton={`Revisar y aceptar (${sugeridosRevision.length})`}
-            titulo="Revisar antes de aceptar las sugerencias"
-            descripcion="Estos movimientos quedan con la categoría que se les sugiere; tú eliges cuáles."
-            ancho="max-w-5xl"
-            className={BOTON}
-          >
-            {(cerrar) => <RevisarSugerencias sugeridos={sugeridosRevision} alCerrar={cerrar} />}
-          </ConVentana>
-        </div>
-      )}
+    <div className="space-y-1.5">
+      {/* Los avisos de acciones en bloque, compactos y en dos columnas: cada uno abre su ventana de revisión. */}
+      <div className="grid gap-1.5 lg:grid-cols-2">
+        {calcesAbonos.length > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
+            <IconLink size={16} className="shrink-0 text-ok" />
+            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+              <b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} justo con {calcesAbonos.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y monto). Se revisan antes de conciliar.
+            </span>
+            <ConVentana
+              boton={calcesAbonos.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${calcesAbonos.length})`}
+              titulo="Revisar antes de conciliar los abonos"
+              descripcion="Estos abonos del banco calzan con facturas emitidas por RUT y monto exacto."
+              ancho="max-w-4xl"
+              className={`${BOTON} shrink-0 !px-3 !py-1.5`}
+            >
+              {(cerrar) => <RevisarCalces calces={calcesAbonos} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+        )}
+        {calcesCargos.length > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
+            <IconLink size={16} className="shrink-0 text-ok" />
+            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+              <b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} justo con {calcesCargos.length === 1 ? "una factura recibida" : "facturas recibidas"} (mismo proveedor y monto). Se revisan antes de conciliar.
+            </span>
+            <ConVentana
+              boton={calcesCargos.length === 1 ? "Revisar y conciliar el cargo" : `Revisar y conciliar cargos (${calcesCargos.length})`}
+              titulo="Revisar antes de conciliar los cargos"
+              descripcion="Estos cargos del banco calzan con facturas recibidas por RUT del proveedor y monto exacto."
+              ancho="max-w-4xl"
+              className={`${BOTON} shrink-0 !px-3 !py-1.5`}
+            >
+              {(cerrar) => <RevisarCalces calces={calcesCargos} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+        )}
+        {paraIa > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-borde bg-superficie px-3 py-1.5 text-[12.5px]">
+            <IconSparkles size={16} className="shrink-0 text-naranjo" />
+            <span className="min-w-0 flex-1 text-tinta">
+              {paraIa} movimiento(s) sin sugerencia. La IA los revisa cada mañana; si no quieres esperar, pídelo ahora. Solo sugiere: tú decides.
+            </span>
+            <BotonAccion accion={() => pedirSugerenciasIaAction()} className={`${BOTON_SEC} shrink-0 !px-3 !py-1.5`}>
+              <IconSparkles size={14} /> Sugerir con IA
+            </BotonAccion>
+          </div>
+        )}
+        {sugeridosRevision.length > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-violet-400/40 bg-violet-500/[0.06] px-3 py-1.5 text-[12.5px]">
+            <IconWand size={16} className="shrink-0 text-violet-600" />
+            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlas; no se clasifica nada hasta que confirmes.">
+              <b>{sugeridosRevision.length}</b> {sugeridosRevision.length === 1 ? "con clasificación sugerida" : "con clasificación sugerida"} · <b>{nSeguras}</b> {nSeguras === 1 ? "segura" : "seguras"} (reglas, anteriores iguales o IA con 90 % o más); las demás, una por una. Se revisan antes de aplicar.
+            </span>
+            <ConVentana
+              boton={`Revisar y aceptar (${sugeridosRevision.length})`}
+              titulo="Revisar antes de aceptar las sugerencias"
+              descripcion="Estos movimientos quedan con la categoría que se les sugiere; tú eliges cuáles."
+              ancho="max-w-5xl"
+              className={`${BOTON} shrink-0 !px-3 !py-1.5`}
+            >
+              {(cerrar) => <RevisarSugerencias sugeridos={sugeridosRevision} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+        )}
+      </div>
       <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie">
         {movimientos.map((m, i) => {
           const sug = m.sugerencia && !m.categoriaId ? m.sugerencia : null;
@@ -177,11 +176,11 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
               id={`mov-${m.id}`}
               className={`border-l-4 transition-colors ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12]" : "border-l-transparent"}`}
             >
-              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-3 px-4 py-2.5 text-left transition ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
-                <span className="w-20 text-xs tabular-nums text-gris">{fechaCl(m.fecha)}</span>
+              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
+                <span className="w-[4.6rem] text-[11.5px] tabular-nums text-gris">{fechaCl(m.fecha)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-tinta">{m.glosa}</span>
-                  <span className="block truncate text-[11px] text-gris">
+                  <span className="block truncate text-[13px] font-semibold leading-tight text-tinta">{m.glosa}</span>
+                  <span className="block truncate text-[10.5px] leading-tight text-gris">
                     {m.cuentaNombre}
                     {m.categoriaNombre && ` · ${m.categoriaNombre}${m.subcategoriaNombre ? ` › ${m.subcategoriaNombre}` : ""}`}
                     {m.faltaSubcategoria && " · falta la subcategoría"}
@@ -216,8 +215,8 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                   texto={m.escalar ? `Escalar · ${m.diasSinAclarar} días` : m.estado === "Por aclarar" ? `Por aclarar${m.diasSinAclarar ? ` · ${m.diasSinAclarar} d` : ""}` : m.estado}
                   tono={m.escalar ? "bg-rose-500/12 text-alerta" : m.estado === "Por aclarar" ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/12 text-ok"}
                 />
-                <span className={`w-28 text-right font-semibold tabular-nums ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
-                <IconChevronDown size={15} className={`text-gris transition ${abierto === m.id ? "rotate-180" : ""}`} />
+                <span className={`w-28 text-right text-[13px] font-semibold tabular-nums ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
+                <IconChevronDown size={14} className={`text-gris transition ${abierto === m.id ? "rotate-180" : ""}`} />
               </button>
               {abierto === m.id && (
                 <PanelMovimiento
