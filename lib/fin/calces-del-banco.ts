@@ -1,4 +1,5 @@
 import { documentosParaCalce, etiquetaDoc, movimientosParaCalce, resolverPagoProgramado, sugerenciasDeAbonos, sugerenciasDeCargos } from "./conciliacion-auto";
+import { sugerenciasDeCargosPorNombre } from "./calce-por-nombre";
 import type { VistaFin } from "./datos";
 import type { CalceSugerido } from "@/components/fin/RevisarCalces";
 
@@ -29,6 +30,7 @@ export function calcesDelBanco(v: VistaFin): Record<string, CalceSugerido> {
         salida[s.movimientoId] = {
           sentido,
           suma: s.suma,
+          ...(s.porNombre ? { porNombre: s.porNombre } : {}),
           pagoProgramado,
           movimiento: { id: mov.id, fecha: mov.fecha, glosa: mov.glosa, monto: mov.monto, rut: mov.contraparteRut },
           documentos: ds.map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), cliente: d.razonSocial ?? d.rutContraparte, rut: d.rutContraparte, fechaEmision: d.fechaEmision, monto: d.pendiente, porConciliar: d.porConciliar })),
@@ -36,7 +38,9 @@ export function calcesDelBanco(v: VistaFin): Record<string, CalceSugerido> {
       }
     };
     agregar("abono", sugerenciasDeAbonos(movs, docs));
-    agregar("cargo", sugerenciasDeCargos(movs, docs));
+    // Los cargos sin RUT se prueban además por el nombre del proveedor en la glosa (una pista más débil: se marcan «por nombre»).
+    const cargosPorRut = sugerenciasDeCargos(movs, docs);
+    agregar("cargo", [...cargosPorRut, ...sugerenciasDeCargosPorNombre(movs, docs, new Set(cargosPorRut.flatMap((s) => s.documentoIds)))]);
   } catch (e) {
     console.warn("[fin] sugerencias de conciliación:", e instanceof Error ? e.message : e);
     return {};

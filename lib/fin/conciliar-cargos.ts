@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { auditar, cargarVista, clasificacionHeredada, conciliarConMovimiento, periodoCerrado, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
 import { documentosParaCalce, etiquetaDoc, motivoParaNoAplicar, movimientosParaCalce, resolverPagoProgramado, sugerenciasDeCargos } from "./conciliacion-auto";
+import { sugerenciasDeCargosPorNombre } from "./calce-por-nombre";
 import { restaurarMovimiento, type AntesMovimiento, type PedidoConciliar, type ResultadoConciliar } from "./conciliar-abonos";
 
 // -----------------------------------------------------------------------------
@@ -41,7 +42,10 @@ export async function conciliarCargos(ctx: ContextoFin, pedidos: PedidoConciliar
   const vista = await cargarVista();
   const movs = movimientosParaCalce(vista.movimientos);
   const docs = documentosParaCalce(vista.documentos);
-  const hoy = new Map(sugerenciasDeCargos(movs, docs).map((s) => [s.movimientoId, s]));
+  // Lo que el motor propone hoy: por RUT y, para los cargos sin RUT, por el nombre del proveedor en la glosa.
+  const porRut = sugerenciasDeCargos(movs, docs);
+  const porNombre = sugerenciasDeCargosPorNombre(movs, docs, new Set(porRut.flatMap((s) => s.documentoIds)));
+  const hoy = new Map([...porRut, ...porNombre].map((s) => [s.movimientoId, s]));
   const movPorId = new Map(movs.map((m) => [m.id, m]));
   const docPorId = new Map(docs.map((d) => [d.id, d]));
   const documentoCompleto = new Map(vista.documentos.map((d) => [d.id, d]));

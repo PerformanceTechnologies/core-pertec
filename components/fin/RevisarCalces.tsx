@@ -19,6 +19,8 @@ export interface CalceSugerido {
   documentos: { id: string; etiqueta: string; cliente: string; rut: string; fechaEmision: string; monto: number; porConciliar: boolean }[];
   /** Lo que suman las facturas (igual al monto del movimiento). */
   suma: number;
+  /** Solo cargos sin RUT: el proveedor se reconoció por su nombre en la glosa (una pista más débil que el RUT: viene sin marcar). */
+  porNombre?: { nombre: string; palabra: string };
   /** Solo cargos: número del pago programado que ya existe para esas facturas y que se marca pagado en vez de crear otro («PAG-000012»). */
   pagoProgramado?: string | null;
 }
@@ -35,14 +37,16 @@ function rutBonito(rut: string | null | undefined): string {
  * fecha de cada una, y una casilla para dejar fuera lo que no convenza. Recién al confirmar se registra el cobro de cada
  * factura y se liga al banco (el servidor vuelve a comprobar que todo siga calzando).
  */
-export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSugerido[]; alCerrar?: () => void }) {
+export default function RevisarCalces({ calces, alCerrar, desmarcarPorNombre = true }: { calces: CalceSugerido[]; alCerrar?: () => void; /** Los calces por nombre vienen sin marcar (se pide una elección expresa); desde un solo movimiento que la persona abrió a propósito, vienen marcados. */ desmarcarPorNombre?: boolean }) {
   const router = useRouter();
   // La lista es de un solo sentido: o todos abonos o todos cargos (cada uno se concilia con su propia acción).
   const cargos = calces[0]?.sentido === "cargo";
   const t = cargos
     ? { mov: "Cargo del banco", movs: "cargos", uno: "cargo", incluir: "Incluir este cargo", quien: "proveedor", factura: "Factura que paga", facturas: "facturas que paga", emitida: "recibida", accion: conciliarCargosSugeridosAction, registro: "el pago de cada factura" }
     : { mov: "Abono del banco", movs: "abonos", uno: "abono", incluir: "Incluir este abono", quien: "cliente", factura: "Factura que paga", facturas: "facturas que paga", emitida: "emitida", accion: conciliarSugeridosAction, registro: "el cobro de cada factura" };
-  const [quitados, setQuitados] = useState<Set<string>>(new Set());
+  const [quitados, setQuitados] = useState<Set<string>>(() => new Set(desmarcarPorNombre ? calces.filter((c) => c.porNombre).map((c) => c.movimiento.id) : []));
+  const hayNombre = calces.some((c) => c.porNombre);
+  const todosNombre = calces.length > 0 && calces.every((c) => c.porNombre);
   const [pendiente, iniciar] = useTransition();
   const elegidos = calces.filter((c) => !quitados.has(c.movimiento.id));
   const total = elegidos.reduce((s, c) => s + c.suma, 0);
@@ -51,22 +55,37 @@ export default function RevisarCalces({ calces, alCerrar }: { calces: CalceSuger
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-[12px] text-gris">
-        Revisa que cada {t.uno} del banco corresponda a las facturas de su derecha. Calzan porque el <strong className="text-tinta">RUT del {t.quien} es el mismo</strong> y el <strong className="text-tinta">monto es idéntico</strong>.
-        Quita la casilla de lo que no te convenza: no se concilia.
-      </p>
+      {todosNombre ? (
+        <p className="text-[12px] text-gris">
+          Estos {t.movs} <strong className="text-tinta">no traen el RUT del {t.quien}</strong>. Se proponen porque el <strong className="text-tinta">nombre del {t.quien} aparece en la glosa</strong> y el <strong className="text-tinta">monto es idéntico</strong>{" "}
+          a lo que se le debe. Es una pista más débil que el RUT: <strong className="text-tinta">marca solo los que reconozcas</strong>.
+        </p>
+      ) : (
+        <p className="text-[12px] text-gris">
+          Revisa que cada {t.uno} del banco corresponda a las facturas de su derecha. Calzan porque el <strong className="text-tinta">RUT del {t.quien} es el mismo</strong> y el <strong className="text-tinta">monto es idéntico</strong>.
+          Quita la casilla de lo que no te convenza: no se concilia.
+          {hayNombre && <> Los marcados <strong className="text-tinta">«Por nombre»</strong> no traen RUT (se reconocieron por el nombre en la glosa): vienen sin marcar y los eliges tú.</>}
+        </p>
+      )}
+      {calces.length > 1 && (
+        <div className="flex items-center gap-3 text-[12px]">
+          <button type="button" className="font-semibold text-naranjo hover:underline" onClick={() => setQuitados(new Set())}>Marcar todos</button>
+          <button type="button" className="font-semibold text-naranjo hover:underline" onClick={() => setQuitados(new Set(calces.map((c) => c.movimiento.id)))}>Quitar todos</button>
+        </div>
+      )}
 
       <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
         {calces.map((c) => {
           const marcado = !quitados.has(c.movimiento.id);
           return (
-            <label key={c.movimiento.id} className={`grid cursor-pointer gap-3 rounded-xl border p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1.2fr)] sm:items-center ${marcado ? "border-emerald-500/40 bg-emerald-500/[0.05]" : "border-borde opacity-60"}`}>
+            <label key={c.movimiento.id} className={`grid cursor-pointer gap-3 rounded-xl border p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1.2fr)] sm:items-center ${marcado ? (c.porNombre ? "border-amber-500/40 bg-amber-500/[0.06]" : "border-emerald-500/40 bg-emerald-500/[0.05]") : "border-borde opacity-60"}`}>
               <input type="checkbox" checked={marcado} onChange={() => alternar(c.movimiento.id)} aria-label={t.incluir} />
               <span className="min-w-0">
                 <span className="block text-[11px] font-semibold uppercase tracking-wide text-gris">{t.mov} · {fechaCl(c.movimiento.fecha)}</span>
                 <span className="block break-words text-[13px] font-semibold text-tinta">{c.movimiento.glosa}</span>
                 <span className={`block text-[15px] font-bold tabular-nums ${cargos ? "text-alerta" : "text-ok"}`}>{clp(c.movimiento.monto)}</span>
                 {c.movimiento.rut && <span className="block text-[11px] text-gris">RUT {rutBonito(c.movimiento.rut)}</span>}
+                {c.porNombre && <span className="mt-0.5 inline-flex rounded-full bg-amber-500/12 px-2 py-0.5 text-[10.5px] font-semibold text-aviso" title="El cargo no trae RUT: se reconoció al proveedor por una palabra de su nombre que está en la glosa.">Por nombre · «{c.porNombre.palabra}» está en el nombre del proveedor</span>}
               </span>
               <IconArrowRight size={18} className="hidden text-gris sm:block" />
               <span className="min-w-0">

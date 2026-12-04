@@ -268,6 +268,8 @@ export interface SugerenciaCalce {
   documentoIds: string[];
   /** Lo que suman las facturas (igual al monto del movimiento). */
   suma: number;
+  /** Solo si el cargo NO trae RUT y se reconoció al proveedor por su nombre en la glosa (ver calce-por-nombre.ts): una pista más débil que el RUT. */
+  porNombre?: { nombre: string; palabra: string };
 }
 /** Se llamaba así cuando solo había abonos. */
 export type SugerenciaAbono = SugerenciaCalce;

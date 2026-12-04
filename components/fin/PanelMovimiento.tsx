@@ -118,22 +118,23 @@ export default function PanelMovimiento({
             </ConVentana>
           </div>
           {calce && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.07] px-2.5 py-1.5">
-              <IconLink size={15} className="shrink-0 text-ok" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-ok">Calza justo</span>
+            <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-2.5 py-1.5 ${calce.porNombre ? "border-amber-500/40 bg-amber-500/[0.07]" : "border-emerald-500/40 bg-emerald-500/[0.07]"}`}>
+              <IconLink size={15} className={`shrink-0 ${calce.porNombre ? "text-aviso" : "text-ok"}`} />
+              <span className={`text-[11px] font-semibold uppercase tracking-wide ${calce.porNombre ? "text-aviso" : "text-ok"}`}>{calce.porNombre ? "Posible por nombre" : "Calza justo"}</span>
               <span className="min-w-0 flex-1 text-[12.5px] text-tinta">
                 <span className="font-semibold">{calce.documentos.map((d) => d.etiqueta).join(" + ")}</span> · {calce.documentos[0].cliente} · <span className="tabular-nums">{clp(calce.suma)}</span>
                 {calce.documentos.some((d) => d.porConciliar) && <span className="ml-1.5 rounded-full bg-violet-500/10 px-1.5 py-px text-[10px] font-semibold text-violet-700">por conciliar</span>}
+                {calce.porNombre && <span className="text-gris"> · sin RUT: «{calce.porNombre.palabra}» está en el nombre del proveedor y el monto es idéntico</span>}
                 {calce.pagoProgramado && <span className="text-gris"> · ya tiene el pago programado {calce.pagoProgramado}: se marca pagado</span>}
               </span>
               <ConVentana
                 boton="Revisar y conciliar"
                 titulo={calce.sentido === "cargo" ? "Revisar antes de conciliar el cargo" : "Revisar antes de conciliar el abono"}
-                descripcion={calce.sentido === "cargo" ? "Este cargo del banco calza con facturas recibidas por RUT del proveedor y monto exacto." : "Este abono del banco calza con facturas emitidas por RUT y monto exacto."}
+                descripcion={calce.sentido === "cargo" ? (calce.porNombre ? "Este cargo no trae RUT: se propone por el nombre del proveedor en la glosa y el monto exacto." : "Este cargo del banco calza con facturas recibidas por RUT del proveedor y monto exacto.") : "Este abono del banco calza con facturas emitidas por RUT y monto exacto."}
                 ancho="max-w-3xl"
                 className={BOTON}
               >
-                {(cerrar) => <RevisarCalces calces={[calce]} alCerrar={cerrar} />}
+                {(cerrar) => <RevisarCalces calces={[calce]} alCerrar={cerrar} desmarcarPorNombre={false} />}
               </ConVentana>
             </div>
           )}
