@@ -169,9 +169,9 @@ const ICONO_BANDA: [RegExp, Icon, TonoIcono][] = [
 ];
 
 /** La banda de arriba de cada pantalla: una cifra grande, las de apoyo y (opcional) el proceso paso a paso. */
-export function Banda({ etiqueta, valor, bajada, cifras, pasos, children, compacta = false, densa = false }: { etiqueta: string; valor: string; bajada?: React.ReactNode; cifras?: { etiqueta: string; valor: string; detalle?: string; alerta?: boolean }[]; pasos?: PasoRecorrido[]; children?: React.ReactNode; compacta?: boolean; densa?: boolean }) {
+export function Banda({ etiqueta, valor, bajada, detalle, cifras, pasos, children, compacta = false, densa = false }: { etiqueta: string; valor: string; bajada?: React.ReactNode; /** Líneas chicas bajo el valor (por ejemplo, el saldo de cada cuenta): así no hace falta otra tarjeta. */ detalle?: React.ReactNode; cifras?: { etiqueta: string; valor: string; detalle?: string; alerta?: boolean }[]; pasos?: PasoRecorrido[]; children?: React.ReactNode; compacta?: boolean; densa?: boolean }) {
   const [, Icono, tono] = ICONO_BANDA.find(([re]) => re.test(etiqueta)) ?? [/./, IconLayoutDashboard, "marca" as TonoIcono];
-  if (compacta) return <BandaCompacta etiqueta={etiqueta} valor={valor} bajada={bajada} cifras={cifras} pasos={pasos} Icono={Icono} tono={tono} densa={densa}>{children}</BandaCompacta>;
+  if (compacta) return <BandaCompacta etiqueta={etiqueta} valor={valor} bajada={bajada} detalle={detalle} cifras={cifras} pasos={pasos} Icono={Icono} tono={tono} densa={densa}>{children}</BandaCompacta>;
   return (
     <section className="relative overflow-hidden rounded-[22px] border border-borde/60 bg-superficie px-6 py-6 shadow-[0_1px_2px_rgba(23,20,17,0.04),0_14px_36px_-20px_rgba(23,20,17,0.18)] sm:px-7">
       <span aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-naranjo/[0.07] blur-3xl" />
@@ -184,6 +184,7 @@ export function Banda({ etiqueta, valor, bajada, cifras, pasos, children, compac
           </div>
           <p className="animar-cifra mt-4 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums text-tinta">{valor}</p>
           {bajada && <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-gris">{bajada}</p>}
+          {detalle && <div className="mt-2">{detalle}</div>}
         </div>
         {cifras && cifras.length > 0 && (
           <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -273,7 +274,7 @@ export const TD = "celda-fin px-2.5 py-1.5 align-top text-[13px] leading-snug";
  * y su ícono a la izquierda con las cifras de apoyo al lado, la descripción en una línea y el proceso en columnas
  * parejas. En el celular las cifras y los pasos van de a dos.
  */
-function BandaCompacta({ etiqueta, valor, bajada, cifras, pasos, Icono, tono, children, densa = false }: { etiqueta: string; valor: string; bajada?: React.ReactNode; cifras?: { etiqueta: string; valor: string; detalle?: string; alerta?: boolean }[]; pasos?: PasoRecorrido[]; Icono: Icon; tono: TonoIcono; children?: React.ReactNode; densa?: boolean }) {
+function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono, tono, children, densa = false }: { etiqueta: string; valor: string; bajada?: React.ReactNode; detalle?: React.ReactNode; cifras?: { etiqueta: string; valor: string; detalle?: string; alerta?: boolean }[]; pasos?: PasoRecorrido[]; Icono: Icon; tono: TonoIcono; children?: React.ReactNode; densa?: boolean }) {
   if (densa) {
     return (
       <section className="overflow-hidden rounded-2xl border border-borde/60 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
@@ -286,6 +287,7 @@ function BandaCompacta({ etiqueta, valor, bajada, cifras, pasos, Icono, tono, ch
                 {typeof bajada === "string" && <span title={bajada} className="cursor-help text-gris-suave" aria-label={bajada}><IconInfoCircle size={13} /></span>}
               </p>
               <p className="animar-cifra font-condensed text-3xl font-bold leading-none tracking-tight tabular-nums text-tinta">{valor}</p>
+              {detalle && <div className="mt-1">{detalle}</div>}
             </div>
           </div>
           {cifras && cifras.length > 0 && (
@@ -316,6 +318,7 @@ function BandaCompacta({ etiqueta, valor, bajada, cifras, pasos, Icono, tono, ch
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-gris">{etiqueta}</p>
             <p className="animar-cifra font-condensed text-3xl font-bold leading-none tracking-tight tabular-nums text-tinta">{valor}</p>
+            {detalle && <div className="mt-1">{detalle}</div>}
           </div>
         </div>
         {cifras && cifras.length > 0 && (

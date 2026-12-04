@@ -75,6 +75,30 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const nominas = pestanaBanco ? await resumenNominasDeMovimientos(v, visibles.map((m) => m.id)) : {};
   const ultimaConciliacionCargos = verAvisosDeshacer ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
 
+  // El saldo de cada cuenta va bajo el total de la banda (antes, una franja aparte). Con una sola cuenta de banco el saldo es el mismo
+  // total, así que no se repite; con varias, o con una tarjeta, se muestra el de cada una.
+  const detalleCuentas =
+    cuentasActivas.length > 0 ? (
+      <div className="flex flex-col gap-0.5">
+        {cuentasActivas.map((c) => (
+          <div key={c.id} className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-gris">
+            {c.tipo === "tarjeta" ? <IconCreditCard size={12} /> : <IconBuildingBank size={12} />}
+            <span className="font-semibold">{c.nombre} {c.numeroEnmascarado}</span>
+            {(cuentasActivas.length > 1 || c.tipo === "tarjeta") && <span className="font-bold tabular-nums text-tinta">{clp(c.saldoBanco)}</span>}
+            <span>· según banco al {fechaCl(c.fechaSaldo)}{c.saldoCalculado !== c.saldoBanco && <> · calculado {clp(c.saldoCalculado)}</>}</span>
+            <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="font-semibold text-naranjo hover:underline">
+              {(
+                <FormAccion accion={actualizarSaldoAction.bind(null, c.id)} textoBoton="Guardar">
+                  <Campo etiqueta={c.tipo === "tarjeta" ? "Saldo (negativo = deuda)" : "Saldo según el banco"}><input name="saldoBanco" defaultValue={c.saldoBanco} className={CAMPO} /></Campo>
+                  <Campo etiqueta="Al día"><input name="fechaSaldo" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
+                </FormAccion>
+              )}
+            </ConVentana>
+          </div>
+        ))}
+      </div>
+    ) : null;
+
   return (
     <div className="space-y-2">
       <Banda
@@ -82,6 +106,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
         densa
         etiqueta="Tesorería"
         valor={clp(v.cajaBancos)}
+        detalle={detalleCuentas}
         bajada="Caja en bancos según la última cartola. Cada día: carga la cartola de ayer y deja cada movimiento explicado."
         pasos={[
           { titulo: "Importar cartola", ayuda: "CSV o Excel del banco; no se duplica" },
@@ -105,25 +130,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
 
       {pestanaBanco && (
         <>
-          {/* Los saldos de cada cuenta en una franja de una línea (antes, una tarjeta grande por cuenta). */}
-          <div className="flex flex-wrap gap-2">
-            {cuentasActivas.map((c) => (
-              <div key={c.id} className={`${TARJETA} flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5`}>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-gris">{c.tipo === "tarjeta" ? <IconCreditCard size={14} /> : <IconBuildingBank size={14} />} {c.nombre} {c.numeroEnmascarado}</p>
-                <p className="font-condensed text-xl font-bold leading-none tabular-nums text-tinta">{clp(c.saldoBanco)}</p>
-                <p className="text-[11px] text-gris">según banco al {fechaCl(c.fechaSaldo)}{c.saldoCalculado !== c.saldoBanco && <> · calculado {clp(c.saldoCalculado)}</>}</p>
-                <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="text-[11px] font-semibold text-naranjo hover:underline">
-                  {(
-                    <FormAccion accion={actualizarSaldoAction.bind(null, c.id)} textoBoton="Guardar">
-                      <Campo etiqueta={c.tipo === "tarjeta" ? "Saldo (negativo = deuda)" : "Saldo según el banco"}><input name="saldoBanco" defaultValue={c.saldoBanco} className={CAMPO} /></Campo>
-                      <Campo etiqueta="Al día"><input name="fechaSaldo" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
-                    </FormAccion>
-                  )}
-                </ConVentana>
-              </div>
-            ))}
-            {cuentasActivas.length === 0 && <Vacio titulo="Primero, tus cuentas" texto="Crea tus cuentas de banco y tarjeta con el saldo de hoy; después importas aquí sus cartolas." icono={<IconBuildingBank size={24} stroke={1.6} />}><Link href={`${RUTA_FIN}/configuracion?ver=cuentas`} className={BOTON}>Crear cuentas</Link></Vacio>}
-          </div>
+          {cuentasActivas.length === 0 && <Vacio titulo="Primero, tus cuentas" texto="Crea tus cuentas de banco y tarjeta con el saldo de hoy; después importas aquí sus cartolas." icono={<IconBuildingBank size={24} stroke={1.6} />}><Link href={`${RUTA_FIN}/configuracion?ver=cuentas`} className={BOTON}>Crear cuentas</Link></Vacio>}
 
           {/* Una sola barra: los filtros del banco a la izquierda; importar la cartola y agregar un movimiento a la derecha. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
