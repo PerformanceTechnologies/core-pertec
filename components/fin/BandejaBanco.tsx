@@ -96,7 +96,9 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   // Del más reciente al más antiguo, como la bandeja.
   const todosLosCalces = Object.values(calces).sort((a, b) => b.movimiento.fecha.localeCompare(a.movimiento.fecha));
   const calcesAbonos = todosLosCalces.filter((c) => c.sentido === "abono");
-  const calcesCargos = todosLosCalces.filter((c) => c.sentido === "cargo");
+  const calcesCargos = todosLosCalces.filter((c) => c.sentido === "cargo" && !c.porNombre);
+  // Cargos sin RUT que calzan por el nombre del proveedor en la glosa: una pista más débil, así que van en su propio aviso y sin marcar.
+  const calcesPorNombre = todosLosCalces.filter((c) => c.sentido === "cargo" && c.porNombre);
   return (
     <div className="space-y-1.5">
       {/* Los avisos de acciones en bloque, compactos y en dos columnas: cada uno abre su ventana de revisión. */}
@@ -133,6 +135,23 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
               className={`${BOTON} shrink-0 !px-3 !py-1.5`}
             >
               {(cerrar) => <RevisarCalces calces={calcesCargos} alCerrar={cerrar} />}
+            </ConVentana>
+          </div>
+        )}
+        {calcesPorNombre.length > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/[0.07] px-3 py-1.5 text-[12.5px]">
+            <IconLink size={16} className="shrink-0 text-aviso" />
+            <span className="min-w-0 flex-1 text-tinta" title="No traen RUT: el nombre del proveedor está en la glosa y el monto es idéntico. Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+              <b>{calcesPorNombre.length}</b> {calcesPorNombre.length === 1 ? "cargo podría ser el pago de una factura" : "cargos podrían ser pagos de facturas"} por el nombre en la glosa (sin RUT). Los eliges tú.
+            </span>
+            <ConVentana
+              boton={calcesPorNombre.length === 1 ? "Revisar por nombre" : `Revisar por nombre (${calcesPorNombre.length})`}
+              titulo="Revisar cargos que calzan por nombre"
+              descripcion="Estos cargos no traen RUT: se proponen por el nombre del proveedor en la glosa y el monto exacto."
+              ancho="max-w-4xl"
+              className={`${BOTON_SEC} shrink-0 !px-3 !py-1.5`}
+            >
+              {(cerrar) => <RevisarCalces calces={calcesPorNombre} alCerrar={cerrar} />}
             </ConVentana>
           </div>
         )}
@@ -213,7 +232,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                     tono={nominas[m.id].proveedores > 0 ? "bg-emerald-500/10 text-ok" : nominas[m.id].porElegir > 0 ? "bg-amber-500/12 text-aviso" : "bg-tinta/[0.06] text-gris"}
                   />
                 )}
-                {calce && <Chip texto={`Calza con ${calce.documentos.map((d) => d.etiqueta).join(" + ")} · ${calce.documentos[0].cliente}`} tono="bg-emerald-500/10 text-ok" />}
+                {calce && <Chip texto={`${calce.porNombre ? "Posible: " : "Calza con "}${calce.documentos.map((d) => d.etiqueta).join(" + ")} · ${calce.documentos[0].cliente}`} tono={calce.porNombre ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/10 text-ok"} />}
                 {pagosCalzan.length > 0 && <Chip texto={`Calza con pago ${pagosCalzan[0].numero}`} tono="bg-emerald-500/10 text-ok" />}
                 <Chip
                   texto={m.escalar ? `Escalar · ${m.diasSinAclarar} días` : m.estado === "Por aclarar" ? `Por aclarar${m.diasSinAclarar ? ` · ${m.diasSinAclarar} d` : ""}` : m.estado}

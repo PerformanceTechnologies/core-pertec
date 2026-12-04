@@ -1,5 +1,13 @@
 # Gestión financiera · Cambios
 
+## 2026-12-04 · Cargos sin RUT: calce por el nombre del proveedor en la glosa
+
+- **Nuevo calce «por nombre»** para los cargos del banco que no traen el RUT del proveedor (ni en el dato ni en la glosa): si el nombre del proveedor aparece en la glosa y las facturas que se le deben suman **exacto** el monto, se propone. Lo que ya calzaba por RUT no cambia.
+- **Más exigente que el RUT**, porque la pista es más débil: monto idéntico (sin tolerancia), **un solo proveedor** y **una sola combinación** de facturas (si dos proveedores encajan por nombre, o hay dos facturas iguales, no se ofrece), la factura no puede reclamarla otro cargo, y se ignoran palabras genéricas («servicios», «chile», «asesorías»…) y las nóminas.
+- **Aviso aparte, en amarillo**, en el Banco diario («N cargos podrían ser pagos de facturas por el nombre en la glosa»), y la fila marca «Posible: FAC …». En la ventana de revisión **las casillas vienen sin marcar** (con «Marcar todos» / «Quitar todos»), cada una con la palabra por la que se reconoció al proveedor. Desde un solo movimiento o desde la factura (Compras › Facturas recibidas) vienen marcadas, porque la persona abrió ese caso a propósito.
+- **Se concilia por el mismo camino** que los cargos por RUT: el servidor vuelve a calzar con los datos de ese momento y solo aplica lo que el motor propone hoy; tanda con «Deshacer» de 7 días en «Conciliados». Sin migración.
+- Interno: `lib/fin/calce-por-nombre.ts` (puro) con `npm run probar-calce-nombre` (17 pruebas, datos inventados); `calcesDelBanco` y `conciliarCargos` suman estos calces.
+
 ## 2026-12-04 · Recibidos: se quita el botón «Traer archivos»
 
 - Facturación › Recibidos ya no tiene el botón **«Traer archivos (N sin archivo)»**. Lo que Odoo tenía ya está traído (Odoo recibe facturas de proveedor solo desde julio de 2026); los recibidos que siguen sin XML no están en Odoo, así que el botón no traía nada. El proceso diario que completa los recientes desde Odoo (cron de recibidos) sigue igual. Sin migración.

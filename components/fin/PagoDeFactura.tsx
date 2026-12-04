@@ -55,10 +55,11 @@ export default function PagoDeFactura({ fila, puedeConciliar }: { fila: FilaPago
 
       {fila.calce && (
         <div className="flex items-start gap-1.5 text-[11.5px] text-tinta">
-          <IconLink size={13} className="mt-0.5 shrink-0 text-ok" />
+          <IconLink size={13} className={`mt-0.5 shrink-0 ${fila.calce.porNombre ? "text-aviso" : "text-ok"}`} />
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              Calza con el cargo del <strong>{fechaCl(fila.calce.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.calce.suma)}</span>
+              {fila.calce.porNombre ? "Posible: cargo del" : "Calza con el cargo del"} <strong>{fechaCl(fila.calce.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.calce.suma)}</span>
+              {fila.calce.porNombre && <span className="text-gris"> (sin RUT: el nombre está en la glosa)</span>}
             </span>
             {puedeConciliar && (
               <ConVentana
@@ -68,7 +69,7 @@ export default function PagoDeFactura({ fila, puedeConciliar }: { fila: FilaPago
                 ancho="max-w-3xl"
                 className={BOTON_MINI}
               >
-                {(cerrar) => <RevisarCalces calces={[fila.calce as CalceSugerido]} alCerrar={cerrar} />}
+                {(cerrar) => <RevisarCalces calces={[fila.calce as CalceSugerido]} alCerrar={cerrar} desmarcarPorNombre={false} />}
               </ConVentana>
             )}
           </div>
