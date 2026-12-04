@@ -1,8 +1,8 @@
 import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { auditar, cargarVista, clasificacionHeredada, conciliarConMovimiento, periodoCerrado, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
-import { documentosParaCalce, etiquetaDoc } from "./conciliacion-auto";
-import { calzarNomina, resumenDeNomina, type DatosNomina, type NominaParaCalce, type ResumenNomina } from "./nomina-calce";
+import { documentosParaCalce, etiquetaDoc, resolverPagoProgramado } from "./conciliacion-auto";
+import { asignarPago, calzarNomina, resumenDeNomina, type AplicacionDePago, type DatosNomina, type NominaParaCalce, type ResumenNomina } from "./nomina-calce";
 import { rutComparable } from "./reglas";
 import type { AntesMovimiento, ResultadoConciliar } from "./conciliar-abonos";
 
@@ -12,7 +12,10 @@ import type { AntesMovimiento, ResultadoConciliar } from "./conciliar-abonos";
 //  deja la nómina ligada a su cargo de Tesorería (fin_banco_nominas.movimiento_id). Acá se LEE esa nómina y se APLICA.
 //
 //  Al conciliar, a cada proveedor le nace su pago (ya pagado) con sus facturas, y TODOS quedan ligados al mismo cargo del banco; si
-//  la factura ya tenía ese pago programado, se marca pagado ese en vez de crear otro. Los pagos de la nómina que no son de
+//  la factura ya tenía ese pago programado, se marca pagado ese en vez de crear otro. Un pago que no calza exacto (paga una parte de una
+//  factura, hay dos iguales…) se concilia cuando la persona ELIGE las facturas: el pago se reparte entre ellas de la más antigua a la
+//  más nueva y, si no alcanza a cubrirlas, la factura queda con su saldo (si estaba «por conciliar», deja de estarlo: el banco
+//  muestra que no se pagó completa). Los pagos de la nómina que no son de
 //  proveedores (sueldos, personas) o que no calzan quedan fuera: el cargo queda conciliado por lo que sí tiene factura.
 //  Queda una tanda en la auditoría («conciliar_lote_pagos», la misma de los cargos) con lo de antes: el «Deshacer» de 7 días sirve.
 //  Los nombres y RUT de personas nunca salen de acá: solo los de proveedores que ya existen en el Core.
@@ -137,13 +140,29 @@ interface Hecho {
   antesPago: { fechaPago: string | null; cuentaId: string | null } | null;
 }
 
+/** Lo que se pide conciliar de la nómina: un pago que calza exacto (solo su id) o uno que no, con las facturas que la persona eligió. */
+export interface PedidoNomina {
+  idLinea: string;
+  documentoIds?: string[];
+}
+
+/** Un pago de la nómina ya resuelto: a qué facturas se aplica y cuánto a cada una. */
+interface PagoAplicable {
+  idLinea: string;
+  nombre: string;
+  monto: number;
+  aplicaciones: AplicacionDePago[];
+  resolucion: { tipo: "nuevo" } | { tipo: "liga"; pagoId: string; numero: string };
+}
+
 /**
- * Concilia los pagos de la nómina pedidos (por id de pago de la nómina), si todavía calzan igual: a cada proveedor le nace su pago,
- * ligado al cargo. El servidor vuelve a calzar con los datos de ahora y solo aplica lo que coincide con lo pedido.
- * Registra una tanda («conciliar_lote_pagos») para poder deshacerla.
+ * Concilia los pagos de la nómina pedidos, si todavía calzan igual: a cada proveedor le nace su pago, ligado al cargo. El servidor
+ * vuelve a calzar con los datos de ahora y solo aplica lo que coincide con lo pedido; un pago que no calzaba exacto solo se aplica
+ * si la persona eligió facturas de ese mismo RUT que el pago alcanza a cubrir. Registra una tanda («conciliar_lote_pagos») para
+ * poder deshacerla.
  */
-export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, idLineas: string[]): Promise<ResultadoConciliar> {
-  const vacio = (motivo: string): ResultadoConciliar => ({ aplicados: 0, omitidos: idLineas.length, motivos: [motivo], loteId: null });
+export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pedidos: PedidoNomina[]): Promise<ResultadoConciliar> {
+  const vacio = (motivo: string): ResultadoConciliar => ({ aplicados: 0, omitidos: pedidos.length, motivos: [motivo], loteId: null });
   const vista = await cargarVista();
   const m = vista.movimientos.find((x) => x.id === movimientoId);
   if (!m) return vacio("ese movimiento no existe");
@@ -154,7 +173,8 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, id
   const docs = documentosParaCalce(vista.documentos);
   const docPorId = new Map(docs.map((d) => [d.id, d]));
   const hoy = calzarNomina(nomina, docs, rutsDeProveedores(vista), vista.pagos, m.fecha);
-  const porLinea = new Map(hoy.pagos.map((p) => [p.idLinea, p]));
+  const exactos = new Map(hoy.pagos.map((p) => [p.idLinea, p]));
+  const porElegir = new Map(hoy.sinCalce.map((p) => [p.idLinea, p]));
 
   const motivos = new Set<string>();
   let omitidos = 0;
@@ -162,9 +182,57 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, id
     omitidos++;
     motivos.add(porQue);
   };
-  const elegidos = [...new Set(idLineas)].map((id) => porLinea.get(id) ?? null);
-  const aplicables = elegidos.filter((p): p is NonNullable<typeof p> => Boolean(p));
-  for (let i = elegidos.length - aplicables.length; i > 0; i--) omitir("ya no calza igual (alguien lo cambió)");
+  // Lo que le queda por pagar a cada factura: dos pagos de la misma nómina no pueden gastar lo mismo dos veces.
+  const restante = new Map(docs.map((d) => [d.id, Math.round(d.pendiente)]));
+
+  const aplicables: PagoAplicable[] = [];
+  const vistas = new Set<string>();
+  for (const pedido of pedidos) {
+    if (vistas.has(pedido.idLinea)) continue;
+    vistas.add(pedido.idLinea);
+    const exacto = exactos.get(pedido.idLinea);
+    let candidato: PagoAplicable | null = null;
+    if (exacto) {
+      candidato = {
+        idLinea: exacto.idLinea, nombre: exacto.nombre, monto: exacto.monto, resolucion: exacto.resolucion,
+        aplicaciones: exacto.documentoIds.map((id) => ({ documentoId: id, monto: Math.round(docPorId.get(id)?.pendiente ?? 0), saldoQueda: 0 })),
+      };
+    } else {
+      const s = porElegir.get(pedido.idLinea);
+      const ids = [...new Set(pedido.documentoIds ?? [])];
+      if (!s || ids.length === 0) {
+        omitir("ya no calza igual (alguien lo cambió)");
+        continue;
+      }
+      const elegidas = ids.map((id) => docPorId.get(id));
+      if (elegidas.some((d) => !d || d.direccion !== "recibido" || rutComparable(d.rutContraparte) !== rutComparable(s.rut))) {
+        omitir(`${s.nombre}: elige facturas recibidas abiertas de ese mismo proveedor`);
+        continue;
+      }
+      const reparto = asignarPago(s.monto, elegidas.map((d) => ({ id: d!.id, fechaEmision: d!.fechaEmision, pendiente: d!.pendiente })));
+      if (reparto.sobra > 0) {
+        omitir(`${s.nombre}: las facturas elegidas suman menos que el pago`);
+        continue;
+      }
+      if (reparto.sinUsar.length > 0) {
+        omitir(`${s.nombre}: elegiste facturas de más (el pago ya queda aplicado a las primeras)`);
+        continue;
+      }
+      // Un pago programado de esas facturas: si cubre justo esto se liga ese; si no, no se crea un segundo pago.
+      const res = resolverPagoProgramado(reparto.aplicaciones.map((a) => ({ id: a.documentoId, pendiente: a.monto })), -s.monto, vista.pagos);
+      if (res.tipo === "choca") {
+        omitir(`${s.nombre}: la factura ya tiene el pago programado ${res.numero} que no calza igual: lígalo a mano`);
+        continue;
+      }
+      candidato = { idLinea: s.idLinea, nombre: s.nombre, monto: s.monto, aplicaciones: reparto.aplicaciones, resolucion: res };
+    }
+    if (candidato.aplicaciones.some((a) => a.monto > (restante.get(a.documentoId) ?? 0))) {
+      omitir(`${candidato.nombre}: una de sus facturas ya se usó en otro pago de esta nómina`);
+      continue;
+    }
+    for (const a of candidato.aplicaciones) restante.set(a.documentoId, (restante.get(a.documentoId) ?? 0) - a.monto);
+    aplicables.push(candidato);
+  }
   if (aplicables.length === 0) return { aplicados: 0, omitidos, motivos: [...motivos], loteId: null };
 
   // La vista puede tener unos segundos: se revisa en la base que nadie ligó este movimiento mientras tanto.
@@ -185,20 +253,19 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, id
     proyectoId: fila.proyecto_id ?? null, tieneRespaldo: Boolean(fila.tiene_respaldo), reglaId: fila.regla_id ?? null, iaResultado: fila.ia_resultado ?? null,
   };
   // El movimiento tiene una sola clasificación: la hereda de la compra con más monto entre todos los pagos que se concilian.
-  const todasLasAplicaciones = aplicables.flatMap((p) => p.documentoIds.map((id) => ({ documentoId: id, monto: Math.round(docPorId.get(id)?.pendiente ?? 0) })));
-  const heredada = clasificacionHeredada(vista, "pago", null, todasLasAplicaciones);
+  const heredada = clasificacionHeredada(vista, "pago", null, aplicables.flatMap((p) => p.aplicaciones.map((a) => ({ documentoId: a.documentoId, monto: a.monto }))));
 
   const hechos: Hecho[] = [];
   let primero = true;
   let loteId: string | null = null;
   try {
     for (const p of aplicables) {
-      const delPago = p.documentoIds.map((id) => docPorId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d));
-      if (delPago.length !== p.documentoIds.length) {
+      const delPago = p.aplicaciones.map((a) => docPorId.get(a.documentoId)).filter((d): d is NonNullable<typeof d> => Boolean(d));
+      if (delPago.length !== p.aplicaciones.length) {
         omitir("falta una factura");
         continue;
       }
-      const aplicaciones = delPago.map((d) => ({ documentoId: d.id, monto: Math.round(d.pendiente) }));
+      // Las «por conciliar» dejan de estarlo: si el pago las cubre completas, quedan pagadas; si no, quedan con su saldo.
       const porConciliarIds = delPago.filter((d) => d.porConciliar).map((d) => d.id);
       const textoFacturas = delPago.map(etiquetaDoc).join(", ");
       let pagoId: string;
@@ -240,7 +307,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, id
           .single();
         revienta("registrar el pago", error);
         pagoId = pago!.id as string;
-        const { error: eApl } = await supabaseAdmin.from("fin_pago_aplicaciones").insert(aplicaciones.map((a) => ({ pago_id: pagoId, documento_id: a.documentoId, monto: a.monto })));
+        const { error: eApl } = await supabaseAdmin.from("fin_pago_aplicaciones").insert(p.aplicaciones.map((a) => ({ pago_id: pagoId, documento_id: a.documentoId, monto: a.monto })));
         if (eApl) {
           await supabaseAdmin.from("fin_pagos").delete().eq("id", pagoId);
           revienta("aplicar el pago a las facturas", eApl);
@@ -255,7 +322,11 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, id
         const { error } = await supabaseAdmin.from("fin_documentos").update({ por_conciliar: false }).in("id", porConciliarIds).eq("empresa_id", ctx.empresa.id);
         revienta("quitar «por conciliar»", error);
       }
-      await auditar(ctx, "fin_pagos", pagoId, modo === "liga" ? "pagar" : "crear", `Pago ${numero} por ${p.monto}, conciliado desde la nómina ${nomina.idNomina} con ${textoFacturas}${modo === "liga" ? " (era un pago programado)" : ""}`);
+      const conSaldo = p.aplicaciones.filter((a) => a.saldoQueda > 0 || (docPorId.get(a.documentoId) && a.monto < Math.round(docPorId.get(a.documentoId)!.pendiente)));
+      await auditar(
+        ctx, "fin_pagos", pagoId, modo === "liga" ? "pagar" : "crear",
+        `Pago ${numero} por ${p.monto}, conciliado desde la nómina ${nomina.idNomina} con ${textoFacturas}${modo === "liga" ? " (era un pago programado)" : ""}${conSaldo.length ? " (pago parcial: la factura queda con saldo)" : ""}`,
+      );
       await registrarEvento(ctx, "pago_registrado", "pago", pagoId, { monto: p.monto });
     }
   } finally {
