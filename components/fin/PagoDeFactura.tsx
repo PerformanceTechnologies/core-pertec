@@ -54,43 +54,47 @@ export default function PagoDeFactura({ fila, puedeConciliar }: { fila: FilaPago
       </div>
 
       {fila.calce && (
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] text-tinta">
-          <IconLink size={13} className="shrink-0 text-ok" />
-          <span>
-            Calza con el cargo del <strong>{fechaCl(fila.calce.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.calce.suma)}</span>
-          </span>
-          {puedeConciliar && (
-            <ConVentana
-              boton="Revisar y conciliar"
-              titulo="Revisar antes de conciliar el cargo"
-              descripcion="Este cargo del banco calza con esta factura por RUT del proveedor y monto exacto."
-              ancho="max-w-3xl"
-              className={BOTON_MINI}
-            >
-              {(cerrar) => <RevisarCalces calces={[fila.calce as CalceSugerido]} alCerrar={cerrar} />}
-            </ConVentana>
-          )}
+        <div className="flex items-start gap-1.5 text-[11.5px] text-tinta">
+          <IconLink size={13} className="mt-0.5 shrink-0 text-ok" />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              Calza con el cargo del <strong>{fechaCl(fila.calce.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.calce.suma)}</span>
+            </span>
+            {puedeConciliar && (
+              <ConVentana
+                boton="Revisar y conciliar"
+                titulo="Revisar antes de conciliar el cargo"
+                descripcion="Este cargo del banco calza con esta factura por RUT del proveedor y monto exacto."
+                ancho="max-w-3xl"
+                className={BOTON_MINI}
+              >
+                {(cerrar) => <RevisarCalces calces={[fila.calce as CalceSugerido]} alCerrar={cerrar} />}
+              </ConVentana>
+            )}
+          </div>
         </div>
       )}
 
       {fila.nomina && (
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] text-tinta">
-          <IconBuildingBank size={13} className={`shrink-0 ${fila.nomina.exacta ? "text-ok" : "text-aviso"}`} />
-          <span>
-            {fila.nomina.exacta ? "Está en la nómina del" : "Posible pago en la nómina del"} <strong>{fechaCl(fila.nomina.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.nomina.monto)}</span>
-            {!fila.nomina.exacta && fila.nomina.texto && <span className="text-gris"> ({fila.nomina.texto})</span>}
-          </span>
-          {puedeConciliar && (
-            <ConVentana
-              boton={<><IconListDetails size={13} /> {fila.nomina.exacta ? "Revisar nómina" : "Elegir factura"}</>}
-              titulo="Revisar la nómina antes de conciliar"
-              descripcion="Los pagos de esta nómina a proveedores que calzan con una factura recibida."
-              ancho="max-w-3xl"
-              className={BOTON_MINI}
-            >
-              {(cerrar) => <RevisarNomina movimiento={fila.nomina!.movimiento} alCerrar={cerrar} />}
-            </ConVentana>
-          )}
+        <div className="flex items-start gap-1.5 text-[11.5px] text-tinta">
+          <IconBuildingBank size={13} className={`mt-0.5 shrink-0 ${fila.nomina.exacta ? "text-ok" : "text-aviso"}`} />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              {fila.nomina.exacta ? "Está en la nómina del" : "Posible pago en la nómina del"} <strong>{fechaCl(fila.nomina.movimiento.fecha)}</strong> · <span className="tabular-nums">{clp(fila.nomina.monto)}</span>
+              {!fila.nomina.exacta && fila.nomina.texto && <span className="text-gris"> ({fila.nomina.texto})</span>}
+            </span>
+            {puedeConciliar && (
+              <ConVentana
+                boton={<><IconListDetails size={13} /> {fila.nomina.exacta ? "Revisar nómina" : "Elegir factura"}</>}
+                titulo="Revisar la nómina antes de conciliar"
+                descripcion="Los pagos de esta nómina a proveedores que calzan con una factura recibida."
+                ancho="max-w-3xl"
+                className={BOTON_MINI}
+              >
+                {(cerrar) => <RevisarNomina movimiento={fila.nomina!.movimiento} alCerrar={cerrar} />}
+              </ConVentana>
+            )}
+          </div>
         </div>
       )}
     </div>
