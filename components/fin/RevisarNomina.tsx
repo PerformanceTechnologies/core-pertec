@@ -287,7 +287,7 @@ export default function RevisarNomina({ movimiento, alCerrar }: { movimiento: { 
         <p>
           <strong className="text-tinta">Qué pasa al confirmar:</strong> a cada proveedor marcado le nace su pago (ya pagado), con sus facturas, y todos quedan ligados a este cargo. Cuando el pago cubre la factura completa, queda en{" "}
           <strong className="text-tinta">«Pagado · conciliado»</strong>; cuando paga solo una parte, la factura queda con su saldo por pagar. El cargo queda conciliado por lo que tiene factura; lo demás de la nómina sigue sin factura. Si algo
-          no te cuadra después, aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
+          no te cuadra después, en la vista <strong className="text-tinta">«Conciliados»</strong> aparece un botón <strong className="text-tinta">Deshacer</strong> que sirve durante 7 días.
         </p>
       </div>
 

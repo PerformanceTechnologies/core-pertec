@@ -20,6 +20,9 @@ import { sugeridosParaRevisar } from "@/lib/fin/sugeridos-revision";
 
 export const dynamic = "force-dynamic";
 
+/** El botón «Deshacer» de las tandas en bloque: chico, para que la tarjeta ocupe poco. */
+const BOTON_MINI = "inline-flex shrink-0 items-center rounded-lg border border-borde bg-superficie px-2.5 py-1 text-[11.5px] font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50";
+
 /** Cuántos movimientos muestra la bandeja del banco por página. */
 const MOVIMIENTOS_POR_PAGINA = 300;
 
@@ -27,7 +30,9 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const v = await cargarVista();
   const ver = sp.ver ?? "banco";
-  const ultimoLote = ["banco", "sugeridos", "conciliados", "escalar"].includes(ver) ? await ultimoLoteAceptado(v.empresa.id) : null;
+  // Los avisos de «Deshacer» (tandas en bloque de los últimos 7 días) viven en «Conciliados»: solo ahí se leen y se muestran.
+  const verAvisosDeshacer = ver === "conciliados";
+  const ultimoLote = verAvisosDeshacer ? await ultimoLoteAceptado(v.empresa.id) : null;
   const porAclarar = v.movimientos.filter((m) => m.estado === "Por aclarar");
   const pestanaBanco = ["banco", "sugeridos", "conciliados", "escalar"].includes(ver);
   const movs =
@@ -50,8 +55,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
           (del {fechaCl(visibles[0].fecha)} al {fechaCl(visibles[visibles.length - 1].fecha)})
         </span>
         <span className="flex-1" />
-        {pag > 1 && <Link href={hrefPagina(pag - 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta hover:border-naranjo/50">← Más recientes</Link>}
-        {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
+        {pag > 1 && <Link href={hrefPagina(pag - 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 font-semibold text-tinta hover:border-naranjo/50">← Más recientes</Link>}
+        {pag < paginas && <Link href={hrefPagina(pag + 1)} scroll={false} className="rounded-full border border-borde bg-superficie px-3 py-1 font-semibold text-tinta hover:border-naranjo/50">Más antiguos →</Link>}
       </div>
     ) : null;
   // Pagos que todavía no se ligan a un movimiento del banco: la bandeja avisa «Calza con pago …» cuando el monto es igual.
@@ -65,15 +70,16 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
   const calces = pestanaBanco ? calcesDelBanco(v) : {};
   // Los movimientos con sugerencia completa de todo el banco (no solo de la página que se ve), para revisarlos antes de aceptarlos.
   const sugeridosRevision = pestanaBanco ? sugeridosParaRevisar(v.movimientos, v.categorias, v.subcategorias, v.proyectos) : [];
-  const ultimaConciliacion = pestanaBanco ? await ultimaConciliacionEnLote(v.empresa.id) : null;
+  const ultimaConciliacion = verAvisosDeshacer ? await ultimaConciliacionEnLote(v.empresa.id) : null;
   // Los cargos de esta página que son una nómina de pago masivo del banco (con cuántos pagos a proveedores calzan con facturas).
   const nominas = pestanaBanco ? await resumenNominasDeMovimientos(v, visibles.map((m) => m.id)) : {};
-  const ultimaConciliacionCargos = pestanaBanco ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
+  const ultimaConciliacionCargos = verAvisosDeshacer ? await ultimaConciliacionDeCargosEnLote(v.empresa.id) : null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <Banda
         compacta
+        densa
         etiqueta="Tesorería"
         valor={clp(v.cajaBancos)}
         bajada="Caja en bancos según la última cartola. Cada día: carga la cartola de ayer y deja cada movimiento explicado."
@@ -99,13 +105,14 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
 
       {pestanaBanco && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Los saldos de cada cuenta en una franja de una línea (antes, una tarjeta grande por cuenta). */}
+          <div className="flex flex-wrap gap-2">
             {cuentasActivas.map((c) => (
-              <div key={c.id} className={`${TARJETA} p-4`}>
+              <div key={c.id} className={`${TARJETA} flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5`}>
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-gris">{c.tipo === "tarjeta" ? <IconCreditCard size={14} /> : <IconBuildingBank size={14} />} {c.nombre} {c.numeroEnmascarado}</p>
-                <p className="mt-1 font-condensed text-2xl font-bold tabular-nums text-tinta">{clp(c.saldoBanco)}</p>
+                <p className="font-condensed text-xl font-bold leading-none tabular-nums text-tinta">{clp(c.saldoBanco)}</p>
                 <p className="text-[11px] text-gris">según banco al {fechaCl(c.fechaSaldo)}{c.saldoCalculado !== c.saldoBanco && <> · calculado {clp(c.saldoCalculado)}</>}</p>
-                <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="mt-2 text-[11px] font-semibold text-naranjo hover:underline">
+                <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="text-[11px] font-semibold text-naranjo hover:underline">
                   {(
                     <FormAccion accion={actualizarSaldoAction.bind(null, c.id)} textoBoton="Guardar">
                       <Campo etiqueta={c.tipo === "tarjeta" ? "Saldo (negativo = deuda)" : "Saldo según el banco"}><input name="saldoBanco" defaultValue={c.saldoBanco} className={CAMPO} /></Campo>
@@ -118,9 +125,15 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
             {cuentasActivas.length === 0 && <Vacio titulo="Primero, tus cuentas" texto="Crea tus cuentas de banco y tarjeta con el saldo de hoy; después importas aquí sus cartolas." icono={<IconBuildingBank size={24} stroke={1.6} />}><Link href={`${RUTA_FIN}/configuracion?ver=cuentas`} className={BOTON}>Crear cuentas</Link></Vacio>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <ImportarCartola cuentas={cuentasActivas.map((c) => ({ id: c.id, nombre: c.nombre }))} />
+          {/* Una sola barra: los filtros del banco a la izquierda; importar la cartola y agregar un movimiento a la derecha. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[["banco", `Por aclarar · ${porAclarar.length}`], ["sugeridos", `Sugeridos · ${v.movimientos.filter((m) => m.sugerencia && !m.categoriaId).length}`], ["escalar", `Escalar · ${v.dashboard.movimientosEscalar}`], ["conciliados", "Conciliados"]].map(([k, t]) => (
+                <Link key={k} href={k === "banco" ? `${RUTA_FIN}/tesoreria` : `${RUTA_FIN}/tesoreria?ver=${k}`} scroll={false} className={`rounded-full border px-3 py-1 text-xs font-semibold ${ver === k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}>{t}</Link>
+              ))}
+            </div>
             <span className="flex-1" />
+            <ImportarCartola cuentas={cuentasActivas.map((c) => ({ id: c.id, nombre: c.nombre }))} />
             <ConVentana boton={<><IconPlus size={15} /> Movimiento a mano</>} titulo="Agregar movimiento" className={BOTON_SEC}>
               {(
                 <FormAccion accion={crearMovimientoAction} textoBoton="Agregar">
@@ -135,61 +148,57 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               )}
             </ConVentana>
           </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {[["banco", `Por aclarar · ${porAclarar.length}`], ["sugeridos", `Sugeridos · ${v.movimientos.filter((m) => m.sugerencia && !m.categoriaId).length}`], ["escalar", `Escalar · ${v.dashboard.movimientosEscalar}`], ["conciliados", "Conciliados"]].map(([k, t]) => (
-              <Link key={k} href={k === "banco" ? `${RUTA_FIN}/tesoreria` : `${RUTA_FIN}/tesoreria?ver=${k}`} scroll={false} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${ver === k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}>{t}</Link>
-            ))}
-          </div>
-          {ultimoLote && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 text-tinta">
-                Se aceptaron {ultimoLote.movimientos} sugerencia(s) en bloque el{" "}
-                {new Date(ultimoLote.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
-                {ultimoLote.usuario ? ` (${ultimoLote.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.
-              </span>
-              <BotonAccion
-                accion={deshacerLoteAction.bind(null, ultimoLote.id)}
-                confirmar={`¿Deshacer? Los ${ultimoLote.movimientos} movimiento(s) vuelven a «Por aclarar», salvo los que alguien haya cambiado después a mano.`}
-                className={BOTON_SEC}
-              >
-                Deshacer
-              </BotonAccion>
-            </div>
-          )}
-          {ultimaConciliacion && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 text-tinta">
-                Se {ultimaConciliacion.abonos === 1 ? "concilió 1 abono" : `conciliaron ${ultimaConciliacion.abonos} abonos`} con {ultimaConciliacion.abonos === 1 ? "su factura" : "sus facturas"} el{" "}
-                {new Date(ultimaConciliacion.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
-                {ultimaConciliacion.usuario ? ` (${ultimaConciliacion.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.{" "}
-                <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
-              </span>
-              <BotonAccion
-                accion={deshacerConciliacionAction.bind(null, ultimaConciliacion.id)}
-                confirmar={`¿Deshacer? ${ultimaConciliacion.abonos === 1 ? "El cobro se anula" : `Los ${ultimaConciliacion.abonos} cobros se anulan`} y ${ultimaConciliacion.abonos === 1 ? "el abono vuelve" : "los abonos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
-                className={BOTON_SEC}
-              >
-                Deshacer
-              </BotonAccion>
-            </div>
-          )}
-          {ultimaConciliacionCargos && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 text-tinta">
-                Se {ultimaConciliacionCargos.cargos === 1 ? "concilió 1 cargo" : `conciliaron ${ultimaConciliacionCargos.cargos} cargos`} con{" "}
-                {ultimaConciliacionCargos.pagos > ultimaConciliacionCargos.cargos ? `${ultimaConciliacionCargos.pagos} pagos a proveedores` : ultimaConciliacionCargos.cargos === 1 ? "su factura recibida" : "sus facturas recibidas"} el{" "}
-                {new Date(ultimaConciliacionCargos.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
-                {ultimaConciliacionCargos.usuario ? ` (${ultimaConciliacionCargos.usuario})` : ""}. Si fue un error, se puede deshacer durante 7 días.{" "}
-                <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
-              </span>
-              <BotonAccion
-                accion={deshacerConciliacionCargosAction.bind(null, ultimaConciliacionCargos.id)}
-                confirmar={`¿Deshacer? ${ultimaConciliacionCargos.pagos === 1 ? "El pago se anula" : `Los ${ultimaConciliacionCargos.pagos} pagos se anulan`} (o vuelven a quedar programados, si ya lo estaban) y ${ultimaConciliacionCargos.cargos === 1 ? "el cargo vuelve" : "los cargos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
-                className={BOTON_SEC}
-              >
-                Deshacer
-              </BotonAccion>
+          {/* Lo hecho en bloque que todavía se puede deshacer (7 días): solo en «Conciliados», en una sola tarjeta. */}
+          {(ultimoLote || ultimaConciliacion || ultimaConciliacionCargos) && (
+            <div className="divide-y divide-borde rounded-xl border border-borde bg-superficie text-[12.5px]">
+              <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gris">Hecho en bloque · se puede deshacer durante 7 días</p>
+              {ultimoLote && (
+                <div className="flex items-center gap-3 px-3 py-1.5">
+                  <span className="min-w-0 flex-1 text-tinta">
+                    Se aceptaron {ultimoLote.movimientos} sugerencia(s) en bloque el {new Date(ultimoLote.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}{ultimoLote.usuario ? ` (${ultimoLote.usuario})` : ""}.
+                  </span>
+                  <BotonAccion
+                    accion={deshacerLoteAction.bind(null, ultimoLote.id)}
+                    confirmar={`¿Deshacer? Los ${ultimoLote.movimientos} movimiento(s) vuelven a «Por aclarar», salvo los que alguien haya cambiado después a mano.`}
+                    className={BOTON_MINI}
+                  >
+                    Deshacer
+                  </BotonAccion>
+                </div>
+              )}
+              {ultimaConciliacion && (
+                <div className="flex items-center gap-3 px-3 py-1.5">
+                  <span className="min-w-0 flex-1 text-tinta">
+                    Se {ultimaConciliacion.abonos === 1 ? "concilió 1 abono" : `conciliaron ${ultimaConciliacion.abonos} abonos`} con {ultimaConciliacion.abonos === 1 ? "su factura" : "sus facturas"} el {new Date(ultimaConciliacion.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
+                    {ultimaConciliacion.usuario ? ` (${ultimaConciliacion.usuario})` : ""}.{" "}
+                    <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
+                  </span>
+                  <BotonAccion
+                    accion={deshacerConciliacionAction.bind(null, ultimaConciliacion.id)}
+                    confirmar={`¿Deshacer? ${ultimaConciliacion.abonos === 1 ? "El cobro se anula" : `Los ${ultimaConciliacion.abonos} cobros se anulan`} y ${ultimaConciliacion.abonos === 1 ? "el abono vuelve" : "los abonos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
+                    className={BOTON_MINI}
+                  >
+                    Deshacer
+                  </BotonAccion>
+                </div>
+              )}
+              {ultimaConciliacionCargos && (
+                <div className="flex items-center gap-3 px-3 py-1.5">
+                  <span className="min-w-0 flex-1 text-tinta">
+                    Se {ultimaConciliacionCargos.cargos === 1 ? "concilió 1 cargo" : `conciliaron ${ultimaConciliacionCargos.cargos} cargos`} con{" "}
+                    {ultimaConciliacionCargos.pagos > ultimaConciliacionCargos.cargos ? `${ultimaConciliacionCargos.pagos} pagos a proveedores` : ultimaConciliacionCargos.cargos === 1 ? "su factura recibida" : "sus facturas recibidas"} el {new Date(ultimaConciliacionCargos.creadoEn).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}
+                    {ultimaConciliacionCargos.usuario ? ` (${ultimaConciliacionCargos.usuario})` : ""}.{" "}
+                    <Link href={`${RUTA_FIN}/tesoreria?ver=conciliaciones`} className="font-semibold text-naranjo hover:underline">Ver todas las conciliaciones</Link>
+                  </span>
+                  <BotonAccion
+                    accion={deshacerConciliacionCargosAction.bind(null, ultimaConciliacionCargos.id)}
+                    confirmar={`¿Deshacer? ${ultimaConciliacionCargos.pagos === 1 ? "El pago se anula" : `Los ${ultimaConciliacionCargos.pagos} pagos se anulan`} (o vuelven a quedar programados, si ya lo estaban) y ${ultimaConciliacionCargos.cargos === 1 ? "el cargo vuelve" : "los cargos vuelven"} a quedar sin ligar; las facturas que estaban «por conciliar» vuelven a estarlo.`}
+                    className={BOTON_MINI}
+                  >
+                    Deshacer
+                  </BotonAccion>
+                </div>
+              )}
             </div>
           )}
           {movs.length === 0 ? (

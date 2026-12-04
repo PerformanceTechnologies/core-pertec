@@ -19,7 +19,7 @@ export default function TablaConciliaciones({ v }: { v: V }) {
         <p className="font-semibold text-tinta">Conciliaciones con facturas</p>
         <p className="text-gris">
           Cada movimiento del banco que ya quedó ligado a sus facturas, con el cobro o pago que lo registra. Del más reciente al más antiguo, sin el límite de la bandeja del banco.
-          Si conciliaste por error, usa «Deshacer» en el Banco diario (sirve durante 7 días) o anula el cobro desde Ventas.
+          Si conciliaste por error, usa «Deshacer» en Banco diario › Conciliados (sirve durante 7 días) o anula el cobro desde Ventas.
         </p>
       </div>
       <Bloque titulo="Abonos del banco ↔ facturas emitidas (cobros)" etiqueta="Cobro" filas={cobros} vacio="Todavía no hay abonos conciliados con facturas." />

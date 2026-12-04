@@ -150,7 +150,7 @@ export async function aceptarSugerenciasAction(movimientoIds: string[]): Promise
     });
     if (eLote) console.warn("[fin] auditoría del lote:", eLote.message);
     refrescar();
-    return { ok: true, mensaje: `${elegidos.length} movimiento(s) clasificado(s). Si te equivocaste, puedes deshacerlo.` };
+    return { ok: true, mensaje: `${elegidos.length} movimiento(s) clasificado(s). Si te equivocaste, lo deshaces en «Conciliados» (7 días).` };
   } catch (e) {
     return fallo(e);
   }
@@ -499,7 +499,7 @@ export async function conciliarSugeridosAction(pedidos: { movimientoId: string; 
     revalidatePath("/finanzas/facturacion");
     if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
     const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
-    return { ok: true, mensaje: `${r.aplicados} abono(s) conciliado(s) con sus facturas.${omitidos} Si te equivocaste, puedes deshacerlo.` };
+    return { ok: true, mensaje: `${r.aplicados} abono(s) conciliado(s) con sus facturas.${omitidos} Si te equivocaste, lo deshaces en «Conciliados» (7 días).` };
   } catch (e) {
     return fallo(e);
   }
@@ -539,7 +539,7 @@ export async function conciliarCargosSugeridosAction(pedidos: { movimientoId: st
     revalidatePath("/finanzas/facturacion");
     if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
     const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
-    return { ok: true, mensaje: `${r.aplicados} cargo(s) conciliado(s) con sus facturas.${omitidos} Si te equivocaste, puedes deshacerlo.` };
+    return { ok: true, mensaje: `${r.aplicados} cargo(s) conciliado(s) con sus facturas.${omitidos} Si te equivocaste, lo deshaces en «Conciliados» (7 días).` };
   } catch (e) {
     return fallo(e);
   }
@@ -682,7 +682,7 @@ export async function conciliarNominaAction(movimientoId: string, pedidos: { idL
     revalidatePath("/finanzas/facturacion");
     if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
     const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
-    return { ok: true, mensaje: `${r.aplicados} pago(s) a proveedores conciliado(s) con sus facturas.${omitidos} Si te equivocaste, puedes deshacerlo.` };
+    return { ok: true, mensaje: `${r.aplicados} pago(s) a proveedores conciliado(s) con sus facturas.${omitidos} Si te equivocaste, lo deshaces en «Conciliados» (7 días).` };
   } catch (e) {
     return fallo(e);
   }

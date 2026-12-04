@@ -272,7 +272,7 @@ export default function ElegirDocumentos({ movimiento, alCerrar }: { movimiento:
             iniciar(async () => {
               const r = await conciliarElegidosAction(movimiento.id, montos.map((x) => ({ documentoId: x.c.id, monto: x.monto })));
               if (!r.ok) return avisar(r.error);
-              avisar(r.mensaje ? `${r.mensaje} Si te equivocaste, puedes deshacerlo.` : "Conciliado. Si te equivocaste, puedes deshacerlo.", "ok");
+              avisar(r.mensaje ? `${r.mensaje} Si te equivocaste, lo deshaces en «Conciliados» (7 días).` : "Conciliado. Si te equivocaste, lo deshaces en «Conciliados» (7 días).", "ok");
               router.refresh();
               alCerrar?.();
             })
