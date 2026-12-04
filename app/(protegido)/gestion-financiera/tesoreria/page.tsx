@@ -215,6 +215,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               calces={calces}
               nominas={nominas}
               sugeridosRevision={sugeridosRevision}
+              mostrarAvisos={ver !== "conciliados"}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
             />
             {pager}

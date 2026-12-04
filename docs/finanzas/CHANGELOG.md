@@ -8,6 +8,7 @@
 - **Una sola barra de herramientas:** los filtros (Por aclarar, Sugeridos, Escalar, Conciliados) a la izquierda y, a la derecha, la cuenta, «Importar cartola» y «Movimiento a mano».
 - **Avisos de acciones en bloque** (abonos y cargos que calzan, sugerencias, IA) en dos columnas y con textos más cortos; la explicación completa queda en el cursor y en la ventana de revisión.
 - **Filas de la bandeja más bajas** (menos relleno y letra apenas menor) con los mismos datos: fecha, glosa, cuenta, clasificación, proyecto, a quién preguntar, chips de sugerencia, calce y nómina, estado y monto.
+- En **Conciliados** tampoco se muestran los avisos de trabajo pendiente (abonos y cargos que calzan, sugerencias, IA), que no tienen que ver con lo ya conciliado; y cuando queda un solo aviso ocupa todo el ancho.
 - Sin migración.
 
 ## 2026-12-04 · Nóminas: elegir la factura de los pagos que no calzan exacto

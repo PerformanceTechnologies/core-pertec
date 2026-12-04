@@ -67,10 +67,12 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
  * La bandeja del banco diario: cada movimiento con su clasificación sugerida (un clic), y al abrirlo, categoría y
  * subcategoría de la lista maestra, proyecto, a quién preguntar, respaldo, «es un cobro / es un pago» y guardar regla.
  */
-export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [], nominas = {} }: {
+export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [], nominas = {}, mostrarAvisos = true }: {
   movimientos: MovimientoVista[];
   /** Abonos (con facturas emitidas) y cargos (con facturas recibidas) que calzan exacto, por id de movimiento (de todo el banco, no solo de lo que se ve). */
   calces?: Record<string, CalceSugerido>;
+  /** Los avisos de acciones en bloque (calces, IA, sugerencias): son trabajo pendiente, así que no se muestran en «Conciliados». */
+  mostrarAvisos?: boolean;
   /** Los cargos que son una nómina de pago masivo del banco, por id de movimiento (cuántos pagos a proveedores calzan con facturas). */
   nominas?: Record<string, ResumenNomina>;
   /** Movimientos sin clasificar con una sugerencia completa (de todo el banco), para revisarlos y aceptarlos en bloque. */
@@ -98,7 +100,8 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   return (
     <div className="space-y-1.5">
       {/* Los avisos de acciones en bloque, compactos y en dos columnas: cada uno abre su ventana de revisión. */}
-      <div className="grid gap-1.5 lg:grid-cols-2">
+      {mostrarAvisos && (
+      <div className="grid gap-1.5 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         {calcesAbonos.length > 0 && (
           <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-ok" />
@@ -162,6 +165,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </div>
         )}
       </div>
+      )}
       <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie">
         {movimientos.map((m, i) => {
           const sug = m.sugerencia && !m.categoriaId ? m.sugerencia : null;
