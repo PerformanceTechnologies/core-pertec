@@ -70,7 +70,7 @@ export default function ComprasMesExcel({ hoy, config, esAdmin }: { hoy: string;
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm text-tinta">
             <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-            Enviar automáticamente cada mes, el día {dia} (el Excel del mes anterior)
+            Enviar automáticamente cada mes, el día {dia} (el Excel del mes anterior; si el día de este mes ya pasó, parte el próximo)
           </label>
           <button type="button" onClick={() => correr("guardar")} disabled={ocupado !== null} className={`${BOTON} !min-h-0 !h-9`}>
             {girando("guardar") ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />} Guardar

@@ -650,7 +650,7 @@ export async function guardarComprasMesAction(fd: FormData): Promise<Resultado> 
   try {
     const ctx = await contextoFin();
     if (ctx.usuario.rol !== "admin") return { ok: false, error: "Solo el administrador del sistema configura este envío." };
-    const { guardarConfigComprasMes, CORREO_VALIDO } = await import("@/lib/fin/automatizaciones/compras-mes");
+    const { configComprasMes, guardarConfigComprasMes, periodoAnterior, CORREO_VALIDO } = await import("@/lib/fin/automatizaciones/compras-mes");
     const correos = [...new Set(String(fd.get("correos") ?? "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
     const malos = correos.filter((c) => !CORREO_VALIDO.test(c));
     if (malos.length) return { ok: false, error: `Revisa ${malos.length === 1 ? "este correo" : "estos correos"}: ${malos.join(", ")}` };
@@ -659,7 +659,13 @@ export async function guardarComprasMesAction(fd: FormData): Promise<Resultado> 
     if (dia < 1 || dia > 28) return { ok: false, error: "El día va de 1 a 28." };
     const activo = fd.get("activo") === "on";
     if (activo && correos.length === 0) return { ok: false, error: "Para activar el envío, escribe al menos un correo." };
-    const config = await guardarConfigComprasMes(ctx.empresa.id, { activo, dia, correos, remitente: ctx.usuario.correo });
+    // Al activarlo (o cambiar el día) cuando el día de este mes ya pasó, el mes anterior se da por enviado: el primer
+    // envío es el próximo mes, no al tiro (antes, activarlo el 4 con día 1 mandaba el Excel esa misma mañana).
+    const antes = await configComprasMes(ctx.empresa.id);
+    const yaPaso = Number(ctx.hoy.slice(8, 10)) > dia;
+    const cambio = activo && (!antes.activo || antes.dia !== dia);
+    const ultimo = cambio && yaPaso ? periodoAnterior(ctx.hoy) : antes.ultimo;
+    const config = await guardarConfigComprasMes(ctx.empresa.id, { activo, dia, correos, remitente: ctx.usuario.correo, ultimo });
     await auditar(ctx, "fin_parametros", null, "editar", `Excel de compras del mes: ${activo ? `día ${dia}` : "apagado"}, ${correos.length} correo(s)`, { despues: config });
     refrescar();
     return { ok: true };
