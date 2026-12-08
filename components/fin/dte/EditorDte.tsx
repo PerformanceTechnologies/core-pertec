@@ -344,7 +344,17 @@ export default function EditorDte({
                 </div>
                 {conDesc && (
                   <div className="col-span-2 lg:col-span-full lg:pl-[1.75rem]">
-                    <input value={l.descripcion ?? ""} onChange={(e) => setLinea(i, { descripcion: e.target.value || null })} placeholder="Descripción adicional (opcional): período, faena, N° de serie… Sale bajo la línea." aria-label={`Descripción adicional de la línea ${i + 1}`} className={`${CAMPO_C} text-[13px]`} />
+                    {/* Varias líneas: Enter baja de renglón y el cuadro crece con el texto. */}
+                    <textarea
+                      value={l.descripcion ?? ""}
+                      onChange={(e) => setLinea(i, { descripcion: e.target.value || null })}
+                      rows={Math.min(8, Math.max(2, (l.descripcion ?? "").split("\n").length + 1))}
+                      maxLength={1000}
+                      placeholder={"Descripción adicional (opcional): período, faena, N° de serie…\nEnter baja de línea. Sale bajo el producto."}
+                      aria-label={`Descripción adicional de la línea ${i + 1}`}
+                      className={`${CAMPO_C} resize-y text-[13px] leading-snug`}
+                    />
+                    {(l.descripcion ?? "").length > 700 && <p className="mt-0.5 text-right text-[10px] tabular-nums text-gris">{(l.descripcion ?? "").length}/1000</p>}
                   </div>
                 )}
               </li>

@@ -151,7 +151,7 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
                 <tbody className="divide-y divide-borde">
                   {d.lineas.map((l, i) => (
                     <tr key={i}>
-                      <td className="px-3 py-2"><span className="font-semibold text-tinta">{l.nombre}</span>{(l.exento || em.tipoDte === 34) && <Chip texto="Exento" tono="ml-1 bg-slate-500/10 text-slate-600" />}{l.descripcion && <span className="block text-[11px] text-gris">{l.descripcion}</span>}</td>
+                      <td className="px-3 py-2"><span className="font-semibold text-tinta">{l.nombre}</span>{(l.exento || em.tipoDte === 34) && <Chip texto="Exento" tono="ml-1 bg-slate-500/10 text-slate-600" />}{l.descripcion && <span className="block whitespace-pre-line text-[11px] text-gris">{l.descripcion}</span>}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.cantidad} {l.unidad}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{clp(l.precio)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.descuentoPct ? `${l.descuentoPct}%` : "—"}</td>
