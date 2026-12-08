@@ -166,7 +166,8 @@ export async function pdfDesdeDte(dte: DteParseado, opciones: OpcionesPdfDte = {
   const filas = detalle.length > 0 ? detalle : [{ nombre: "Sin detalle de ítems.", descripcion: null, cantidad: null, precioUnitario: null, monto: null }];
   for (const item of filas) {
     const lNombre = lineas(negrita, item.nombre || "-", 9, anchoItem);
-    const lDesc = item.descripcion ? lineas(normal, item.descripcion, 8, anchoItem).slice(0, 6) : [];
+    // Cada renglón escrito por la persona se respeta (los saltos de línea); los largos se parten al ancho de la columna.
+    const lDesc = item.descripcion ? item.descripcion.split(/\r?\n/).flatMap((r) => (r.trim() ? lineas(normal, r, 8, anchoItem) : [""])).slice(0, 12) : [];
     const alto = lNombre.length * 12 + lDesc.length * 10 + 6;
     if (y - alto < MARGEN + 120) {
       pagina = doc.addPage([A4.ancho, A4.alto]);

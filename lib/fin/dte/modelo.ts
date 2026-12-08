@@ -360,7 +360,8 @@ export function normalizarDocumento(doc: DocumentoDte): DocumentoDte {
     fechaVencimiento: doc.tipo === 52 ? null : doc.fechaVencimiento || null,
     lineas: doc.lineas.map((l) => ({
       nombre: (l.nombre ?? "").replace(/\s+/g, " ").trim(),
-      descripcion: (l.descripcion ?? "").trim() || null,
+      // Conserva los saltos de línea: sin espacios al final de cada renglón y a lo más una línea en blanco seguida.
+      descripcion: (l.descripcion ?? "").replace(/\r\n?/g, "\n").split("\n").map((x) => x.trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim() || null,
       cantidad: Number(l.cantidad) || 0,
       unidad: txt(l.unidad?.toUpperCase(), LARGO_DTE.unidad),
       precio: Math.max(0, Number(l.precio) || 0),
