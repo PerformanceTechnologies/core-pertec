@@ -193,9 +193,11 @@ export async function ajustarExtensionAction(hitoId: string, fd: FormData): Prom
     if (!ctx) return { ok: false, error: "Solo Ventas o Finanzas pueden ajustar una extensión." };
     if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
     const hasta = String(fd.get("hasta") ?? "");
+    const desde = String(fd.get("desde") ?? "");
     if (!FECHA.test(hasta)) return { ok: false, error: "Elige hasta cuándo dura la extensión." };
+    if (desde && !FECHA.test(desde)) return { ok: false, error: "La fecha de inicio no se entendió." };
     const neto = Math.round(numero(String(fd.get("neto") ?? "").replace(/\./g, "")));
-    const { aviso } = await ajustarExtension(ctx, hitoId, hasta, neto);
+    const { aviso } = await ajustarExtension(ctx, hitoId, desde || null, hasta, neto);
     refrescar();
     return { ok: true, id: hitoId, mensaje: `Extensión ajustada.${aviso ? ` ${aviso}` : ""}` };
   } catch (e) {
