@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconAlertTriangle, IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTargetArrow, IconTrash } from "@tabler/icons-react";
 import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
@@ -18,7 +18,7 @@ import { plantillasDeCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { estadoEnlaceCotizacion, ultimoEnlaceDeCotizacion } from "@/lib/fin/cotizacion-enlace";
 import EnlaceOc from "@/components/fin/EnlaceOc";
 import { BotonEnviarCotizacion } from "@/components/leads/EnviarCotizacion";
-import { eliminarCotizacionAction, eliminarCotizacionConHitosAction } from "../../acciones";
+import { asignarLeadACotizacionAction, eliminarCotizacionAction, eliminarCotizacionConHitosAction } from "../../acciones";
 import { ListaDocumentacion } from "@/components/leads/Documentacion";
 import SubirDocumentacion from "@/components/leads/SubirDocumentacion";
 
@@ -103,6 +103,13 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?">Rechazada</BotonAccion>}
         {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada.">Nueva versión</BotonAccion>}
         {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?">Anular</BotonAccion>}
+        <ConVentana boton={<><IconTargetArrow size={14} /> {c.oportunidadId ? "Cambiar lead" : "Asignar a un lead"}</>} titulo={`Lead de ${c.numero}`} descripcion="Sirve para ver esta cotización dentro del lead. No cambia hitos ni montos." ancho="max-w-md" className={BOTON_SEC}>
+          {(
+            <FormAccion accion={asignarLeadACotizacionAction.bind(null, id)} textoBoton="Guardar">
+              <Campo etiqueta="Lead"><select name="oportunidadId" defaultValue={c.oportunidadId ?? ""} className={CAMPO}><option value="">Sin lead</option>{com.oportunidades.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}</select></Campo>
+            </FormAccion>
+          )}
+        </ConVentana>
         <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Ver PDF</a>
         <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
         {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
@@ -125,7 +132,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       {/* Cadena: oportunidad · proyecto · hitos */}
       {(c.oportunidadId || hitos.length > 0 || c.proyectoId || c.extensionHitoId) && (
         <div className="flex flex-wrap gap-2 text-xs">
-          {c.oportunidadId && <Link href={RUTA_LEADS} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Lead: {com.oportunidades.find((o) => o.id === c.oportunidadId)?.nombre}</Link>}
+          {c.oportunidadId && <Link href={`${RUTA_LEADS}/${c.oportunidadId}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Lead: {com.oportunidades.find((o) => o.id === c.oportunidadId)?.nombre}</Link>}
           {c.proyectoId && (() => { const pr = v.proyectos.find((p) => p.id === c.proyectoId); return pr ? <Link href={`${RUTA_FIN}/proyectos/${c.proyectoId}`} className="inline-flex items-center gap-1.5">Proyecto: <CodigoProyecto info={infoProyecto(pr, v.contrapartes)} /></Link> : null; })()}
           {hitoExtension && <Link href={`/finanzas/ventas/hito/${hitoExtension.id}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Extensión: hito {hitoExtension.codigo}{hitoExtension.ocClienteNumero ? ` · OC ${hitoExtension.ocClienteNumero}` : ""}</Link>}
           {hitos.length > 0 && <Link href={`${RUTA_VENTAS}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">{hitos.length} hito(s): {hitos.map((h) => h.codigo).join(", ")}</Link>}
