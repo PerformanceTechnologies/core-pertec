@@ -273,3 +273,69 @@ async function eliminarCotizacion(id: string, motivo: string, conHitos: boolean)
     return fallo(e);
   }
 }
+
+// ---------- Enlazar cotizaciones y leads ---------------------------------------------------
+
+/**
+ * Pone (o quita, con null) el lead de una cotización, en todas sus versiones. No mueve la etapa de un lead ganado o
+ * perdido; a uno en «Prospecto» o «Calificada» lo pasa a «Cotización» si la cotización sigue abierta, igual que al crearla.
+ * Si la cotización ya está aceptada y tiene proyecto, y el lead no tiene uno, el lead queda con ese proyecto.
+ */
+async function enlazarLead(ctx: ContextoFin, cotizacionId: string, leadId: string | null): Promise<string> {
+  const c = await exigirDeEmpresa("fin_cotizaciones", cotizacionId, ctx.empresa.id);
+  const lead = leadId ? await exigirDeEmpresa("fin_oportunidades", leadId, ctx.empresa.id) : null;
+  if ((c.oportunidad_id ?? null) === leadId) return "Ya estaba así.";
+  const ahora = new Date().toISOString();
+  const { error } = await supabaseAdmin.from("fin_cotizaciones").update({ oportunidad_id: leadId, actualizado_en: ahora }).eq("empresa_id", ctx.empresa.id).eq("numero", c.numero as string);
+  revienta("asignar el lead", error);
+  if (lead) {
+    if (["borrador", "enviada"].includes(String(c.estado)) && ["prospecto", "calificada"].includes(String(lead.etapa))) {
+      await supabaseAdmin.from("fin_oportunidades").update({ etapa: "cotizacion", probabilidad: 50, actualizado_en: ahora }).eq("id", lead.id as string);
+    }
+    if (c.estado === "aceptada" && c.proyecto_id && !lead.proyecto_id) {
+      await supabaseAdmin.from("fin_oportunidades").update({ proyecto_id: c.proyecto_id, actualizado_en: ahora }).eq("id", lead.id as string);
+    }
+  }
+  await auditar(ctx, "fin_cotizaciones", cotizacionId, "asignar lead", `${c.numero}: ${lead ? `lead ${lead.codigo} «${lead.nombre}»` : "sin lead"}`);
+  revalidatePath(RUTA_LEADS, "layout");
+  revalidatePath(RUTA_FIN, "layout");
+  return lead ? `${c.numero} quedó en el lead ${lead.codigo}.` : `${c.numero} quedó sin lead.`;
+}
+
+/** Desde la cotización: elegir su lead («» = sin lead). */
+export async function asignarLeadACotizacionAction(cotizacionId: string, fd: FormData): Promise<{ ok: true } | Fallo> {
+  try {
+    const ctx = await contextoLeads();
+    const leadId = String(fd.get("oportunidadId") ?? "");
+    if (!uuid(cotizacionId) || (leadId && !uuid(leadId))) return { ok: false, error: "Dato inválido." };
+    await enlazarLead(ctx, cotizacionId, leadId || null);
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Desde el lead: elegir una cotización que ya existe para ponerla en este lead. */
+export async function asignarCotizacionALeadAction(leadId: string, fd: FormData): Promise<{ ok: true } | Fallo> {
+  try {
+    const ctx = await contextoLeads();
+    const cotizacionId = String(fd.get("cotizacionId") ?? "");
+    if (!uuid(leadId) || !uuid(cotizacionId)) return { ok: false, error: "Elige una cotización." };
+    await enlazarLead(ctx, cotizacionId, leadId);
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Desde el lead: sacar una cotización de este lead (queda sin lead). */
+export async function quitarCotizacionDeLeadAction(cotizacionId: string): Promise<{ ok: true } | Fallo> {
+  try {
+    const ctx = await contextoLeads();
+    if (!uuid(cotizacionId)) return { ok: false, error: "Cotización inválida." };
+    await enlazarLead(ctx, cotizacionId, null);
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
