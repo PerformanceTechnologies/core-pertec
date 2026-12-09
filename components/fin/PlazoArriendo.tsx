@@ -55,7 +55,7 @@ export default function PlazoArriendo({ plazo, codigo, cliente, cerrado, puedeEx
             )}
           </div>
         )}
-        {ventana === "ajustar" && plazo.desde && plazo.hasta && <FormularioAjustar plazo={plazo} desde={plazo.desde} hastaActual={plazo.hasta} netoActual={plazo.extensionNeto} titulo={titulo} alCerrar={() => setVentana(null)} />}
+        {ventana === "ajustar" && plazo.desde && plazo.hasta && <FormularioAjustar plazo={plazo} desdeActual={plazo.desde} hastaActual={plazo.hasta} netoActual={plazo.extensionNeto} titulo={titulo} alCerrar={() => setVentana(null)} />}
       </div>
     );
   }
@@ -190,19 +190,21 @@ function FormularioExtender({ plazo, desde, titulo, alCerrar }: { plazo: PlazoVi
   );
 }
 
-function FormularioAjustar({ plazo, desde, hastaActual, netoActual, titulo, alCerrar }: { plazo: PlazoVista; desde: string; hastaActual: string; netoActual: number; titulo: string; alCerrar: () => void }) {
+function FormularioAjustar({ plazo, desdeActual, hastaActual, netoActual, titulo, alCerrar }: { plazo: PlazoVista; desdeActual: string; hastaActual: string; netoActual: number; titulo: string; alCerrar: () => void }) {
   const router = useRouter();
   const [guardando, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [desde, setDesde] = useState(desdeActual);
   const [hasta, setHasta] = useState(hastaActual);
   const [netoEditado, setNetoEditado] = useState<string | null>(null);
   const sugerido = useMemo(() => (plazo.tarifa && hasta >= desde ? cobroExtension(desde, hasta, plazo.unidad, plazo.tarifa) : null), [plazo, desde, hasta]);
   // Mientras no cambie la fecha, el monto es el actual; al cambiarla, el sugerido por la tarifa (se puede corregir).
-  const neto = netoEditado ?? (hasta === hastaActual ? String(netoActual) : sugerido ? String(sugerido.neto) : String(netoActual));
+  const neto = netoEditado ?? (hasta === hastaActual && desde === desdeActual ? String(netoActual) : sugerido ? String(sugerido.neto) : String(netoActual));
   const guardar = (ev: React.FormEvent) => {
     ev.preventDefault();
     setError(null);
     const fd = new FormData();
+    fd.set("desde", desde);
     fd.set("hasta", hasta);
     fd.set("neto", neto);
     iniciar(async () => {
@@ -217,7 +219,7 @@ function FormularioAjustar({ plazo, desde, hastaActual, netoActual, titulo, alCe
     <VentanaModal abierta alCerrar={guardando ? () => {} : alCerrar} titulo="Ajustar la extensión" descripcion={titulo} ancho="max-w-md" completaEnMovil>
       <form onSubmit={guardar} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <div><span className="mb-1 block text-[11px] font-semibold text-gris">Desde</span><p className="flex h-9 items-center text-[13px] text-tinta">{fechaCl(desde)}</p></div>
+          <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Inicio *</span><input type="date" required value={desde} max={hasta || undefined} onChange={(ev) => { setDesde(ev.target.value); setNetoEditado(null); }} className={CAMPO_C} /></label>
           <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Término *</span><input type="date" required value={hasta} min={desde} onChange={(ev) => { setHasta(ev.target.value); setNetoEditado(null); }} className={CAMPO_C} /></label>
         </div>
         <label className="block">
@@ -227,7 +229,7 @@ function FormularioAjustar({ plazo, desde, hastaActual, netoActual, titulo, alCe
             {sugerido ? <>Según la tarifa de la cotización: {sugerido.detalle} × {clp(plazo.tarifa!.neto)} por {plazo.unidad === "dia" ? "día" : "mes"} = <b className="text-tinta">{clp(sugerido.neto)}</b>{neto !== String(sugerido.neto) && <> · <button type="button" onClick={() => setNetoEditado(String(sugerido.neto))} className="font-semibold text-naranjo hover:underline">usar ese monto</button></>}</> : "La cotización no tiene tarifa por día o mes: escribe el monto."}
           </span>
         </label>
-        <p className="text-xs text-gris">Cambia el período y el monto de este hito. Si ya tiene factura no se puede ajustar. Si ya hay una cotización de la extensión, el aviso al guardar dice qué hacer con ella.</p>
+        <p className="text-xs text-gris">Cambia el período y el monto de este hito. Si ya tiene factura no se puede ajustar. Si su cotización está en borrador se actualiza sola; si ya se envió o aceptó, el aviso al guardar dice qué hacer.</p>
         {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-borde pt-3">
           <button type="button" onClick={alCerrar} disabled={guardando} className={BOTON_SEC}>Cancelar</button>
