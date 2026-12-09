@@ -18,6 +18,7 @@ import { plantillasDeCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { estadoEnlaceCotizacion, ultimoEnlaceDeCotizacion } from "@/lib/fin/cotizacion-enlace";
 import EnlaceOc from "@/components/fin/EnlaceOc";
 import { BotonEnviarCotizacion } from "@/components/leads/EnviarCotizacion";
+import HistorialCotizacion from "@/components/leads/HistorialCotizacion";
 import { asignarLeadACotizacionAction, eliminarCotizacionAction, eliminarCotizacionConHitosAction } from "../../acciones";
 import { ListaDocumentacion } from "@/components/leads/Documentacion";
 import SubirDocumentacion from "@/components/leads/SubirDocumentacion";
@@ -44,13 +45,13 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
     <div className="space-y-5">
       <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Cotizaciones</Link>
       <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(100%,16rem)] flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.numero}{c.version > 1 ? ` · versión ${c.version}` : ""} · {ETIQUETA_TIPO_VENTA[c.tipo]}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.titulo}</h2>
           <p className="text-sm text-gris">{cliente ?? "Sin cliente"} · {fechaCl(c.fecha)} · válida {c.validezDias} días{c.fechaAceptacion ? ` · aceptada el ${fechaCl(c.fechaAceptacion)}` : ""}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2"><Chip texto={ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={c.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />{c.motivo && <span className="text-xs text-gris">Motivo: {c.motivo}</span>}{c.enviadaA && <span className="text-xs text-gris">Enviada a {c.enviadaA}{c.enviadaEn ? ` el ${new Date(c.enviadaEn).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}` : ""}</span>}</div>
         </div>
-        <div className="text-right">
+        <div className="sm:text-right">
           <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(c.total)}</p>
           <p className="text-xs text-gris">neto {clp(c.neto)} · IVA {clp(c.iva)}</p>
         </div>
@@ -199,9 +200,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       <div className="grid gap-5 lg:grid-cols-2">
         <ListaDocumentacion adjuntos={adjuntos} />
         <Seccion titulo="Historial">
-          <ul className={`${TARJETA} max-h-64 divide-y divide-borde overflow-auto text-xs`}>
-            {historial.map((x) => <li key={x.id} className="px-4 py-2"><span className="font-semibold text-tinta">{x.detalle ?? x.accion}</span>{x.motivo && <span className="block text-gris">Motivo: {x.motivo}</span>}<span className="block text-gris-suave">{new Date(x.creadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" })} · {x.usuario?.split("@")[0]}</span></li>)}
-          </ul>
+          <HistorialCotizacion historial={historial} />
         </Seccion>
       </div>
     </div>

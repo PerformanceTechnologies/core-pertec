@@ -262,7 +262,7 @@ export default function TablaDocumentos({
                 <td className={TD}>
                   <input type="checkbox" aria-label="Elegir para el paquete" checked={elegidos.has(d.id)} onChange={() => alternar(d.id)} />
                 </td>
-                <td className={`${TD} max-w-[420px]`}>
+                <td className={`${TD} min-w-[14rem] max-w-[420px]`}>
                   <button type="button" onClick={() => ver(d)} className="text-left font-semibold text-tinta hover:text-naranjo">
                     {d.nombre}
                   </button>

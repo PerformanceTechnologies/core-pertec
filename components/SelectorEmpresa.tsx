@@ -90,7 +90,7 @@ export default function SelectorEmpresa({
           </span>
         )}
         <Distintivo empresa={activa} />
-        <span className="max-w-[9rem] truncate text-left font-medium lg:max-w-[14rem]">{activa.nombre}</span>
+        <span className="max-w-[9rem] truncate text-left font-medium sm:max-w-[16rem]">{activa.nombre}</span>
         <IconSelector size={15} stroke={1.75} className="shrink-0 text-tinta/35" aria-hidden />
       </button>
 

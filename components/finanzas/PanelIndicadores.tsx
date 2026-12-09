@@ -34,9 +34,10 @@ const GRUPOS: { titulo: string; codigos: CodigoIndicador[] }[] = [
 const num = (n: number, dec: number) => n.toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const conSigno = (n: number, dec = 2) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n), dec)}`;
 
+/** En la barra, sin decimales (el dólar con decimales no cabe en un celular); el detalle los muestra. */
 function valorCorto(i: Indicador) {
   if (i.unidad === "porcentaje") return `${num(i.valor, 1)}%`;
-  return `$${num(i.valor, i.codigo === "dolar" ? 2 : 0)}`;
+  return `$${num(i.valor, 0)}`;
 }
 
 function valorLargo(i: Indicador) {
@@ -158,13 +159,13 @@ export default function PanelIndicadores() {
             aria-label="Indicadores económicos: ver detalle"
             className="group flex w-full items-center rounded-full border border-borde/80 bg-transparent px-3 py-1.5 text-left transition hover:border-naranjo/40 hover:bg-tinta/[0.03] sm:w-auto sm:px-4"
           >
-            <span className="grid min-w-0 flex-1 grid-cols-4 divide-x divide-borde/70 sm:flex sm:flex-none">
+            <span className="flex min-w-0 flex-1 justify-between divide-x divide-borde/70 sm:flex-none sm:justify-start">
               {EN_CARTILLA.map(({ codigo, etiqueta }) => {
                 const i = porCodigo(codigo);
                 return (
-                  <span key={codigo} className="min-w-0 px-2 first:pl-0 last:pr-0 sm:px-4 sm:first:pl-0 sm:last:pr-0">
+                  <span key={codigo} className="min-w-0 px-1.5 first:pl-0 last:pr-0 min-[400px]:px-2 sm:px-4 sm:first:pl-0 sm:last:pr-0">
                     <span className="block text-[9px] font-semibold uppercase leading-3 tracking-[0.14em] text-gris">{etiqueta}</span>
-                    <span className="block truncate text-[13px] font-semibold leading-[18px] tabular-nums text-tinta">{i ? valorCorto(i) : "—"}</span>
+                    <span className="block whitespace-nowrap text-[13px] font-semibold leading-[18px] tabular-nums text-tinta">{i ? valorCorto(i) : "—"}</span>
                   </span>
                 );
               })}

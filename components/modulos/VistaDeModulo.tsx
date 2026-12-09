@@ -366,7 +366,7 @@ function PanelDeSubmodulo({
         abierta ? `bg-superficie ${SOMBRA_CALIDA}` : "bg-superficie/60 opacity-75"
       }`}
     >
-      <header className="flex items-start gap-3.5">
+      <header className="flex flex-wrap items-start gap-3.5">
         <span
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
             abierta ? "bg-naranjo/10 text-naranjo" : "bg-gris/10 text-gris"

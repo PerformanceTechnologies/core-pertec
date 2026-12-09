@@ -531,6 +531,11 @@ select,
 textarea {
   color-scheme: light;
 }
+/* Un <select> mide lo que su opción más larga: en el celular una categoría larga lo saca de la
+   pantalla. Nunca más ancho que su contenedor. */
+select {
+  max-width: 100%;
+}
 [data-theme="dark"] input,
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
@@ -712,6 +717,13 @@ main .grid > * {
   .desliza::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Encabezados «texto + botones» que se acomodan solos (flex-wrap): el bloque de texto no se angosta
+   más de 14rem; antes de eso los botones bajan a la línea siguiente. Si no, en el celular el título
+   queda en una columna de dos palabras por línea al lado de un botón. */
+.flex-wrap > .min-w-0.flex-1 {
+  min-width: min(100%, 14rem);
 }
 
 /* Un <fieldset> por defecto no se encoge más que su contenido (min-width: min-content) y en el

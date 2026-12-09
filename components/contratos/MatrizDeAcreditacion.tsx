@@ -124,7 +124,7 @@ export default function MatrizDeAcreditacion({
         <li className="flex items-center gap-2"><span className="block h-1 w-1 rounded-full bg-borde" />{terminos.noLoPide}</li>
       </ul>
 
-      <div className={`${TARJETA} mt-3 overflow-x-auto`}>
+      <div className={`${TARJETA} relative mt-3 overflow-x-auto`}>
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>

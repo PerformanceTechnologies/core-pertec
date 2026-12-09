@@ -513,7 +513,7 @@ async function Cifras({ datos }: { datos: Promise<DatosResumen> }) {
   const r = estado.datos.resumen;
 
   return (
-    <dl className="borde-banda grid shrink-0 grid-cols-4 rounded-xl border px-3 py-3 sm:px-5 sm:py-4 lg:min-w-[30rem]">
+    <dl className="borde-banda grid shrink-0 grid-cols-2 gap-x-4 gap-y-4 rounded-xl border px-4 py-3 sm:grid-cols-4 sm:gap-x-0 sm:px-5 sm:py-4 lg:min-w-[30rem]">
       <Cifra
         etiqueta="Correos"
         valor={r.conteos.total}
@@ -920,8 +920,8 @@ function Cifra({
   return (
     <div
       tabIndex={detalle ? 0 : undefined}
-      className={`group relative px-2 outline-none first:pl-0 last:pr-0 focus-visible:ring-1 focus-visible:ring-naranjo/60 sm:px-4 ${
-        ultima ? "" : "borde-banda border-r"
+      className={`group relative outline-none focus-visible:ring-1 focus-visible:ring-naranjo/60 sm:px-4 sm:first:pl-0 sm:last:pr-0 ${
+        ultima ? "" : "borde-banda sm:border-r"
       }`}
     >
       <dd className={`font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-3xl ${color}`}>

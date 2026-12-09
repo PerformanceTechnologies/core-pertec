@@ -51,7 +51,7 @@ export default function EncabezadoFacturacion({
             <span className={`${PILDORA} bg-tinta/[0.05] text-tinta/70`}>Sin registrar en Compras: {sinRegistrar}</span>
           </div>
         </div>
-        <ol className="grid grid-cols-2 divide-borde/60 border-t border-borde/60 bg-tinta/[0.015] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x" aria-label="Cómo avanza">
+        <ol className="grid grid-cols-1 divide-borde/60 border-t border-borde/60 bg-tinta/[0.015] min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x" aria-label="Cómo avanza">
           {pasos.map((p, i) => {
             const pendiente = p.n > 0;
             return (

@@ -76,8 +76,8 @@ export default function TodosLosGastos({ filas }: { filas: FilaGastoAdmin[] }) {
               <span className="hidden text-xs tabular-nums text-gris md:block">{fechaCorta(f.fecha)}</span>
               <span className="hidden truncate text-xs text-tinta md:block">{f.quien}</span>
               <span className="min-w-0">
-                <span className="block truncate font-semibold text-tinta">{f.proveedor?.trim() || "Sin proveedor"}{f.numeroDocumento ? <span className="ml-1.5 text-[11px] font-normal text-gris">N° {f.numeroDocumento}</span> : null}</span>
-                <span className="block truncate text-[11px] text-gris md:hidden">{f.quien} · {fechaCorta(f.fecha)}</span>
+                <span className="block truncate font-semibold text-tinta">{f.proveedor?.trim() || "Sin proveedor"}{f.numeroDocumento ? <span className="ml-1.5 hidden text-[11px] font-normal text-gris md:inline">N° {f.numeroDocumento}</span> : null}</span>
+                <span className="block truncate text-[11px] text-gris md:hidden">{f.quien} · {fechaCorta(f.fecha)}{f.numeroDocumento ? ` · N° ${f.numeroDocumento}` : ""}</span>
               </span>
               <span className="hidden min-w-0 truncate text-xs text-gris md:block" title={f.proyectoNombre ?? undefined}>{f.categoria ?? "—"}{f.proyectoNombre ? ` · ${f.proyectoNombre}` : ""}</span>
               <span className="text-right font-semibold tabular-nums text-tinta">{pesos(f.total)}</span>

@@ -144,8 +144,8 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <Link href={volver} className={BOTON_SEC}><IconArrowLeft size={15} /> Volver</Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold text-tinta">{titulo}</h1>
-          <p className="truncate text-[12px] text-gris">
+          <h1 className="text-lg font-bold leading-snug text-tinta lg:truncate">{titulo}</h1>
+          <p className="text-[12px] text-gris lg:truncate">
             {f.clase === "emitido" ? "Emitido a" : "Recibido de"} {f.nombre ?? f.rut ?? "—"} · {f.fecha ? fechaCl(f.fecha) : "sin fecha"}
             {f.total !== null ? ` · ${clp(f.total)}` : ""}
           </p>

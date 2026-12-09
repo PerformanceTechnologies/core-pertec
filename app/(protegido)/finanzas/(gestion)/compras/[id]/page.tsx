@@ -157,7 +157,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
           {historial.map((x) => (
             <li key={x.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-2.5">
               <span className="w-36 shrink-0 text-xs tabular-nums text-gris">{cuando(x.creadoEn)}</span>
-              <span className="w-28 shrink-0"><Chip texto={ETIQUETA_ACCION[x.accion] ?? x.accion} tono="bg-tinta/[0.06] text-tinta" />{x.sobre !== "compra" && <span className="ml-1 text-[10px] text-gris">{x.sobre === "factura" ? "factura" : "pago"}</span>}</span>
+              <span className="min-w-28 shrink-0"><Chip texto={ETIQUETA_ACCION[x.accion] ?? x.accion} tono="bg-tinta/[0.06] text-tinta" />{x.sobre !== "compra" && <span className="ml-1 text-[10px] text-gris">{x.sobre === "factura" ? "factura" : "pago"}</span>}</span>
               <span className="min-w-0 flex-1 text-tinta">{x.detalle ?? x.accion}{x.motivo && <span className="block text-xs text-gris">Motivo: {x.motivo}</span>}</span>
               <span className="text-xs font-semibold text-gris">{quien(x.usuario)}</span>
             </li>

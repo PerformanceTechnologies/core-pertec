@@ -75,7 +75,7 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
     <div className="space-y-3">
       <div className={`${TARJETA} overflow-hidden`}>
         <div className="flex flex-wrap items-center gap-2 border-b border-borde px-4 py-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,14rem)] flex-1">
             <p className="text-sm font-bold text-tinta">{panel.cerrado ? "Arriendo devuelto" : "Equipos del arriendo"}</p>
             <p className="text-xs text-gris">{panel.hito.codigo}{panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}</p>
           </div>

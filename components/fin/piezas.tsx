@@ -104,7 +104,7 @@ export function Recorrido({ pasos, titulo = "Cómo avanza", compacto = false, de
           const cuerpo = (
             <>
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.06] text-gris"}`}>{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-tinta">{p.titulo}</span>
+              <span className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-tinta lg:truncate">{p.titulo}</span>
               {p.n !== undefined && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.06] text-gris"}`}>{p.n}</span>}
             </>
           );
@@ -294,7 +294,7 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
             <dl className="flex min-w-0 flex-1 flex-wrap gap-2">
               {cifras.map((c) => (
                 <div key={c.etiqueta} className={`min-w-[7.5rem] flex-1 rounded-xl px-3 py-1.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
-                  <dt className={`truncate text-[11px] font-semibold ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
+                  <dt className={`text-[11px] font-semibold leading-snug xl:truncate ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
                   <dd className="flex flex-wrap items-baseline gap-x-1.5">
                     <span className="whitespace-nowrap font-condensed text-lg font-bold leading-tight tabular-nums text-tinta">{c.valor}</span>
                     {c.detalle && <span className="text-[10px] leading-tight text-gris">{c.detalle}</span>}
@@ -325,7 +325,7 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
           <dl className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto sm:flex-1 sm:grid-cols-4">
             {cifras.map((c) => (
               <div key={c.etiqueta} className={`min-w-0 rounded-xl px-3 py-1.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
-                <dt className={`truncate text-[11px] font-semibold ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
+                <dt className={`text-[11px] font-semibold leading-snug xl:truncate ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
                 {/* El valor nunca se parte; un detalle largo baja a su propia línea en vez de cortarse con «…». */}
                 <dd className="flex flex-wrap items-baseline gap-x-1.5">
                   <span className="whitespace-nowrap font-condensed text-lg font-bold leading-tight tabular-nums text-tinta">{c.valor}</span>
