@@ -54,6 +54,7 @@
     "probar-calce-nombre": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-calce-por-nombre.mts",
     "probar-pago-facturas": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-pago-de-facturas.mts",
     "probar-sugeridos-revision": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-sugeridos-revision.mts",
+    "probar-lineas-factura": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-lineas-factura.mts",
     "probar-dte": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-dte.mts",
     "probar-fin": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-fin.mts && npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-fin-contable.mts"
   },

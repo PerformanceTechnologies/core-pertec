@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "../../supabase-admin";
 import { faltantesParaFacturar, type DatosContacto } from "../../contactos-modelo";
 import { normalizarRut } from "../../contratos/rut";
-import { auditar, periodoCerrado, registrarEvento, revienta, type ContextoFin } from "../datos";
+import { auditar, lineasDeCotizacion, periodoCerrado, registrarEvento, revienta, type ContextoFin } from "../datos";
+import type { CotizacionParaLineas } from "./lineas-hito";
 import {
   calcularTotales, esAccionRecibido, nombreCorto, normalizarDocumento, validarCesion, validarDocumento,
   type AccionRecibido, type CesionDte, type DocumentoDte, type EstadoEmision, type EstadoSii, type Iso, type PersonaAutorizada, type TipoEmitible,
@@ -561,6 +562,22 @@ export async function archivoEmitido(ctx: ContextoFin, emisionId: string, que: "
 }
 
 /** Número y fecha de las cotizaciones (para referenciarlas en una guía o factura sin OC). */
+/** Lo que hace falta de cada cotización para armar las líneas de una factura (ver lineas-hito.ts). */
+export async function cotizacionesParaLineas(empresaId: string, ids: string[], tasaIva: number): Promise<Map<string, CotizacionParaLineas>> {
+  const m = new Map<string, CotizacionParaLineas>();
+  for (const id of ids) {
+    const { data: c, error } = await supabaseAdmin.from("fin_cotizaciones").select("arriendo_unidad, descuento_general_tipo, descuento_general_valor").eq("empresa_id", empresaId).eq("id", id).maybeSingle();
+    revienta("leer la cotización", error);
+    if (!c) continue;
+    const tipo = c.descuento_general_tipo as string | null;
+    m.set(id, {
+      unidad: c.arriendo_unidad === "dia" ? "dia" : "mes", lineas: await lineasDeCotizacion(id), tasaIva,
+      general: (tipo === "pct" || tipo === "monto") && Number(c.descuento_general_valor) > 0 ? { tipo, valor: Number(c.descuento_general_valor) } : null,
+    });
+  }
+  return m;
+}
+
 export async function cotizacionesDe(empresaId: string, ids: string[]): Promise<{ id: string; numero: string; fecha: Iso }[]> {
   if (!ids.length) return [];
   const { data, error } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, version, fecha, fecha_aceptacion").eq("empresa_id", empresaId).in("id", ids);

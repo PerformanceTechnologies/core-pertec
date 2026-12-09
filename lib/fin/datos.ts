@@ -346,6 +346,8 @@ export interface HitoVista extends Hito {
   periodoDesde: Iso | null;
   periodoHasta: Iso | null;
   ocClienteFecha: Iso | null;
+  /** El hito del arriendo que este hito prolonga (una extensión); null si no lo es. */
+  extensionDe: string | null;
 }
 
 export interface OperacionFactoring {
@@ -582,7 +584,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
       hoy,
     );
     return {
-      ...base, cotizacionId: r.cotizacion_id, periodoDesde: r.periodo_desde, periodoHasta: r.periodo_hasta, ocClienteFecha: r.oc_cliente_fecha,
+      ...base, cotizacionId: r.cotizacion_id, periodoDesde: r.periodo_desde, periodoHasta: r.periodo_hasta, ocClienteFecha: r.oc_cliente_fecha, extensionDe: r.extension_de ?? null,
       clienteNombre: r.cliente_id ? nombreDe.get(r.cliente_id) ?? null : null, proyectoNombre: r.proyecto_id ? proyNombre.get(r.proyecto_id) ?? null : null,
     };
   });

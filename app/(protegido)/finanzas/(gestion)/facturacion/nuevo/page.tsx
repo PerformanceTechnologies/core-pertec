@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { cargarVista, contextoFin, productosInventario } from "@/lib/fin/datos";
-import { clientesParaDte, configuracionDte, cotizacionesDe, emisionDeDocumento, guiasDeHitos, obtenerEmision } from "@/lib/fin/dte/servicio";
+import { clientesParaDte, configuracionDte, cotizacionesDe, cotizacionesParaLineas, emisionDeDocumento, guiasDeHitos, obtenerEmision } from "@/lib/fin/dte/servicio";
 import { documentoVacio, esTipoEmitible, NOMBRE_DTE, referenciasDeHitos, vencimientoDesde, type DocumentoDte, type LineaDte, type TipoEmitible } from "@/lib/fin/dte/modelo";
+import { lineasDeHito } from "@/lib/fin/dte/lineas-hito";
 import { guardarBorradorDteAction, emitirDteAction } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import EditorDte from "@/components/fin/dte/EditorDte";
 import { avisoBloqueo } from "@/components/fin/dte/aviso";
@@ -38,7 +39,12 @@ export default async function NuevoDtePage({ searchParams }: { searchParams: Pro
     const exentoTotal = hitos.reduce((s, h) => s + (h.exento ?? 0), 0);
     const netoTotal = hitos.reduce((s, h) => s + h.neto, 0);
     if (tipo !== 52) tipo = exentoTotal >= netoTotal ? 34 : 33;
+    // Las líneas son los productos de la cotización a escala del hito. Sin cotización o sin líneas, una línea con el título del hito.
+    const cotsLineas = await cotizacionesParaLineas(ctx.empresa.id, [...new Set(hitos.map((h) => h.cotizacionId).filter((x): x is string => Boolean(x)))], v.p.tasaIva);
     const lineas: LineaDte[] = hitos.flatMap((h) => {
+      const cot = h.cotizacionId ? cotsLineas.get(h.cotizacionId) : undefined;
+      const deProductos = cot ? lineasDeHito(h, cot, { guiaDeArriendo: tipo === 52, todoExento: tipo === 34 }) : null;
+      if (deProductos) return deProductos;
       const detalle = [h.periodo, h.codigo, h.proyectoNombre].filter(Boolean).join(" · ") || null;
       const afecto = h.neto - (h.exento ?? 0);
       const base = { descripcion: detalle, cantidad: 1, unidad: "UN", descuentoPct: 0, codigo: h.codigo };
