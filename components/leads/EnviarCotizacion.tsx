@@ -78,7 +78,8 @@ function ContenidoEnvio({ id, alCerrar, alEnviar }: { id: string; alCerrar: () =
         <p className="flex items-center gap-2 py-8 text-sm text-gris"><IconLoader2 size={16} className="animate-spin" /> Preparando el mensaje…</p>
       ) : (
         <div className="space-y-4">
-          {prep.yaEnviadaA && <p className="rounded-xl bg-sky-500/10 px-3 py-2 text-xs text-info">Ya se envió a {prep.yaEnviadaA}. Si la mandas otra vez, queda registrado un segundo envío.</p>}
+          {prep.copia && <p className="rounded-xl bg-sky-500/10 px-3 py-2 text-xs text-info">Esta cotización ya está aceptada: se envía una copia, sin el botón para aceptarla, y su estado no cambia.</p>}
+          {prep.yaEnviadaA && !prep.copia && <p className="rounded-xl bg-sky-500/10 px-3 py-2 text-xs text-info">Ya se envió a {prep.yaEnviadaA}. Si la mandas otra vez, queda registrado un segundo envío.</p>}
           {prep.faltantes.length > 0 && (
             <p className="flex items-start gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-aviso">
               <IconAlertTriangle size={14} className="mt-px shrink-0" />

@@ -6,6 +6,7 @@ import {
   IconExternalLink,
   IconFolderOpen,
 } from "@tabler/icons-react";
+import AnexosDePersona from "@/components/contratos/AnexosDePersona";
 import BarraDeAvance from "@/components/contratos/BarraDeAvance";
 import BotonEliminarPersona from "@/components/contratos/BotonEliminarPersona";
 import BotonEnviar from "@/components/contratos/BotonEnviar";
@@ -15,6 +16,7 @@ import ConectarSharePoint from "@/components/contratos/ConectarSharePoint";
 import FormularioDatosPersona from "@/components/contratos/FormularioDatosPersona";
 import FormularioSeguimiento from "@/components/contratos/FormularioSeguimiento";
 import PanelDeCapacitaciones from "@/components/contratos/PanelDeCapacitaciones";
+import PedirFechaIngreso from "@/components/contratos/PedirFechaIngreso";
 import { exigirAccesoApp, tieneAccesoAApp } from "@/lib/contratos/autorizacion";
 import { puede } from "@/lib/contratos/permisos";
 import { MODULOS } from "@/lib/contratos/arranque-modelo";
@@ -32,7 +34,7 @@ import {
   hoyEnChile,
 } from "@/lib/contratos/acreditacion-modelo";
 import { resumenDeFicha } from "@/lib/contratos/capacitaciones-modelo";
-import { listarCargos, listarHistorial, listarTipos, obtenerPersona } from "@/lib/contratos/acreditacion";
+import { listarAnexos, listarCargos, listarHistorial, listarTipos, obtenerPersona } from "@/lib/contratos/acreditacion";
 import { tieneAccesoASharePoint } from "@/lib/contratos/graph-credenciales";
 import { formatearRut } from "@/lib/contratos/rut";
 import {
@@ -43,8 +45,13 @@ import {
   cambiarEstadoDocumentoAction,
   cambiarRequeridoExtraAction,
   conectarSharePointAction,
+  eliminarAnexoAction,
   eliminarArchivoAction,
+  prepararSubidaAnexoAction,
+  registrarSubidaAnexoAction,
+  renombrarAnexoAction,
   guardarDetalleDocumentoAction,
+  guardarFechaIngresoAction,
   prepararSubidaDocumentoAction,
   registrarSubidaDocumentoAction,
 } from "../acciones";
@@ -55,6 +62,7 @@ const PESTANAS = [
   { clave: "documentos", etiqueta: "Documentos" },
   { clave: "datos", etiqueta: "Datos" },
   { clave: "cursos", etiqueta: "Cursos y exámenes" },
+  { clave: "anexos", etiqueta: "Anexos SUCAL" },
   { clave: "seguimiento", etiqueta: "Seguimiento" },
   { clave: "historial", etiqueta: "Historial" },
 ] as const;
@@ -99,14 +107,20 @@ export default async function FichaPage({
   const { porVencer, vencidos } = contarVencimientos(tipos, delCargo, documentos, hoy);
   const diasTermino = diasParaTermino(persona, hoy);
   const resumenCursos = resumenDeFicha(cursos, hoy);
+  // El contrato subido sin fecha de ingreso: la persona no cuenta como contratada hasta tenerla.
+  const tipoContrato = tipos.find((t) => t.codigo === "contrato_anexo");
+  const contratoSubido = Boolean(tipoContrato && (documentos.get(tipoContrato.id)?.archivos.length ?? 0) > 0);
+  const pedirFechaIngreso = persona.activo && !persona.sinContrato && !persona.datos.fecha_ingreso && contratoSubido;
 
   const historial = pestana === "historial" ? await listarHistorial(persona.id) : [];
+  const anexos = pestana === "anexos" ? await listarAnexos(persona.id) : [];
+  const faltaTablaAnexos = anexos === null;
 
   // Antes de ofrecer subir, no después de que falle: sin el permiso de SharePoint
   // la subida termina en un error de Microsoft sobre un consentimiento que nadie
   // pidió. Sabiéndolo antes, la pantalla ofrece el botón que lo arregla.
   const conectado =
-    pestana === "documentos" || pestana === "cursos" ? await tieneAccesoASharePoint(usuario.correo) : true;
+    pestana === "documentos" || pestana === "cursos" || pestana === "anexos" ? await tieneAccesoASharePoint(usuario.correo) : true;
 
   // Lo de la pestaña Cursos y exámenes: el documento de cada uno (de la lista de documentos de la
   // persona) y su factura (una línea de Gastos de arranque). Solo se lee ahí: es el único lugar que
@@ -164,7 +178,7 @@ export default async function FichaPage({
         <div className="flex flex-wrap items-center gap-2">
           {persona.activo && !estaContratada(persona) && (
             <span
-              title="No cuenta como contratada en la dotación: falta la fecha de ingreso en Datos, o está marcada «sin contrato aún»."
+              title={persona.sinContrato ? "Está marcada «sin contrato aún» en Datos: no cuenta en la dotación." : "Falta la fecha de ingreso (pestaña Datos) para que cuente como contratada en la dotación."}
               className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700"
             >
               Sin contrato aún
@@ -258,6 +272,7 @@ export default async function FichaPage({
         {pestana === "documentos" && (
           <>
             {!conectado && <ConectarSharePoint accion={conectarSharePointAction} />}
+            {pedirFechaIngreso && <PedirFechaIngreso personaId={persona.id} hoy={hoy} guardar={guardarFechaIngresoAction} />}
 
             <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 ${conectado ? "" : "mt-6"}`}>
               <div className="flex gap-1 rounded-lg border border-borde p-0.5 text-[11px] font-bold uppercase tracking-wide">
@@ -309,6 +324,28 @@ export default async function FichaPage({
               hoy={hoy}
               soloPendientes={soloPendientes}
             />
+          </>
+        )}
+
+        {pestana === "anexos" && (
+          <>
+            {!conectado && <ConectarSharePoint accion={conectarSharePointAction} />}
+            {faltaTablaAnexos ? (
+              <p className="rounded-xl border border-borde bg-superficie p-6 text-center text-sm text-gris">Los anexos aún no están activados: falta crear su tabla en la base de datos.</p>
+            ) : (
+            <div className={conectado ? "" : "mt-6"}>
+              <AnexosDePersona
+                personaId={persona.id}
+                anexos={(anexos ?? []).map((a) => ({ id: a.id, nombre: a.nombre, url: a.url, subidoPorNombre: a.subidoPorNombre, subidoEn: a.subidoEn }))}
+                acciones={{
+                  prepararSubida: prepararSubidaAnexoAction,
+                  registrarSubida: registrarSubidaAnexoAction,
+                  renombrar: renombrarAnexoAction,
+                  eliminar: eliminarAnexoAction,
+                }}
+              />
+            </div>
+            )}
           </>
         )}
 

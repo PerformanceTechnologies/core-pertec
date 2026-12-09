@@ -48,7 +48,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se encontró la cotización." }, { status: 404 });
   }
-  if (!["borrador", "enviada"].includes(datos.estado)) return NextResponse.json({ error: "Solo se envía una cotización en borrador o ya enviada. Crea una nueva versión." }, { status: 409 });
+  if (!["borrador", "enviada", "aceptada"].includes(datos.estado)) return NextResponse.json({ error: "Solo se envía una cotización en borrador, enviada o aceptada. Crea una nueva versión." }, { status: 409 });
+  // Ya aceptada: sale una copia al cliente (respaldo), sin botón para aceptarla y sin cambiar su estado ni el del lead.
+  const copia = datos.estado === "aceptada";
 
   // Desde la cuenta de quien envía; en una empresa con correo propio (Zeus), desde su cuenta de esa empresa.
   const token = await remitenteParaEnviar(ctx.usuario, ctx.empresa.id);
@@ -67,7 +69,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // El botón «Ver y aceptar la cotización» (como en Odoo): un enlace nuevo por envío. Si no se puede crear (p. ej.
   // falta el SQL de la tabla), la cotización sale igual, sin botón.
   let boton: { texto: string; url: string; ayuda: string } | null = null;
-  try {
+  if (!copia) try {
     const codigo = await crearEnlaceCotizacion(ctx.empresa.id, id, ctx.usuario.correo);
     boton = { texto: "Ver y aceptar la cotización", url: urlEnlaceCotizacion(new URL(request.url).origin, codigo), ayuda: "Desde ahí puedes aceptarla o pedir una modificación." };
   } catch (e) {
@@ -86,19 +88,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const ahora = new Date().toISOString();
   const lista = destinatarios.join(", ");
   try {
-    await supabaseAdmin
+    if (!copia) await supabaseAdmin
       .from("fin_cotizaciones")
       .update({ estado: "enviada", fecha_envio: ctx.hoy, enviada_a: lista, enviada_en: ahora, actualizado_en: ahora })
       .eq("id", id)
       .eq("empresa_id", ctx.empresa.id);
-    if (datos.oportunidadId) {
+    if (!copia && datos.oportunidadId) {
       await supabaseAdmin.from("fin_oportunidades").update({ etapa: "cotizacion", probabilidad: 50, actualizado_en: ahora }).eq("id", datos.oportunidadId).eq("empresa_id", ctx.empresa.id).in("etapa", ["prospecto", "calificada"]);
     }
-    const texto = `Cotización ${d.numero}${d.version > 1 ? ` V${d.version}` : ""} enviada a ${lista}`;
+    const texto = `${copia ? "Copia de la cotización" : "Cotización"} ${d.numero}${d.version > 1 ? ` V${d.version}` : ""} enviada a ${lista}`;
     const filas = [{ empresa_id: ctx.empresa.id, entidad_tipo: "cotizacion", entidad_id: id, tipo: "correo", texto, fecha: ctx.hoy, creado_por: ctx.usuario.correo }];
     if (datos.oportunidadId) filas.push({ empresa_id: ctx.empresa.id, entidad_tipo: "oportunidad", entidad_id: datos.oportunidadId, tipo: "correo", texto, fecha: ctx.hoy, creado_por: ctx.usuario.correo });
     await supabaseAdmin.from("fin_actividades").insert(filas);
-    await auditar(ctx, "fin_cotizaciones", id, "enviar", `Enviada a ${lista}`, { despues: { asunto, copias } });
+    await auditar(ctx, "fin_cotizaciones", id, "enviar", `${copia ? "Copia enviada" : "Enviada"} a ${lista}`, { despues: { asunto, copias } });
   } catch (e) {
     console.error("[leads] el correo salió pero no se pudo registrar:", e instanceof Error ? e.message : e);
     problemas.push("El correo salió, pero no se pudo registrar el cambio de estado. Márcala «Enviada» a mano.");

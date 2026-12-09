@@ -113,6 +113,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Ver PDF</a>
         <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
         {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
+        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto="Enviar copia por correo" />}
         <span className="flex-1" />
         {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
         {ctx.usuario.rol === "admin" && (

@@ -35,6 +35,7 @@ const T = {
   cursos: "ct_acreditacion_cursos",
   historial: "ct_acreditacion_historial",
   archivos: "ct_acreditacion_archivos",
+  anexos: "ct_acreditacion_anexos",
 } as const;
 
 /** Vistas que cuentan en la base (migración 0013). */
@@ -823,6 +824,79 @@ export async function quitarRegistroDeArchivo(archivo: ArchivoRegistrado): Promi
   const { error } = await supabaseAdmin.from(T.archivos).delete().eq("id", archivo.id);
   if (error) fallar(error);
   await sincronizarDocumento(archivo.documentoId);
+}
+
+// -----------------------------------------------------------------------------
+//  Anexos SUCAL: archivos de la persona con el nombre que uno les pone
+// -----------------------------------------------------------------------------
+
+export interface AnexoDePersona {
+  id: string;
+  personaId: string;
+  nombre: string;
+  itemId: string;
+  archivoNombre: string | null;
+  url: string;
+  subidoPorNombre: string | null;
+  subidoEn: string;
+}
+
+function comoAnexo(f: Fila): AnexoDePersona {
+  return {
+    id: f.id as string,
+    personaId: f.persona_id as string,
+    nombre: f.nombre as string,
+    itemId: f.item_id as string,
+    archivoNombre: (f.archivo_nombre as string) ?? null,
+    url: f.url as string,
+    subidoPorNombre: (f.subido_por_nombre as string) ?? null,
+    subidoEn: f.subido_en as string,
+  };
+}
+
+/** Null si todavía no se creó la tabla (falta correr supabase/contratos/0003_anexos_sucal.sql). */
+export async function listarAnexos(personaId: string): Promise<AnexoDePersona[] | null> {
+  const { data, error } = await supabaseAdmin.from(T.anexos).select("*").eq("persona_id", personaId).order("subido_en", { ascending: false });
+  if (error && (error.code === "42P01" || error.code === "PGRST205")) return null;
+  if (error) fallar(error);
+  return ((data ?? []) as Fila[]).map(comoAnexo);
+}
+
+export async function obtenerAnexo(id: string): Promise<AnexoDePersona | null> {
+  const { data } = await supabaseAdmin.from(T.anexos).select("*").eq("id", id).maybeSingle();
+  return data ? comoAnexo(data as Fila) : null;
+}
+
+export async function registrarAnexo(
+  personaId: string,
+  nombre: string,
+  archivo: { itemId: string; nombre: string; webUrl: string },
+  actor: Actor,
+): Promise<void> {
+  const { error } = await supabaseAdmin.from(T.anexos).insert({
+    persona_id: personaId,
+    nombre,
+    item_id: archivo.itemId,
+    archivo_nombre: archivo.nombre,
+    url: archivo.webUrl,
+    subido_por: actor.id,
+    subido_por_nombre: actor.nombre,
+  });
+  if (error) fallar(error);
+  await registrarHistorial(personaId, "Anexo SUCAL", `Se subió «${nombre}».`, actor);
+}
+
+export async function renombrarAnexo(anexo: AnexoDePersona, nombre: string, actor: Actor): Promise<void> {
+  const { error } = await supabaseAdmin.from(T.anexos).update({ nombre }).eq("id", anexo.id);
+  if (error) fallar(error);
+  await registrarHistorial(anexo.personaId, "Anexo SUCAL", `«${anexo.nombre}» pasó a llamarse «${nombre}».`, actor);
+}
+
+/** Quita el registro (el archivo de SharePoint se elimina antes, en la acción). */
+export async function quitarAnexo(anexo: AnexoDePersona, actor: Actor): Promise<void> {
+  const { error } = await supabaseAdmin.from(T.anexos).delete().eq("id", anexo.id);
+  if (error) fallar(error);
+  await registrarHistorial(anexo.personaId, "Anexo SUCAL", `Se eliminó «${anexo.nombre}».`, actor);
 }
 
 /** El enlace guardado de la carpeta de una persona (cambia si se renombra). */

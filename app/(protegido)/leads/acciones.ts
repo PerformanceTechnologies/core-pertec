@@ -60,6 +60,8 @@ export interface PreparacionEnvio {
   asunto: string;
   mensaje: string;
   yaEnviadaA: string | null;
+  /** Ya está aceptada: sale como copia (sin botón para aceptar) y su estado no cambia. */
+  copia: boolean;
   /** Datos de la empresa que faltan para que el PDF salga completo (aviso, no bloquea). */
   faltantes: string[];
   remitente: string;
@@ -71,13 +73,13 @@ export async function prepararEnvioCotizacionAction(id: string): Promise<{ ok: t
     if (!uuid(id)) return { ok: false, error: "Cotización inválida." };
     const ctx = await contextoLeads();
     const d = await cotizacionParaDocumento(ctx, id);
-    if (!["borrador", "enviada"].includes(d.estado)) return { ok: false, error: "Solo se envía una cotización en borrador o ya enviada. Crea una nueva versión." };
+    if (!["borrador", "enviada", "aceptada"].includes(d.estado)) return { ok: false, error: "Solo se envía una cotización en borrador, enviada o aceptada. Crea una nueva versión." };
     const t = totalesCotizacion(d.documento.lineas, d.documento.tasaIva, d.documento.descuentoGeneral);
     return {
       ok: true,
       envio: {
         numero: d.documento.numero, total: clp(t.total), para: d.correosSugeridos.join(", "), asunto: asuntoDeCotizacion(d.documento), mensaje: mensajeDeCotizacion(d.documento),
-        yaEnviadaA: d.enviadaA, faltantes: faltantesDelPerfil(d.perfil), remitente: ctx.usuario.correo,
+        yaEnviadaA: d.enviadaA, copia: d.estado === "aceptada", faltantes: faltantesDelPerfil(d.perfil), remitente: ctx.usuario.correo,
       },
     };
   } catch (e) {

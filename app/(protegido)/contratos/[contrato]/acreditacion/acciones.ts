@@ -52,6 +52,10 @@ import {
   cambiarSinContrato,
   quitarRegistroDeArchivo,
   registrarArchivo,
+  obtenerAnexo,
+  quitarAnexo,
+  registrarAnexo,
+  renombrarAnexo,
   registrarHistorial,
   rutsExistentes,
   type Actor,
@@ -361,6 +365,36 @@ export async function actualizarDatosAction(
   return { ok: true };
 }
 
+/**
+ * Solo la fecha de ingreso, desde el aviso de la pestaña Documentos: el contrato ya está subido y sin esa
+ * fecha la persona no cuenta como contratada. Pasa por la misma validación que el formulario de Datos
+ * (rango y orden con los términos); el resto de la ficha queda tal cual.
+ */
+export async function guardarFechaIngresoAction(personaId: string, fecha: string): Promise<EstadoForm> {
+  const usuario = await exigirCapacidad(APP, "editar");
+
+  try {
+    uuid(personaId, "Persona");
+    const anterior = await obtenerPersona(personaId);
+    if (!anterior) throw new Error("La persona ya no existe.");
+    if (!String(fecha ?? "").trim()) throw new Error("Elige la fecha de ingreso.");
+
+    const { persona } = anterior;
+    const crudos: Record<string, string> = {};
+    for (const c of CAMPOS_DE_PERSONA) crudos[c.campo] = persona.datos[c.campo] ?? "";
+    crudos.fecha_ingreso = String(fecha);
+    const { datos, errores } = analizarDatos(crudos, persona.datos);
+    if (errores.length > 0) throw new Error(resumirErrores(errores));
+
+    await actualizarDatos(personaId, { nombre: persona.nombre, cargoId: persona.cargoId, indefinido: persona.indefinido, datos }, actorDe(usuario));
+  } catch (e) {
+    return comoError(e);
+  }
+
+  refrescarPersona(personaId);
+  return { ok: true };
+}
+
 export async function actualizarSeguimientoAction(
   personaId: string,
   _previo: EstadoForm,
@@ -595,6 +629,89 @@ export async function registrarSubidaDocumentoAction(
  *
  * Se comprueba que el archivo sea de ESA persona: el id viaja desde el navegador.
  */
+// -----------------------------------------------------------------------------
+//  Anexos SUCAL: se suben a la carpeta de la persona con el nombre que uno elige
+// -----------------------------------------------------------------------------
+
+function nombreDeAnexo(crudo: unknown): string {
+  const nombre = limpiarTexto(String(crudo ?? ""));
+  if (!nombre) throw new Error("Escribe el nombre del anexo.");
+  if (nombre.length > 120) throw new Error("El nombre del anexo es demasiado largo (máximo 120 caracteres).");
+  return nombre;
+}
+
+export async function prepararSubidaAnexoAction(
+  personaId: string,
+  nombre: string,
+  nombreOriginal: string,
+): Promise<{ url: string; error?: undefined } | { url?: undefined; error: string }> {
+  await exigirCapacidad(APP, "crear");
+  try {
+    uuid(personaId, "Persona");
+    const limpio = nombreDeAnexo(nombre);
+    const encontrada = await obtenerPersona(personaId);
+    if (!encontrada) return { error: "La persona ya no existe." };
+    const carpetaId = await asegurarCarpetaDePersona(encontrada.persona);
+    const extension = /(\.[A-Za-z0-9]{1,8})$/.exec(nombreOriginal)?.[1]?.toLowerCase() ?? "";
+    return await sesionDeSubidaEnCarpeta(carpetaId, `Anexo SUCAL - ${nombreSeguro(limpio, 100)}${extension}`);
+  } catch (e) {
+    console.error(`[acreditacion] No se pudo preparar la subida del anexo de ${personaId}:`, e);
+    return { error: e instanceof Error ? e.message : "No se pudo preparar la subida." };
+  }
+}
+
+export async function registrarSubidaAnexoAction(personaId: string, nombre: string, itemId: string): Promise<EstadoForm> {
+  const usuario = await exigirCapacidad(APP, "crear");
+  try {
+    uuid(personaId, "Persona");
+    const limpio = nombreDeAnexo(nombre);
+    const [encontrada, elemento] = await Promise.all([obtenerPersona(personaId), obtenerElemento(String(itemId))]);
+    if (!encontrada) return { error: "La persona ya no existe." };
+    if (!elemento) return { error: "SharePoint no reconoce el archivo que se acaba de subir." };
+    if (!encontrada.persona.carpetaItemId || elemento.carpetaId !== encontrada.persona.carpetaItemId) {
+      return { error: "Ese archivo no está en la carpeta de esta persona." };
+    }
+    await registrarAnexo(personaId, limpio, { itemId: elemento.id, nombre: elemento.nombre, webUrl: elemento.webUrl }, actorDe(usuario));
+  } catch (e) {
+    return comoError(e);
+  }
+  refrescarPersona(personaId);
+  return { ok: true };
+}
+
+/** Cambia solo el nombre que se ve en el Core; el archivo en SharePoint queda igual. */
+export async function renombrarAnexoAction(personaId: string, anexoId: string, nombre: string): Promise<EstadoForm> {
+  const usuario = await exigirCapacidad(APP, "editar");
+  try {
+    uuid(personaId, "Persona");
+    uuid(anexoId, "Anexo");
+    const limpio = nombreDeAnexo(nombre);
+    const anexo = await obtenerAnexo(anexoId);
+    if (!anexo || anexo.personaId !== personaId) throw new Error("Ese anexo ya no está en esta persona.");
+    if (anexo.nombre !== limpio) await renombrarAnexo(anexo, limpio, actorDe(usuario));
+  } catch (e) {
+    return comoError(e);
+  }
+  refrescarPersona(personaId);
+  return { ok: true };
+}
+
+export async function eliminarAnexoAction(personaId: string, anexoId: string): Promise<EstadoForm> {
+  const usuario = await exigirCapacidad(APP, "editar");
+  try {
+    uuid(personaId, "Persona");
+    uuid(anexoId, "Anexo");
+    const anexo = await obtenerAnexo(anexoId);
+    if (!anexo || anexo.personaId !== personaId) throw new Error("Ese anexo ya no está en esta persona.");
+    await eliminarElemento(anexo.itemId);
+    await quitarAnexo(anexo, actorDe(usuario));
+  } catch (e) {
+    return comoError(e);
+  }
+  refrescarPersona(personaId);
+  return { ok: true };
+}
+
 export async function eliminarArchivoAction(
   personaId: string,
   archivoId: string,
