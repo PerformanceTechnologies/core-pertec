@@ -89,7 +89,7 @@ export async function cotizarExtension(ctx: ContextoFin, hitoId: string): Promis
     fecha: ctx.hoy, validez_dias: c.validez_dias, condicion_pago_dias: c.condicion_pago_dias ?? null,
     requiere_oc: c.requiere_oc, requiere_edp: c.requiere_edp, requiere_hes: c.requiere_hes,
     atencion: c.atencion ?? null, correo_atencion: c.correo_atencion ?? null, forma_pago: c.forma_pago ?? null, plazo_entrega: `Extensión del ${f(desde)} al ${f(hasta)}`,
-    notas: `Extensión del arriendo de la cotización ${base}, del ${f(desde)} al ${f(hasta)}.${oc ? ` Se factura con la OC N° ${oc} del arriendo, salvo que el cliente emita una nueva.` : ""}`,
+    notas: `Extensión del arriendo de la cotización ${base}, del ${f(desde)} al ${f(hasta)}.${oc ? ` Se factura con la OC N° ${oc} del arriendo.` : ""}`,
     condiciones_generales: c.condiciones_generales ?? null, incluir_datos_pago: Boolean(c.incluir_datos_pago), arriendo_unidad: unidad,
     descuento_general_tipo: usaGeneral?.tipo ?? null, descuento_general_valor: usaGeneral?.valor ?? 0, descuento_general: t.descuento,
     neto: t.neto + t.exento, exento: t.exento, iva: t.iva, total: t.total, creado_por: ctx.usuario.correo,
