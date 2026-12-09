@@ -79,20 +79,22 @@ export default function LogoDelContrato({
             type="button"
             disabled={pendiente}
             onClick={() => entrada.current?.click()}
-            className="inline-flex whitespace-nowrap items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo disabled:opacity-50"
+            title={url ? "Cambiar logo" : "Agregar logo"}
+            className="inline-flex min-h-6 whitespace-nowrap items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo disabled:opacity-50"
           >
             <IconPhotoEdit size={14} />
-            {url ? "Cambiar logo" : "Agregar logo"}
+            <span className="max-sm:sr-only">{url ? "Cambiar logo" : "Agregar logo"}</span>
           </button>
           {url && (
             <button
               type="button"
               disabled={pendiente}
               onClick={() => window.confirm("¿Quitar el logo de este contrato?") && guardar(null)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gris/80 transition hover:text-red-600 disabled:opacity-50"
+              title="Quitar logo"
+              className="inline-flex min-h-6 items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gris/80 transition hover:text-red-600 disabled:opacity-50"
             >
               <IconTrash size={13} />
-              Quitar
+              <span className="max-sm:sr-only">Quitar logo</span>
             </button>
           )}
           {error && <span className="text-[11px] font-semibold text-red-600">{error}</span>}

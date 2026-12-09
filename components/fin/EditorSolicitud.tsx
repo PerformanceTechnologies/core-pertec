@@ -512,15 +512,15 @@ export default function EditorSolicitud({
       )}
 
       {/* En el celular la barra queda sobre el menú de abajo (h-16); en escritorio, al pie de la pantalla. */}
-      <div className="sticky bottom-[4.5rem] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-4 py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
+      <div className="sticky bottom-[4.5rem] z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">Total con IVA</p>
-          <p className="font-condensed text-2xl font-bold leading-tight tabular-nums text-tinta">{formatoMonto(t.total, moneda)}</p>
+          <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{formatoMonto(t.total, moneda)}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {inicial.id && <a href={`/api/finanzas/compras/${inicial.id}/oc-pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Vista previa</a>}
-          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(false)} className={BOTON_SEC}>{pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar borrador</button>
-          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(true)} className={BOTON}><IconSend size={14} /> Enviar a aprobación</button>
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {inicial.id && <a href={`/api/finanzas/compras/${inicial.id}/oc-pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /><span className="max-sm:sr-only">Vista previa</span></a>}
+          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(false)} className={BOTON_SEC}>{pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar<span className="max-sm:hidden"> borrador</span></button>
+          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(true)} className={BOTON}><IconSend size={14} /> Enviar<span className="max-sm:hidden"> a aprobación</span></button>
         </div>
       </div>
     </div>

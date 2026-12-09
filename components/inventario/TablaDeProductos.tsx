@@ -203,7 +203,7 @@ export default function TablaDeProductos({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
-                  <th className="w-12 px-3 py-2 text-right" scope="col" title="Número en el listado">N°</th>
+                  <th className="w-12 px-3 py-2 text-right max-sm:hidden" scope="col" title="Número en el listado">N°</th>
                   <Encabezado {...enc} col="nombre">Producto</Encabezado>
                   <Encabezado {...enc} col="categoria">Categoría</Encabezado>
                   <Encabezado {...enc} col="tipo">Tipo</Encabezado>
@@ -218,8 +218,8 @@ export default function TablaDeProductos({
               <tbody className="divide-y divide-borde">
                 {enPagina.map((p, i) => (
                   <tr key={p.id} className="group transition hover:bg-tinta/[0.02]">
-                    <td className="px-3 py-1.5 text-right text-xs tabular-nums text-gris-suave">{pag * POR_PAGINA + i + 1}</td>
-                    <td className="px-3 py-1.5">
+                    <td className="px-3 py-1.5 text-right text-xs tabular-nums text-gris-suave max-sm:hidden">{pag * POR_PAGINA + i + 1}</td>
+                    <td className="min-w-[13rem] px-3 py-1.5">
                       <Link href={`/inventario/productos/${p.id}`} className="flex items-center gap-2.5">
                         <FichaProducto chica nombre={p.nombre} categoria={p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null} foto={miniaturas[p.id]} />
                         <span className="min-w-0">
@@ -236,7 +236,7 @@ export default function TablaDeProductos({
                     </td>
                     <td className="px-3 py-1.5">
                       {p.categoriaId && nombreCat.get(p.categoriaId) ? (
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tonoDeTexto(nombreCat.get(p.categoriaId)!)}`}>{nombreCat.get(p.categoriaId)}</span>
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tonoDeTexto(nombreCat.get(p.categoriaId)!)}`}>{nombreCat.get(p.categoriaId)}</span>
                       ) : (
                         <span className="text-gris-suave">—</span>
                       )}

@@ -101,6 +101,12 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             )}
           </ConVentana>
         )}
+        <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Ver PDF</a>
+        <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
+        {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
+        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto="Enviar copia por correo" />}
+        {/* Lo que cambia el estado va en su propia fila, separado de lo que se hace con el documento. */}
+        <span aria-hidden className="h-0 basis-full" />
         {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?">Rechazada</BotonAccion>}
         {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada.">Nueva versión</BotonAccion>}
         {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?">Anular</BotonAccion>}
@@ -111,10 +117,6 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             </FormAccion>
           )}
         </ConVentana>
-        <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Ver PDF</a>
-        <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
-        {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
-        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto="Enviar copia por correo" />}
         <span className="flex-1" />
         {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
         {ctx.usuario.rol === "admin" && (

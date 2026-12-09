@@ -345,7 +345,7 @@ export function BarraLateralVista({
               >
                 <IconSearch size={16} stroke={1.75} className="shrink-0" />
                 <span className="flex-1 text-left text-sm">Buscar</span>
-                <span className="shrink-0 rounded border border-borde px-1.5 py-0.5 text-[10px] font-semibold text-tinta/35">
+                <span className="shrink-0 rounded border border-borde px-1.5 py-0.5 text-[10px] font-semibold text-tinta/35 max-lg:hidden">
                   Ctrl K
                 </span>
               </button>

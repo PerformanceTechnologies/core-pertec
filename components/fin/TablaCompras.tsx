@@ -82,9 +82,15 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
                     <Chip texto={c.estadoOverride ? (c.estadoOverride === "rechazada" ? "Rechazada" : "Anulada") : c.paso} tono={tonoPaso(c.paso)} />
                     {c.facturaFolio && <span className="text-[11px] text-gris">Factura N° {c.facturaFolio} · vence {fechaCl(c.facturaVence)}</span>}
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-borde pt-2.5 text-xs">
-                    <span className="text-gris">{c.montoFlujo ? <>Por pagar <strong className="text-tinta">{clp(c.montoFlujo)}</strong></> : "Nada por pagar"}</span>
-                    <><AccionCompra c={c} cuentas={cuentas} hoy={hoy} puede={puede} esAdmin={esAdmin} resumen={resumenes[c.id]} />{esAdmin && <EliminarCompra id={c.id} codigo={c.codigo} />}</>
+                  {/* Pie: lo que falta pagar (y eliminar, solo admin) arriba; las acciones en su propia fila, alineadas a la derecha. */}
+                  <div className="mt-2.5 border-t border-borde pt-2.5 text-xs">
+                    <div className="flex min-h-8 items-center justify-between gap-2">
+                      <span className="text-gris">{c.montoFlujo ? <>Por pagar <strong className="text-tinta">{clp(c.montoFlujo)}</strong></> : "Nada por pagar"}</span>
+                      {esAdmin && <EliminarCompra id={c.id} codigo={c.codigo} />}
+                    </div>
+                    <div className="mt-2 flex justify-end empty:hidden">
+                      <AccionCompra c={c} cuentas={cuentas} hoy={hoy} puede={puede} esAdmin={esAdmin} resumen={resumenes[c.id]} />
+                    </div>
                   </div>
                 </div>
               </div>

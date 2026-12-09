@@ -19,7 +19,7 @@ export default function BotonSubir() {
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label="Volver arriba"
-      className="fixed bottom-20 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-naranjo text-white shadow-lg transition hover:bg-naranjo-suave lg:hidden"
+      className="fixed bottom-20 right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-borde bg-superficie/85 text-tinta/70 shadow-md backdrop-blur transition hover:text-naranjo lg:hidden"
     >
       <IconArrowUp size={20} stroke={2} />
     </button>

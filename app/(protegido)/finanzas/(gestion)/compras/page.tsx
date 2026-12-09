@@ -166,7 +166,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
           ]}
         />
         {ver === "todas" ? (
-          <form className="min-w-[12rem] max-w-xs flex-1"><input name="q" defaultValue={sp.q} placeholder="Buscar compra, proveedor, OC o folio…" title="Busca por código, proveedor, proyecto, OC o folio" className={`${CAMPO} min-h-9! py-1! text-[13px]`} /></form>
+          <form className="min-w-[12rem] flex-1 basis-full sm:max-w-xs sm:basis-auto"><input name="q" defaultValue={sp.q} placeholder="Buscar compra, proveedor, OC o folio…" title="Busca por código, proveedor, proyecto, OC o folio" className={`${CAMPO} min-h-9! py-1! text-[13px]`} /></form>
         ) : null}
         <span className="flex-1" />
         <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={BOTON_SEC}><IconFileSearch size={15} /> Solicitar cotización</Link>
