@@ -250,14 +250,14 @@ export default async function FichaPage({
 
       <nav
         aria-label="Secciones de la ficha"
-        className="mt-6 flex gap-1 overflow-x-auto border-b border-borde"
+        className="desliza mt-6 flex gap-1 overflow-x-auto border-b border-borde"
       >
         {PESTANAS.map((p) => (
           <Link
             key={p.clave}
             href={p.clave === "documentos" ? `?` : `?tab=${p.clave}`}
             aria-current={pestana === p.clave ? "page" : undefined}
-            className={`-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-4 text-xs font-bold uppercase tracking-wide transition ${
+            className={`-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 text-xs font-bold sm:px-4 uppercase tracking-wide transition ${
               pestana === p.clave
                 ? "border-cian text-azul"
                 : "border-transparent text-gris hover:text-azul"

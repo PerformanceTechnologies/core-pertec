@@ -211,7 +211,7 @@ export default function FilaDeDocumento({
           </span>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 p-3 sm:flex sm:flex-wrap sm:gap-y-2">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${estilo.chip}`}
           aria-hidden
@@ -219,7 +219,7 @@ export default function FilaDeDocumento({
           {estilo.icono}
         </span>
 
-        <div className="min-w-0 flex-1 basis-40">
+        <div className="min-w-0 sm:flex-1 sm:basis-40">
           <p className="text-sm font-semibold leading-snug text-tinta">
             {tipo.nombre}
             {!requerido && (
@@ -252,6 +252,8 @@ export default function FilaDeDocumento({
           </p>
         </div>
 
+        {/* En el celular: segunda línea, bajo el nombre (estado a la izquierda, subir a la derecha). */}
+        <div className="col-span-2 col-start-2 row-start-2 flex items-center justify-between gap-2 sm:contents">
         <span
           className={`inline-flex items-center rounded-lg border px-2 py-1 text-[11px] font-bold uppercase tracking-wide ${estilo.chip}`}
         >
@@ -274,20 +276,21 @@ export default function FilaDeDocumento({
               type="button"
               onClick={() => entrada.current?.click()}
               disabled={ocupada}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:cursor-progress disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-azul/25 bg-azul/[0.07] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-azul transition hover:bg-azul/[0.13] disabled:cursor-progress disabled:opacity-60 sm:min-h-11"
             >
               {subiendo ? <RuedaCarga className="h-3.5 w-3.5" /> : <IconUpload size={15} />}
               {doc?.archivoUrl ? "Subir otro" : "Subir"}
             </button>
           </>
         )}
+        </div>
 
         <button
           type="button"
           onClick={() => setAbierta((a) => !a)}
           aria-expanded={abierta}
           aria-label={abierta ? "Ocultar detalles" : "Ver detalles"}
-          className="flex h-11 w-11 items-center justify-center rounded-lg border border-borde text-gris transition hover:border-cian hover:text-azul"
+          className="col-start-3 row-start-1 flex h-10 w-10 items-center justify-center rounded-lg border border-borde text-gris transition hover:border-cian hover:text-azul sm:h-11 sm:w-11"
         >
           <IconChevronDown size={16} className={`transition ${abierta ? "rotate-180" : ""}`} />
         </button>

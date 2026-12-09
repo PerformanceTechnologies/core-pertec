@@ -733,10 +733,11 @@ fieldset {
 }
 
 /* En pantallas táctiles no existe «pasar el mouse»: lo que solo aparece con hover (botones de
-   borrar, editar…) se muestra siempre. */
+   borrar, editar…) se muestra siempre. Los globos de ayuda (role="tooltip") no: esos se abren al
+   tocar el título (group-focus), si no quedarían pegados encima de la página. */
 @media (hover: none) {
-  .group-hover\:opacity-100,
-  .group-hover\/item\:opacity-100 {
+  .group-hover\:opacity-100:not([role="tooltip"]),
+  .group-hover\/item\:opacity-100:not([role="tooltip"]) {
     opacity: 1;
   }
 }
