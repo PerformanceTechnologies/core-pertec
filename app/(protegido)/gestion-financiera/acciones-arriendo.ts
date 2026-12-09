@@ -6,6 +6,7 @@ import { contextoArriendoApi, crearRegistro, eliminarBorrador, enlazarLineaConPr
 import { avisarDevolucion, contextoParaAvisarApi } from "@/lib/fin/arriendo-devolucion-aviso";
 import type { TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
 import { cambiarFechasArriendo, extenderArriendo } from "@/lib/fin/arriendo-plazo";
+import { ajustarExtension, cotizarExtension } from "@/lib/fin/arriendo-extension-cotizacion";
 
 // Entrega y devolución de arriendos. Cada acción vuelve a comprobar quién es: se pueden invocar directo por HTTP.
 // Pueden Gestión financiera, Leads o Inventario (ver contextoArriendoApi).
@@ -166,6 +167,37 @@ export async function extenderArriendoAction(hitoId: string, fd: FormData): Prom
     const { id, codigo } = await extenderArriendo(ctx, hitoId, hasta, neto, nota);
     refrescar();
     return { ok: true, id, mensaje: `Arriendo extendido: se creó el hito ${codigo}.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Crea la cotización (borrador) de una extensión, para mandársela al cliente. Si ya hay una vigente, devuelve esa. */
+export async function cotizarExtensionAction(hitoId: string): Promise<ResultadoArriendo> {
+  try {
+    const ctx = await contextoLeadsApi();
+    if (!ctx) return { ok: false, error: "Solo Leads puede cotizar una extensión." };
+    if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
+    const r = await cotizarExtension(ctx, hitoId);
+    refrescar();
+    return { ok: true, id: r.id, mensaje: r.existente ? `Ya existe la cotización ${r.numero}.` : `Se creó la cotización ${r.numero} de la extensión.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Cambia el término y el monto de una extensión ya creada (por ejemplo, el cliente devolvió antes). */
+export async function ajustarExtensionAction(hitoId: string, fd: FormData): Promise<ResultadoArriendo> {
+  try {
+    const ctx = (await contextoFinApi()) ?? (await contextoLeadsApi());
+    if (!ctx) return { ok: false, error: "Solo Ventas o Finanzas pueden ajustar una extensión." };
+    if (!UUID.test(hitoId)) return { ok: false, error: "Hito inválido." };
+    const hasta = String(fd.get("hasta") ?? "");
+    if (!FECHA.test(hasta)) return { ok: false, error: "Elige hasta cuándo dura la extensión." };
+    const neto = Math.round(numero(String(fd.get("neto") ?? "").replace(/\./g, "")));
+    const { aviso } = await ajustarExtension(ctx, hitoId, hasta, neto);
+    refrescar();
+    return { ok: true, id: hitoId, mensaje: `Extensión ajustada.${aviso ? ` ${aviso}` : ""}` };
   } catch (e) {
     return fallo(e);
   }

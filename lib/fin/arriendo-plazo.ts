@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { auditar, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
 import type { DescuentoGeneral, LineaCotizacion } from "./modelo";
+import { cotizacionDeExtension, type CotizacionDeExtension } from "./arriendo-extension-cotizacion";
 import { cobroExtension, plazoCotizado, sumarDias, tarifaPorUnidad, terminoDePlazo, type UnidadArriendo } from "./arriendo-plazo-modelo";
 
 // Fechas y extensión de un arriendo (ver arriendo-plazo-modelo.ts y supabase/fin/0027_arriendo_extension.sql).
@@ -29,6 +30,11 @@ export interface PlazoVista {
   faltaMigracion: boolean;
   /** El hito es a su vez una extensión de otro: no lleva fechas propias que editar acá. */
   esExtensionDe: { id: string; codigo: string } | null;
+  /** Solo en una extensión: su cotización vigente (si ya se hizo) y si falta correr el SQL 0028. */
+  cotizacionExtension: CotizacionDeExtension | null;
+  /** Monto neto del hito (para el formulario de ajuste de una extensión). */
+  extensionNeto: number;
+  cotizacionExtensionFaltaMigracion: boolean;
 }
 
 /**
@@ -95,6 +101,7 @@ export async function plazoDeHito(hitoId: string): Promise<PlazoVista> {
     const { data: p } = await supabaseAdmin.from("fin_hitos").select("id, codigo").eq("id", padreId).maybeSingle();
     esExtensionDe = p ? { id: p.id as string, codigo: p.codigo as string } : null;
   }
+  const cotExt = padreId ? await cotizacionDeExtension(hitoId) : { cotizacion: null, faltaMigracion: false };
   const desde = (h.periodo_desde as string | null) ?? null;
   const hasta = (h.periodo_hasta as string | null) ?? null;
   const unidad = cot?.unidad ?? "mes";
@@ -106,6 +113,7 @@ export async function plazoDeHito(hitoId: string): Promise<PlazoVista> {
   return {
     hitoId, desde, hasta, hastaEfectivo: real ?? estimadoHasta, estimado: !real && !!estimadoHasta, unidad, plazoCotizado: plazo,
     tarifa: tarifa && tarifa.neto > 0 ? tarifa : null, extensiones, faltaMigracion: ext.faltaMigracion, esExtensionDe,
+    cotizacionExtension: cotExt.cotizacion, extensionNeto: Number(h.neto ?? 0), cotizacionExtensionFaltaMigracion: cotExt.faltaMigracion,
   };
 }
 

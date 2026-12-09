@@ -57,7 +57,7 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
 
   // El hito de una extensión no lleva entrega ni devolución: solo dice de qué arriendo es.
   if (panel.plazo?.esExtensionDe) {
-    return <div className={TARJETA}><PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={false} puedeExtender={false} /></div>;
+    return <div className={TARJETA}><PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={false} puedeExtender={puedeExtender} /></div>;
   }
 
   if (panel.productos.length === 0) {

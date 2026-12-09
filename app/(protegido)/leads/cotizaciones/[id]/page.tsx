@@ -37,6 +37,8 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
     ? await Promise.all(hitos.filter((h) => h.tipo === "arriendo" && !h.anulado).map((h) => panelDeHito(h.id).then((p) => ({ id: h.id, p, error: null as string | null })).catch((e) => ({ id: h.id, p: null, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se pudo leer la entrega y devolución." }))))
     : [];
   const cliente = c.clienteId ? v.nombreDe.get(c.clienteId) : null;
+  // Cotización de una extensión de arriendo: al aceptarla no crea proyecto ni hitos, confirma el hito de la extensión.
+  const hitoExtension = c.extensionHitoId ? v.hitos.find((h) => h.id === c.extensionHitoId) ?? null : null;
 
   return (
     <div className="space-y-5">
@@ -57,7 +59,19 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       {/* Acciones (cadena del documento) */}
       <div className="flex flex-wrap items-center gap-2">
         {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={BOTON_SEC}>Marcar enviada</BotonAccion>}
-        {editable && (
+        {editable && c.extensionHitoId && (
+          <ConVentana boton={<><IconCheck size={15} /> Aceptar extensión</>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={BOTON}>
+            {(
+              <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar extensión">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Campo etiqueta="Fecha de aceptación *"><input name="fechaAceptacion" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
+                  <Campo etiqueta="N° de una OC nueva" ayuda={hitoExtension?.ocClienteNumero ? `Vacío = se sigue con la OC ${hitoExtension.ocClienteNumero} del arriendo. Si el cliente emitió otra, escríbela aquí.` : "Vacío = sin OC todavía: es requisito para facturar."}><input name="ocCliente" className={CAMPO} /></Campo>
+                </div>
+              </FormAccion>
+            )}
+          </ConVentana>
+        )}
+        {editable && !c.extensionHitoId && (
           <ConVentana boton={<><IconCheck size={15} /> Aceptar cotización</>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={BOTON}>
             {(
               <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar y generar hitos">
@@ -109,10 +123,11 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       </div>
 
       {/* Cadena: oportunidad · proyecto · hitos */}
-      {(c.oportunidadId || hitos.length > 0 || c.proyectoId) && (
+      {(c.oportunidadId || hitos.length > 0 || c.proyectoId || c.extensionHitoId) && (
         <div className="flex flex-wrap gap-2 text-xs">
           {c.oportunidadId && <Link href={RUTA_LEADS} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Lead: {com.oportunidades.find((o) => o.id === c.oportunidadId)?.nombre}</Link>}
           {c.proyectoId && (() => { const pr = v.proyectos.find((p) => p.id === c.proyectoId); return pr ? <Link href={`${RUTA_FIN}/proyectos/${c.proyectoId}`} className="inline-flex items-center gap-1.5">Proyecto: <CodigoProyecto info={infoProyecto(pr, v.contrapartes)} /></Link> : null; })()}
+          {hitoExtension && <Link href={`/finanzas/ventas/hito/${hitoExtension.id}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Extensión: hito {hitoExtension.codigo}{hitoExtension.ocClienteNumero ? ` · OC ${hitoExtension.ocClienteNumero}` : ""}</Link>}
           {hitos.length > 0 && <Link href={`${RUTA_VENTAS}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">{hitos.length} hito(s): {hitos.map((h) => h.codigo).join(", ")}</Link>}
         </div>
       )}

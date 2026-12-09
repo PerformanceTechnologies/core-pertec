@@ -29,6 +29,7 @@ export async function aceptarCotizacionCon(ctx: ContextoFin, id: string, fd: For
   const fecha = fechaValida(fd.get("fechaAceptacion"));
   if (!fecha) return { ok: false, error: "Indica la fecha de aceptación." };
   const oc = texto(fd, "ocCliente", 60);
+  if (c.extension_hito_id) return aceptarExtension(ctx, c, fecha, oc);
   const neto = Number(c.neto);
   // La parte exenta se reparte entre los hitos en proporción a su neto (el último se lleva el redondeo).
   const exentoCot = Math.max(0, Math.min(neto, Number(c.exento ?? 0)));
@@ -89,4 +90,36 @@ export async function aceptarCotizacionCon(ctx: ContextoFin, id: string, fd: For
   await registrarEvento(ctx, "cotizacion_aceptada", "cotizacion", id, { hitos: filas.length, neto });
   refrescar();
   return { ok: true, id: proyectoId ?? undefined };
+}
+
+/**
+ * Aceptar la cotización de una extensión de arriendo: no crea proyecto ni hitos. Confirma el hito de la extensión
+ * (que ya existe) y, si el cliente trae una OC nueva, la guarda en él; sin OC se sigue con la del arriendo original,
+ * así no se duplica. Si el monto de la cotización cambió desde que se creó y el hito aún no tiene factura, el hito
+ * toma el monto de la cotización.
+ */
+async function aceptarExtension(ctx: ContextoFin, c: Record<string, unknown>, fecha: string, oc: string | null): Promise<ResultadoAceptar> {
+  const { data: h, error } = await supabaseAdmin.from("fin_hitos").select("*").eq("id", c.extension_hito_id as string).eq("empresa_id", ctx.empresa.id).maybeSingle();
+  revienta("leer el hito de la extensión", error);
+  if (!h || h.anulado) return { ok: false, error: "El hito de la extensión ya no existe o está anulado." };
+  const { data: docs, error: ed } = await supabaseAdmin.from("fin_documento_hitos").select("hito_id").eq("hito_id", h.id as string).limit(1);
+  revienta("revisar las facturas del hito", ed);
+  const facturado = (docs ?? []).length > 0;
+  const netoCot = Number(c.neto);
+  const cambio: Record<string, unknown> = { fecha_aceptacion: fecha, actualizado_por: ctx.usuario.correo, actualizado_en: ahora() };
+  if (oc) Object.assign(cambio, { oc_cliente_numero: oc, oc_cliente_fecha: fecha });
+  const cambiaMonto = !facturado && netoCot > 0 && netoCot !== Number(h.neto);
+  if (cambiaMonto) Object.assign(cambio, { neto: netoCot, exento: Math.max(0, Math.min(netoCot, Number(c.exento ?? 0))) });
+  const { error: eh } = await supabaseAdmin.from("fin_hitos").update(cambio).eq("id", h.id as string);
+  revienta("actualizar el hito de la extensión", eh);
+  const ocFinal = oc ?? ((h.oc_cliente_numero as string | null) ?? null);
+  const { error: ec } = await supabaseAdmin
+    .from("fin_cotizaciones")
+    .update({ estado: "aceptada", fecha_aceptacion: fecha, oc_cliente_numero: ocFinal, proyecto_id: (c.proyecto_id as string | null) ?? (h.proyecto_id as string | null), actualizado_en: ahora() })
+    .eq("id", c.id as string);
+  revienta("aceptar la cotización de la extensión", ec);
+  await auditar(ctx, "fin_cotizaciones", c.id as string, "aceptar", `Extensión aceptada el ${fecha}: hito ${h.codigo}${oc ? `, OC nueva ${oc}` : ocFinal ? `, con la OC ${ocFinal} del arriendo` : ", sin OC"}${cambiaMonto ? `, monto del hito ajustado a la cotización` : ""}`);
+  await registrarEvento(ctx, "cotizacion_aceptada", "cotizacion", c.id as string, { hitos: 0, extension: h.codigo, neto: netoCot });
+  refrescar();
+  return { ok: true, id: (h.proyecto_id as string | null) ?? undefined };
 }
