@@ -7,7 +7,8 @@ import { DTE_CORTO, TIPOS_DTE } from "@/lib/fin/modelo";
 import { anularCobroAction, anularDocumentoAction, guardarHitoAction, registrarNotaAction } from "@/app/(protegido)/gestion-financiera/acciones-ventas";
 import { Banda, Chip, Monto, Pestanas, TD, TH, TONO_ETAPA, Vacio } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ComboContacto, ConVentana, FormAccion, SubirAdjunto } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import TablaHitos from "@/components/fin/TablaHitos";
 import FormCobro from "@/components/fin/FormCobro";
 
@@ -59,10 +60,17 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Pestanas base={`${RUTA_VENTAS}`} actual={ver} opciones={[{ clave: "hitos", etiqueta: "Hitos por facturar / cobrar", n: activos.length }, { clave: "facturas", etiqueta: "Facturas emitidas", n: emitidos.length }, { clave: "cobros", etiqueta: "Cobros", n: v.cobros.length }]} />
+        {/* En el celular las etiquetas se acortan para que las tres pestañas quepan sin cortarse. */}
+        <Pestanas base={`${RUTA_VENTAS}`} actual={ver} opciones={[{ clave: "hitos", etiqueta: <>Hitos<span className="max-sm:hidden"> por facturar / cobrar</span></>, n: activos.length }, { clave: "facturas", etiqueta: <>Facturas<span className="max-sm:hidden"> emitidas</span></>, n: emitidos.length }, { clave: "cobros", etiqueta: "Cobros", n: v.cobros.length }]} />
         <span className="flex-1" />
-        <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={BOTON_SEC}><IconFileSearch size={15} /> Solicitar cotización</Link>
-        <ConVentana boton={<><IconPlus size={15} /> Nuevo hito</>} titulo="Nuevo hito facturable" descripcion="Para un trabajo spot o un hito extra. Lo normal es que nazcan al aceptar una cotización." className={BOTON_SEC}>
+        {/* A la vista solo lo naranjo; lo demás, en «Opciones». */}
+        <div className="flex items-center gap-2 max-sm:w-full">
+        <ConVentana boton={<><IconReceipt2 size={15} /> Registrar cobro</>} titulo="Registrar cobro" ancho="max-w-3xl" className={`${BOTON} max-sm:flex-1`}>
+          {<FormCobro facturas={abiertas} cuentas={v.cuentas.filter((c) => c.tipo === "banco")} hoy={v.hoy} />}
+        </ConVentana>
+        <MenuOpciones className="shrink-0">
+        <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={ITEM_MENU}><IconFileSearch size={15} className="text-gris" /> Solicitar cotización</Link>
+        <ConVentana boton={<><IconPlus size={15} className="text-gris" /> Nuevo hito</>} titulo="Nuevo hito facturable" descripcion="Para un trabajo spot o un hito extra. Lo normal es que nazcan al aceptar una cotización." className={ITEM_MENU}>
           {(
             <FormAccion accion={guardarHitoAction.bind(null, null)} textoBoton="Crear hito">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -85,9 +93,8 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
             </FormAccion>
           )}
         </ConVentana>
-        <ConVentana boton={<><IconReceipt2 size={15} /> Registrar cobro</>} titulo="Registrar cobro" ancho="max-w-3xl">
-          {<FormCobro facturas={abiertas} cuentas={v.cuentas.filter((c) => c.tipo === "banco")} hoy={v.hoy} />}
-        </ConVentana>
+        </MenuOpciones>
+        </div>
       </div>
 
       {ver === "hitos" && (
@@ -100,7 +107,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
               if (xs.length === 0) return null;
               return (
                 <Link key={e} href={`${RUTA_VENTAS}?etapa=${encodeURIComponent(e)}`} scroll={false} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${sp.etapa === e ? "border-naranjo ring-2 ring-naranjo/20" : "border-transparent"} ${TONO_ETAPA[e as EtapaHito]}`}>
-                  {e === "Lista para facturar" && "▶ "}{e} · {xs.length} · {clpCorto(xs.reduce((s, h) => s + h.totalConIva, 0))}
+                  {e} · {xs.length} · {clpCorto(xs.reduce((s, h) => s + h.totalConIva, 0))}
                 </Link>
               );
             })}

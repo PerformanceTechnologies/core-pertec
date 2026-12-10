@@ -234,7 +234,7 @@ export function Vacio({ titulo, texto, icono, children }: { titulo: string; text
 }
 
 /** Pestañas secundarias por parámetro de URL (?ver=…). */
-export function Pestanas({ base, actual, opciones, atenuarVacias = false }: { base: string; actual: string; opciones: { clave: string; etiqueta: string; n?: number }[]; /** Las pestañas con 0 se ven más tenues (siguen siendo clicables). */ atenuarVacias?: boolean }) {
+export function Pestanas({ base, actual, opciones, atenuarVacias = false }: { base: string; actual: string; opciones: { clave: string; etiqueta: React.ReactNode; n?: number }[]; /** Las pestañas con 0 se ven más tenues (siguen siendo clicables). */ atenuarVacias?: boolean }) {
   // La base puede traer otros parámetros (?mes=…): se conservan y solo cambia «ver».
   const href = (clave: string, primera: boolean) => {
     const [ruta, consulta = ""] = base.split("?");

@@ -36,10 +36,11 @@ export default function EditarContrato({
       <button
         type="button"
         onClick={() => setAbierta(true)}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
+        title="Editar contrato"
+        className="toque inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
       >
         <IconPencil size={14} />
-        Editar contrato
+        <span className="max-sm:sr-only">Editar contrato</span>
       </button>
 
       <VentanaModal abierta={abierta} alCerrar={() => setAbierta(false)} titulo="Editar contrato">

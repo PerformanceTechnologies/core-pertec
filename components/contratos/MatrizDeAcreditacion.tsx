@@ -130,7 +130,7 @@ export default function MatrizDeAcreditacion({
             <tr>
               <th
                 rowSpan={2}
-                className="sticky left-0 z-20 min-w-44 border-b border-borde bg-superficie px-3 py-2 text-left align-bottom text-[11px] font-bold uppercase tracking-wide text-gris sm:min-w-56"
+                className="sticky left-0 z-20 border-b border-borde bg-superficie px-2.5 py-2 sm:min-w-56 sm:px-3 text-left align-bottom text-[11px] font-bold uppercase tracking-wide text-gris"
               >
                 {terminos.sujeto}
               </th>
@@ -176,9 +176,10 @@ export default function MatrizDeAcreditacion({
               <tr key={f.id} className={`group ${f.activo ? "" : "opacity-50"}`}>
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 border-b border-borde bg-superficie px-3 py-2 text-left font-normal group-hover:bg-cian-lavado"
+                  className="sticky left-0 z-10 border-b border-borde bg-superficie px-2.5 py-2 text-left font-normal sm:px-3 group-hover:bg-cian-lavado"
                 >
-                  <Link href={`${hrefBase}/${f.id}`} className="block min-w-0">
+                  {/* En el celular el nombre se corta a ~8 rem para que se vean más columnas. */}
+                  <Link href={`${hrefBase}/${f.id}`} className="block min-w-0 max-sm:w-32">
                     <span className="block truncate text-[13px] font-bold text-azul hover:underline">
                       <span className="mr-1.5 text-[11px] font-bold tabular-nums text-gris-suave">#{f.numero}</span>
                       {f.nombre}

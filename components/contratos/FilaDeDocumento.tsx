@@ -211,7 +211,7 @@ export default function FilaDeDocumento({
           </span>
         </div>
       )}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 p-3 sm:flex sm:flex-wrap sm:gap-y-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 p-3 sm:flex sm:gap-x-3 sm:flex-wrap sm:gap-y-2">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${estilo.chip}`}
           aria-hidden
@@ -252,10 +252,11 @@ export default function FilaDeDocumento({
           </p>
         </div>
 
-        {/* En el celular: segunda línea, bajo el nombre (estado a la izquierda, subir a la derecha). */}
-        <div className="col-span-2 col-start-2 row-start-2 flex items-center justify-between gap-2 sm:contents">
+        {/* En el celular todo va en una línea: el estado lo dice el ícono de la izquierda
+            (la etiqueta queda solo para lectores de pantalla) y «Subir» es un botón cuadrado. */}
+        <div className="contents">
         <span
-          className={`inline-flex items-center rounded-lg border px-2 py-1 text-[11px] font-bold uppercase tracking-wide ${estilo.chip}`}
+          className={`inline-flex items-center rounded-lg border px-2 py-1 text-[11px] font-bold uppercase tracking-wide max-sm:sr-only ${estilo.chip}`}
         >
           {ETIQUETAS_DOCUMENTO[visible]}
         </span>
@@ -276,10 +277,11 @@ export default function FilaDeDocumento({
               type="button"
               onClick={() => entrada.current?.click()}
               disabled={ocupada}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-azul/25 bg-azul/[0.07] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-azul transition hover:bg-azul/[0.13] disabled:cursor-progress disabled:opacity-60 sm:min-h-11"
+              title={doc?.archivoUrl ? "Subir otro" : "Subir"}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-azul/25 bg-azul/[0.07] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-azul transition hover:bg-azul/[0.13] disabled:cursor-progress disabled:opacity-60 max-sm:w-10 max-sm:px-0 sm:min-h-11"
             >
               {subiendo ? <RuedaCarga className="h-3.5 w-3.5" /> : <IconUpload size={15} />}
-              {doc?.archivoUrl ? "Subir otro" : "Subir"}
+              <span className="max-sm:sr-only">{doc?.archivoUrl ? "Subir otro" : "Subir"}</span>
             </button>
           </>
         )}
@@ -290,7 +292,7 @@ export default function FilaDeDocumento({
           onClick={() => setAbierta((a) => !a)}
           aria-expanded={abierta}
           aria-label={abierta ? "Ocultar detalles" : "Ver detalles"}
-          className="col-start-3 row-start-1 flex h-10 w-10 items-center justify-center rounded-lg border border-borde text-gris transition hover:border-cian hover:text-azul sm:h-11 sm:w-11"
+          className="col-start-4 flex h-10 w-10 items-center justify-center rounded-lg border border-borde text-gris transition hover:border-cian hover:text-azul sm:h-11 sm:w-11"
         >
           <IconChevronDown size={16} className={`transition ${abierta ? "rotate-180" : ""}`} />
         </button>

@@ -58,19 +58,12 @@ export default async function LayoutDelContrato({ children }: { children: React.
               )}
               </div>
               </div>
-              {/* El estado del contrato en una mirada: el Dashboard, que ya no está en el menú. */}
-              <Link
-                href={`/contratos/${contrato.slug}/dashboard`}
-                className="boton-status group inline-flex min-h-9 shrink-0 self-start sm:self-auto items-center gap-2 rounded-xl px-3 py-1.5 text-xs sm:min-h-10 sm:px-4 sm:py-2 font-bold uppercase tracking-wide text-white"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white/20">
-                  <IconChartBar size={14} />
-                </span>
-                Status general
-                <IconArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              {/* El estado del contrato en una mirada: el Dashboard, que ya no está en el menú.
+                  En el celular va en la línea de abajo, junto a editar y SharePoint. */}
+              <BotonStatus slug={contrato.slug} className="max-sm:hidden" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full">
+            <BotonStatus slug={contrato.slug} className="sm:hidden" />
             {usuario.rol === "admin" && (
               <EditarContrato
                 slug={contrato.slug}
@@ -82,9 +75,10 @@ export default async function LayoutDelContrato({ children }: { children: React.
                 href={contrato.carpetaUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
+                title="Carpeta en SharePoint"
+                className="toque inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
               >
-                Carpeta en SharePoint
+                <span className="max-sm:hidden">Carpeta en </span>SharePoint
                 <IconExternalLink size={14} />
               </a>
             )}
@@ -110,5 +104,20 @@ export default async function LayoutDelContrato({ children }: { children: React.
         </div>
       </PermisosDelUsuario>
     </ContratoProvider>
+  );
+}
+
+function BotonStatus({ slug, className = "" }: { slug: string; className?: string }) {
+  return (
+    <Link
+      href={`/contratos/${slug}/dashboard`}
+      className={`boton-status group inline-flex min-h-9 shrink-0 self-start sm:self-auto items-center gap-2 rounded-xl px-3 py-1.5 text-xs sm:min-h-10 sm:px-4 sm:py-2 font-bold uppercase tracking-wide text-white ${className}`}
+    >
+      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white/20">
+        <IconChartBar size={14} />
+      </span>
+      Status general
+      <IconArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+    </Link>
   );
 }
