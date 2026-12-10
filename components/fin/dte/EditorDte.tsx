@@ -441,14 +441,14 @@ export default function EditorDte({
       <p className="px-1 text-[11px] leading-snug text-gris-suave">El borrador no sale del Core. Al emitir, el proveedor asigna el folio, lo firma y lo envía al SII; el cliente recibe la copia en su correo de intercambio.</p>
 
       {/* En el celular la barra queda sobre el menú de abajo (h-16); en escritorio, al pie de la pantalla. Igual que en la OC. */}
-      <div className="sticky bottom-[4.5rem] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-4 py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">{NOMBRE_DTE[t]} · total{t !== 34 ? " con IVA" : ""}</p>
-          <p className="font-condensed text-2xl font-bold leading-tight tabular-nums text-tinta">{clp(totales.total)}</p>
+      <div className="oculta-al-escribir sticky bottom-[4.5rem] z-30 flex items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
+        <div className="min-w-0">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-gris"><span className="max-sm:hidden">{NOMBRE_DTE[t]} · </span>total{t !== 34 ? " con IVA" : ""}</p>
+          <p className="font-condensed text-xl font-bold sm:text-2xl leading-tight tabular-nums text-tinta">{clp(totales.total)}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 sm:flex-wrap">
           {!intento && problemas.length === 0 && <span className="hidden items-center gap-1 text-[12px] font-semibold text-ok sm:inline-flex"><IconCheck size={15} /> Listo para emitir</span>}
-          <button type="button" disabled={pendiente} onClick={() => enviar("guardar")} className={BOTON_SEC}><IconDeviceFloppy size={14} /> Guardar borrador</button>
+          <button type="button" disabled={pendiente} onClick={() => enviar("guardar")} className={BOTON_SEC}><IconDeviceFloppy size={14} /> Guardar<span className="max-sm:hidden"> borrador</span></button>
           <button type="button" disabled={pendiente || !activo || Boolean(bloqueado)} onClick={() => enviar("emitir")} className={BOTON}>
             {pendiente ? <IconLoader2 size={14} className="animate-spin" /> : <IconSend size={14} />} Emitir{ambiente === "certificacion" ? " (prueba)" : ""}
           </button>

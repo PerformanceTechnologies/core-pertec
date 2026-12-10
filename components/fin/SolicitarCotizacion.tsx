@@ -80,7 +80,7 @@ export default function SolicitarCotizacion({ contactos, correos, empresa, yo, l
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold text-tinta/70">Correo *</span>
-            <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="text" placeholder="ventas@proveedor.cl (varios, separados por coma)" className={CAMPO} />
+            <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="text" inputMode="email" autoCapitalize="off" autoCorrect="off" placeholder="ventas@proveedor.cl (varios, separados por coma)" className={CAMPO} />
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold text-tinta/70">Asunto *</span>

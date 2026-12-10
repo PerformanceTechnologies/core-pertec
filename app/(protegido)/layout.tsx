@@ -6,6 +6,7 @@ import BarraLateral from "@/components/BarraLateral";
 import BarraSuperior from "@/components/BarraSuperior";
 import { HUECO_DE_BARRA } from "@/lib/estilos";
 import BotonSubir from "@/components/BotonSubir";
+import DetectorTeclado from "@/components/DetectorTeclado";
 import NavInferior from "@/components/NavInferior";
 import PanelIndicadores from "@/components/finanzas/PanelIndicadores";
 import { listarContratosDelMenu } from "@/lib/contratos/contratos";
@@ -82,6 +83,7 @@ export default async function LayoutProtegido({ children }: { children: React.Re
         {children}
       </main>
       <BotonSubir />
+      <DetectorTeclado />
       <NavInferior invitado={usuario.tipo === "invitado"} veMiDia={usuario.tipo !== "invitado" && apps.some((app) => app.url === "/mi-dia")} />
     </div>
   );

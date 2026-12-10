@@ -462,17 +462,17 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
 
       {error && <p role="alert" className="rounded-lg border-l-[3px] border-rose-500 bg-rose-500/[0.07] px-3 py-2 text-xs text-alerta">{error}</p>}
 
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-4 py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur">
+      <div className="oculta-al-escribir sticky bottom-[4.5rem] z-20 flex items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 lg:bottom-3 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">Total con IVA</p>
-          <p className="font-condensed text-2xl font-bold leading-tight tabular-nums text-tinta">{clp(t.total)}</p>
+          <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{clp(t.total)}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 gap-2 sm:flex-wrap">
           <button type="button" disabled={pendiente} className={BOTON_SEC} onClick={() => guardar(false)}>
-            {pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar borrador
+            {pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar<span className="max-sm:hidden"> borrador</span>
           </button>
           <button type="button" disabled={pendiente} className={BOTON} onClick={() => guardar(true)}>
-            <IconSend size={14} /> Guardar y enviar
+            <IconSend size={14} /> <span className="max-sm:hidden">Guardar y </span>enviar
           </button>
         </div>
       </div>

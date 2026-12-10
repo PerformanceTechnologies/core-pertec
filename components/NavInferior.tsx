@@ -36,7 +36,7 @@ export default function NavInferior({ veMiDia, invitado = false }: { veMiDia: bo
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-borde bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="oculta-al-escribir fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-borde bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <Boton href="/" etiqueta="Inicio" Icono={IconHome} activo={ruta === "/"} />
       {!invitado && <Boton href="/tareas" etiqueta="Tareas" Icono={IconLayoutKanban} activo={en("/tareas")} />}

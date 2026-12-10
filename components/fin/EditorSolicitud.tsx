@@ -512,7 +512,7 @@ export default function EditorSolicitud({
       )}
 
       {/* En el celular la barra queda sobre el menú de abajo (h-16); en escritorio, al pie de la pantalla. */}
-      <div className="sticky bottom-[4.5rem] z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
+      <div className="oculta-al-escribir sticky bottom-[4.5rem] z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">Total con IVA</p>
           <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{formatoMonto(t.total, moneda)}</p>

@@ -552,6 +552,10 @@ textarea {
     inset: -10px -4px;
   }
 }
+/* Con el teclado del celular abierto (DetectorTeclado), lo pegado abajo se esconde para no tapar el campo. */
+html[data-escribiendo] .oculta-al-escribir {
+  display: none !important;
+}
 /* Con viewport-fit=cover, en el iPhone horizontal el contenido no se mete bajo la muesca. */
 body {
   padding-left: env(safe-area-inset-left);
