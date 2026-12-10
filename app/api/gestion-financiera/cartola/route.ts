@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import ExcelJS from "exceljs";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { leerTodasLasPaginas } from "@/lib/supabase-paginar";
 import { RUTA_FIN, auditar, cargarVistaDe, contextoFinApi } from "@/lib/fin/datos";
 import { leerCartola, sinLoYaGuardado } from "@/lib/fin/cartola";
 import { huellaMovimiento } from "@/lib/fin/reglas";
@@ -87,17 +88,34 @@ export async function POST(request: Request) {
   if (eImp) return NextResponse.json({ error: eImp.message }, { status: 500 });
 
   // Lo que la cuenta ya tiene en esas fechas (de Emisso o de otra cartola) no se vuelve a cargar.
+  // Por páginas: con .limit(10000) Supabase cortaba en 1000 y, pasado eso, volvía a cargar movimientos ya guardados.
   const fechas = leida.filas.map((f) => f.fecha).sort();
-  const { data: guardadosR, error: eG } = fechas.length
-    ? await supabaseAdmin.from("fin_movimientos").select("fecha, monto, numero_documento").eq("empresa_id", ctx.empresa.id).eq("cuenta_id", cuenta.id).gte("fecha", fechas[0]).lte("fecha", fechas[fechas.length - 1]).limit(10000)
-    : { data: [], error: null };
-  if (eG) {
+  type Guardado = { fecha: string; monto: number | string; numero_documento: string | null };
+  let guardados: Guardado[] = [];
+  try {
+    guardados = fechas.length
+      ? await leerTodasLasPaginas<Guardado>(
+          (desde, hasta) =>
+            supabaseAdmin
+              .from("fin_movimientos")
+              .select("fecha, monto, numero_documento")
+              .eq("empresa_id", ctx.empresa.id)
+              .eq("cuenta_id", cuenta.id)
+              .gte("fecha", fechas[0])
+              .lte("fecha", fechas[fechas.length - 1])
+              .order("id")
+              .range(desde, hasta),
+          "los movimientos ya guardados",
+        )
+      : [];
+  } catch (e) {
     await supabaseAdmin.from("fin_importaciones").delete().eq("id", imp!.id).eq("empresa_id", ctx.empresa.id);
-    return NextResponse.json({ error: eG.message }, { status: 500 });
+    console.error("[cartola]", e);
+    return NextResponse.json({ error: "No se pudieron leer los movimientos ya guardados de la cuenta." }, { status: 500 });
   }
   const { nuevas: porCargar, saltadas: yaEstaban } = sinLoYaGuardado(
     leida.filas,
-    ((guardadosR ?? []) as { fecha: string; monto: number | string; numero_documento: string | null }[]).map((g) => ({ fecha: g.fecha, monto: Number(g.monto), documento: g.numero_documento })),
+    guardados.map((g) => ({ fecha: g.fecha, monto: Number(g.monto), documento: g.numero_documento })),
   );
 
   const conSub = categoriasConSubcategorias(vista.subcategorias);

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "./supabase-admin";
+import { leerTodasLasPaginas } from "./supabase-paginar";
 import { sesionDeLaPeticion } from "./sesion-de-la-peticion";
 import { obtenerUsuarioActivo } from "./usuarios";
 import { obtenerAplicacionPorSlug } from "./aplicaciones";
@@ -52,13 +53,18 @@ export async function contenidoDeMerma(): Promise<{ productoId: string; nombre: 
   const { ubicaciones } = await idsMerma();
   if (ubicaciones.size === 0) return [];
   const ids = [...ubicaciones];
-  const [entran, salen] = await Promise.all([
-    supabaseAdmin.from("inv_movimientos").select("producto_id, cantidad").eq("estado", "hecho").in("ubicacion_destino_id", ids).limit(10000),
-    supabaseAdmin.from("inv_movimientos").select("producto_id, cantidad").eq("estado", "hecho").in("ubicacion_origen_id", ids).limit(10000),
-  ]);
+  // Por páginas: con .limit(10000) Supabase igual cortaba en 1000 y el saldo quedaba mal sin avisar.
+  type Mov = { producto_id: string; cantidad: number | string };
+  const movimientos = (columna: "ubicacion_destino_id" | "ubicacion_origen_id") =>
+    leerTodasLasPaginas<Mov>(
+      (desde, hasta) =>
+        supabaseAdmin.from("inv_movimientos").select("producto_id, cantidad").eq("estado", "hecho").in(columna, ids).order("id").range(desde, hasta),
+      "los movimientos de merma",
+    );
+  const [entran, salen] = await Promise.all([movimientos("ubicacion_destino_id"), movimientos("ubicacion_origen_id")]);
   const saldo = new Map<string, number>();
-  for (const m of entran.data ?? []) saldo.set(m.producto_id, (saldo.get(m.producto_id) ?? 0) + Number(m.cantidad));
-  for (const m of salen.data ?? []) saldo.set(m.producto_id, (saldo.get(m.producto_id) ?? 0) - Number(m.cantidad));
+  for (const m of entran) saldo.set(m.producto_id, (saldo.get(m.producto_id) ?? 0) + Number(m.cantidad));
+  for (const m of salen) saldo.set(m.producto_id, (saldo.get(m.producto_id) ?? 0) - Number(m.cantidad));
   const conSaldo = [...saldo].filter(([, c]) => Math.abs(c) > 1e-9);
   if (conSaldo.length === 0) return [];
   const { data: prods } = await supabaseAdmin.from("inv_productos").select("id, nombre, sku, costo").in("id", conSaldo.map(([id]) => id));

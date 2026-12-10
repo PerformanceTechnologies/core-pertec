@@ -35,10 +35,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
   const contenido = await leerArchivo("finanzas", String(d.a.ruta));
   if (!contenido) return NextResponse.json({ error: "No se pudo leer el archivo." }, { status: 502 });
+  // El MIME lo declaró quien subió el archivo. Un XML, HTML o SVG abierto en la ventana puede correr
+  // scripts con la sesión del Core, así que esos se bajan en vez de mostrarse (igual que app/api/archivos).
+  const mime = String(d.a.mime ?? "application/octet-stream");
+  const peligroso = /html|svg|xml|javascript/i.test(mime);
   return new NextResponse(new Uint8Array(contenido), {
     headers: {
-      "Content-Type": String(d.a.mime ?? "application/octet-stream"),
-      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(String(d.a.nombre))}`,
+      "Content-Type": peligroso ? "application/octet-stream" : mime,
+      "Content-Disposition": `${peligroso ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(String(d.a.nombre))}`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

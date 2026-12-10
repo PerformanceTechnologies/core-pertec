@@ -155,6 +155,11 @@ const nextConfig: NextConfig = {
     "/api/leads/cotizaciones/\\[id\\]/pdf": SIN_VISOR_DE_TRACES,
     "/api/leads/cotizaciones/\\[id\\]/enviar": SIN_VISOR_DE_TRACES,
     "/api/inventario/fabricacion/\\[id\\]/pdf": SIN_VISOR_DE_TRACES,
+    "/api/finanzas/compras/\\[id\\]/oc-pdf": SIN_VISOR_DE_TRACES,
+    "/api/finanzas/compras/\\[id\\]/enviar-oc": SIN_VISOR_DE_TRACES,
+    "/api/finanzas/migrar-odoo-compras": SIN_VISOR_DE_TRACES,
+    "/cotizacion/\\[token\\]/pdf": SIN_VISOR_DE_TRACES,
+    "/oc/\\[token\\]/pdf": SIN_VISOR_DE_TRACES,
     "/finanzas/sii": SIN_VISOR_DE_TRACES,
   },
   outputFileTracingIncludes: {
@@ -189,6 +194,14 @@ const nextConfig: NextConfig = {
     "/api/leads/cotizaciones/\\[id\\]/enviar": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
     // El PDF del costo de fabricación imprime con el mismo Chromium y lleva el logo de la empresa activa.
     "/api/inventario/fabricacion/\\[id\\]/pdf": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
+    // La OC y la cotización imprimen con el mismo Chromium (lib/fin/oc-pdf.ts, lib/fin/cotizacion-pdf.ts)
+    // y llevan el logo de la empresa (logoComoDataUri lee /public). Incluye los enlaces públicos que
+    // reciben el cliente y el proveedor.
+    "/api/finanzas/compras/\\[id\\]/oc-pdf": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
+    "/api/finanzas/compras/\\[id\\]/enviar-oc": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
+    "/api/finanzas/migrar-odoo-compras": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
+    "/cotizacion/\\[token\\]/pdf": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
+    "/oc/\\[token\\]/pdf": [...NAVEGADOR, ...LOGOS_DE_EMPRESAS],
     // Releer un periodo del SII desde la pantalla usa el MISMO scraper con navegador que
     // el cron, y una Server Action se empaqueta con la RUTA QUE LA IMPORTA, no con una
     // ruta propia: por eso la clave es la pagina. Sin esta entrada la accion falla en
