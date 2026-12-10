@@ -70,7 +70,7 @@ export default async function LayoutProtegido({ children }: { children: React.Re
           del Gantt de Proyectos, con muchas columnas de día de ancho fijo), sin
           esto no scrollea internamente y empuja el layout más ancho que el
           viewport. */}
-      <main className={`min-w-0 pb-24 pt-5 lg:py-8 ${HUECO_DE_BARRA}`}>
+      <main className={`min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:py-8 ${HUECO_DE_BARRA}`}>
         <BarraSuperior
           invitado={usuario.tipo === "invitado"}
           veMiDia={usuario.tipo !== "invitado" && apps.some((app) => app.url === "/mi-dia")}
@@ -84,7 +84,7 @@ export default async function LayoutProtegido({ children }: { children: React.Re
       </main>
       <BotonSubir />
       <DetectorTeclado />
-      <NavInferior invitado={usuario.tipo === "invitado"} veMiDia={usuario.tipo !== "invitado" && apps.some((app) => app.url === "/mi-dia")} />
+      <NavInferior invitado={usuario.tipo === "invitado"} esAdmin={usuario.rol === "admin"} appUrls={apps.map((app) => app.url)} />
     </div>
   );
 }

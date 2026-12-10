@@ -114,3 +114,6 @@ export const CAMPO_FIN =
 
 /** Evento para abrir el menú lateral desde otro componente (la barra de abajo del celular). */
 export const EVENTO_ABRIR_MENU = "core:abrir-menu";
+
+/** Evento para abrir el buscador (Ctrl K) desde otro componente: la lupa de arriba y la hoja del rayo en el celular. */
+export const EVENTO_ABRIR_BUSCADOR = "core:abrir-buscador";

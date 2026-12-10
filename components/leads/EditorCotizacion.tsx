@@ -462,7 +462,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
 
       {error && <p role="alert" className="rounded-lg border-l-[3px] border-rose-500 bg-rose-500/[0.07] px-3 py-2 text-xs text-alerta">{error}</p>}
 
-      <div className="oculta-al-escribir sticky bottom-[4.5rem] z-20 flex items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 lg:bottom-3 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur">
+      <div className="oculta-al-escribir sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 lg:bottom-3 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">Total con IVA</p>
           <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{clp(t.total)}</p>

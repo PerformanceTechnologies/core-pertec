@@ -30,7 +30,7 @@ import { logoCompletoDe, logoDe, type Empresa } from "@/lib/empresas-modelo";
 import { CLAVE_TEMA, EVENTO_TEMA } from "@/lib/tema";
 import { cerrarSesionAction } from "@/app/(protegido)/cerrar-sesion";
 import BuscadorGlobal from "@/components/BuscadorGlobal";
-import { BARRA_FIJA, EVENTO_ABRIR_MENU } from "@/lib/estilos";
+import { BARRA_FIJA, EVENTO_ABRIR_BUSCADOR, EVENTO_ABRIR_MENU } from "@/lib/estilos";
 import type { Aplicacion, Rol } from "@/lib/tipos";
 import type { ContratoDelMenu } from "@/lib/contratos/contratos";
 
@@ -182,6 +182,11 @@ export function BarraLateralVista({
   function cerrarBuscador() {
     setBuscadorAbiertoDesde(null);
   }
+  // La lupa de la barra de arriba y la hoja del rayo (celular) piden abrir el buscador con este evento.
+  useEffect(() => {
+    window.addEventListener(EVENTO_ABRIR_BUSCADOR, abrirBuscador);
+    return () => window.removeEventListener(EVENTO_ABRIR_BUSCADOR, abrirBuscador);
+  }, [abrirBuscador]);
 
   // Ambas usan useSyncExternalStore (no useState+useEffect) para que el
   // snapshot del servidor (siempre false) coincida con el primer render del
@@ -395,7 +400,7 @@ export function BarraLateralVista({
     <>
       {/* Celular: UNA barra fija arriba. A la izquierda volver (fuera del inicio); la empresa y la
           campana las acomoda BarraSuperior encima (fijas). El menú vive en la barra de abajo. */}
-      <div className="sticky top-0 z-40 flex h-14 items-center border-b border-borde bg-crema/95 px-3 backdrop-blur-md lg:hidden">
+      <div className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center border-b border-borde bg-crema/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
         {pathname !== "/" && (
           <Link href="/" aria-label="Volver al inicio" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-tinta/70 transition hover:bg-tinta/[0.05] hover:text-tinta">
             <IconArrowLeft size={19} stroke={2} />
