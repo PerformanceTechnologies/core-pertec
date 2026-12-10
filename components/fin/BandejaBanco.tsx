@@ -105,7 +105,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
       {mostrarAvisos && (
       <div className="grid gap-1.5 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         {calcesAbonos.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-ok" />
             <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} justo con {calcesAbonos.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y monto). Se revisan antes de conciliar.
@@ -122,7 +122,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </div>
         )}
         {calcesCargos.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-ok" />
             <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} justo con {calcesCargos.length === 1 ? "una factura recibida" : "facturas recibidas"} (mismo proveedor y monto). Se revisan antes de conciliar.
@@ -139,7 +139,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </div>
         )}
         {calcesPorNombre.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/[0.07] px-3 py-1.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-amber-500/40 bg-amber-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-aviso" />
             <span className="min-w-0 flex-1 text-tinta" title="No traen RUT: el nombre del proveedor está en la glosa y el monto es idéntico. Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesPorNombre.length}</b> {calcesPorNombre.length === 1 ? "cargo podría ser el pago de una factura" : "cargos podrían ser pagos de facturas"} por el nombre en la glosa (sin RUT). Los eliges tú.
@@ -156,7 +156,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </div>
         )}
         {paraIa > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-borde bg-superficie px-3 py-1.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-borde bg-superficie px-3 py-1.5 text-[12.5px]">
             <IconSparkles size={16} className="shrink-0 text-naranjo" />
             <span className="min-w-0 flex-1 text-tinta">
               {paraIa} movimiento(s) sin sugerencia. La IA los revisa cada mañana; si no quieres esperar, pídelo ahora. Solo sugiere: tú decides.
@@ -167,7 +167,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           </div>
         )}
         {sugeridosRevision.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-violet-400/40 bg-violet-500/[0.06] px-3 py-1.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-violet-400/40 bg-violet-500/[0.06] px-3 py-1.5 text-[12.5px]">
             <IconWand size={16} className="shrink-0 text-violet-600" />
             <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlas; no se clasifica nada hasta que confirmes.">
               <b>{sugeridosRevision.length}</b> {sugeridosRevision.length === 1 ? "con clasificación sugerida" : "con clasificación sugerida"} · <b>{nSeguras}</b> {nSeguras === 1 ? "segura" : "seguras"} (reglas, anteriores iguales o IA con 90 % o más); las demás, una por una. Se revisan antes de aplicar.
@@ -200,8 +200,9 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
               className={`border-l-4 transition-colors ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12]" : "border-l-transparent"}`}
             >
               <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
-                <span className="w-[4.6rem] text-[11.5px] tabular-nums text-gris">{fechaCl(m.fecha)}</span>
-                <span className="min-w-0 flex-1">
+                {/* En el celular: glosa, monto y flecha en la primera línea (siempre en el mismo lugar); fecha y etiquetas abajo. */}
+                <span className="w-[4.6rem] text-[11.5px] tabular-nums text-gris max-sm:w-auto">{fechaCl(m.fecha)}</span>
+                <span className="min-w-0 flex-1 max-sm:-order-3 max-sm:basis-[calc(100%-9rem)]">
                   <span className="block truncate text-[13px] font-semibold leading-tight text-tinta">{m.glosa}</span>
                   <span className="block truncate text-[10.5px] leading-tight text-gris">
                     {m.cuentaNombre}
@@ -238,8 +239,8 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                   texto={m.escalar ? `Escalar · ${m.diasSinAclarar} días` : m.estado === "Por aclarar" ? `Por aclarar${m.diasSinAclarar ? ` · ${m.diasSinAclarar} d` : ""}` : m.estado}
                   tono={m.escalar ? "bg-rose-500/12 text-alerta" : m.estado === "Por aclarar" ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/12 text-ok"}
                 />
-                <span className={`w-28 text-right text-[13px] font-semibold tabular-nums ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
-                <IconChevronDown size={14} className={`text-gris transition ${abierto === m.id ? "rotate-180" : ""}`} />
+                <span className={`w-28 text-right text-[13px] font-semibold tabular-nums max-sm:-order-2 max-sm:ml-auto max-sm:w-auto ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
+                <IconChevronDown size={14} className={`text-gris transition max-sm:-order-1 ${abierto === m.id ? "rotate-180" : ""}`} />
               </button>
               {abierto === m.id && (
                 <PanelMovimiento

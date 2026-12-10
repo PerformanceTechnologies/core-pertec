@@ -199,7 +199,45 @@ export default async function ArchivoDocumentos({
             {total.toLocaleString("es-CL")} documento(s) · {soloGuias ? "valor trasladado" : "total neto de NC"} <strong className="text-tinta"><Monto valor={suma} /></strong>
           </p>
           <Paginador base={baseTabla} pag={pag} paginas={paginas} total={total} />
-          <div className="overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
+          {/* Celular: una tarjeta por documento con lo que importa (folio, monto, quién, estado). Toca para abrirlo. */}
+          <ul className="divide-y divide-borde/70 overflow-hidden rounded-2xl border border-borde/70 bg-superficie md:hidden">
+            {filas.map((f) => {
+              const d = f.documentoId ? docDe.get(f.documentoId) : undefined;
+              const conSaldo = d && ![61, 52].includes(d.tipoDte);
+              const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
+              const pago = !d || !conSaldo ? null : d.porConciliar
+                ? { texto: `${clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar`, tono: "bg-violet-500/10 text-violet-700 dark:text-violet-300" }
+                : d.saldo > 0
+                  ? { texto: d.aplicado > 0 ? `Pendiente ${clp(d.saldo)}` : "Pendiente", tono: "bg-amber-500/12 text-aviso dark:text-amber-300" }
+                  : { texto: clase === "emitido" ? "Cobrado" : "Pagado", tono: "bg-emerald-500/12 text-ok dark:text-emerald-300" };
+              return (
+                <li key={f.id}>
+                  <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="block px-3.5 py-3 active:bg-tinta/[0.03]">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
+                        <span className="font-semibold tabular-nums text-tinta">N° {f.folio ?? "—"}</span>
+                      </span>
+                      <span className="font-semibold tabular-nums text-tinta">{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[13px] text-tinta/85">{f.nombre ?? "—"}</span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gris">
+                      <span className="tabular-nums">{f.fecha ? fechaCl(f.fecha) : "Sin fecha"}</span>
+                      {clase === "emitido" && e && (
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`}>
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                          {SII_CORTO[e.estado] ?? e.estado}
+                        </span>
+                      )}
+                      {pago && <span className={`rounded-full px-2 py-0.5 font-semibold ${pago.tono}`}>{pago.texto}</span>}
+                      {!f.pdf && !f.xml && <span className="text-gris-suave">sin archivo</span>}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)] md:block">
             <table className="w-full min-w-[62rem] text-sm">
               <thead className="bg-tinta/[0.03]">
                 <tr className="border-b border-borde">

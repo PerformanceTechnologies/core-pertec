@@ -118,11 +118,11 @@ export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, ho
         </div>
       </div>
 
-      <div className="border-t border-borde/60 bg-tinta/[0.02] p-6 sm:p-7 lg:border-l lg:border-t-0">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-semibold text-tinta/80">Así viene la caja</p>
+      <div className="border-t border-borde/60 bg-tinta/[0.02] p-5 sm:p-7 lg:border-l lg:border-t-0">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <p className="whitespace-nowrap text-sm font-semibold text-tinta/80">Así viene la caja</p>
           {!sinCuentas && holguraMinima !== null && (
-            <p className={`text-xs ${enRojo ? "font-semibold text-alerta" : "text-gris"}`}>
+            <p className={`whitespace-nowrap text-xs ${enRojo ? "font-semibold text-alerta" : "text-gris"}`}>
               {enRojo ? "Falta caja en " : "Holgura mínima en "}
               {mesMinimo}: <strong className={enRojo ? "" : "text-ok"}>{clpCorto(holguraMinima)}</strong>
             </p>

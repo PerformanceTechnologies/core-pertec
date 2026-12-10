@@ -172,7 +172,48 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
       ) : (
         <>
           <Paginador base={aqui} pag={pag} paginas={paginas} total={total} />
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por documento. Arriba lo que identifica (toca para abrirlo); abajo el plazo, la
+              respuesta al SII (con su botón si aún se puede responder) y la conciliación. */}
+          <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie md:hidden">
+            {pagina.map((f) => {
+              const r = f.recibido;
+              const vence = r?.diasParaResponder ?? null;
+              const ver = !f.soloBandeja ? `${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}` : `/api/finanzas/dte/archivo/${f.id}/pdf`;
+              const c = ETIQUETA[conciliacion(f)];
+              const puedeResponder = !r?.accion && r && vence !== null && vence >= 0;
+              return (
+                <li key={f.id} className="px-3.5 py-3">
+                  <Link href={ver} target={f.soloBandeja ? "_blank" : undefined} className="block">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <span className="shrink-0 rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
+                        <span className="truncate font-semibold tabular-nums text-tinta">N° {f.folio ?? "—"}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-tinta">{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[13px] text-tinta/85">{f.nombre ?? "—"}</span>
+                  </Link>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gris">
+                    <span className="tabular-nums">{f.fecha ? fechaCl(f.fecha) : "Sin fecha"}</span>
+                    {r?.accion ? (
+                      <Chip texto={ACCIONES_RECIBIDO.find((a) => a.codigo === r.accion)?.texto ?? r.accion} tono={["RCD", "RFP", "RFT"].includes(r.accion) ? "bg-rose-500/12 text-alerta" : "bg-emerald-500/12 text-ok"} titulo={r.accionMotivo ?? undefined} />
+                    ) : puedeResponder ? (
+                      <span className={vence <= 2 ? "font-bold text-alerta" : "text-tinta"}>{vence === 0 ? "Hoy vence el plazo" : `${vence} día(s) para responder`}</span>
+                    ) : (
+                      <span>Aceptada por plazo</span>
+                    )}
+                    <Chip texto={c.texto} tono={c.tono} />
+                  </span>
+                  {puedeResponder && (
+                    <span className="mt-2 flex justify-end">
+                      <RespuestaSii id={r.id} folio={f.folio ?? ""} proveedor={f.nombre ?? f.rut ?? ""} />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie md:block">
             <table className="w-full min-w-[68rem] text-sm">
               <thead>
                 <tr className="border-b border-borde">

@@ -75,8 +75,21 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
           <div className="space-y-2">
             {base.map((a, i) => (
               <div key={i} className={`${TARJETA} overflow-hidden`}>
-                <p className="flex flex-wrap gap-2 border-b border-borde px-4 py-2 text-xs"><span className="font-semibold text-tinta">{"numero" in a ? a.numero : "Propuesto"}</span><span className="text-gris">{fechaCl(a.fecha)}</span><span className="flex-1 truncate text-tinta">{a.glosa}</span></p>
-                <table className="w-full text-xs"><tbody>{a.lineas.map((l, k) => <tr key={k}><td className="px-4 py-1 font-mono text-gris">{l.cuenta}</td><td className="px-2 py-1">{nombre(l.cuenta)}</td><td className="px-4 py-1 text-right tabular-nums">{l.debe ? clp(l.debe) : ""}</td><td className="px-4 py-1 text-right tabular-nums">{l.haber ? clp(l.haber) : ""}</td></tr>)}</tbody></table>
+                {/* Encabezado: número (o «Propuesto»), fecha y total arriba; la glosa completa debajo (no se corta). */}
+                <div className="border-b border-borde px-3 py-2 text-xs sm:px-4">
+                  <p className="flex items-baseline gap-2">
+                    <span className="font-semibold text-tinta">{"numero" in a ? a.numero : "Propuesto"}</span>
+                    <span className="tabular-nums text-gris">{fechaCl(a.fecha)}</span>
+                    <span className="ml-auto font-semibold tabular-nums text-tinta">{clp(a.lineas.reduce((t, l) => t + (l.debe || 0), 0))}</span>
+                  </p>
+                  <p className="mt-0.5 leading-snug text-tinta/80">{a.glosa}</p>
+                </div>
+                {/* Anchos fijos: Debe y Haber quedan en la misma columna en todos los asientos. */}
+                <table className="w-full table-fixed text-xs">
+                  <colgroup><col className="w-[3.4rem] sm:w-20" /><col /><col className="w-[5.3rem] sm:w-32" /><col className="w-[5.3rem] sm:w-32" /></colgroup>
+                  <thead><tr className="text-[10px] font-semibold uppercase tracking-wide text-gris-suave"><th className="py-1 pl-3 text-left font-semibold sm:pl-4" colSpan={2}>Cuenta</th><th className="px-2 py-1 text-right font-semibold">Debe</th><th className="py-1 pl-2 pr-3 text-right font-semibold sm:pr-4">Haber</th></tr></thead>
+                  <tbody>{a.lineas.map((l, k) => <tr key={k} className="border-t border-borde/50"><td className="py-1.5 pl-3 font-mono text-[11px] text-gris sm:pl-4">{l.cuenta}</td><td className="py-1.5 pl-1.5 pr-1 leading-snug text-tinta">{nombre(l.cuenta)}</td><td className="px-2 py-1.5 text-right tabular-nums text-tinta">{l.debe ? clp(l.debe) : ""}</td><td className="py-1.5 pl-2 pr-3 text-right tabular-nums text-tinta sm:pr-4">{l.haber ? clp(l.haber) : ""}</td></tr>)}</tbody>
+                </table>
               </div>
             ))}
             {base.length === 0 && <p className={`${TARJETA} p-6 text-center text-sm text-gris`}>Sin movimientos contables en el mes. Los movimientos «Por aclarar» no generan asiento.</p>}
@@ -87,8 +100,8 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
         <div className="space-y-3">
           {saldos.map((s) => (
             <details key={s.cuenta} className={`${TARJETA} overflow-hidden`}>
-              <summary className="flex cursor-pointer gap-3 px-4 py-2.5 text-sm"><span className="font-mono text-gris">{s.cuenta}</span><span className="flex-1 font-semibold text-tinta">{nombre(s.cuenta)}</span><span className="tabular-nums">D {clp(s.debe)}</span><span className="tabular-nums">H {clp(s.haber)}</span><span className="w-32 text-right font-bold tabular-nums">{clp(s.deudor - s.acreedor)}</span></summary>
-              <ul className="border-t border-borde text-xs">{base.flatMap((a) => a.lineas.filter((l) => l.cuenta === s.cuenta).map((l, k) => <li key={`${a.glosa}${k}${a.fecha}`} className="flex gap-3 px-4 py-1"><span className="w-20 text-gris">{fechaCl(a.fecha)}</span><span className="flex-1 truncate">{a.glosa}</span><span className="w-28 text-right tabular-nums">{l.debe ? clp(l.debe) : ""}</span><span className="w-28 text-right tabular-nums">{l.haber ? clp(l.haber) : ""}</span></li>))}</ul>
+              <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-2.5 text-sm sm:px-4"><span className="font-mono text-xs text-gris">{s.cuenta}</span><span className="min-w-0 flex-1 font-semibold leading-snug text-tinta">{nombre(s.cuenta)}</span><span className="tabular-nums max-sm:hidden">D {clp(s.debe)}</span><span className="tabular-nums max-sm:hidden">H {clp(s.haber)}</span><span className="text-right font-bold tabular-nums sm:w-32">{clp(s.deudor - s.acreedor)}</span></summary>
+              <ul className="border-t border-borde text-xs">{base.flatMap((a) => a.lineas.filter((l) => l.cuenta === s.cuenta).map((l, k) => <li key={`${a.glosa}${k}${a.fecha}`} className="flex flex-wrap gap-x-3 px-3 py-1.5 sm:flex-nowrap sm:px-4 sm:py-1"><span className="w-20 tabular-nums text-gris">{fechaCl(a.fecha)}</span><span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">{a.glosa}</span><span className="text-right tabular-nums max-sm:ml-auto sm:w-28">{l.debe ? `D ${clp(l.debe)}` : ""}</span><span className="text-right tabular-nums sm:w-28">{l.haber ? `H ${clp(l.haber)}` : ""}</span></li>))}</ul>
             </details>
           ))}
         </div>

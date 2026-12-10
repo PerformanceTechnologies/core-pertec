@@ -56,7 +56,7 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
               <thead>
                 <tr className="bg-tinta/[0.025] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-gris">
                   <th className="px-5 py-3 text-left">Proyecto</th>
-                  <th className="px-3 py-3 text-left">Código</th>
+                  <th className="px-3 py-3 text-left max-sm:hidden">Código</th>
                   <th className="px-3 py-3 text-right">Vendido</th>
                   <th className="px-3 py-3 text-right">Facturado</th>
                   <th className="px-3 py-3 text-right">Por facturar</th>
@@ -91,7 +91,7 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
                           </span>
                         </Link>
                       </td>
-                      <td className="px-3 py-3.5">
+                      <td className="px-3 py-3.5 max-sm:hidden">
                         {info ? (
                           <CodigoProyecto info={info} />
                         ) : (

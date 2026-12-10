@@ -110,7 +110,7 @@ export default function ListaContactos({
                   <th className="px-4 py-2.5">Contacto</th>
                   <th className="hidden px-4 py-2.5 md:table-cell">Giro y comuna</th>
                   <th className="hidden px-4 py-2.5 sm:table-cell">Relación</th>
-                  <th className="px-4 py-2.5">Facturación</th>
+                  <th className="hidden px-4 py-2.5 sm:table-cell">Facturación</th>
                   <th className="px-4 py-2.5"></th>
                 </tr>
               </thead>
@@ -122,7 +122,7 @@ export default function ListaContactos({
                       <Link href={`/finanzas/contactos/${c.id}`} className="flex items-center gap-3">
                         <Avatar nombre={c.razonSocial} tipo={c.tipoPersona} />
                         <span className="min-w-0">
-                          <span className="block max-w-[22rem] truncate font-semibold text-tinta group-hover:text-naranjo">{c.razonSocial}</span>
+                          <span className="block max-w-[calc(100vw-10rem)] truncate font-semibold text-tinta group-hover:text-naranjo sm:max-w-[22rem]">{c.razonSocial}</span>
                           <span className="flex items-center gap-2">
                             <Rut rut={c.rut} />
                             {c.personas > 0 && (
@@ -139,8 +139,8 @@ export default function ListaContactos({
                       <span className="block text-xs text-gris">{c.comuna ?? "Sin comuna"}</span>
                     </td>
                     <td className="hidden px-4 py-2 sm:table-cell"><ChipsRol cliente={c.esCliente} proveedor={c.esProveedor} /></td>
-                    <td className="px-4 py-2"><EstadoFactura faltantes={faltantesParaFacturar(c)} compacto /></td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="hidden px-4 py-2 sm:table-cell"><EstadoFactura faltantes={faltantesParaFacturar(c)} compacto /></td>
+                    <td className="px-2 py-2 text-right sm:px-4">
                       <Link href={`/finanzas/contactos/${c.id}`} className="inline-grid h-9 w-9 place-items-center text-gris-suave group-hover:text-naranjo" aria-label={`Ver ficha de ${c.razonSocial}`}>
                         <IconChevronRight size={18} />
                       </Link>
