@@ -111,11 +111,11 @@ function ContenidoEnvio({ id, alCerrar, alEnviar }: { id: string; alCerrar: () =
 }
 
 /** El botón que abre el diálogo de envío (para páginas de servidor, que no guardan estado). */
-export function BotonEnviarCotizacion({ id, texto = "Enviar por correo" }: { id: string; texto?: string }) {
+export function BotonEnviarCotizacion({ id, texto = "Enviar por correo", className = BOTON }: { id: string; texto?: React.ReactNode; className?: string }) {
   const [abierta, setAbierta] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setAbierta(true)} className={BOTON}><IconSend size={14} /> {texto}</button>
+      <button type="button" onClick={() => setAbierta(true)} className={className}><IconSend size={14} /> {texto}</button>
       <EnviarCotizacion id={id} abierta={abierta} alCerrar={() => setAbierta(false)} />
     </>
   );

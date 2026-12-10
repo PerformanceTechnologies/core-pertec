@@ -35,9 +35,10 @@ export default function MenuOpciones({ children, texto = "Opciones", className =
         aria-expanded={abierto}
         aria-haspopup="menu"
         onClick={() => setAbierto((a) => !a)}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${abierto ? "border-naranjo/50 bg-naranjo/[0.06] text-tinta" : "border-borde bg-superficie text-tinta hover:border-naranjo/50"}`}
+        title={texto}
+        className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${abierto ? "border-naranjo/50 bg-naranjo/[0.06] text-tinta" : "border-borde bg-superficie text-tinta hover:border-naranjo/50"}`}
       >
-        <IconDots size={15} /> {texto}
+        <IconDots size={15} /> <span className="max-sm:sr-only">{texto}</span>
       </button>
       <div
         role="menu"

@@ -4,10 +4,11 @@ import { IconAlertTriangle, IconArrowLeft, IconBan, IconCheck, IconCopy, IconDow
 import MenuOpciones from "@/components/MenuOpciones";
 import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
-import CodigoProyecto from "@/components/fin/CodigoProyecto";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA, lineaNeta } from "@/lib/fin/modelo";
 import { TARJETA } from "@/lib/estilos";
+
+const RELACION = "inline-flex max-w-full items-center gap-1 rounded-md bg-tinta/[0.04] px-2 py-1 text-tinta/85 transition hover:bg-naranjo/10";
 import { aceptarCotizacionAction, cambiarEstadoCotizacionAction, nuevaVersionCotizacionAction } from "../../../gestion-financiera/acciones-ventas";
 import { Chip, Seccion } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
@@ -45,23 +46,42 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-5">
       <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Cotizaciones</Link>
-      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+      <section className={TARJETA}>
+      <header className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
         <div className="min-w-[min(100%,16rem)] flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.numero}{c.version > 1 ? ` · versión ${c.version}` : ""} · {ETIQUETA_TIPO_VENTA[c.tipo]}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.titulo}</h2>
           <p className="text-sm text-gris">{cliente ?? "Sin cliente"} · {fechaCl(c.fecha)} · válida {c.validezDias} días{c.fechaAceptacion ? ` · aceptada el ${fechaCl(c.fechaAceptacion)}` : ""}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2"><Chip texto={ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={c.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />{c.motivo && <span className="text-xs text-gris">Motivo: {c.motivo}</span>}{c.enviadaA && <span className="text-xs text-gris">Enviada a {c.enviadaA}{c.enviadaEn ? ` el ${new Date(c.enviadaEn).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}` : ""}</span>}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Chip texto={ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={c.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />
+            {c.enviadaA && (() => {
+              const correos = c.enviadaA.split(/[,;]\s*/).filter(Boolean);
+              return <span className="text-xs text-gris" title={correos.join("\n")}>Enviada{c.enviadaEn ? ` el ${new Date(c.enviadaEn).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}` : ""} a {correos[0]}{correos.length > 1 ? ` y ${correos.length - 1} más` : ""}</span>;
+            })()}
+            {c.motivo && <span className="text-xs text-gris">Motivo: {c.motivo}</span>}
+          </div>
+          {enlace && estadoEnlaceCotizacion(enlace) === "vigente" && !enlace.respuesta && (
+            <p className="mt-1 text-xs text-gris">Enlace de aceptación: {enlace.vistoEn ? `el cliente lo abrió el ${new Date(enlace.vistoEn).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" })}, aún sin responder` : "el cliente aún no lo abre"}.</p>
+          )}
         </div>
         <div className="sm:text-right">
           <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(c.total)}</p>
           <p className="text-xs text-gris">neto {clp(c.neto)} · IVA {clp(c.iva)}</p>
         </div>
       </header>
-
-      {/* Acciones (cadena del documento) */}
-      <div className="flex flex-wrap items-center gap-2">
+        {/* Con qué se relaciona: lead, proyecto, hitos (todo con el mismo estilo). */}
+        {(c.oportunidadId || hitos.length > 0 || c.proyectoId || hitoExtension) && (
+          <div className="flex flex-wrap gap-1.5 border-t border-borde px-4 py-2.5 text-xs sm:px-5">
+            {c.oportunidadId && <Link href={`${RUTA_LEADS}/${c.oportunidadId}`} className={RELACION}><span className="text-gris">Lead</span> <span className="truncate">{com.oportunidades.find((o) => o.id === c.oportunidadId)?.nombre}</span></Link>}
+            {c.proyectoId && (() => { const pr = v.proyectos.find((p) => p.id === c.proyectoId); return pr ? <Link href={`${RUTA_FIN}/proyectos/${c.proyectoId}`} className={RELACION}><span className="text-gris">Proyecto</span> <span className="font-mono font-semibold">{infoProyecto(pr, v.contrapartes).codigo}</span></Link> : null; })()}
+            {hitoExtension && <Link href={`/finanzas/ventas/hito/${hitoExtension.id}`} className={RELACION}><span className="text-gris">Extiende</span> hito {hitoExtension.codigo}{hitoExtension.ocClienteNumero ? ` · OC ${hitoExtension.ocClienteNumero}` : ""}</Link>}
+            {hitos.length > 0 && <Link href={`${RUTA_VENTAS}`} className={RELACION}><span className="text-gris">{hitos.length === 1 ? "Hito" : `${hitos.length} hitos`}</span> {hitos.map((h) => h.codigo).join(", ")}</Link>}
+          </div>
+        )}
+        {/* Acciones: a la vista solo lo principal (naranjo); lo demás, en «Opciones». */}
+        <div className="flex items-center gap-2 border-t border-borde px-4 py-3 sm:px-5">
         {editable && c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar extensión</>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={BOTON}>
+          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> extensión</span></>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={`${BOTON} max-sm:flex-1`}>
             {(
               <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar extensión">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -73,7 +93,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           </ConVentana>
         )}
         {editable && !c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar cotización</>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={BOTON}>
+          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> cotización</span></>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={`${BOTON} max-sm:flex-1`}>
             {(
               <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar y generar hitos">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -101,10 +121,9 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             )}
           </ConVentana>
         )}
-        {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
-        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto="Enviar copia por correo" />}
-        {/* A la vista solo lo principal (naranjo); lo demás, en «Opciones». */}
-        <MenuOpciones className="ml-auto">
+        {editable && <BotonEnviarCotizacion id={id} texto={<>{c.enviadaEn ? "Reenviar" : "Enviar"}<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-sm:flex-1`} />}
+        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-sm:flex-1`} />}
+        <MenuOpciones className="ml-auto shrink-0">
           <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> Ver PDF</a>
           <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
           {editable && <div data-quedar><EnlaceOc id={id} ruta={`/api/leads/cotizaciones/${id}/enlace`} texto="Copiar enlace de aceptación" className={ITEM_MENU} ayuda="El enlace con que el cliente acepta la cotización o pide modificarla, para mandarlo por otro medio (por correo ya va como botón)" /></div>}
@@ -137,20 +156,12 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             </>
           )}
         </MenuOpciones>
-      </div>
-
-      {/* Cadena: oportunidad · proyecto · hitos */}
-      {(c.oportunidadId || hitos.length > 0 || c.proyectoId || c.extensionHitoId) && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {c.oportunidadId && <Link href={`${RUTA_LEADS}/${c.oportunidadId}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Lead: {com.oportunidades.find((o) => o.id === c.oportunidadId)?.nombre}</Link>}
-          {c.proyectoId && (() => { const pr = v.proyectos.find((p) => p.id === c.proyectoId); return pr ? <Link href={`${RUTA_FIN}/proyectos/${c.proyectoId}`} className="inline-flex items-center gap-1.5">Proyecto: <CodigoProyecto info={infoProyecto(pr, v.contrapartes)} /></Link> : null; })()}
-          {hitoExtension && <Link href={`/finanzas/ventas/hito/${hitoExtension.id}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">Extensión: hito {hitoExtension.codigo}{hitoExtension.ocClienteNumero ? ` · OC ${hitoExtension.ocClienteNumero}` : ""}</Link>}
-          {hitos.length > 0 && <Link href={`${RUTA_VENTAS}`} className="rounded-full border border-borde px-3 py-1 hover:border-naranjo/50">{hitos.length} hito(s): {hitos.map((h) => h.codigo).join(", ")}</Link>}
         </div>
-      )}
+      </section>
+
 
       {/* El enlace con que el cliente acepta o pide modificar (va como botón en el correo; aquí, para copiarlo) y su estado. */}
-      {enlace && (
+      {enlace?.respuesta && (
         <div className="space-y-2">
           {enlace && (() => {
             const cuando = (iso: string) => new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" });
@@ -164,8 +175,6 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
               );
             if (enlace.respuesta === "aceptada")
               return <p className="rounded-xl bg-emerald-500/[0.08] px-4 py-2.5 text-sm text-tinta"><strong>{enlace.respuestaNombre}</strong> aceptó la cotización desde el enlace · {cuando(enlace.respondidoEn!)}{enlace.respuestaOc ? ` · OC ${enlace.respuestaOc}` : ""}{enlace.respuestaComentario ? ` · «${enlace.respuestaComentario}»` : ""}</p>;
-            if (estadoEnlaceCotizacion(enlace) === "vigente")
-              return <p className="rounded-xl bg-tinta/[0.04] px-4 py-2.5 text-xs text-gris">Enlace de aceptación creado {cuando(enlace.creadoEn)} · {enlace.vistoEn ? `el cliente lo abrió ${cuando(enlace.vistoEn)}, aún sin responder` : "el cliente aún no lo abre"}.</p>;
             return null;
           })()}
         </div>
