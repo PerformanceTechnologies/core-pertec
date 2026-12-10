@@ -14,7 +14,7 @@ export default function MarcaRutina({ tarea, periodo, hecha }: { tarea: string; 
       type="button"
       disabled={pendiente}
       onClick={() => iniciar(async () => { const r = await marcarRutinaAction(tarea, periodo, !hecha); if (!r.ok) avisar(r.error); else router.refresh(); })}
-      className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition ${hecha ? "border-emerald-500 bg-emerald-500 text-white" : "border-borde text-transparent hover:border-emerald-500 hover:text-emerald-500"} ${pendiente ? "opacity-50" : ""}`}
+      className={`toque grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition ${hecha ? "border-emerald-500 bg-emerald-500 text-white" : "border-borde text-transparent hover:border-emerald-500 hover:text-emerald-500"} ${pendiente ? "opacity-50" : ""}`}
       aria-label={hecha ? "Marcar pendiente" : "Marcar hecha"}
     >
       <IconCheck size={15} stroke={3} />

@@ -102,7 +102,7 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
             <span className="font-semibold">{c.nombre} {c.numeroEnmascarado}</span>
             {(cuentasActivas.length > 1 || c.tipo === "tarjeta") && <span className="font-bold tabular-nums text-tinta">{clp(c.saldoBanco)}</span>}
             <span>· según banco al {fechaCl(c.fechaSaldo)}{c.saldoCalculado !== c.saldoBanco && <> · calculado {clp(c.saldoCalculado)}</>}</span>
-            <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="font-semibold text-naranjo hover:underline">
+            <ConVentana boton="Actualizar saldo" titulo={`Saldo de ${c.nombre}`} className="toque font-semibold text-naranjo hover:underline">
               {(
                 <FormAccion accion={actualizarSaldoAction.bind(null, c.id)} textoBoton="Guardar">
                   <Campo etiqueta={c.tipo === "tarjeta" ? "Saldo (negativo = deuda)" : "Saldo según el banco"}><input name="saldoBanco" defaultValue={c.saldoBanco} className={CAMPO} /></Campo>

@@ -54,12 +54,12 @@ export function TarjetaAccion({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-3 rounded-2xl border border-borde bg-superficie p-3.5 text-left shadow-[0_1px_2px_rgba(23,20,17,0.04),0_10px_28px_-14px_rgba(23,20,17,0.12)] transition hover:-translate-y-0.5 hover:border-naranjo/40"
+      className="group flex w-full items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-2.5 rounded-2xl border border-borde bg-superficie p-3.5 text-left shadow-[0_1px_2px_rgba(23,20,17,0.04),0_10px_28px_-14px_rgba(23,20,17,0.12)] transition hover:-translate-y-0.5 hover:border-naranjo/40"
     >
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tono}`}>
         <Icono size={20} stroke={1.75} />
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 max-sm:w-full">
         <span className="block text-sm font-bold text-tinta">{titulo}</span>
         <span className="line-clamp-2 block text-[11px] leading-snug text-gris">{detalle}</span>
       </span>

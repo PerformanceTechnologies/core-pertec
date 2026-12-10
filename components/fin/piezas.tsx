@@ -253,7 +253,7 @@ export function Pestanas({ base, actual, opciones, atenuarVacias = false }: { ba
             key={o.clave}
             href={href(o.clave, i === 0)}
             scroll={false}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${on ? "bg-tinta text-superficie" : atenuarVacias && o.n === 0 ? "text-gris-suave hover:text-tinta" : "text-gris hover:text-tinta"}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs max-sm:min-h-9 font-semibold transition ${on ? "bg-tinta text-superficie" : atenuarVacias && o.n === 0 ? "text-gris-suave hover:text-tinta" : "text-gris hover:text-tinta"}`}
           >
             {o.etiqueta}
             {o.n !== undefined && <span className="tabular-nums opacity-70">{o.n}</span>}

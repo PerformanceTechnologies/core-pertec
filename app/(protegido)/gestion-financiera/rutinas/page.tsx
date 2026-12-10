@@ -85,7 +85,7 @@ export default async function RutinasPage() {
                       <p className={`text-sm font-semibold ${h ? "text-gris line-through" : "text-tinta"}`}>{t.t}</p>
                       <p className="text-[11px] text-gris">{t.c}{h ? ` · hecha por ${h.por?.split("@")[0]}` : ""}</p>
                     </div>
-                    <Link href={t.href} className="text-xs font-semibold text-naranjo hover:underline">Ir</Link>
+                    <Link href={t.href} className="toque -mx-2 px-2 text-xs font-semibold text-naranjo hover:underline">Ir</Link>
                   </li>
                 );
               })}

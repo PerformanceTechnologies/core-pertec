@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,14 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   title: "Core | PERTEC",
   description: "Panel interno de administración de aplicaciones — Performance Technologies.",
+};
+
+// «cover»: la página usa toda la pantalla del iPhone y los márgenes seguros (env(safe-area-inset-*))
+// pasan a valer de verdad; sin esto valen 0 y la barra inferior queda pegada a la rayita del iPhone.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -240,7 +240,7 @@ export default function TablaOfertas({
                         <button
                           type="submit"
                           title="Crear un borrador nuevo con este contenido"
-                          className="text-[11px] font-medium text-tinta/40 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                          className="toque text-[11px] font-medium text-tinta/40 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
                         >
                           Duplicar
                         </button>
@@ -253,7 +253,7 @@ export default function TablaOfertas({
                           <input type="hidden" name="id" value={o.id} />
                           <button
                             type="submit"
-                            className="text-[11px] font-medium text-tinta/40 transition-colors hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                            className="toque text-[11px] font-medium text-tinta/40 transition-colors hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                           >
                             Eliminar
                           </button>

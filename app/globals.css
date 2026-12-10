@@ -531,6 +531,32 @@ select,
 textarea {
   color-scheme: light;
 }
+/* En el celular los campos van a 16 px: con menos, el iPhone agranda la página al tocarlos y queda
+   con zoom. Desde 640 px vuelven al tamaño de cada campo. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+/* «toque»: agranda la zona que se puede tocar de un botón chico (al menos ~44 px de alto) sin cambiar
+   cómo se ve. Solo en pantallas táctiles. */
+@media (pointer: coarse) {
+  .toque {
+    position: relative;
+  }
+  .toque::after {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+  }
+}
+/* Con viewport-fit=cover, en el iPhone horizontal el contenido no se mete bajo la muesca. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 /* Un <select> mide lo que su opción más larga: en el celular una categoría larga lo saca de la
    pantalla. Nunca más ancho que su contenedor. */
 select {

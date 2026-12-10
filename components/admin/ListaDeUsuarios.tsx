@@ -87,10 +87,10 @@ export default function ListaDeUsuarios({
             className={`group flex min-w-0 flex-col items-start gap-2 rounded-[18px] px-3 py-3 text-left transition hover:bg-tinta/[0.04] active:scale-[0.99] sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 ${filtro === m.clave ? "bg-tinta/[0.05]" : ""}`}
           >
             <IconoTile Icono={m.Icono} tono={m.tono} tamano="grande" />
-            <span className="min-w-0">
+            <span className="w-full min-w-0">
               <span className="block font-condensed text-[28px] font-bold leading-none tabular-nums text-tinta transition group-hover:text-naranjo sm:text-4xl">{m.valor}</span>
               <span className="mt-1 block truncate text-xs font-semibold text-gris">
-                {m.etiqueta}
+                {m.clave === "admin" ? <><span className="sm:hidden">Admins</span><span className="max-sm:hidden">{m.etiqueta}</span></> : m.etiqueta}
                 <span className="hidden font-normal text-gris-suave lg:inline"> · {m.detalle}</span>
               </span>
             </span>
@@ -117,7 +117,7 @@ export default function ListaDeUsuarios({
               type="button"
               onClick={() => setFiltro(p.clave)}
               aria-pressed={filtro === p.clave}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
             >
               {p.etiqueta} <span className="opacity-60">{p.n}</span>
             </button>

@@ -164,7 +164,7 @@ export default function TablaDocumentos({
       {/* Categorías: el mismo selector de pestañas que Gestión financiera */}
       <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1">
         {[{ id: "todas" as const, corto: "Todas", n: [...porCategoria.values()].reduce((a, b) => a + b, 0) }, ...CATEGORIAS.filter((c) => porCategoria.get(c.id)).map((c) => ({ id: c.id, corto: c.corto, n: porCategoria.get(c.id) ?? 0 }))].map((c) => (
-          <button key={c.id} type="button" onClick={() => setCategoria(c.id)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${categoria === c.id ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
+          <button key={c.id} type="button" onClick={() => setCategoria(c.id)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${categoria === c.id ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
             {c.corto}
             <span className="tabular-nums opacity-70">{c.n}</span>
           </button>

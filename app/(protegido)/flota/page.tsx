@@ -104,12 +104,12 @@ export default async function TableroFlotaPage() {
         )}
         <Link
           href="/flota/costos"
-          className={`group flex items-center gap-3 rounded-2xl border border-borde bg-superficie p-3.5 transition hover:-translate-y-0.5 hover:border-naranjo/40 ${SOMBRA_CALIDA}`}
+          className={`group flex items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-2.5 rounded-2xl border border-borde bg-superficie p-3.5 transition hover:-translate-y-0.5 hover:border-naranjo/40 ${SOMBRA_CALIDA}`}
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600">
             <IconChartBar size={20} stroke={1.75} />
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 max-sm:w-full">
             <span className="block text-sm font-bold text-tinta">Costos</span>
             <span className="block truncate text-[11px] text-gris">Por vehículo y mes</span>
           </span>
