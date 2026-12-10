@@ -69,6 +69,29 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
     }
   }
   const recibidasVista = filtroPago === "todas" ? recibidas : recibidas.filter((d) => cumpleFiltroPago(pagoPorDoc.get(d.id), filtroPago));
+  // Lo que va en la tabla (pantallas grandes) y en las tarjetas (celular), definido una vez.
+  const reclamoSii = (d: (typeof recibidas)[number], sinOc: boolean) =>
+    sinOc && d.diasParaReclamo !== null ? (d.diasParaReclamo >= 0 ? <span className={d.diasParaReclamo <= 2 ? "font-bold text-alerta" : "text-aviso"}>{d.diasParaReclamo} día(s) para reclamar</span> : <span className="text-gris">Plazo vencido</span>) : null;
+  const adjuntosRecibida = (d: (typeof recibidas)[number], compra: (typeof v.compras)[number] | undefined) => (
+    <><SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />{compra && <> <SubirAdjunto entidadTipo="compra" entidadId={compra.id} tipo="cotizacion_proveedor" texto="Cotización" /></>}</>
+  );
+  const pagosOrdenados = [...v.pagos].sort((a, b) => (a.estado === "programado" ? -1 : 1) - (b.estado === "programado" ? -1 : 1) || (a.fechaProgramada ?? "").localeCompare(b.fechaProgramada ?? ""));
+  const facturasDelPago = (p: (typeof v.pagos)[number]) => p.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"}`).join(", ");
+  const accionesPago = (p: (typeof v.pagos)[number]) => (
+    <>
+      {p.estado === "programado" && puede.compras_pagador && (
+        <ConVentana boton="Marcar pagado" titulo={`Pago ${p.numero}`} className={BOTON_SEC}>
+          {(
+            <FormAccion accion={registrarPagoAction.bind(null, p.id)} textoBoton="Marcar pagado">
+              <Campo etiqueta="Fecha real del pago"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
+              <Campo etiqueta="Referencia"><input name="referencia" className={CAMPO} /></Campo>
+            </FormAccion>
+          )}
+        </ConVentana>
+      )}{" "}
+      {p.estado !== "anulado" && puede.compras_pagador && <BotonAccion accion={anularPagoAction.bind(null, p.id)} motivo={`¿Por qué se anula el pago ${p.numero}?`}>Anular</BotonAccion>}
+    </>
+  );
   const FILTROS_PAGO: [FiltroPago, string][] = [["todas", "Todas"], ...(puedeConciliar ? ([["sugerencia", "Con sugerencia"]] as [FiltroPago, string][]) : []), ["abiertas", "Sin pagar"], ["por_ligar", "Por ligar al banco"], ["pagadas", "Pagadas"]];
 
   // Widget de holgura al visar: el mes en que se pagaría y cuánto queda sobre el mínimo antes y después.
@@ -241,7 +264,39 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
               </Link>
             ))}
           </div>
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por factura, con su pago y sus adjuntos. */}
+          <ul className="space-y-2.5 lg:hidden">
+            {recibidasVista.map((d) => {
+              const compra = v.compras.find((c) => d.compraIds.includes(c.id));
+              const sinOc = compra?.paso === "Factura sin OC: regularizar";
+              const fila = filasPago.get(d.id);
+              const reclamo = reclamoSii(d, sinOc);
+              return (
+                <li key={d.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${d.estado === "anulado" ? "opacity-50" : ""}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 font-semibold text-tinta">
+                      <span className="rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold">{DTE_CORTO[d.tipoDte] ?? d.tipoDte}</span> {d.folio} · <span className="font-normal">{d.razonSocial}</span>
+                    </p>
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={d.total} /></span>
+                  </div>
+                  <p className="text-[11px] text-gris">{fechaCl(d.fechaEmision)} · vence {fechaCl(d.fechaVencimiento)}{compra && <> · {compra.codigo}</>}</p>
+                  {(sinOc || reclamo) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {sinOc && <Chip texto="Sin OC" tono="bg-rose-500/12 text-alerta" />}
+                      {reclamo}
+                    </div>
+                  )}
+                  <div className="mt-2.5 border-t border-borde pt-2.5 text-xs">
+                    <p className="flex min-h-8 items-center text-gris">{d.saldo > 0 ? <>Saldo <strong className="ml-1 text-tinta">{clp(d.saldo)}</strong></> : <span className="text-ok">Pagada</span>}</p>
+                    {fila && <div className="mt-1"><PagoDeFactura fila={fila} puedeConciliar={puedeConciliar} /></div>}
+                    <div className="mt-2 flex flex-wrap justify-end gap-2">{adjuntosRecibida(d, compra)}</div>
+                  </div>
+                </li>
+              );
+            })}
+            {recibidasVista.length === 0 && <li className="rounded-xl border border-borde bg-superficie p-6 text-center text-sm text-gris">Ninguna factura en este filtro.</li>}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
             <table className="w-full min-w-[80rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Documento</th><th className={TH}>Proveedor</th><th className={TH}>Emisión / vence</th><th className={TH}>Compra</th><th className={`${TH} text-right`}>Total</th><th className={`${TH} text-right`}>Saldo</th><th className={TH}>Pago</th><th className={TH}>Reclamo SII</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-borde">
@@ -258,8 +313,8 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
                       <td className={`${TD} text-right font-semibold`}><Monto valor={d.total} /></td>
                       <td className={`${TD} text-right`}><Monto valor={d.saldo} tono={d.saldo > 0 ? "font-semibold" : "text-ok"} /></td>
                       <td className={TD}>{fila ? <PagoDeFactura fila={fila} puedeConciliar={puedeConciliar} /> : <span className="text-xs text-gris">—</span>}</td>
-                      <td className={`${TD} text-xs`}>{sinOc && d.diasParaReclamo !== null ? (d.diasParaReclamo >= 0 ? <span className={d.diasParaReclamo <= 2 ? "font-bold text-alerta" : "text-aviso"}>{d.diasParaReclamo} día(s) para reclamar</span> : <span className="text-gris">Plazo vencido</span>) : "—"}</td>
-                      <td className={`${TD} text-right`}><SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />{compra && <> <SubirAdjunto entidadTipo="compra" entidadId={compra.id} tipo="cotizacion_proveedor" texto="Cotización" /></>}</td>
+                      <td className={`${TD} text-xs`}>{reclamoSii(d, sinOc) ?? "—"}</td>
+                      <td className={`${TD} text-right`}>{adjuntosRecibida(d, compra)}</td>
                     </tr>
                   );
                 })}
@@ -273,31 +328,38 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
 
       {ver === "pagos" && (
         <>
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por pago. */}
+          <ul className="space-y-2.5 lg:hidden">
+            {pagosOrdenados.map((p) => (
+              <li key={p.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${p.estado === "anulado" ? "opacity-50" : ""}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 font-semibold text-tinta">{p.numero} · <span className="font-normal">{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</span></p>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={p.monto} /></span>
+                </div>
+                <p className="text-[11px] text-gris">{p.medio}{facturasDelPago(p) && <> · {facturasDelPago(p)}</>}</p>
+                <div className="mt-2.5 flex min-h-8 flex-wrap items-center justify-between gap-2 border-t border-borde pt-2.5 text-xs">
+                  <span>
+                    {p.estado === "pagado" ? <span className="text-ok">Pagado el {fechaCl(p.fechaPago)}</span> : <><Chip texto={p.estado === "anulado" ? "Anulado" : "Programado"} tono={p.estado === "anulado" ? "bg-slate-500/10 text-slate-500" : "bg-sky-500/10 text-info"} /> <span className="text-gris">para el {fechaCl(p.fechaProgramada)}</span></>}
+                  </span>
+                  <span className="flex flex-wrap justify-end gap-2 empty:hidden">{accionesPago(p)}</span>
+                </div>
+              </li>
+            ))}
+            {v.pagos.length === 0 && <li className="rounded-xl border border-borde bg-superficie p-6 text-center text-sm text-gris">Sin pagos todavía. Se programan marcando compras en la pestaña «Todas».</li>}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
             <table className="w-full min-w-[56rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Pago</th><th className={TH}>Proveedor</th><th className={TH}>Facturas</th><th className={TH}>Programado</th><th className={TH}>Pagado</th><th className={`${TH} text-right`}>Monto</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-borde">
-                {[...v.pagos].sort((a, b) => (a.estado === "programado" ? -1 : 1) - (b.estado === "programado" ? -1 : 1) || (a.fechaProgramada ?? "").localeCompare(b.fechaProgramada ?? "")).map((p) => (
+                {pagosOrdenados.map((p) => (
                   <tr key={p.id} className={p.estado === "anulado" ? "opacity-50" : ""}>
                     <td className={`${TD} font-semibold text-tinta`}>{p.numero}<span className="block text-[10px] font-normal text-gris">{p.medio}</span></td>
                     <td className={`${TD} max-w-[14rem] truncate`}>{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</td>
-                    <td className={`${TD} text-xs`}>{p.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"}`).join(", ")}</td>
+                    <td className={`${TD} text-xs`}>{facturasDelPago(p)}</td>
                     <td className={`${TD} text-xs text-gris`}>{fechaCl(p.fechaProgramada)}</td>
                     <td className={`${TD} text-xs`}>{p.estado === "pagado" ? <span className="text-ok">{fechaCl(p.fechaPago)}</span> : <Chip texto={p.estado === "anulado" ? "Anulado" : "Programado"} tono={p.estado === "anulado" ? "bg-slate-500/10 text-slate-500" : "bg-sky-500/10 text-info"} />}</td>
                     <td className={`${TD} text-right font-semibold`}><Monto valor={p.monto} /></td>
-                    <td className={`${TD} whitespace-nowrap text-right`}>
-                      {p.estado === "programado" && puede.compras_pagador && (
-                        <ConVentana boton="Marcar pagado" titulo={`Pago ${p.numero}`} className={BOTON_SEC}>
-                          {(
-                            <FormAccion accion={registrarPagoAction.bind(null, p.id)} textoBoton="Marcar pagado">
-                              <Campo etiqueta="Fecha real del pago"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
-                              <Campo etiqueta="Referencia"><input name="referencia" className={CAMPO} /></Campo>
-                            </FormAccion>
-                          )}
-                        </ConVentana>
-                      )}{" "}
-                      {p.estado !== "anulado" && puede.compras_pagador && <BotonAccion accion={anularPagoAction.bind(null, p.id)} motivo={`¿Por qué se anula el pago ${p.numero}?`}>Anular</BotonAccion>}
-                    </td>
+                    <td className={`${TD} whitespace-nowrap text-right`}>{accionesPago(p)}</td>
                   </tr>
                 ))}
               </tbody>

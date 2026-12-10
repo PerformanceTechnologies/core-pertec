@@ -25,6 +25,17 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
   const activos = v.hitos.filter((h) => !h.anulado);
   const enEtapa = (e: EtapaHito) => activos.filter((h) => h.etapa === e).length;
   const emitidos = v.documentos.filter((d) => d.direccion === "emitido").sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
+  // Lo mismo en la tabla (pantallas grandes) y en las tarjetas (celular): una sola definición.
+  const accionesEmitido = (d: (typeof emitidos)[number]) => (
+    <>
+      {emisionDe.has(d.id) ? <Link href={`/finanzas/facturacion/${emisionDe.get(d.id)}`} className={BOTON_SEC}>Ver DTE</Link> : <SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />}{" "}
+      {d.estado === "vigente" && [33, 34].includes(d.tipoDte) && <Link href={`/finanzas/facturacion/nuevo?tipo=61&ref=${d.id}`} className={BOTON_SEC} title="Emitir nota de crédito electrónica">NC</Link>}{" "}
+      {d.estado === "vigente" && <BotonAccion accion={anularDocumentoAction.bind(null, d.id)} motivo={`¿Por qué se anula el documento ${d.folio}?`}>Anular</BotonAccion>}
+    </>
+  );
+  const cobros = [...v.cobros].reverse();
+  const aplicacionesCobro = (c: (typeof cobros)[number]) =>
+    c.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"} (${clpCorto(a.monto)})`).join(", ");
   const clientes = v.contrapartes.filter((c) => c.esCliente || !c.esProveedor).map((c) => ({ id: c.id, nombre: c.nombre, rut: c.rut }));
   const abiertas = emitidos
     .filter((d) => d.estado === "vigente" && [33, 34, 56].includes(d.tipoDte) && d.saldo > 0)
@@ -154,7 +165,39 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
           {emitidos.length === 0 ? (
             <Vacio titulo="No hay facturas emitidas" texto="Se registran desde los hitos «Lista para facturar»: márcalos y usa «Registrar factura»." icono={<IconReceipt2 size={24} stroke={1.6} />}><Link href={`${RUTA_VENTAS}?etapa=Lista para facturar`} className={BOTON_SEC}>Ver lo listo para facturar</Link></Vacio>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+            <>
+            {/* Celular: una tarjeta por documento (la tabla de abajo queda para pantallas grandes). */}
+            <ul className="space-y-2.5 lg:hidden">
+              {emitidos.map((d) => {
+                const hitos = v.hitos.filter((h) => d.hitoIds.includes(h.id)).map((h) => h.codigo).join(", ");
+                const sinSaldo = [61, 52].includes(d.tipoDte) || (d.tipoDte === 56 && d.documentoReferenciadoId);
+                return (
+                  <li key={d.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${d.estado === "anulado" ? "opacity-50" : ""}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 font-semibold text-tinta">
+                        <span className="rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold" title={TIPOS_DTE[d.tipoDte]}>{DTE_CORTO[d.tipoDte] ?? d.tipoDte}</span> {d.folio} · <span className="font-normal">{d.razonSocial ?? "—"}</span>
+                      </p>
+                      <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={d.tipoDte === 61 ? -d.total : d.total} /></span>
+                    </div>
+                    <p className="text-[11px] text-gris">{fechaCl(d.fechaEmision)}{d.fechaVencimiento && <> · vence {fechaCl(d.fechaVencimiento)}</>}{hitos && <> · {hitos}</>}</p>
+                    {(d.cedido || d.estado === "anulado" || d.referencias) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {d.cedido && <Chip texto="Cedida" tono="bg-violet-500/10 text-violet-700" />}
+                        {d.estado === "anulado" && <Chip texto="Anulada" tono="bg-slate-500/10 text-slate-500" />}
+                        {d.referencias && <span className="text-[11px] text-gris">{d.referencias}</span>}
+                      </div>
+                    )}
+                    <div className="mt-2.5 border-t border-borde pt-2.5 text-xs">
+                      <p className="flex min-h-8 items-center text-gris">
+                        {sinSaldo ? "Sin saldo" : d.saldo > 0 ? <>Saldo <strong className="ml-1 text-tinta">{clp(d.saldo)}</strong></> : <span className="text-ok">Pagada</span>}
+                      </p>
+                      <div className="mt-1 flex flex-wrap justify-end gap-2 empty:hidden">{accionesEmitido(d)}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
               <table className="w-full min-w-[62rem] text-sm">
                 <thead><tr className="border-b border-borde"><th className={TH}>Documento</th><th className={TH}>Cliente</th><th className={TH}>Emisión / vence</th><th className={`${TH} text-right`}>Total</th><th className={`${TH} text-right`}>Saldo</th><th className={TH}>Hitos</th><th className={TH} /></tr></thead>
                 <tbody className="divide-y divide-borde">
@@ -166,16 +209,13 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
                       <td className={`${TD} text-right font-semibold`}><Monto valor={d.tipoDte === 61 ? -d.total : d.total} /></td>
                       <td className={`${TD} text-right`}>{[61, 52].includes(d.tipoDte) || (d.tipoDte === 56 && d.documentoReferenciadoId) ? "—" : <Monto valor={d.saldo} tono={d.saldo > 0 ? "font-semibold text-tinta" : "text-ok"} />}</td>
                       <td className={`${TD} text-xs text-gris`}>{v.hitos.filter((h) => d.hitoIds.includes(h.id)).map((h) => h.codigo).join(", ") || "—"}</td>
-                      <td className={`${TD} whitespace-nowrap text-right`}>
-                        {emisionDe.has(d.id) ? <Link href={`/finanzas/facturacion/${emisionDe.get(d.id)}`} className={BOTON_SEC}>Ver DTE</Link> : <SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />}{" "}
-                        {d.estado === "vigente" && [33, 34].includes(d.tipoDte) && <Link href={`/finanzas/facturacion/nuevo?tipo=61&ref=${d.id}`} className={BOTON_SEC} title="Emitir nota de crédito electrónica">NC</Link>}{" "}
-                        {d.estado === "vigente" && <BotonAccion accion={anularDocumentoAction.bind(null, d.id)} motivo={`¿Por qué se anula el documento ${d.folio}?`}>Anular</BotonAccion>}
-                      </td>
+                      <td className={`${TD} whitespace-nowrap text-right`}>{accionesEmitido(d)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </>
       )}
@@ -184,16 +224,36 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
         v.cobros.length === 0 ? (
           <Vacio titulo="Aún no hay cobros" texto="Cuando el cliente pague, regístralo con «Registrar cobro» o directo desde el abono en el Banco diario." icono={<IconReceipt2 size={24} stroke={1.6} />} />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          <>
+          {/* Celular: una tarjeta por cobro. */}
+          <ul className="space-y-2.5 lg:hidden">
+            {cobros.map((c) => (
+              <li key={c.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${c.estado === "anulado" ? "opacity-50" : ""}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 font-semibold text-tinta">{c.numero} · <span className="font-normal">{c.clienteId ? v.nombreDe.get(c.clienteId) : "—"}</span></p>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={c.monto} /></span>
+                </div>
+                <p className="text-[11px] text-gris">{fechaCl(c.fecha)} · {c.medio}{c.referencia ? ` · ${c.referencia}` : ""}</p>
+                {c.estado === "anulado" && <div className="mt-1.5"><Chip texto="Anulado" tono="bg-slate-500/10 text-slate-500" /></div>}
+                {(c.aplicaciones.length > 0 || c.estado !== "anulado") && (
+                  <div className="mt-2.5 flex min-h-8 items-center justify-between gap-2 border-t border-borde pt-2.5 text-xs">
+                    <span className="min-w-0 text-gris">{c.aplicaciones.length > 0 ? <>Facturas {aplicacionesCobro(c)}</> : "Sin facturas aplicadas"}</span>
+                    {c.estado !== "anulado" && <BotonAccion accion={anularCobroAction.bind(null, c.id)} motivo={`¿Por qué se anula el cobro ${c.numero}?`}>Anular</BotonAccion>}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
             <table className="w-full min-w-[50rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Cobro</th><th className={TH}>Cliente</th><th className={TH}>Fecha</th><th className={TH}>Facturas</th><th className={`${TH} text-right`}>Monto</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-borde">
-                {[...v.cobros].reverse().map((c) => (
+                {cobros.map((c) => (
                   <tr key={c.id} className={c.estado === "anulado" ? "opacity-50" : ""}>
                     <td className={`${TD} font-semibold text-tinta`}>{c.numero}{c.estado === "anulado" && <Chip texto="Anulado" tono="ml-1 bg-slate-500/10 text-slate-500" />}<span className="block text-[10px] font-normal text-gris">{c.medio}{c.referencia ? ` · ${c.referencia}` : ""}</span></td>
                     <td className={`${TD} max-w-[16rem] truncate`}>{c.clienteId ? v.nombreDe.get(c.clienteId) : "—"}</td>
                     <td className={`${TD} text-xs text-gris`}>{fechaCl(c.fecha)}</td>
-                    <td className={`${TD} text-xs`}>{c.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"} (${clpCorto(a.monto)})`).join(", ")}</td>
+                    <td className={`${TD} text-xs`}>{aplicacionesCobro(c)}</td>
                     <td className={`${TD} text-right font-semibold`}><Monto valor={c.monto} /></td>
                     <td className={`${TD} text-right`}>{c.estado !== "anulado" && <BotonAccion accion={anularCobroAction.bind(null, c.id)} motivo={`¿Por qué se anula el cobro ${c.numero}?`}>Anular</BotonAccion>}</td>
                   </tr>
@@ -201,6 +261,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
+          </>
         )
       )}
       <p className="text-[11px] text-gris-suave">
