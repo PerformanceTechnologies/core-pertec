@@ -9,7 +9,7 @@ import { avisar } from "./dialogos";
  * «Enlace de confirmación»: genera el enlace con que el proveedor confirma la OC (o pide modificarla) y lo copia,
  * para mandarlo por otro medio. Al enviar la OC por correo el enlace ya va como botón; esto es para lo demás.
  */
-export default function EnlaceOc({ id, ruta, texto = "Enlace de confirmación", ayuda = "El enlace con que el proveedor confirma la OC o pide modificarla, para mandarlo por otro medio" }: { id: string; ruta?: string; texto?: string; ayuda?: string }) {
+export default function EnlaceOc({ id, ruta, texto = "Enlace de confirmación", ayuda = "El enlace con que el proveedor confirma la OC o pide modificarla, para mandarlo por otro medio", className = BOTON_SEC }: { id: string; ruta?: string; texto?: string; ayuda?: string; className?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -30,14 +30,14 @@ export default function EnlaceOc({ id, ruta, texto = "Enlace de confirmación", 
 
   if (!url) {
     return (
-      <button type="button" onClick={generar} disabled={cargando} className={BOTON_SEC} title={ayuda}>
+      <button type="button" onClick={generar} disabled={cargando} className={className} title={ayuda}>
         {cargando ? <IconLoader2 size={14} className="animate-spin" /> : <IconLink size={14} />} {texto}
       </button>
     );
   }
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-borde bg-superficie py-1 pl-2.5 pr-1 text-xs">
-      <a href={url} target="_blank" rel="noopener" className="max-w-[18rem] truncate font-mono text-naranjo hover:underline">{url}</a>
+      <a href={url} target="_blank" rel="noopener" className="min-w-0 max-w-[18rem] truncate font-mono text-naranjo hover:underline">{url}</a>
       <button
         type="button"
         onClick={async () => { await navigator.clipboard.writeText(url).catch(() => null); setCopiado(true); }}

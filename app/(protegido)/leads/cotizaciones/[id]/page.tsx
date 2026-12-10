@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconAlertTriangle, IconArrowLeft, IconCheck, IconDownload, IconFileTypePdf, IconTargetArrow, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowLeft, IconBan, IconCheck, IconCopy, IconDownload, IconFileTypePdf, IconSend, IconTargetArrow, IconThumbDown, IconTrash } from "@tabler/icons-react";
+import MenuOpciones from "@/components/MenuOpciones";
 import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
@@ -10,7 +11,7 @@ import { TARJETA } from "@/lib/estilos";
 import { aceptarCotizacionAction, cambiarEstadoCotizacionAction, nuevaVersionCotizacionAction } from "../../../gestion-financiera/acciones-ventas";
 import { Chip, Seccion } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import EditorCotizacion from "@/components/leads/EditorCotizacion";
 import EntregaDevolucion from "@/components/fin/EntregaDevolucion";
 import { panelDeHito } from "@/lib/fin/arriendo-registros";
@@ -59,7 +60,6 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
 
       {/* Acciones (cadena del documento) */}
       <div className="flex flex-wrap items-center gap-2">
-        {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={BOTON_SEC}>Marcar enviada</BotonAccion>}
         {editable && c.extensionHitoId && (
           <ConVentana boton={<><IconCheck size={15} /> Aceptar extensión</>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={BOTON}>
             {(
@@ -101,36 +101,42 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             )}
           </ConVentana>
         )}
-        <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> Ver PDF</a>
-        <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
         {editable && <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} />}
         {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto="Enviar copia por correo" />}
-        {/* Lo que cambia el estado va en su propia fila, separado de lo que se hace con el documento. */}
-        <span aria-hidden className="h-0 basis-full" />
-        {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?">Rechazada</BotonAccion>}
-        {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada.">Nueva versión</BotonAccion>}
-        {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?">Anular</BotonAccion>}
-        <ConVentana boton={<><IconTargetArrow size={14} /> {c.oportunidadId ? "Cambiar lead" : "Asignar a un lead"}</>} titulo={`Lead de ${c.numero}`} descripcion="Sirve para ver esta cotización dentro del lead. No cambia hitos ni montos." ancho="max-w-md" className={BOTON_SEC}>
-          {(
-            <FormAccion accion={asignarLeadACotizacionAction.bind(null, id)} textoBoton="Guardar">
-              <Campo etiqueta="Lead"><select name="oportunidadId" defaultValue={c.oportunidadId ?? ""} className={CAMPO}><option value="">Sin lead</option>{com.oportunidades.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}</select></Campo>
-            </FormAccion>
+        {/* A la vista solo lo principal (naranjo); lo demás, en «Opciones». */}
+        <MenuOpciones className="ml-auto">
+          <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> Ver PDF</a>
+          <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
+          {editable && <div data-quedar><EnlaceOc id={id} ruta={`/api/leads/cotizaciones/${id}/enlace`} texto="Copiar enlace de aceptación" className={ITEM_MENU} ayuda="El enlace con que el cliente acepta la cotización o pide modificarla, para mandarlo por otro medio (por correo ya va como botón)" /></div>}
+          <SubirDocumentacion entidadTipo="cotizacion" entidadId={id} destino={`Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`} className={ITEM_MENU} />
+          <ConVentana boton={<><IconTargetArrow size={15} className="text-gris" /> {c.oportunidadId ? "Cambiar lead" : "Asignar a un lead"}</>} titulo={`Lead de ${c.numero}`} descripcion="Sirve para ver esta cotización dentro del lead. No cambia hitos ni montos." ancho="max-w-md" className={ITEM_MENU}>
+            {(
+              <FormAccion accion={asignarLeadACotizacionAction.bind(null, id)} textoBoton="Guardar">
+                <Campo etiqueta="Lead"><select name="oportunidadId" defaultValue={c.oportunidadId ?? ""} className={CAMPO}><option value="">Sin lead</option>{com.oportunidades.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}</select></Campo>
+              </FormAccion>
+            )}
+          </ConVentana>
+          {(c.estado === "borrador" || editable || (c.estado !== "aceptada" && c.estado !== "reemplazada")) && <hr className="my-1 border-borde" />}
+          {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={ITEM_MENU}><IconSend size={15} className="text-gris" /> Marcar enviada</BotonAccion>}
+          {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada." className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Nueva versión</BotonAccion>}
+          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?" className={ITEM_MENU}><IconThumbDown size={15} className="text-gris" /> Marcar rechazada</BotonAccion>}
+          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?" className={ITEM_MENU}><IconBan size={15} className="text-gris" /> Anular</BotonAccion>}
+          {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
+          {ctx.usuario.rol === "admin" && (
+            <>
+              <hr className="my-1 border-borde" />
+              <BotonAccion
+                accion={(hitos.length > 0 ? eliminarCotizacionConHitosAction : eliminarCotizacionAction).bind(null, id)}
+                motivo={hitos.length > 0 ? `¿Por qué se elimina? Se borrarán también sus ${hitos.length} hito(s) de venta` : "¿Por qué se elimina esta cotización?"}
+                titulo="Eliminar (solo administrador)"
+                volverA={`${RUTA_LEADS}?ver=cotizaciones`}
+                className={`${ITEM_MENU} !text-alerta hover:!bg-rose-500/[0.08]`}
+              >
+                <IconTrash size={15} /> {hitos.length > 0 ? "Eliminar cotización y sus hitos" : "Eliminar"}
+              </BotonAccion>
+            </>
           )}
-        </ConVentana>
-        <span className="flex-1" />
-        {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
-        {ctx.usuario.rol === "admin" && (
-          <BotonAccion
-            accion={(hitos.length > 0 ? eliminarCotizacionConHitosAction : eliminarCotizacionAction).bind(null, id)}
-            motivo={hitos.length > 0 ? `¿Por qué se elimina? Se borrarán también sus ${hitos.length} hito(s) de venta` : "¿Por qué se elimina esta cotización?"}
-            titulo="Eliminar (solo administrador)"
-            volverA={`${RUTA_LEADS}?ver=cotizaciones`}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50"
-          >
-            <IconTrash size={14} /> {hitos.length > 0 ? "Eliminar cotización y sus hitos" : "Eliminar"}
-          </BotonAccion>
-        )}
-        <SubirDocumentacion entidadTipo="cotizacion" entidadId={id} destino={`Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`} />
+        </MenuOpciones>
       </div>
 
       {/* Cadena: oportunidad · proyecto · hitos */}
@@ -144,13 +150,8 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       )}
 
       {/* El enlace con que el cliente acepta o pide modificar (va como botón en el correo; aquí, para copiarlo) y su estado. */}
-      {(editable || enlace) && (
+      {enlace && (
         <div className="space-y-2">
-          {editable && (
-            <div className="flex flex-wrap items-center gap-2">
-              <EnlaceOc id={id} ruta={`/api/leads/cotizaciones/${id}/enlace`} texto="Enlace de aceptación" ayuda="El enlace con que el cliente acepta la cotización o pide modificarla, para mandarlo por otro medio (por correo ya va como botón)" />
-            </div>
-          )}
           {enlace && (() => {
             const cuando = (iso: string) => new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" });
             if (enlace.respuesta === "modificacion")

@@ -110,9 +110,9 @@ function Formulario({ entidadTipo, entidadId, destino, cerrar }: { entidadTipo: 
   );
 }
 
-export default function SubirDocumentacion({ entidadTipo, entidadId, destino }: { entidadTipo: string; entidadId: string; destino: string }) {
+export default function SubirDocumentacion({ entidadTipo, entidadId, destino, className = BOTON_SEC }: { entidadTipo: string; entidadId: string; destino: string; className?: string }) {
   return (
-    <ConVentana boton={<><IconCloudUpload size={15} /> Documentación</>} titulo="Subir documentación" descripcion="Respaldo u orden de compra, directo a SharePoint." className={BOTON_SEC} ancho="max-w-xl">
+    <ConVentana boton={<><IconCloudUpload size={15} /> Documentación</>} titulo="Subir documentación" descripcion="Respaldo u orden de compra, directo a SharePoint." className={className} ancho="max-w-xl">
       {(cerrar) => <Formulario entidadTipo={entidadTipo} entidadId={entidadId} destino={destino} cerrar={cerrar} />}
     </ConVentana>
   );
