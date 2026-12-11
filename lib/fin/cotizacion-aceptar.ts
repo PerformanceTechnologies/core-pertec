@@ -34,6 +34,32 @@ export async function aceptarCotizacionCon(ctx: ContextoFin, id: string, fd: For
   // La parte exenta se reparte entre los hitos en proporción a su neto (el último se lleva el redondeo).
   const exentoCot = Math.max(0, Math.min(neto, Number(c.exento ?? 0)));
 
+  // Si la cotización ya tiene hitos (se devolvió a borrador para corregirla), no se crean otros: se confirman los que
+  // hay con la fecha y la OC de ahora, y, cuando es uno solo y sin factura, se ajusta su monto a la cotización.
+  const { data: existentes, error: ee } = await supabaseAdmin.from("fin_hitos").select("id, proyecto_id, neto").eq("cotizacion_id", id).eq("empresa_id", ctx.empresa.id).eq("anulado", false);
+  revienta("revisar los hitos de la cotización", ee);
+  if (existentes && existentes.length > 0) {
+    const proyectoExistente = (existentes[0].proyecto_id as string | null) ?? (c.proyecto_id as string | null);
+    for (const h of existentes) {
+      const cambio: Record<string, unknown> = { fecha_aceptacion: fecha, ...(oc ? { oc_cliente_numero: oc, oc_cliente_fecha: fecha } : {}) };
+      if (existentes.length === 1 && Number(h.neto) !== neto) {
+        const { data: docs } = await supabaseAdmin.from("fin_documento_hitos").select("hito_id").eq("hito_id", h.id as string).limit(1);
+        if (!docs || docs.length === 0) { cambio.neto = neto; cambio.exento = exentoCot; }
+      }
+      const { error: eu } = await supabaseAdmin.from("fin_hitos").update(cambio).eq("id", h.id as string);
+      revienta("confirmar el hito", eu);
+    }
+    const { error: ec } = await supabaseAdmin.from("fin_cotizaciones").update({ estado: "aceptada", fecha_aceptacion: fecha, oc_cliente_numero: oc, proyecto_id: proyectoExistente, actualizado_en: ahora() }).eq("id", id);
+    revienta("aceptar la cotización", ec);
+    if (c.oportunidad_id) {
+      await supabaseAdmin.from("fin_oportunidades").update({ etapa: "ganada", probabilidad: 100, proyecto_id: proyectoExistente, actualizado_en: ahora() }).eq("id", c.oportunidad_id as string);
+    }
+    await auditar(ctx, "fin_cotizaciones", id, "aceptar", `Aceptada de nuevo el ${fecha}: se mantienen los ${existentes.length} hito(s) que ya tenía${oc ? `, OC ${oc}` : ""}`);
+    await registrarEvento(ctx, "cotizacion_aceptada", "cotizacion", id, { hitos: 0, reaceptada: true, neto });
+    refrescar();
+    return { ok: true, id: proyectoExistente ?? undefined };
+  }
+
   let proyectoId = uuid(fd.get("proyectoId")) ?? (c.proyecto_id as string | null);
   if (!proyectoId) {
     let nombre = texto(fd, "nombreProyecto", 120) ?? String(c.titulo);
