@@ -106,7 +106,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
                       <select name="proyectoId" className={CAMPO} defaultValue=""><option value="">Crear uno nuevo</option>{v.proyectos.filter((p) => p.estado === "activo" && !p.esGeneral).map((p) => { const i = infoProyecto(p, v.contrapartes); return <option key={p.id} value={p.id} title={i.datos.map((d) => `${d.etiqueta}: ${d.valor}`).join("\n")}>{i.codigo} · {p.nombre}</option>; })}</select>
                     </Campo>
                     <Campo etiqueta="Nombre del proyecto nuevo"><input name="nombreProyecto" defaultValue={c.titulo} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Tipo de proyecto"><select name="tipoProyecto" defaultValue={c.tipo === "arriendo" ? "arriendo" : "contrato"} className={CAMPO}><option value="contrato">Contrato</option><option value="spot">Spot</option><option value="arriendo">Arriendo</option></select></Campo>
+                    <Campo etiqueta="Tipo de proyecto"><select name="tipoProyecto" defaultValue={c.tipo === "arriendo" ? "arriendo" : c.tipo === "venta" ? "venta" : "contrato"} className={CAMPO}><option value="contrato">Contrato</option><option value="spot">Spot</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
                   </div>
                 )}
                 <fieldset className="space-y-2 rounded-xl border border-borde p-3">

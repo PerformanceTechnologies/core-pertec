@@ -13,7 +13,7 @@ export const ETAPAS_OPORTUNIDAD = [
 export type EtapaOportunidad = (typeof ETAPAS_OPORTUNIDAD)[number]["clave"];
 
 export const ETIQUETA_TIPO_VENTA: Record<string, string> = { servicio: "Servicio", arriendo: "Arriendo", venta: "Venta" };
-export const ETIQUETA_TIPO_PROYECTO: Record<string, string> = { contrato: "Contrato", spot: "Spot", arriendo: "Arriendo", interno: "Interno" };
+export const ETIQUETA_TIPO_PROYECTO: Record<string, string> = { contrato: "Contrato", spot: "Spot", arriendo: "Arriendo", venta: "Venta", interno: "Interno" };
 /** Nombre visible de un tipo de proyecto, también de los creados a mano («obra_civil» → «Obra civil»). */
 export const etiquetaTipoProyecto = (t: string) => ETIQUETA_TIPO_PROYECTO[t] ?? (t.charAt(0).toUpperCase() + t.slice(1)).replace(/_/g, " ");
 /** Un tipo escrito a mano, como se guarda: minúsculas, sin tildes, con guion bajo. */
