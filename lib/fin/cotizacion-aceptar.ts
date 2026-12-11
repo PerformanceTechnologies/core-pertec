@@ -37,12 +37,12 @@ export async function aceptarCotizacionCon(ctx: ContextoFin, id: string, fd: For
   let proyectoId = uuid(fd.get("proyectoId")) ?? (c.proyecto_id as string | null);
   if (!proyectoId) {
     let nombre = texto(fd, "nombreProyecto", 120) ?? String(c.titulo);
-    const tipoProyecto = String(fd.get("tipoProyecto") ?? (c.tipo === "arriendo" ? "arriendo" : "contrato"));
+    const tipoProyecto = String(fd.get("tipoProyecto") ?? (c.tipo === "arriendo" ? "arriendo" : c.tipo === "venta" ? "venta" : "contrato"));
     if (tipoProyecto === "spot" && !/^spot\s*-/i.test(nombre)) nombre = `Spot - ${nombre}`;
     const codigo = await siguienteNumero(ctx.empresa.id, "proyecto", "PRY", 4);
     const { data, error } = await supabaseAdmin
       .from("fin_proyectos")
-      .insert({ empresa_id: ctx.empresa.id, codigo, nombre, tipo: ["contrato", "spot", "arriendo", "interno"].includes(tipoProyecto) ? tipoProyecto : "contrato", mandante_id: c.cliente_id, creado_por: ctx.usuario.correo })
+      .insert({ empresa_id: ctx.empresa.id, codigo, nombre, tipo: ["contrato", "spot", "arriendo", "venta", "interno"].includes(tipoProyecto) ? tipoProyecto : "contrato", mandante_id: c.cliente_id, creado_por: ctx.usuario.correo })
       .select("id")
       .single();
     revienta("crear el proyecto", error);
