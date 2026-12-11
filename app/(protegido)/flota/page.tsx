@@ -66,10 +66,10 @@ export default async function TableroFlotaPage() {
     .sort((a, b) => a.listos / a.total - b.listos / b.total);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 max-lg:space-y-5">
       {/* ── Banda principal ── */}
-      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 sm:px-8">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-sm:px-5 max-lg:py-5 sm:px-8">
+        <div className="grid gap-8 max-lg:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Flota hoy
@@ -78,12 +78,12 @@ export default async function TableroFlotaPage() {
               {vehiculos.length === 0 ? "0" : `${Math.round((enUso / vehiculos.length) * 100)}%`}
               <span className="texto-banda-65 ml-3 text-2xl font-semibold sm:text-3xl">en uso</span>
             </p>
-            <p className="texto-banda-65 mt-3 text-sm">
+            <p className="texto-banda-65 mt-3 text-sm max-lg:hidden">
               {enUso} de {vehiculos.length} {vehiculos.length === 1 ? "vehículo asignado" : "vehículos asignados"} a un conductor. Este mes van{" "}
               {formatearMonto(costoMes)} en servicios.
             </p>
           </div>
-          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-5 rounded-xl border px-5 py-4 sm:grid-cols-4 lg:min-w-[34rem]">
+          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-5 max-lg:gap-y-3 rounded-xl border px-5 py-4 max-lg:px-4 max-lg:py-3 sm:grid-cols-4 lg:min-w-[34rem]">
             <Cifra etiqueta="Vehículos" valor={String(vehiculos.length)} href="/flota/vehiculos" />
             <Cifra etiqueta="Gasto del mes" valor={formatearMonto(costoMes)} href="/flota/costos?periodo=mes" />
             <Cifra etiqueta="Pendientes" valor={String(programados.length)} href="/flota/servicios" />
@@ -116,14 +116,14 @@ export default async function TableroFlotaPage() {
         </Link>
       </div>
 
-      <div className="grid gap-7 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="space-y-7">
+      <div className="grid gap-7 max-lg:gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="space-y-7 max-lg:space-y-5">
           {/* ── Estado de la flota ── */}
           <Seccion titulo="Estado de la flota" icono={<IconLayoutKanban size={15} />} enlace={{ href: "/flota/vehiculos", texto: "Ver vehículos" }}>
             {vehiculos.length === 0 ? (
               <Vacio>Sin vehículos todavía. Agrega el primero con «Nuevo vehículo».</Vacio>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {ESTADOS_TABLERO.map((e) => {
                   const n = vehiculos.filter((v) => v.estado === e).length;
                   const color = COLOR_ESTADO[e as keyof typeof COLOR_ESTADO];
@@ -131,7 +131,7 @@ export default async function TableroFlotaPage() {
                     <Link
                       key={e}
                       href={`/flota/vehiculos?estado=${e}`}
-                      className={`${TARJETA} relative block overflow-hidden p-4 transition hover:-translate-y-0.5 hover:border-naranjo/40`}
+                      className={`${TARJETA} relative block overflow-hidden p-4 max-lg:p-3.5 transition hover:-translate-y-0.5 hover:border-naranjo/40`}
                     >
                       <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
                       <p className="truncate text-sm font-bold text-tinta">{ETIQUETA_ESTADO[e]}</p>
@@ -164,7 +164,7 @@ export default async function TableroFlotaPage() {
                           {[v.conductor ?? "Sin conductor", v.faena, v.odometro !== null ? `${formatearNumero(v.odometro)} ${v.unidadOdometro}` : null].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <ChipEstado estado={v.estado} />
+                      <span className="max-sm:hidden"><ChipEstado estado={v.estado} /></span>
                     </Link>
                   </li>
                 ))}
@@ -208,7 +208,7 @@ export default async function TableroFlotaPage() {
               <div className={`${TARJETA} flex flex-col items-center gap-2 px-6 py-10 text-center`}>
                 <IconCircleCheck size={34} stroke={1.5} className="text-emerald-500" />
                 <p className="text-sm font-semibold text-tinta">Todo en orden</p>
-                <p className="text-xs text-gris">Documentación completa y sin mantenciones pendientes.</p>
+                <p className="text-xs text-gris max-lg:hidden">Documentación completa y sin mantenciones pendientes.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -290,7 +290,7 @@ function Seccion({ titulo, icono, enlace, children }: { titulo: string; icono: R
         </h2>
         <span className="h-px flex-1 bg-borde" />
         {enlace && (
-          <Link href={enlace.href} className="inline-flex items-center gap-1 text-[11px] font-semibold text-gris transition hover:text-naranjo">
+          <Link href={enlace.href} className="inline-flex items-center gap-1 text-[11px] font-semibold text-gris transition hover:text-naranjo max-lg:min-h-11">
             {enlace.texto} <IconArrowRight size={13} />
           </Link>
         )}
@@ -312,7 +312,7 @@ function Grupo({ titulo, cuenta, tono, href, children }: { titulo: string; cuent
           {titulo} · {cuenta}
         </p>
         {href && (
-          <Link href={href} className="text-[11px] font-semibold text-gris hover:text-naranjo">
+          <Link href={href} className="text-[11px] font-semibold text-gris hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
             Ver todo
           </Link>
         )}

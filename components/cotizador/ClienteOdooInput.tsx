@@ -100,7 +100,7 @@ export default function ClienteOdooInput({
           setAbierto(true);
         }}
         onFocus={() => setAbierto(true)}
-        className="mt-1 h-9 w-full rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
+        className="mt-1 h-9 w-full max-lg:h-11 rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
       />
 
       {abierto && !disabled && (
@@ -114,7 +114,7 @@ export default function ClienteOdooInput({
                 key={c.id}
                 type="button"
                 onClick={() => seleccionar(c)}
-                className="block w-full px-3 py-2 text-left text-sm text-tinta hover:bg-crema"
+                className="block w-full px-3 py-2 text-left text-sm text-tinta hover:bg-crema max-lg:min-h-11"
               >
                 {c.nombre}
                 {(c.rut || c.ciudad) && (

@@ -270,7 +270,7 @@ export default function PanelDePresupuesto({
 
       {cambios.length > 0 && (
         <details className="mt-3 text-xs text-gris">
-          <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 font-bold uppercase tracking-wide text-gris hover:text-azul">
+          <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 font-bold uppercase tracking-wide text-gris hover:text-azul max-lg:min-h-11">
             <IconHistory size={14} />
             Cambios del presupuesto
           </summary>

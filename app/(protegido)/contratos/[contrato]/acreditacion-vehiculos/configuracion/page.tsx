@@ -42,7 +42,7 @@ export default async function ConfiguracionDeVehiculosPage({
       </Link>
 
       <h1 className="titular mt-1 text-3xl text-azul">Configuración</h1>
-      <p className="mt-1 max-w-3xl text-sm text-gris">
+      <p className="mt-1 max-w-3xl text-sm text-gris max-lg:hidden">
         Los tipos de vehículo y los documentos que pide cada uno. Un cambio acá se aplica de inmediato a todos
         los vehículos de ese tipo. El nombre, la fecha de inicio y el administrador del contrato son los mismos
         de Acreditación Personas y se editan allá.

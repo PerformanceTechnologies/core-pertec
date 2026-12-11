@@ -80,10 +80,10 @@ export default function Documentacion({
   const ocultos = filas.filter((f) => f.noAplica);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:space-y-3">
       {/* ── Resumen: los contadores también filtran ── */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
-        <div className="banda-contraste rounded-2xl p-5">
+      <div className="grid grid-cols-3 gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+        <div className="banda-contraste rounded-2xl p-5 max-sm:col-span-3 max-sm:p-4">
           <p className="texto-banda-45 text-[10px] font-semibold uppercase tracking-[0.14em]">Documentación al día</p>
           <p className="texto-banda mt-1 font-condensed text-4xl font-bold tabular-nums">{pct}%</p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
@@ -99,11 +99,11 @@ export default function Documentacion({
               key={f.k}
               type="button"
               onClick={() => setFiltro(on ? "todos" : f.k)}
-              className={`${TARJETA} p-4 text-left transition hover:-translate-y-0.5 hover:border-naranjo/40 ${on ? "border-naranjo ring-2 ring-naranjo/15" : ""}`}
+              className={`${TARJETA} p-4 max-sm:p-3 text-left transition hover:-translate-y-0.5 hover:border-naranjo/40 ${on ? "border-naranjo ring-2 ring-naranjo/15" : ""}`}
             >
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gris">{f.texto}</p>
-              <p className={`mt-1 font-condensed text-3xl font-bold tabular-nums ${n > 0 ? f.tono : "text-gris-suave"}`}>{n}</p>
-              <p className="text-[11px] text-gris-suave">{on ? "Filtrando · tocar para quitar" : "Tocar para filtrar"}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gris max-lg:truncate">{f.texto}</p>
+              <p className={`mt-1 font-condensed text-3xl max-sm:text-2xl font-bold tabular-nums ${n > 0 ? f.tono : "text-gris-suave"}`}>{n}</p>
+              <p className="text-[11px] text-gris-suave max-lg:hidden">{on ? "Filtrando · tocar para quitar" : "Tocar para filtrar"}</p>
             </button>
           );
         })}
@@ -111,7 +111,7 @@ export default function Documentacion({
 
       {/* ── Sección ── */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex gap-1 rounded-xl border border-borde bg-superficie p-1">
+        <div className="inline-flex gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:w-full max-lg:[&>*]:flex-1 max-lg:[&>*]:justify-center">
           {(Object.keys(ETIQUETA_SECCION) as SeccionDocumento[]).map((s) => {
             const a = avanceDocumentos(secciones[s]);
             return (
@@ -119,7 +119,7 @@ export default function Documentacion({
                 key={s}
                 type="button"
                 onClick={() => setSeccion(s)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 max-lg:min-h-11 text-sm font-semibold transition ${
                   seccion === s ? "bg-tinta text-superficie" : "text-gris hover:bg-tinta/[0.05] hover:text-tinta"
                 }`}
               >
@@ -132,7 +132,7 @@ export default function Documentacion({
           })}
         </div>
         {filtro !== "todos" && (
-          <button type="button" onClick={() => setFiltro("todos")} className="inline-flex items-center gap-1 rounded-full bg-naranjo/10 px-3 py-1 text-xs font-semibold text-naranjo">
+          <button type="button" onClick={() => setFiltro("todos")} className="inline-flex items-center gap-1 rounded-full bg-naranjo/10 px-3 py-1 max-lg:min-h-11 text-xs font-semibold text-naranjo">
             {FILTROS.find((f) => f.k === filtro)!.texto} <IconX size={13} />
           </button>
         )}
@@ -188,13 +188,13 @@ function Pie({
   return (
     <div className="flex flex-wrap items-center gap-3 border-t border-borde bg-tinta/[0.015] px-5 py-3">
       {editable && !agregando && (
-        <button type="button" onClick={() => setAgregando(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-cian hover:underline">
+        <button type="button" onClick={() => setAgregando(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-cian hover:underline max-lg:min-h-11">
           <IconPlus size={15} /> Agregar otro documento
         </button>
       )}
       {agregando && (
         <form action={agregar} className="flex flex-1 flex-wrap items-center gap-2">
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus placeholder="Nombre del documento" className={`${CAMPO} min-w-56 flex-1`} />
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus placeholder="Nombre del documento" className={`${CAMPO} min-w-56 flex-1 max-lg:min-w-0 max-lg:basis-full`} />
           <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-azul px-4 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
             Agregar
           </button>
@@ -204,7 +204,7 @@ function Pie({
         </form>
       )}
       {ocultos > 0 && (
-        <button type="button" onClick={alternar} className="ml-auto text-xs font-semibold text-gris hover:text-tinta">
+        <button type="button" onClick={alternar} className="ml-auto text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11">
           {verOcultos ? "Ocultar los que no aplican" : `Ver ${ocultos} que no ${ocultos === 1 ? "aplica" : "aplican"}`}
         </button>
       )}
@@ -274,7 +274,7 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
         : "No vence";
 
   return (
-    <li className={`grid items-center gap-x-4 gap-y-2 px-5 py-3.5 transition hover:bg-tinta/[0.015] md:grid-cols-[minmax(0,1fr)_auto] ${fila.noAplica ? "opacity-55" : ""}`}>
+    <li className={`grid items-center gap-x-4 gap-y-2 px-5 py-3.5 max-sm:px-4 transition hover:bg-tinta/[0.015] md:grid-cols-[minmax(0,1fr)_auto] ${fila.noAplica ? "opacity-55" : ""}`}>
       <div className="flex min-w-0 items-start gap-3">
         <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${e.tono}`}>
           <e.Icono size={18} stroke={1.75} />
@@ -286,7 +286,7 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pl-12 md:justify-end md:pl-0">
+      <div className="flex flex-wrap items-center gap-2 pl-12 max-sm:pl-0 md:justify-end md:pl-0">
         {!fila.noAplica && fila.pideFecha && editable && (
           <input
             type="date"
@@ -295,7 +295,7 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
             title="Fecha de vencimiento"
             aria-label={`Vencimiento de ${fila.nombre}`}
             onBlur={(ev) => ev.target.value !== (fila.vence ?? "") && correr(() => fechaDocumentoAction(ref, ev.target.value || null))}
-            className="h-9 rounded-lg border border-borde bg-superficie px-2.5 text-xs text-tinta transition hover:border-naranjo/50 focus:border-cian focus:outline-none disabled:opacity-60"
+            className="h-9 max-lg:h-11 rounded-lg border border-borde bg-superficie px-2.5 text-xs text-tinta transition hover:border-naranjo/50 focus:border-cian focus:outline-none disabled:opacity-60"
           />
         )}
 
@@ -304,20 +304,20 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
             <IconLoader2 size={14} className="animate-spin" /> Subiendo…
           </span>
         ) : fila.tieneArchivo ? (
-          <span className="inline-flex h-9 max-w-64 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] pl-2.5 pr-1.5">
+          <span className="inline-flex h-9 max-lg:h-11 max-w-64 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] pl-2.5 pr-1.5">
             <IconFileCheck size={15} className="shrink-0 text-emerald-600" />
             <button type="button" onClick={ver} className="truncate text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300" title={fila.archivoNombre ?? "Ver archivo"}>
               {fila.archivoNombre ?? "Ver archivo"}
             </button>
             {editable && (
               <>
-                <button type="button" onClick={() => entrada.current?.click()} className="shrink-0 rounded px-1 text-[11px] font-semibold text-gris hover:text-tinta">
+                <button type="button" onClick={() => entrada.current?.click()} className="shrink-0 rounded px-1 max-lg:py-2.5 text-[11px] font-semibold text-gris hover:text-tinta">
                   Cambiar
                 </button>
                 <button
                   type="button"
                   onClick={() => confirm("¿Quitar el archivo de este documento?") && correr(() => quitarArchivoDocumentoAction(vehiculoId, fila.documentoId!))}
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded text-gris-suave hover:text-rose-500"
+                  className="grid h-6 w-6 max-lg:h-9 max-lg:w-9 shrink-0 place-items-center rounded text-gris-suave hover:text-rose-500"
                   aria-label="Quitar archivo"
                 >
                   <IconX size={13} />
@@ -330,7 +330,7 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
             type="button"
             onClick={() => entrada.current?.click()}
             disabled={ocupado}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-naranjo/50 px-3 text-xs font-semibold text-naranjo transition hover:bg-naranjo/[0.06] disabled:opacity-60"
+            className="inline-flex h-9 max-lg:h-11 items-center gap-1.5 rounded-lg border border-dashed border-naranjo/50 px-3 text-xs font-semibold text-naranjo transition hover:bg-naranjo/[0.06] disabled:opacity-60"
           >
             <IconFileUpload size={15} /> Subir archivo
           </button>
@@ -339,11 +339,11 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
 
         {editable &&
           (fila.noAplica ? (
-            <button type="button" disabled={ocupado} onClick={() => correr(() => noAplicaDocumentoAction(ref, false))} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-gris hover:text-tinta">
+            <button type="button" disabled={ocupado} onClick={() => correr(() => noAplicaDocumentoAction(ref, false))} className="inline-flex h-9 max-lg:h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-gris hover:text-tinta">
               <IconArrowBackUp size={15} /> Volver a pedir
             </button>
           ) : fila.tipoId ? (
-            <button type="button" title="No aplica a este vehículo" disabled={ocupado} onClick={() => correr(() => noAplicaDocumentoAction(ref, true))} className="grid h-9 w-9 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500">
+            <button type="button" title="No aplica a este vehículo" disabled={ocupado} onClick={() => correr(() => noAplicaDocumentoAction(ref, true))} className="grid h-9 w-9 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500">
               <IconTrash size={16} />
             </button>
           ) : (
@@ -352,7 +352,7 @@ function Fila({ vehiculoId, fila, editable }: { vehiculoId: string; fila: FilaDo
               title="Eliminar"
               disabled={ocupado}
               onClick={() => confirm(`¿Eliminar «${fila.nombre}»${fila.tieneArchivo ? " y su archivo" : ""}?`) && correr(() => eliminarDocumentoAction(vehiculoId, fila.documentoId!))}
-              className="grid h-9 w-9 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500"
+              className="grid h-9 w-9 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500"
             >
               <IconTrash size={16} />
             </button>

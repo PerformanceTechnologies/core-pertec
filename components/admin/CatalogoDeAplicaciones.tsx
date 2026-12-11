@@ -14,13 +14,18 @@ import { clasesInsigniaColor, clasesInsigniaEstado, etiquetaEstado } from "@/lib
 import { obtenerIcono } from "@/lib/iconos";
 import { iconoDeModulo } from "@/lib/iconos-menu";
 import type { GrupoDelCatalogo } from "@/lib/menu-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import BotonEliminar from "@/components/BotonEliminar";
+import MasAcciones from "@/components/fin/MasAcciones";
 
 const CELDA = "px-4 py-3 align-middle";
 const CABECERA = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta/65";
 const BOTON_ORDEN =
   "grid h-9 w-9 place-items-center rounded-lg text-tinta/50 transition hover:bg-tinta/5 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-tinta/50";
+
+/** Subir/bajar dentro del «⋯» del celular: más grandes, para el pulgar. */
+const BOTON_ORDEN_MOVIL =
+  "grid h-11 w-full place-items-center rounded-lg border border-borde text-tinta/60 transition disabled:cursor-not-allowed disabled:opacity-25";
 
 /** El ícono de un grupo: el de su módulo, o uno propio para los grupos que no son módulos. */
 function iconoDeGrupo(slug: string): Icon {
@@ -82,11 +87,60 @@ export default function CatalogoDeAplicaciones({
                     {grupo.apps.length === 1 ? "1 aplicación" : `${grupo.apps.length} aplicaciones`}
                   </span>
                 </h2>
-                <p className="text-xs text-tinta/60">{grupo.nota}</p>
+                <p className="text-xs text-tinta/60 max-lg:hidden">{grupo.nota}</p>
               </div>
             </div>
 
-            <div className={`${TARJETA} overflow-x-auto`}>
+            {/* Celular: una tarjeta por aplicación; tocarla abre su edición y lo demás va en «⋯». */}
+            <ul className={LISTA_MOVIL}>
+              {grupo.apps.map((app, indice) => {
+                const asignados = usuariosPorApp?.get(app.id) ?? 0;
+                return (
+                  <li key={app.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
+                    <Link href={`/aplicaciones/${app.id}`} aria-label={`Editar ${app.nombre}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                      <FichaDeApp icono={obtenerIcono(app.icono)} clases={clasesInsigniaColor(app.color)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="min-w-0 truncate font-semibold text-tinta">{app.nombre}</span>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${estaPausada(app.slug) ? "bg-tinta/10 text-tinta/70" : clasesInsigniaEstado(app.estado)}`}>
+                            {estaPausada(app.slug) ? "En pausa" : etiquetaEstado(app.estado)}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-gris">
+                          {app.tipo === "interna" ? "Interna" : "Externa"} · {app.url}
+                          {usuariosPorApp !== null && ` · ${asignados} ${asignados === 1 ? "persona" : "personas"}`}
+                        </span>
+                      </span>
+                    </Link>
+                    <MasAcciones>
+                      {conOrden && (
+                        <span className="flex gap-1.5">
+                          <form action={mover} className="flex-1">
+                            <input type="hidden" name="id" value={app.id} />
+                            <input type="hidden" name="direccion" value="arriba" />
+                            <input type="hidden" name="entre" value={idsDelGrupo} />
+                            <button type="submit" disabled={indice === 0} aria-label={`Subir ${app.nombre}`} className={BOTON_ORDEN_MOVIL}>
+                              <IconChevronUp size={16} stroke={2} aria-hidden />
+                            </button>
+                          </form>
+                          <form action={mover} className="flex-1">
+                            <input type="hidden" name="id" value={app.id} />
+                            <input type="hidden" name="direccion" value="abajo" />
+                            <input type="hidden" name="entre" value={idsDelGrupo} />
+                            <button type="submit" disabled={indice === grupo.apps.length - 1} aria-label={`Bajar ${app.nombre}`} className={BOTON_ORDEN_MOVIL}>
+                              <IconChevronDown size={16} stroke={2} aria-hidden />
+                            </button>
+                          </form>
+                        </span>
+                      )}
+                      <BotonEliminar accion={eliminar} id={app.id} nombre={app.nombre} mensajeConfirmacion={`¿Eliminar "${app.nombre}" del catálogo?`} />
+                    </MasAcciones>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-x-auto`}>
               <table className="w-full min-w-[840px] table-fixed text-left text-sm">
                 <caption className="sr-only">Aplicaciones de {grupo.titulo}</caption>
                 <colgroup>

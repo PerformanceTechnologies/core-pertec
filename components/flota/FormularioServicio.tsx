@@ -123,10 +123,11 @@ export default function FormularioServicio({
         titulo="Registrar servicio"
         descripcion="Mantenciones, reparaciones, combustible y otros gastos. Suman al costo del vehículo."
         ancho="max-w-4xl"
+        completaEnMovil
       >
         <form action={enviar} className="grid gap-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
           {/* Resumen en vivo de lo que se va a guardar. */}
-          <aside className="lg:sticky lg:top-0 lg:self-start">
+          <aside className="max-lg:hidden lg:sticky lg:top-0 lg:self-start">
             <div className="banda-contraste space-y-4 rounded-2xl p-5">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">Resumen</span>
               <div>
@@ -235,8 +236,8 @@ export default function FormularioServicio({
             </Seccion>
 
             {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
-            <div className="flex justify-end gap-2 border-t border-borde pt-4">
-              <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
+            <div className="flex justify-end gap-2 border-t border-borde pt-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-5 max-lg:bg-superficie max-lg:px-5 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:[&>*]:flex-1">
+              <button type="button" onClick={() => setAbierta(false)} className="max-lg:min-h-11 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
                 Cancelar
               </button>
               <BotonGuardar pendiente={pendiente}>Guardar servicio</BotonGuardar>

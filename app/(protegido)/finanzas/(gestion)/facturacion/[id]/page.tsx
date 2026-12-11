@@ -6,6 +6,7 @@ import { clientesParaDte, configuracionDte, obtenerEmision } from "@/lib/fin/dte
 import { COD_REF, ETIQUETA_ESTADO_SII, IND_TRASLADO, NOMBRE_DTE, TIPOS_REFERENCIA, TIPO_DESPACHO, calcularTotales, montoLinea } from "@/lib/fin/dte/modelo";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import {
   consultarEstadoDteAction, descartarBorradorAction, ligarGuiaAction, emitirDteAction, guardarBorradorDteAction, resolverEnvioAction, verificarEnvioAction,
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
@@ -15,7 +16,7 @@ import { avisoBloqueo } from "@/components/fin/dte/aviso";
 import { TONO_EMISION, TONO_SII } from "@/components/fin/dte/tonos";
 import { Chip, Seccion } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +47,13 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
       <div className="space-y-4">
         <Link href={`${RUTA}?ver=borradores`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Borradores</Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="flex-1 text-xl font-extrabold text-tinta">{NOMBRE_DTE[em.tipoDte]} · {em.estado === "error" ? "con error" : "borrador"}</h1>
+          <h1 className="flex-1 text-xl font-extrabold text-tinta max-lg:basis-full">{NOMBRE_DTE[em.tipoDte]} · {em.estado === "error" ? "con error" : "borrador"}</h1>
           <a href={`/api/finanzas/dte/${em.id}/vista-previa`} target="_blank" rel="noopener" className={BOTON_SEC} title="Cómo queda el documento con lo guardado. Sin folio ni valor tributario: eso lo asigna el SII al emitir.">
             <IconFileTypePdf size={15} /> Vista previa PDF
           </a>
           <BotonAccion accion={descartarBorradorAction.bind(null, em.id)} motivo="¿Por qué se descarta este borrador?" volverA={`${RUTA}?ver=borradores`}>Descartar</BotonAccion>
         </div>
-        <p className="-mt-2 text-[12px] text-gris">La vista previa muestra lo último guardado: si cambiaste algo, guarda el borrador antes de abrirla.</p>
+        <p className="-mt-2 text-[12px] text-gris max-lg:hidden">La vista previa muestra lo último guardado: si cambiaste algo, guarda el borrador antes de abrirla.</p>
         {em.error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/[0.08] px-3.5 py-2.5 text-[13px] text-alerta"><IconAlertTriangle size={16} className="mt-px shrink-0" /> <span><strong>SimpleFactura lo rechazó:</strong> {em.error} Corrige y vuelve a emitir: no salió nada al SII.</span></p>}
         <EditorDte
           inicial={d}
@@ -76,13 +77,26 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
   const estadoSii = em.estadoSii ?? "pendiente";
   const esFactura = em.tipoDte === 33 || em.tipoDte === 34;
   const ncHref = em.documentoId ? `${RUTA}/nuevo?tipo=61&ref=${em.documentoId}` : `${RUTA}/nuevo?tipo=61&refEmision=${em.id}`;
+  // «Ligar a un hito»: el mismo formulario en la barra (escritorio) y en «Opciones» (celular).
+  const ligarHito = candidatos.length === 0 ? (
+    <p className="text-sm text-gris">No hay hitos sin guía para ligar. Los hitos nacen al aceptar la cotización en Leads.</p>
+  ) : (
+    <FormAccion accion={ligarGuiaAction} textoBoton="Ligar">
+      <input type="hidden" name="emisionId" value={em.id} />
+      <Campo etiqueta="Hito (venta o arriendo)" ayuda="Primero los del mismo cliente. Al facturar ese hito, la factura referenciará esta guía.">
+        <select name="hitoId" className={CAMPO} required>
+          {candidatos.map((h) => <option key={h.id} value={h.id}>{h.codigo} · {h.periodo ?? h.descripcion} · {h.clienteNombre ?? "sin cliente"}{h.clienteId === em.contraparteId ? " ✓" : ""}</option>)}
+        </select>
+      </Campo>
+    </FormAccion>
+  );
   const ndHref = em.documentoId ? `${RUTA}/nuevo?tipo=56&ref=${em.documentoId}` : `${RUTA}/nuevo?tipo=56&refEmision=${em.id}`;
 
   return (
     <div className="space-y-5">
       <Link href={em.tipoDte === 52 ? `${RUTA}?ver=guias` : RUTA} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Facturación electrónica</Link>
 
-      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-2 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{NOMBRE_DTE[em.tipoDte]}</p>
           <h1 className="text-2xl font-extrabold text-tinta">{em.folio ? `N° ${em.folio}` : "Sin folio"}</h1>
@@ -93,7 +107,7 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
             {em.estadoSiiDetalle && <span className="text-[11px] text-gris">{em.estadoSiiDetalle}</span>}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-right max-lg:text-left">
           <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(em.tipoDte === 61 ? -em.total : em.total)}</p>
           <p className="text-xs text-gris">{em.tipoDte === 34 ? "exento" : `neto ${clp(em.neto)} · IVA ${clp(em.iva)}${em.exento ? ` · exento ${clp(em.exento)}` : ""}`}</p>
         </div>
@@ -112,7 +126,9 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
 
       {em.estado === "emitido" && (
         <div className="flex flex-wrap gap-2">
+          {/* «Enviar al cliente» siempre a la vista; en el celular, el resto va en «Opciones». */}
           <BotonEnviarDte fuente={{ emision: em.id }} variante="primario" abrirAlInicio={enviar === "1"} />
+          <div className="contents max-lg:hidden">
           <a href={`/api/finanzas/dte/${em.id}/pdf`} target="_blank" className={BOTON_SEC}>Ver PDF</a>
           <a href={`/api/finanzas/dte/${em.id}/xml`} className={BOTON_SEC}>Descargar XML</a>
           <BotonAccion accion={consultarEstadoDteAction.bind(null, em.id)}>Consultar estado en el SII</BotonAccion>
@@ -123,20 +139,25 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
           {em.documentoId && <Link href="/finanzas/ventas?ver=facturas" className={BOTON_SEC}>Ver en Ventas</Link>}
           {em.tipoDte === 52 && em.hitoIds.length === 0 && (
             <ConVentana boton="Ligar a un hito" titulo="Ligar la guía a una venta o arriendo" descripcion={`Guía N° ${em.folio} · ${em.receptorNombre ?? ""}`} className={BOTON_SEC}>
-              {candidatos.length === 0 ? (
-                <p className="text-sm text-gris">No hay hitos sin guía para ligar. Los hitos nacen al aceptar la cotización en Leads.</p>
-              ) : (
-                <FormAccion accion={ligarGuiaAction} textoBoton="Ligar">
-                  <input type="hidden" name="emisionId" value={em.id} />
-                  <Campo etiqueta="Hito (venta o arriendo)" ayuda="Primero los del mismo cliente. Al facturar ese hito, la factura referenciará esta guía.">
-                    <select name="hitoId" className={CAMPO} required>
-                      {candidatos.map((h) => <option key={h.id} value={h.id}>{h.codigo} · {h.periodo ?? h.descripcion} · {h.clienteNombre ?? "sin cliente"}{h.clienteId === em.contraparteId ? " ✓" : ""}</option>)}
-                    </select>
-                  </Campo>
-                </FormAccion>
-              )}
+              {ligarHito}
             </ConVentana>
           )}
+          </div>
+          <MenuOpciones className="shrink-0 lg:hidden">
+            <a href={`/api/finanzas/dte/${em.id}/pdf`} target="_blank" className={ITEM_MENU}>Ver PDF</a>
+            <a href={`/api/finanzas/dte/${em.id}/xml`} className={ITEM_MENU}>Descargar XML</a>
+            <BotonAccion accion={consultarEstadoDteAction.bind(null, em.id)} className={ITEM_MENU}>Consultar estado en el SII</BotonAccion>
+            {(esFactura || em.tipoDte === 56) && <Link href={ncHref} className={ITEM_MENU}><IconFileMinus size={15} className="text-gris" /> Nota de crédito</Link>}
+            {esFactura && <Link href={ndHref} className={ITEM_MENU}><IconFilePlus size={15} className="text-gris" /> Nota de débito</Link>}
+            {em.tipoDte === 33 && <Link href={`${RUTA}?ver=cesiones`} className={ITEM_MENU}><IconArrowsExchange size={15} className="text-gris" /> Ceder</Link>}
+            <Link href={`${RUTA}/nuevo?desde=${em.id}`} className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Copiar como nuevo</Link>
+            {em.documentoId && <Link href="/finanzas/ventas?ver=facturas" className={ITEM_MENU}>Ver en Ventas</Link>}
+            {em.tipoDte === 52 && em.hitoIds.length === 0 && (
+              <ConVentana boton="Ligar a un hito" titulo="Ligar la guía a una venta o arriendo" descripcion={`Guía N° ${em.folio} · ${em.receptorNombre ?? ""}`} className={ITEM_MENU}>
+                {ligarHito}
+              </ConVentana>
+            )}
+          </MenuOpciones>
         </div>
       )}
       {em.estado === "emitido" && em.error && <p className="rounded-xl bg-amber-500/[0.08] px-3.5 py-2.5 text-[13px] text-aviso">{em.error}</p>}
@@ -145,7 +166,21 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">
           <Seccion titulo="Detalle">
-            <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+            {/* Celular: una fila por ítem (nombre y monto; cantidad × precio en gris) y el total al pie. */}
+            <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie lg:hidden">
+              {d.lineas.map((l, i) => (
+                <li key={i} className="px-3.5 py-2.5 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-semibold text-tinta">{l.nombre}{(l.exento || em.tipoDte === 34) && <Chip texto="Exento" tono="ml-1 bg-slate-500/10 text-slate-600" />}</p>
+                    <span className="shrink-0 font-semibold tabular-nums">{clp(montoLinea(l))}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-gris">{l.cantidad} {l.unidad} × {clp(l.precio)}{l.descuentoPct ? ` · dcto ${l.descuentoPct}%` : ""}</p>
+                  {l.descripcion && <p className="mt-0.5 whitespace-pre-line text-[11px] text-gris">{l.descripcion}</p>}
+                </li>
+              ))}
+              <li className="flex justify-between px-3.5 py-2.5 text-sm"><span className="text-gris">Total</span><span className="font-extrabold tabular-nums">{clp(tot.total)}</span></li>
+            </ul>
+            <div className="overflow-x-auto rounded-xl border border-borde bg-superficie max-lg:hidden">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead><tr className="border-b border-borde text-left text-[11px] uppercase tracking-wide text-gris"><th className="px-3 py-2">Ítem</th><th className="px-3 py-2 text-right">Cant.</th><th className="px-3 py-2 text-right">Precio</th><th className="px-3 py-2 text-right">Dcto</th><th className="px-3 py-2 text-right">Monto</th></tr></thead>
                 <tbody className="divide-y divide-borde">

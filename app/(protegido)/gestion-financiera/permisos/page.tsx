@@ -16,15 +16,15 @@ function TarjetaRol({ rol, etiqueta, ayuda, candidatos, elegidos, cerrado = fals
   return (
     <div className={`${TARJETA} p-4`}>
       <h3 className="text-sm font-bold text-tinta">{etiqueta}</h3>
-      <p className="mb-3 text-xs text-gris">{ayuda}</p>
+      <p className="mb-3 text-xs text-gris max-lg:line-clamp-2">{ayuda}</p>
       <FormAccion accion={guardarFlujoPersonasAction.bind(null, rol)} className="space-y-3">
         <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-borde p-2">
           {candidatos.length === 0 && <p className="p-2 text-xs text-gris">No hay usuarios con Gestión financiera.</p>}
           {candidatos.map((c) => (
-            <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-tinta/[0.04]">
+            <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-tinta/[0.04] max-lg:min-h-11">
               <input type="checkbox" name="personas" value={c.id} defaultChecked={elegidos.has(c.id)} />
-              <span className="text-tinta">{c.nombre}</span>
-              <span className="truncate text-[11px] text-gris">{c.correo}</span>
+              <span className="text-tinta max-lg:shrink-0">{c.nombre}</span>
+              <span className="truncate text-[11px] text-gris max-lg:min-w-0">{c.correo}</span>
             </label>
           ))}
         </div>
@@ -44,13 +44,14 @@ export default async function PermisosFlujosPage() {
 
   return (
     <div className="space-y-6">
-      <div className={`${TARJETA} p-5`}>
+      <div className={`${TARJETA} p-5 max-lg:p-4`}>
         <p className="text-sm text-gris">
-          Elige quién puede ejecutar cada paso de los flujos de {ctx.empresa.nombre}. Puedes marcar <strong className="text-tinta">más de una persona</strong> por paso:
+          <span className="lg:hidden">Elige quién ejecuta cada paso. Sin nadie marcado, cualquiera puede; el administrador siempre puede.</span>
+          <span className="max-lg:hidden">Elige quién puede ejecutar cada paso de los flujos de {ctx.empresa.nombre}. Puedes marcar <strong className="text-tinta">más de una persona</strong> por paso:
           basta con que una actúe, así hay quien reemplace si la titular no está. Un paso <strong className="text-tinta">sin nadie marcado</strong> queda
-          abierto a cualquiera con Gestión financiera, como hasta ahora. El administrador del sistema siempre puede.
+          abierto a cualquiera con Gestión financiera, como hasta ahora. El administrador del sistema siempre puede.</span>
         </p>
-        <p className="mt-2 text-xs text-gris">
+        <p className="mt-2 text-xs text-gris max-lg:hidden">
           Quien solicitó una compra no puede aprobarla ni visarla él mismo, salvo que sea la única persona asignada a ese paso.
         </p>
       </div>

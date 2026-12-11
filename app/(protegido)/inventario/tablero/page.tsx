@@ -52,23 +52,23 @@ export default async function TableroInventarioPage() {
   const alertas = reab.length + certificados.length + vencimientos.length;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 max-lg:space-y-5">
       {/* ── Banda principal ── */}
-      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 sm:px-8">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-sm:px-5 max-lg:py-5 sm:px-8">
+        <div className="grid gap-8 max-lg:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Inventario hoy
             </span>
-            <p className="texto-banda mt-3 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums sm:text-6xl">
+            <p className="texto-banda mt-3 font-condensed text-5xl max-sm:text-4xl font-bold leading-none tracking-tight tabular-nums sm:text-6xl">
               {formatearMonto(t.valorInventario)}
             </p>
-            <p className="texto-banda-65 mt-3 text-sm">
+            <p className="texto-banda-65 mt-3 text-sm max-lg:hidden">
               Valor a costo de {valor.productos.length} {valor.productos.length === 1 ? "producto con stock" : "productos con stock"} en{" "}
               {valor.porBodega.length} {valor.porBodega.length === 1 ? "bodega" : "bodegas"}.
             </p>
           </div>
-          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-5 rounded-xl border px-5 py-4 sm:grid-cols-4 lg:min-w-[34rem]">
+          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-5 max-lg:gap-y-3 rounded-xl border px-5 py-4 max-lg:px-4 max-lg:py-3 sm:grid-cols-4 lg:min-w-[34rem]">
             <Cifra etiqueta="Productos" valor={String(t.productos)} href="/inventario/productos" />
             <Cifra etiqueta="Unidades" valor={formatearCantidad(valor.unidades)} href="/inventario/valorizacion" />
             <Cifra etiqueta="Pendientes" valor={String(t.transferenciasPendientes)} href="/inventario/operaciones" />
@@ -96,8 +96,8 @@ export default async function TableroInventarioPage() {
         ))}
       </div>
 
-      <div className="grid gap-7 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="space-y-7">
+      <div className="grid gap-7 max-lg:gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="space-y-7 max-lg:space-y-5">
           {/* ── Bodegas ── */}
           <Seccion titulo="Bodegas" icono={<IconBuildingWarehouse size={15} />} enlace={{ href: "/inventario/valorizacion", texto: "Ver valorización" }}>
             {valor.porBodega.length === 0 ? (
@@ -142,7 +142,7 @@ export default async function TableroInventarioPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm">
                           <span className="font-mono font-bold text-tinta">{r.referencia}</span>
-                          <span className="ml-2 text-gris">{ETIQUETA_CLASE[r.clase]}</span>
+                          <span className="ml-2 text-gris max-sm:hidden">{ETIQUETA_CLASE[r.clase]}</span>
                         </p>
                         <p className="truncate text-xs text-gris">
                           {r.contraparte ? `${r.contraparte} · ` : ""}
@@ -250,7 +250,7 @@ function Seccion({
         </h2>
         <span className="h-px flex-1 bg-borde" />
         {enlace && (
-          <Link href={enlace.href} className="inline-flex items-center gap-1 text-[11px] font-semibold text-gris transition hover:text-naranjo">
+          <Link href={enlace.href} className="inline-flex items-center gap-1 text-[11px] font-semibold text-gris transition hover:text-naranjo max-lg:min-h-11">
             {enlace.texto} <IconArrowRight size={13} />
           </Link>
         )}
@@ -286,7 +286,7 @@ function GrupoAlerta({
           {icono} {titulo} · {cuenta}
         </p>
         {href && (
-          <Link href={href} className="text-[11px] font-semibold text-gris hover:text-naranjo">
+          <Link href={href} className="text-[11px] font-semibold text-gris hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
             Ver todo
           </Link>
         )}

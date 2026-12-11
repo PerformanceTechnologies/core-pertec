@@ -36,7 +36,7 @@ export function BotonArchivar({ productoId, nombre }: { productoId: string; nomb
         type="button"
         onClick={archivar}
         disabled={pendiente}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-gris transition hover:border-amber-500/60 hover:text-amber-700 disabled:opacity-50"
+        className="inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-gris transition hover:border-amber-500/60 hover:text-amber-700 disabled:opacity-50"
       >
         {pendiente ? <IconLoader2 size={16} className="animate-spin" /> : <IconArchive size={16} />}
         Archivar
@@ -68,7 +68,7 @@ export function BotonRestaurar({ productoId, nombre, chico = false }: { producto
         onClick={restaurar}
         disabled={pendiente}
         aria-label={`Restaurar ${nombre}`}
-        className={`inline-flex items-center gap-1.5 rounded-lg border border-borde font-semibold text-azul transition hover:border-cian disabled:opacity-50 ${chico ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-sm"}`}
+        className={`inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde font-semibold text-azul transition hover:border-cian disabled:opacity-50 ${chico ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-sm"}`}
       >
         {pendiente ? <IconLoader2 size={16} className="animate-spin" /> : <IconArrowBackUp size={16} />}
         Restaurar

@@ -126,7 +126,7 @@ export function FormularioPersona({ contactoId, persona }: { contactoId: string;
             <span className="ml-auto text-[11px] font-normal text-gris-suave">sale como «Atención A:»</span>
           </label>
           {error && <p className="tono-alerta fondo-tono rounded-xl px-3 py-2 text-sm font-semibold">{error}</p>}
-          <div className="flex justify-end gap-2 border-t border-borde/60 pt-3">
+          <div className="flex justify-end gap-2 border-t border-borde/60 pt-3 max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">
             <button type="button" onClick={() => setAbierta(false)} className={BOTON_SUAVE_C}>
               Cancelar
             </button>

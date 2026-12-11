@@ -45,14 +45,14 @@ export default async function MisGastosPage() {
 
   return (
     <div className="animar-entrada space-y-5">
-      <Link href="/rendir-gastos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/rendir-gastos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a Rendir gastos
       </Link>
       <header className="flex flex-wrap items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-naranjo text-white shadow-sm"><IconReceipt size={23} stroke={1.75} /></span>
         <div className="min-w-[13rem] flex-1">
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Mis gastos</h1>
-          <p className="text-sm text-gris">Ingresa tus gastos cuando quieras (quedan en borrador) y después los asignas a un informe.</p>
+          <p className="text-sm text-gris max-lg:hidden">Ingresa tus gastos cuando quieras (quedan en borrador) y después los asignas a un informe.</p>
         </div>
         {esAdmin && <ConmutadorTodos activa="mias" mias={{ href: "/rendir-gastos/gastos", texto: "Mis gastos" }} todas={{ href: "/rendir-gastos?ver=todos-gastos", texto: "Todos los gastos" }} />}
       </header>

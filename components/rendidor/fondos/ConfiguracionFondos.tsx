@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { IconLoader2 } from "@tabler/icons-react";
-import { CAMPO } from "@/lib/estilos";
+import { CAMPO, LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 import { Campo } from "@/components/flota/Campos";
 import { ROLES_FONDOS, type Parametros, type RolFondos } from "@/lib/rendidor/fondos-modelo";
 import { guardarParametrosAction, ponerRolAction } from "@/app/(protegido)/rendir-gastos/acciones-fondos";
@@ -38,10 +38,35 @@ export default function ConfiguracionFondos({
     <div className="space-y-6">
       <section className="rounded-2xl border border-borde bg-superficie p-4 sm:p-5">
         <h2 className="text-base font-bold text-tinta">Roles</h2>
-        <p className="mt-0.5 text-xs text-gris">
+        <p className="mt-0.5 text-xs text-gris max-lg:hidden">
           Todos pueden rendir. Marca quién valida, asigna, transfiere, revisa o administra. Nadie puede aprobar, transferir ni confirmar lo propio. Los administradores del Core tienen todos los roles.
         </p>
-        <div className="mt-4 overflow-x-auto">
+        {/* Celular: una tarjeta por persona, con sus roles como casillas grandes. */}
+        <ul className={`mt-4 ${LISTA_MOVIL}`}>
+          {personas.map((p) => (
+            <li key={p.correo} className={TARJETA_MOVIL}>
+              <p className="truncate font-semibold text-tinta">{p.nombre}</p>
+              <p className="truncate text-xs text-gris">{p.correo}</p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {ROLES_FONDOS.map((r) => {
+                  const k = `${p.correo}|${r.rol}`;
+                  const on = roles.has(k);
+                  return (
+                    <label key={r.rol} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${on ? "border-naranjo bg-naranjo/10 text-tinta" : "border-borde text-gris"}`}>
+                      {guardando === k ? (
+                        <IconLoader2 size={16} className="animate-spin text-gris" />
+                      ) : (
+                        <input type="checkbox" checked={on} onChange={(e) => cambiar(p.correo, r.rol, e.target.checked)} className="size-4 accent-[var(--color-naranjo)]" />
+                      )}
+                      {r.nombre}
+                    </label>
+                  );
+                })}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} mt-4 overflow-x-auto`}>
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-borde text-left text-[11px] uppercase tracking-wide text-gris">
@@ -101,11 +126,11 @@ export default function ConfiguracionFondos({
             <input name="umbralDirecta" inputMode="numeric" defaultValue={parametros.umbralValidacionDirecta ?? ""} className={CAMPO} />
           </Campo>
           <label className="flex items-center gap-3 sm:col-span-2">
-            <input type="checkbox" name="bloquear" value="si" defaultChecked={parametros.bloquearConVencidos} className="h-4 w-4 accent-[var(--color-naranjo)]" />
+            <input type="checkbox" name="bloquear" value="si" defaultChecked={parametros.bloquearConVencidos} className="h-4 w-4 accent-[var(--color-naranjo)] max-lg:size-5" />
             <span className="text-sm text-tinta">No entregar un fondo nuevo a quien tiene uno vencido sin rendir</span>
           </label>
-          <div className="flex items-center gap-3 sm:col-span-2">
-            <button type="submit" disabled={pendiente} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-naranjo px-5 text-sm font-bold text-white disabled:opacity-50">
+          <div className="flex items-center gap-3 sm:col-span-2 max-lg:flex-wrap">
+            <button type="submit" disabled={pendiente} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-naranjo px-5 text-sm font-bold text-white disabled:opacity-50 max-lg:min-h-11 max-lg:flex-1 max-lg:justify-center">
               {pendiente && <IconLoader2 size={15} className="animate-spin" />} Guardar parámetros
             </button>
             {aviso && <span className="text-sm text-gris">{aviso}</span>}

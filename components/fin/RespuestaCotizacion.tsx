@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { IconCheck, IconFileTypePdf, IconLoader2, IconPencil, IconX } from "@tabler/icons-react";
 import { responderCotizacionAction, type EstadoRespuestaCotizacion } from "@/app/cotizacion/[token]/acciones";
 
-const CAMPO = "w-full rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
+const CAMPO = "w-full min-h-11 rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm max-lg:text-base text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
 
 /**
  * El formulario del cliente en la página del enlace de la cotización: su nombre, el N° de su orden de compra
@@ -68,7 +68,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
                 if (input) input.value = "";
                 setPdf(null);
               }}
-              className="shrink-0 rounded-full p-0.5 text-gris hover:text-tinta"
+              className="shrink-0 rounded-full p-0.5 text-gris hover:text-tinta max-lg:-my-2 max-lg:grid max-lg:size-11 max-lg:place-items-center"
             >
               <IconX size={15} />
             </button>
@@ -107,7 +107,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
           value="aceptada"
           onClick={() => setModo("aceptada")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-sm:w-full text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
         >
           {enviando && modo === "aceptada" ? <IconLoader2 size={16} className="animate-spin" /> : <IconCheck size={16} />} Aceptar cotización
         </button>
@@ -117,7 +117,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
           value="modificacion"
           onClick={() => setModo("modificacion")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-sm:w-full text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
         >
           {enviando && modo === "modificacion" ? <IconLoader2 size={16} className="animate-spin" /> : <IconPencil size={16} />} Pedir modificación
         </button>

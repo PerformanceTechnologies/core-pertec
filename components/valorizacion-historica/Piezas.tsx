@@ -7,6 +7,9 @@ import { tonoDeTexto } from "@/components/inventario/Visual";
 // Las piezas que se repiten en las pantallas de la Valorización histórica. Sin estado: sirven en
 // servidor y en cliente.
 
+/** Celular: una opción dentro de «⋯» (MasAcciones), con alto táctil de 44 px. */
+export const OPCION_MOVIL = "inline-flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-tinta hover:bg-tinta/[0.04]";
+
 /** Un color fijo por categoría (en el orden del resumen) para barras y puntos. */
 export const COLORES = ["#c85217", "#0f766e", "#b08419", "#4f46e5", "#0284c7", "#be185d", "#475569", "#65a30d", "#9333ea", "#0891b2", "#ca8a04", "#dc2626", "#16a34a", "#7c3aed", "#57534e"];
 
@@ -98,7 +101,7 @@ export function EnlacePdf({ doc, linea, texto = "PDF" }: { doc?: number; linea?:
       href={`/api/valorizacion-historica/pdf?${q}`}
       target="_blank"
       rel="noopener"
-      className="inline-flex items-center gap-1 rounded-md border border-borde px-2 py-1 text-[11px] font-semibold text-tinta transition hover:border-rose-400/60 hover:text-rose-600"
+      className="inline-flex items-center gap-1 rounded-md border border-borde px-2 py-1 text-[11px] max-lg:min-h-11 max-lg:px-3 font-semibold text-tinta transition hover:border-rose-400/60 hover:text-rose-600"
       title="Abrir el PDF del documento (carpeta DTE_SII)"
     >
       <IconFileTypePdf size={14} className="text-rose-500" /> {texto}
@@ -109,7 +112,7 @@ export function EnlacePdf({ doc, linea, texto = "PDF" }: { doc?: number; linea?:
 /** Cuando todavía no se sube el Excel. */
 export function SinRegistro({ esAdmin }: { esAdmin: boolean }) {
   return (
-    <div className={`${TARJETA} grid place-items-center gap-3 p-14 text-center`}>
+    <div className={`${TARJETA} grid place-items-center gap-3 p-14 text-center max-lg:p-8`}>
       <IconDatabaseOff size={40} stroke={1.4} className="text-gris-suave" />
       <p className="text-sm font-semibold text-tinta">Todavía no se carga el registro de compras</p>
       <p className="max-w-md text-xs text-gris">
@@ -118,7 +121,7 @@ export function SinRegistro({ esAdmin }: { esAdmin: boolean }) {
           : "Cuando el administrador suba el Excel del Registro Maestro de Compras, aquí vas a poder buscar y valorizar todo lo comprado."}
       </p>
       {esAdmin && (
-        <Link href={`${RUTA_VH}/importar`} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave">
+        <Link href={`${RUTA_VH}/importar`} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2.5 max-lg:min-h-11 text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave">
           <IconTableImport size={16} /> Cargar el Excel
         </Link>
       )}
@@ -131,7 +134,7 @@ export function Paginacion({ pagina, paginas, total, porPagina, enlace }: { pagi
   if (paginas <= 1) return null;
   const desde = (pagina - 1) * porPagina + 1, hasta = Math.min(pagina * porPagina, total);
   const boton = (activo: boolean) =>
-    `rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${activo ? "border-borde bg-superficie text-tinta hover:border-naranjo/50" : "pointer-events-none border-borde/60 text-gris-suave"}`;
+    `inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-11 ${activo ? "border-borde bg-superficie text-tinta hover:border-naranjo/50" : "pointer-events-none border-borde/60 text-gris-suave"}`;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-3 text-xs text-gris">
       <span className="tabular-nums">

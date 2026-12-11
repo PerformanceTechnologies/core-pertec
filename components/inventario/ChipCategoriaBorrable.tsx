@@ -37,7 +37,7 @@ export default function ChipCategoriaBorrable({ id, nombre, productos }: { id: s
         disabled={pendiente}
         aria-label={`Eliminar la categoría ${nombre}`}
         title="Eliminar categoría"
-        className={`grid h-5 w-5 place-items-center rounded-full transition hover:bg-rose-500/15 hover:text-rose-600 ${error ? "text-rose-600" : "text-gris"}`}
+        className={`grid h-5 w-5 max-lg:h-8 max-lg:w-8 place-items-center rounded-full transition hover:bg-rose-500/15 hover:text-rose-600 ${error ? "text-rose-600" : "text-gris"}`}
       >
         {pendiente ? <IconLoader2 size={12} className="animate-spin" /> : <IconX size={12} stroke={2.5} />}
       </button>

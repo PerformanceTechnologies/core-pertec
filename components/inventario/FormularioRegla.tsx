@@ -44,10 +44,10 @@ export default function FormularioRegla({
       {reglas.length > 0 && (
         <ul className="divide-y divide-borde rounded-lg border border-borde">
           {reglas.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <li key={r.id} className="flex items-center gap-3 px-3 py-2 text-sm max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-0.5">
               <span className="flex-1 truncate text-tinta">{nombreUbi.get(r.ubicacionId) ?? "—"}</span>
-              <span className="tabular-nums text-gris">avisa con menos de {formatearCantidad(r.minimo)} · comprar hasta {formatearCantidad(r.maximo)}</span>
-              <button onClick={() => eliminar(r.id)} disabled={pendiente} className="text-gris-suave transition hover:text-rose-500" title="Eliminar regla">
+              <span className="tabular-nums text-gris max-lg:order-last max-lg:basis-full max-lg:text-xs">avisa con menos de {formatearCantidad(r.minimo)} · comprar hasta {formatearCantidad(r.maximo)}</span>
+              <button onClick={() => eliminar(r.id)} disabled={pendiente} className="text-gris-suave transition hover:text-rose-500 max-lg:grid max-lg:size-11 max-lg:place-items-center" title="Eliminar regla">
                 <IconTrash size={16} />
               </button>
             </li>
@@ -62,15 +62,15 @@ export default function FormularioRegla({
             {internas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
         </label>
-        <label className="w-28">
+        <label className="w-28 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Avisar bajo</span>
           <input name="minimo" type="number" min="0" step="1" defaultValue={0} className={CAMPO} />
         </label>
-        <label className="w-28">
+        <label className="w-28 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Comprar hasta</span>
           <input name="maximo" type="number" min="0" step="1" defaultValue={0} className={CAMPO} />
         </label>
-        <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-naranjo px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60">
+        <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-naranjo px-4 text-sm max-lg:w-full font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60">
           Guardar aviso
         </button>
       </form>

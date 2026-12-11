@@ -42,16 +42,17 @@ export default async function OfertasPage() {
             <span className="block text-tinta/40">Del borrador al formato de la casa</span>
           </h1>
         </div>
-        <div className="flex items-center gap-4 lg:shrink-0">
+        {/* Celular: chips en una fila con scroll lateral. */}
+        <div className="flex items-center gap-4 max-lg:-mx-4 max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none] lg:shrink-0">
           <Link
             href="/ofertas/logos"
-            className="text-xs font-medium text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="text-xs font-medium text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:shrink-0 max-lg:items-center max-lg:rounded-full max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:px-4"
           >
             Logos →
           </Link>
           <Link
             href="/ofertas/maestros"
-            className="text-xs font-medium text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="text-xs font-medium text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:shrink-0 max-lg:items-center max-lg:rounded-full max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:px-4"
           >
             Maestros de formato →
           </Link>

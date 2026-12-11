@@ -69,7 +69,7 @@ function FilaGastoRow({
         <select
           value={fila.categoria}
           onChange={(e) => onChange({ categoria: e.target.value, tag: "" })}
-          className="rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+          className="rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50 max-lg:min-h-10 max-lg:w-full"
         >
           <option value="">Categoría…</option>
           {GASTO_CATEGORIAS.map((g) => (
@@ -83,7 +83,7 @@ function FilaGastoRow({
             value={fila.objetivoId ?? ""}
             onChange={(e) => onChange({ objetivoId: e.target.value || null })}
             title="Objetivo al que pertenece este gasto (opcional)"
-            className="max-w-[140px] rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+            className="max-w-[140px] rounded-md border max-lg:min-h-10 max-lg:w-full max-lg:max-w-none border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
           >
             <option value="">Objetivo (opcional)…</option>
             {objetivos.map((o) => (
@@ -97,7 +97,7 @@ function FilaGastoRow({
           <select
             value={fila.tag}
             onChange={(e) => onChange({ tag: e.target.value })}
-            className="rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+            className="rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50 max-lg:min-h-10 max-lg:w-full"
           >
             <option value="">Tag…</option>
             {tags.map((t) => (
@@ -112,7 +112,7 @@ function FilaGastoRow({
             value={fila.tag}
             onChange={(e) => onChange({ tag: e.target.value })}
             placeholder="Tag (opcional)"
-            className="w-28 rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+            className="w-28 rounded-md border max-lg:min-h-10 max-lg:w-full border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
           />
         )}
         <input
@@ -120,7 +120,7 @@ function FilaGastoRow({
           value={fila.label}
           onChange={(e) => onChange({ label: e.target.value })}
           placeholder="Detalle opcional"
-          className="min-w-[120px] flex-1 rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+          className="min-w-[120px] flex-1 rounded-md border max-lg:min-h-10 max-lg:w-full max-lg:flex-none border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
         />
         <input
           type="number"
@@ -129,19 +129,19 @@ function FilaGastoRow({
           value={fila.monto}
           onChange={(e) => onChange({ monto: e.target.value })}
           placeholder="0"
-          className="w-24 rounded-md border border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
+          className="w-24 rounded-md border max-lg:min-h-10 max-lg:flex-1 border-borde px-2 py-1.5 text-xs outline-none focus:border-naranjo/50"
         />
         <button
           type="button"
           onClick={() => setAbierto((s) => !s)}
-          className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
+          className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs max-lg:min-h-10 max-lg:px-3 ${
             archivos.length > 0 ? "bg-naranjo/10 text-naranjo" : "text-tinta/35"
           } hover:text-naranjo`}
           title="Documentos y fotos de respaldo"
         >
           📎 {archivos.length > 0 && archivos.length}
         </button>
-        <button type="button" onClick={onRemove} className="text-tinta/40 hover:text-red-600">
+        <button type="button" onClick={onRemove} className="text-tinta/40 hover:text-red-600 max-lg:size-10 max-lg:text-lg">
           ×
         </button>
       </div>
@@ -277,22 +277,22 @@ export default function FormularioGastosModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
+        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between border-b border-borde px-6 py-4">
           <div>
             <span className="etiqueta-seccion">Configurar gastos</span>
             <h2 className="mt-1 font-condensed text-xl font-bold text-tinta">{proyecto.nombre}</h2>
           </div>
-          <button onClick={onClose} className="text-tinta/40 hover:text-tinta" aria-label="Cerrar">
+          <button onClick={onClose} className="text-tinta/40 hover:text-tinta max-lg:-my-2 max-lg:-mr-3 max-lg:grid max-lg:size-11 max-lg:place-items-center" aria-label="Cerrar">
             ×
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 px-6 py-5">
+        <div className="flex flex-col gap-4 px-6 py-5 max-lg:px-4">
           <label>
             <span className="block text-[10px] font-semibold uppercase tracking-[.1em] text-tinta/60">
               Presupuesto inicial (CLP)
@@ -326,7 +326,7 @@ export default function FormularioGastosModal({
             </span>
           </label>
 
-          <div className="flex gap-6 rounded-lg border border-borde bg-crema/60 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-borde bg-crema/60 px-3.5 py-2.5 text-xs">
             <span>
               Gastado <strong className="text-tinta">{fmtCLP(totalGastado)}</strong>
             </span>
@@ -355,7 +355,7 @@ export default function FormularioGastosModal({
             <button
               type="button"
               onClick={agregarItem}
-              className="mt-3 rounded-lg border border-borde px-3 py-1.5 text-xs font-medium text-tinta/70 hover:border-naranjo/40 hover:text-naranjo"
+              className="mt-3 rounded-lg border border-borde px-3 py-1.5 text-xs font-medium text-tinta/70 hover:border-naranjo/40 hover:text-naranjo max-lg:min-h-11 max-lg:w-full max-lg:text-sm"
             >
               + Agregar gasto
             </button>
@@ -367,7 +367,7 @@ export default function FormularioGastosModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-borde px-4 py-2 text-sm font-medium text-tinta/70 hover:border-naranjo/40"
+              className="rounded-lg border border-borde px-4 py-2 text-sm font-medium text-tinta/70 hover:border-naranjo/40 max-lg:min-h-11 max-lg:flex-1"
             >
               Cancelar
             </button>
@@ -375,7 +375,7 @@ export default function FormularioGastosModal({
               type="button"
               onClick={guardar}
               disabled={guardando}
-              className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:opacity-50"
+              className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:opacity-50 max-lg:min-h-11 max-lg:flex-1"
             >
               {guardando ? "Guardando…" : "Guardar"}
             </button>

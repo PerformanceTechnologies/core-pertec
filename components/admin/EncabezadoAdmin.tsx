@@ -43,7 +43,7 @@ export default function EncabezadoAdmin({
         <span className="font-medium text-tinta/80">{titulo}</span>
       </nav>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-lg:mt-3 max-lg:items-center">
         <div className="flex min-w-0 items-start gap-3.5">
           {icono ?? (
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-naranjo text-white shadow-sm">
@@ -54,7 +54,7 @@ export default function EncabezadoAdmin({
             <h1 className="font-condensed text-3xl font-bold uppercase leading-none tracking-tight text-tinta sm:text-4xl">
               {titulo}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-tinta/65">{descripcion}</p>
+            <p className="mt-2 max-w-2xl text-sm text-tinta/65 max-lg:hidden">{descripcion}</p>
           </div>
         </div>
         {acciones}

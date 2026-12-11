@@ -17,12 +17,12 @@ function NecesitaCompra({ leadId, inicial }: { leadId: string | null; inicial: b
   const [marcado, setMarcado] = useState(inicial);
   return (
     <div className={`rounded-2xl border p-3 transition ${marcado ? "border-naranjo/40 bg-naranjo/[0.05]" : "border-borde"}`}>
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-tinta">
+      <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-tinta max-lg:min-h-11">
         <input type="checkbox" name="necesitaCompra" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} className="h-4 w-4 accent-[var(--color-naranjo,#c2410c)]" />
         <IconShoppingCart size={16} className="text-naranjo" /> Se necesita compra
       </label>
       {marcado && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 pl-6">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 pl-6 max-lg:pl-0">
           {leadId ? (
             <>
               <Link href={`/finanzas/ventas/solicitar-cotizacion?lead=${leadId}`} className={BOTON_SEC}><IconFileSearch size={14} /> Solicitar cotización</Link>
@@ -44,11 +44,11 @@ export function FormLead({ o, clientes, alOk, etapaInicial, responsableInicial, 
     <div className="space-y-4">
       {o && (
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} className={BOTON_SEC}><IconFileText size={14} /> Crear cotización para este lead</Link>
-          {o.proyectoId && <Link href={`/gestion-financiera/proyectos/${o.proyectoId}`} className={BOTON_SEC}>Ver proyecto</Link>}
+          <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}><IconFileText size={14} /> Crear cotización para este lead</Link>
+          {o.proyectoId && <Link href={`/gestion-financiera/proyectos/${o.proyectoId}`} className={`${BOTON_SEC} max-lg:min-h-11`}>Ver proyecto</Link>}
           {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
           {esAdmin && (
-            <BotonAccion accion={eliminarOportunidadAction.bind(null, o.id)} volverA="/leads?ver=tabla" motivo="¿Por qué se elimina este lead?" titulo="Eliminar el lead (solo administrador)" className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50">
+            <BotonAccion accion={eliminarOportunidadAction.bind(null, o.id)} volverA="/leads?ver=tabla" motivo="¿Por qué se elimina este lead?" titulo="Eliminar el lead (solo administrador)" className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 max-lg:min-h-11 bg-rose-500/[0.06] px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50">
               <IconTrash size={14} /> Eliminar lead
             </BotonAccion>
           )}
@@ -103,7 +103,7 @@ function HistorialLead({ id }: { id: string }) {
   };
   return (
     <details className="group rounded-2xl border border-borde bg-tinta/[0.02]" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && lista === null) void cargar(); }}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-tinta">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-tinta">
         <IconHistory size={16} className="text-naranjo" /> Historial y notas
         <span className="ml-auto text-xs font-normal text-gris group-open:hidden">Ver</span>
       </summary>
@@ -114,7 +114,7 @@ function HistorialLead({ id }: { id: string }) {
           </select>
           <input value={texto} onChange={(e) => setTexto(e.target.value)} className={CAMPO} placeholder="Qué se habló o qué pasó…" maxLength={1000}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.currentTarget.nextElementSibling as HTMLButtonElement | null)?.click(); } }} />
-          <button type="button" disabled={guardando || !texto.trim()} className={BOTON_SEC}
+          <button type="button" disabled={guardando || !texto.trim()} className={`${BOTON_SEC} max-lg:min-h-11`}
             onClick={async () => {
               setGuardando(true);
               const r = await registrarActividadLeadAction(id, tipo, texto);

@@ -6,6 +6,7 @@ import { etiquetaTipoProyecto } from "@/lib/fin/modelo";
 import { Banda, Monto, Vacio } from "@/components/fin/piezas";
 import { ConVentana } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC } from "@/components/fin/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 import FormProyecto from "@/components/fin/FormProyecto";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
 
@@ -42,15 +43,33 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
         ]}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`${RUTA_FIN}/proyectos`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${sp.estado !== "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Activos</Link>
-        <Link href={`${RUTA_FIN}/proyectos?estado=cerrado`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${sp.estado === "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Cerrados</Link>
+        <Link href={`${RUTA_FIN}/proyectos`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-4 ${sp.estado !== "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Activos</Link>
+        <Link href={`${RUTA_FIN}/proyectos?estado=cerrado`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-4 ${sp.estado === "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Cerrados</Link>
         <span className="flex-1" />
-        <ConVentana boton={<><IconPlus size={15} /> Nuevo proyecto</>} titulo="Nuevo proyecto" className={BOTON}>{<FormProyecto clientes={clientes} tipos={tipos} />}</ConVentana>
+        <ConVentana boton={<><IconPlus size={15} /> Nuevo proyecto</>} titulo="Nuevo proyecto" className={`${BOTON} max-lg:min-h-11`}>{<FormProyecto clientes={clientes} tipos={tipos} />}</ConVentana>
       </div>
       {lista.length === 0 ? (
         <Vacio titulo="Todavía no hay proyectos" texto="Se crean solos al aceptar una cotización, o a mano con «Nuevo proyecto». Los gastos sin proyecto van a «General»." icono={<IconFolders size={24} stroke={1.6} />}><Link href={"/leads"} className={BOTON_SEC}>Ir a Leads</Link></Vacio>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04),0_8px_24px_-12px_rgba(23,20,17,0.12)]">
+        <>
+        {/* Celular: una tarjeta por proyecto, entera es el enlace. Vendido a la derecha; margen y lo por cobrar abajo. */}
+        <ul className={LISTA_MOVIL}>
+          {lista.map((p) => (
+            <li key={p.id}>
+              <Link href={`${RUTA_FIN}/proyectos/${p.id}`} className={`${TARJETA_MOVIL} active:bg-tinta/[0.03]`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={p.cifras.vendido} corto /></span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {p.codigo} · {etiquetaTipoProyecto(p.tipo)} · por cobrar {clpCorto(p.cifras.porCobrar)} · margen{" "}
+                  <span className={p.cifras.margenPct === null ? "" : p.cifras.margenPct < 0 ? "font-semibold text-alerta" : p.cifras.margenPct < 0.15 ? "font-semibold text-aviso" : "font-semibold text-ok"}>{pct(p.cifras.margenPct)}</span>
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-hidden rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04),0_8px_24px_-12px_rgba(23,20,17,0.12)]`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[68rem] text-sm">
               <thead>
@@ -128,6 +147,7 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

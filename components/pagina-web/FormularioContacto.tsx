@@ -27,7 +27,7 @@ export default function FormularioContacto({ valores }: { valores: Record<string
   return (
     <div className="space-y-4">
       {(["WhatsApp", "Correo"] as const).map((grupo) => (
-        <section key={grupo} className={`${TARJETA} p-5`}>
+        <section key={grupo} className={`${TARJETA} p-5 max-lg:p-4`}>
           <h2 className="text-sm font-bold uppercase tracking-wide text-tinta/70">{grupo}</h2>
           <div className="mt-3 grid gap-4 md:grid-cols-2">
             {CAMPOS_CONFIG.filter((c) => c.grupo === grupo).map((c) => (
@@ -65,7 +65,7 @@ export default function FormularioContacto({ valores }: { valores: Record<string
         {aviso && (
           <p className={`text-sm ${aviso.ok ? "text-teal" : "text-red-700 dark:text-red-400"}`} role="status">{aviso.texto}</p>
         )}
-        <button type="button" className={`${BOTON_PRIMARIO} disabled:opacity-50`} disabled={guardando || !cambiado} onClick={guardar}>
+        <button type="button" className={`${BOTON_PRIMARIO} disabled:opacity-50 max-lg:min-h-11 max-lg:w-full max-lg:justify-center`} disabled={guardando || !cambiado} onClick={guardar}>
           {guardando ? "Guardando…" : "Guardar cambios"}
         </button>
       </div>

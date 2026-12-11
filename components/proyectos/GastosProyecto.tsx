@@ -103,15 +103,15 @@ export default function GastosProyecto({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
         <p className="text-xs text-tinta/50">
           {presupuesto > 0 ? `Presupuesto ${fmtCLP(presupuesto)} · ` : ""}
           {gastos.length} partida{gastos.length === 1 ? "" : "s"} · {porCategoria.length} categoría
           {porCategoria.length === 1 ? "" : "s"}
-          {" · haz clic en una partida para ver sus adjuntos"}
+          <span className="max-lg:hidden">{" · haz clic en una partida para ver sus adjuntos"}</span>
         </p>
         {puedeEditar && (
-          <button type="button" onClick={() => setConfigAbierto(true)} className={BOTON_PRIMARIO}>
+          <button type="button" onClick={() => setConfigAbierto(true)} className={`${BOTON_PRIMARIO} max-lg:min-h-11 max-lg:text-sm`}>
             Configurar gastos
           </button>
         )}
@@ -214,7 +214,7 @@ export default function GastosProyecto({
                       onClick={() =>
                         setPopover({ titulo: `${catLabel(c.categoria)} · todos los gastos`, gastos: c.items })
                       }
-                      className="flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-crema"
+                      className="flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-crema max-lg:min-h-10"
                       title="Ver todos los adjuntos de esta categoría"
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color.bg }} />
@@ -250,7 +250,7 @@ export default function GastosProyecto({
                                 gastos: [g],
                               })
                             }
-                            className="flex w-full justify-between gap-3 rounded px-1 py-0.5 text-left text-xs text-tinta/50 hover:bg-crema hover:text-tinta"
+                            className="flex w-full justify-between gap-3 rounded px-1 py-0.5 text-left text-xs text-tinta/50 hover:bg-crema hover:text-tinta max-lg:py-2.5"
                           >
                             <span>
                               {[g.tag, g.label].filter(Boolean).join(" · ") || "Sin detalle"}
@@ -329,7 +329,7 @@ export default function GastosProyecto({
                     onClick={() =>
                       setPopover({ titulo: `${r.objetivo.titulo} · todos los gastos`, gastos: r.items })
                     }
-                    className="flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-crema"
+                    className="flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-crema max-lg:min-h-10"
                     title="Ver todos los adjuntos de este objetivo"
                   >
                     <span

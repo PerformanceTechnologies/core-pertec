@@ -48,12 +48,12 @@ export default function AccionesTransferencia({
     return <p className="text-sm text-gris">Esta operación está {estado === "hecho" ? "validada" : "cancelada"}; no admite más cambios.</p>;
   }
 
-  const btn = "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition disabled:opacity-60";
+  const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 max-lg:flex-1 rounded-lg px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition disabled:opacity-60";
 
   return (
     <div className="space-y-3">
       {lineas.length > 0 && (
-        <label className="flex items-center gap-2 text-sm text-gris">
+        <label className="flex items-center gap-2 text-sm text-gris max-lg:min-h-11">
           <input type="checkbox" checked={parcial} onChange={(e) => setParcial(e.target.checked)} />
           Entrega parcial (lo que falte queda en un backorder)
         </label>
@@ -80,7 +80,7 @@ export default function AccionesTransferencia({
             <IconClockCheck size={16} /> Confirmar y reservar
           </button>
         )}
-        <button onClick={validar} disabled={pendiente} className={`${btn} bg-azul text-white hover:bg-azul-suave`}>
+        <button onClick={validar} disabled={pendiente} className={`${btn} bg-azul text-white hover:bg-azul-suave max-lg:order-first max-lg:basis-full`}>
           <IconCheck size={16} /> Validar
         </button>
         <button onClick={() => correr(() => cancelarAction(id))} disabled={pendiente} className={`${btn} text-rose-600 hover:bg-rose-50`}>

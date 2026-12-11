@@ -64,7 +64,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
     <div className="animar-entrada max-w-[1300px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
@@ -74,7 +74,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
           {oferta.estado === "emitida" ? "Emitida" : "Borrador"}
           {oferta.numeroOferta && ` · ${oferta.numeroOferta}`}
         </span>
-        <h1 className="mt-2 max-w-[34ch] font-condensed text-2xl font-bold uppercase leading-[0.98] tracking-tight text-tinta sm:text-3xl">
+        <h1 className="mt-2 max-w-[34ch] font-condensed text-2xl max-lg:text-xl max-lg:[overflow-wrap:anywhere] font-bold uppercase leading-[0.98] tracking-tight text-tinta sm:text-3xl">
           {oferta.contenido.titulo}
         </h1>
         {oferta.cliente && (
@@ -88,7 +88,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
             un párrafo de tres renglones al mismo tamaño que el contenido, y competía
             con el título: para quien entra por primera vez es lo que hay que leer,
             para quien entra todos los días es una piedra en el camino. */}
-        <p className="mt-2.5 max-w-[92ch] text-xs text-pretty text-tinta/50">
+        <p className="mt-2.5 max-w-[92ch] text-xs text-pretty text-tinta/50 max-lg:hidden">
           {oferta.archivoOrigen && (
             <>
               Salió de <span className="text-tinta/70">{oferta.archivoOrigen}</span>.{" "}
@@ -109,7 +109,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
           Con la misma tarjeta que el resto, tres plegables se leían como tres piezas
           de contenido y no como los ajustes que son. Ahora van juntos bajo un rótulo,
           más apretados y sin sombra: un bloque, no tres cosas. */}
-      <div className="mt-6">
+      <div className="mt-6 max-lg:mt-4">
         <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-tinta/40">
           Preparación
         </p>
@@ -120,7 +120,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
                 cambiarlo desde un documento cambiaría todos los demás. Se puede
                 arrastrar sobre su celda del encabezado, y ahí el editor lo dice y
                 pide confirmación antes de reemplazarlo. */}
-              <div className="rounded-xl border border-borde bg-crema/40 p-4">
+              <div className="rounded-xl border border-borde bg-crema/40 p-4 max-lg:p-3">
                 <p className="font-condensed text-sm font-bold uppercase tracking-wide text-tinta">
                   Logo de {oferta.empresa}
                 </p>
@@ -142,7 +142,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
                     )}
                     <Link
                       href="/ofertas/logos"
-                      className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wide text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                      className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wide text-tinta/55 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
                     >
                       {urlLogoCasa ? "Cambiarlo en Logos →" : "Subirlo en Logos →"}
                     </Link>
@@ -180,7 +180,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
             el formato es el de PERTEC y un desplegable de una sola opción es ruido. */}
           {maestros.length > 0 && borrador && (
             <Plegable titulo="Formato" estado={maestro?.nombre ?? "Predeterminado"}>
-              <p className="max-w-[78ch] text-[11px] text-pretty text-tinta/45">
+              <p className="max-w-[78ch] text-[11px] text-pretty text-tinta/45 max-lg:hidden">
                 El maestro aporta la piel del documento —paleta, tipografías, medidas del encabezado—, no su
                 contenido: cambiarlo no toca ni un dato de la oferta.
               </p>
@@ -189,7 +189,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
                 <select
                   name="maestroId"
                   defaultValue={oferta.maestroId ?? ""}
-                  className="h-[30px] rounded-lg border border-borde bg-superficie px-2 text-xs text-tinta outline-none focus:border-naranjo/50"
+                  className="h-[30px] rounded-lg border border-borde bg-superficie px-2 text-xs max-lg:h-11 max-lg:min-w-0 max-lg:flex-1 text-tinta outline-none focus:border-naranjo/50"
                 >
                   <option value="">Predeterminado</option>
                   {maestros.map((m) => (
@@ -200,7 +200,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
                 </select>
                 <button
                   type="submit"
-                  className="rounded-lg border border-borde px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                  className="rounded-lg border border-borde px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 max-lg:min-h-11 max-lg:px-4 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
                 >
                   Aplicar
                 </button>

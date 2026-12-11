@@ -6,7 +6,7 @@ import { IconCheck, IconLock, IconLockOpen, IconTrash } from "@tabler/icons-reac
 import { cambiarEstadoServicioAction, cerrarContratoAction, eliminarServicioAction } from "@/app/(protegido)/flota/acciones";
 import type { EstadoServicio } from "@/lib/flota-modelo";
 
-const BOTON = "grid h-8 w-8 place-items-center rounded-lg text-gris-suave transition disabled:opacity-50";
+const BOTON = "grid h-8 w-8 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg text-gris-suave transition disabled:opacity-50";
 
 /** Marcar hecho o borrar un servicio, desde su fila. */
 export function AccionesServicio({ id, vehiculoId, estado }: { id: string; vehiculoId: string; estado: EstadoServicio }) {

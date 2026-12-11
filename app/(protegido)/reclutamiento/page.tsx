@@ -15,7 +15,7 @@ export default async function ReclutamientoPage() {
         Postulaciones
         <span className="block text-tinta/40">Formulario público</span>
       </h1>
-      <p className="mt-3 max-w-[52ch] text-sm font-light leading-relaxed text-pretty text-tinta/55">
+      <p className="mt-3 max-w-[52ch] text-sm max-lg:hidden font-light leading-relaxed text-pretty text-tinta/55">
         Lo que va llegando desde el formulario público de postulación.
       </p>
 

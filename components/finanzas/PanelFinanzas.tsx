@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { FacturaSiiFila } from "@/lib/finanzas";
-import { CELDA_SIN_CORTE, PASTILLA_ESTADO } from "@/lib/estilos";
+import { CELDA_SIN_CORTE, LISTA_MOVIL, PASTILLA_ESTADO, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 import BotonSincronizarSii from "@/components/finanzas/BotonSincronizarSii";
 import TarjetaHoy from "./TarjetaHoy";
 import ModalFactura from "./ModalFactura";
@@ -216,12 +216,12 @@ export default function PanelFinanzas({
           placeholder="Buscar por RUT o razón social..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          className="min-w-[220px] flex-1 rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta placeholder:text-tinta/40 focus:border-naranjo focus:outline-none"
+          className="min-w-[220px] flex-1 max-lg:min-h-11 max-lg:min-w-0 max-lg:basis-full rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta placeholder:text-tinta/40 focus:border-naranjo focus:outline-none"
         />
         <select
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value as typeof filtroTipo)}
-          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           <option value="todos">Todos los tipos</option>
           <option value="compra">Compra</option>
@@ -230,7 +230,7 @@ export default function PanelFinanzas({
         <select
           value={filtroEstado}
           onChange={(e) => setFiltroEstado(e.target.value)}
-          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           <option value="todos">Todos los estados</option>
           {Object.entries(ETIQUETAS_ESTADO).map(([valor, etiqueta]) => (
@@ -240,7 +240,7 @@ export default function PanelFinanzas({
         <select
           value={orden}
           onChange={(e) => setOrden(e.target.value as ClaveOrden)}
-          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           {Object.entries(OPCIONES_ORDEN).map(([valor, { etiqueta }]) => (
             <option key={valor} value={valor}>{etiqueta}</option>
@@ -254,7 +254,27 @@ export default function PanelFinanzas({
         </button>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-borde bg-white">
+      {/* Celular: una tarjeta por factura; tocarla abre el detalle, como la fila de la tabla. */}
+      <ul className={`mt-4 ${LISTA_MOVIL}`}>
+        {facturasFiltradas.map((f) => (
+          <li key={f.id}>
+            <button type="button" onClick={() => setFacturaSeleccionada(f)} className={`${TARJETA_MOVIL} w-full text-left active:bg-crema/40`}>
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold text-tinta">{f.razon_social ?? "-"}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(f.monto_total)}</span>
+              </span>
+              <span className="mt-0.5 block text-xs text-gris">
+                <span className={f.tipo_documento === "compra" ? "font-semibold text-naranjo" : "font-semibold text-teal"}>{f.tipo_documento}</span> · {ETIQUETAS_DTE[f.codigo_dte] ?? f.codigo_dte} N° {f.folio} · {formatearFecha(f.fecha_docto)}
+              </span>
+              <span className="mt-2 flex">
+                <span title={TITULO_ESTADO[f.estado]} className={`${PASTILLA_ESTADO} ${CLASES_ESTADO[f.estado]}`}>{ETIQUETAS_ESTADO[f.estado] ?? f.estado}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+        {facturasFiltradas.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>No hay facturas que coincidan con el filtro.</li>}
+      </ul>
+      <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
             <tr>

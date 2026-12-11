@@ -158,12 +158,12 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
 
         {/* Los pasos del ciclo */}
         {!historica && (
-          <ol className="mt-3 flex flex-wrap items-center gap-1.5">
+          <ol className="mt-3 flex flex-wrap items-center gap-1.5 max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4 [scrollbar-width:none]">
             {PASOS_RENDICION.map((p, i) => {
               const hecho = i < indice || terminado;
               const actual = i === indice && !terminado;
               return (
-                <li key={p.estado} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1 ${actual ? "border-naranjo bg-naranjo/15" : "borde-banda"}`}>
+                <li key={p.estado} className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1 ${actual ? "border-naranjo bg-naranjo/15" : "borde-banda"}`}>
                   <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${hecho ? "bg-emerald-500 text-white" : actual ? "bg-naranjo text-white" : "texto-banda-45 border borde-banda"}`}>
                     {hecho ? <IconCheck size={12} /> : i + 1}
                   </span>
@@ -201,7 +201,7 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
         )}
 
         {acciones.length > 0 && (
-          <div>
+          <div className="max-lg:w-full">
             <FlujoRendicion id={rendicion.id} acciones={acciones} problemasEnvio={problemas} saldo={saldo} nombre={rendicion.nombreQuienRinde} />
           </div>
         )}

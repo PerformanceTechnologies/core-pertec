@@ -13,7 +13,7 @@ export default function EliminarUsuario({ accion, id, correo }: { accion: (form:
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className={`${BOTON_SUAVE_C} hover:text-rose-600`}>
+      <button type="submit" className={`${BOTON_SUAVE_C} hover:text-rose-600 max-lg:min-h-11 max-lg:w-full`}>
         <IconTrash size={16} /> Eliminar
       </button>
     </form>

@@ -160,7 +160,7 @@ export default async function FichaPage({
     <div className="animar-entrada">
       <Link
         href="/contratos/acreditacion"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
       >
         <IconArrowLeft size={14} />
         Nómina
@@ -250,7 +250,7 @@ export default async function FichaPage({
 
       <nav
         aria-label="Secciones de la ficha"
-        className="desliza mt-6 flex gap-1 overflow-x-auto border-b border-borde"
+        className="desliza mt-6 flex gap-1 overflow-x-auto border-b border-borde [scrollbar-width:none]"
       >
         {PESTANAS.map((p) => (
           <Link
@@ -278,13 +278,13 @@ export default async function FichaPage({
               <div className="flex gap-1 rounded-lg border border-borde p-0.5 text-[11px] font-bold uppercase tracking-wide">
                 <Link
                   href="?"
-                  className={`rounded-md px-3 py-1.5 transition ${!soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
+                  className={`rounded-md px-3 py-1.5 transition max-lg:inline-flex max-lg:min-h-10 max-lg:items-center ${!soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
                 >
                   Todos
                 </Link>
                 <Link
                   href="?ver=pendientes"
-                  className={`rounded-md px-3 py-1.5 transition ${soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
+                  className={`rounded-md px-3 py-1.5 transition max-lg:inline-flex max-lg:min-h-10 max-lg:items-center ${soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
                 >
                   Lo que falta
                 </Link>
@@ -295,7 +295,7 @@ export default async function FichaPage({
                   href={persona.carpetaUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-azul hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-azul hover:underline max-lg:min-h-11"
                 >
                   <IconFolderOpen size={15} />
                   Carpeta en SharePoint
@@ -362,7 +362,7 @@ export default async function FichaPage({
               <form action={cambiarActivoAction.bind(null, persona.id, !persona.activo)}>
                 <BotonEnviar
                   cargando="Guardando..."
-                  className="rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-gris transition hover:border-cian hover:text-azul"
+                  className="rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-gris transition hover:border-cian hover:text-azul max-lg:min-h-11"
                 >
                   {persona.activo ? "Dar de baja" : "Reactivar"}
                 </BotonEnviar>

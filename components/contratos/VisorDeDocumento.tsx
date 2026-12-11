@@ -101,7 +101,7 @@ export default function VisorDeDocumento({
   // nunca toca `document`.
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/60 p-4 sm:p-8"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/60 p-4 sm:p-8 max-lg:p-0"
       // Cierra al tocar el fondo, pero no al soltar el clic dentro del panel:
       // sin la comprobación, seleccionar texto adentro y soltar afuera cerraba.
       onMouseDown={(e) => {
@@ -111,7 +111,7 @@ export default function VisorDeDocumento({
       aria-modal="true"
       aria-label={documento.nombre}
     >
-      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-superficie shadow-2xl">
+      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-superficie shadow-2xl max-lg:rounded-none max-lg:pt-[env(safe-area-inset-top)]">
         <div className="flex items-center gap-2 border-b border-borde px-4 py-3">
           <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-tinta">
             {documento.nombre}
@@ -125,7 +125,7 @@ export default function VisorDeDocumento({
             target="_blank"
             rel="noreferrer"
             title="Editar en SharePoint"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:bg-cian-lavado hover:text-azul sm:px-3"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:bg-cian-lavado hover:text-azul sm:px-3 max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center"
           >
             <span className="hidden sm:inline">Editar en SharePoint</span>
             <IconExternalLink size={14} />
@@ -136,7 +136,7 @@ export default function VisorDeDocumento({
               href={documento.urlDescarga}
               download={documento.nombre}
               title="Descargar"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-azul transition hover:bg-cian-lavado sm:px-3"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-azul transition hover:bg-cian-lavado sm:px-3 max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center"
             >
               <IconDownload size={15} />
               <span className="hidden sm:inline">Descargar</span>
@@ -146,7 +146,7 @@ export default function VisorDeDocumento({
           <button
             ref={cerrarRef}
             onClick={alCerrar}
-            className="shrink-0 rounded-lg p-1.5 text-gris transition hover:bg-borde/60 hover:text-tinta"
+            className="shrink-0 rounded-lg p-1.5 text-gris transition hover:bg-borde/60 hover:text-tinta max-lg:p-3"
             aria-label="Cerrar"
           >
             <IconX size={18} />

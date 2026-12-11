@@ -2,12 +2,14 @@ import Link from "next/link";
 import { IconBuildingBank, IconCreditCard, IconPlus } from "@tabler/icons-react";
 import { RUTA_FIN, cargarVista, RUTA_VENTAS, RUTA_COMPRAS, gastosRendidos, ultimoLoteAceptado } from "@/lib/fin/datos";
 import { CONCEPTOS_MANUALES, clp, clpCorto, fechaCl, finDeMes, inicioDeMes, mesLargo, type MesFlujo } from "@/lib/fin/reglas";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { actualizarSaldoAction, guardarPartidaAction } from "../acciones-config";
 import { actualizarCesionAction, crearMovimientoAction, crearOperacionFactoringAction, deshacerConciliacionAction, deshacerConciliacionCargosAction, deshacerLoteAction } from "../acciones-tesoreria";
 import { Banda, Chip, Monto, Pestanas, Seccion, TD, TH, Vacio, tonoFactoring } from "@/components/fin/piezas";
 import { BotonAccion, Campo, CampoEnLinea, ConVentana, FormAccion } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import MasAcciones from "@/components/fin/MasAcciones";
 import BandejaBanco, { ImportarCartola } from "@/components/fin/BandejaBanco";
 import ResumenCategorias from "@/components/fin/ResumenCategorias";
 import TablaConciliaciones from "@/components/fin/TablaConciliaciones";
@@ -115,6 +117,19 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
       </div>
     ) : null;
 
+  // Agregar un movimiento a mano: el mismo formulario en la barra (escritorio) y en «Opciones» (celular).
+  const formMovimiento = (
+    <FormAccion accion={crearMovimientoAction} textoBoton="Agregar">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo etiqueta="Cuenta"><select name="cuentaId" className={CAMPO}>{cuentasActivas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></Campo>
+        <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
+        <Campo etiqueta="Glosa del banco" className="sm:col-span-2"><input name="glosa" required className={CAMPO} /></Campo>
+        <Campo etiqueta="Monto" ayuda="+ abono / − cargo"><input name="monto" required className={CAMPO} placeholder="-185000" /></Campo>
+        <Campo etiqueta="N° documento"><input name="numeroDocumento" className={CAMPO} /></Campo>
+      </div>
+    </FormAccion>
+  );
+
   return (
     <div className="space-y-2">
       <Banda
@@ -150,27 +165,24 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
 
           {/* Una sola barra: los filtros del banco a la izquierda; importar la cartola y agregar un movimiento a la derecha. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <div className="flex flex-wrap gap-1.5">
+            {/* Celular: los filtros en una sola fila que se desliza de lado. */}
+            <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-full max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
               {[["banco", `Por aclarar · ${porAclarar.length}`], ["sugeridos", `Sugeridos · ${v.movimientos.filter((m) => m.sugerencia && !m.categoriaId).length}`], ["escalar", `Escalar · ${v.dashboard.movimientosEscalar}`], ["conciliados", "Conciliados"]].map(([k, t]) => (
-                <Link key={k} href={k === "banco" ? `${RUTA_FIN}/tesoreria` : `${RUTA_FIN}/tesoreria?ver=${k}`} scroll={false} className={`rounded-full border px-3 py-1 text-xs font-semibold ${ver === k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}>{t}</Link>
+                <Link key={k} href={k === "banco" ? `${RUTA_FIN}/tesoreria` : `${RUTA_FIN}/tesoreria?ver=${k}`} scroll={false} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-4 ${ver === k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}>{t}</Link>
               ))}
             </div>
-            <span className="flex-1" />
-            {pagerBarra}
-            <ImportarCartola cuentas={cuentasActivas.map((c) => ({ id: c.id, nombre: c.nombre }))} />
-            <ConVentana boton={<><IconPlus size={15} /> Movimiento a mano</>} titulo="Agregar movimiento" className={BOTON_SEC}>
-              {(
-                <FormAccion accion={crearMovimientoAction} textoBoton="Agregar">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo etiqueta="Cuenta"><select name="cuentaId" className={CAMPO}>{cuentasActivas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></Campo>
-                    <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Glosa del banco" className="sm:col-span-2"><input name="glosa" required className={CAMPO} /></Campo>
-                    <Campo etiqueta="Monto" ayuda="+ abono / − cargo"><input name="monto" required className={CAMPO} placeholder="-185000" /></Campo>
-                    <Campo etiqueta="N° documento"><input name="numeroDocumento" className={CAMPO} /></Campo>
-                  </div>
-                </FormAccion>
-              )}
+            <span className="flex-1 max-lg:hidden" />
+            {/* El paginador de arriba solo en escritorio: en el celular queda el de abajo. */}
+            <span className="contents max-lg:hidden">{pagerBarra}</span>
+            <div className="max-lg:min-w-0 max-lg:flex-1"><ImportarCartola cuentas={cuentasActivas.map((c) => ({ id: c.id, nombre: c.nombre }))} /></div>
+            <ConVentana boton={<><IconPlus size={15} /> Movimiento a mano</>} titulo="Agregar movimiento" className={`${BOTON_SEC} max-lg:hidden`}>
+              {formMovimiento}
             </ConVentana>
+            <MenuOpciones className="shrink-0 lg:hidden">
+              <ConVentana boton={<><IconPlus size={15} className="text-gris" /> Movimiento a mano</>} titulo="Agregar movimiento" className={ITEM_MENU}>
+                {formMovimiento}
+              </ConVentana>
+            </MenuOpciones>
           </div>
           {/* Lo hecho en bloque que todavía se puede deshacer (7 días): solo en «Conciliados», en una sola tarjeta. */}
           {(ultimoLote || ultimaConciliacion || ultimaConciliacionCargos) && (
@@ -289,9 +301,12 @@ function Factoring({ v }: { v: V }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-gris">Una fila por factura cedida. La fecha real de pago del cliente es la clave para confirmar con el factor y no pagar mora que no corresponde.</p>
-        <Link href="/finanzas/facturacion?ver=cesiones" className={BOTON_SEC}>Ceder electrónicamente</Link>
-        <ConVentana boton={<><IconPlus size={15} /> Nueva operación</>} titulo="Nueva operación de factoring" ancho="max-w-3xl">
+        <p className="flex-1 text-sm text-gris max-lg:hidden">Una fila por factura cedida. La fecha real de pago del cliente es la clave para confirmar con el factor y no pagar mora que no corresponde.</p>
+        <Link href="/finanzas/facturacion?ver=cesiones" className={`${BOTON_SEC} max-lg:hidden`}>Ceder electrónicamente</Link>
+        <MenuOpciones className="shrink-0 lg:hidden">
+          <Link href="/finanzas/facturacion?ver=cesiones" className={ITEM_MENU}>Ceder electrónicamente</Link>
+        </MenuOpciones>
+        <ConVentana boton={<><IconPlus size={15} /> Nueva operación</>} titulo="Nueva operación de factoring" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-11 max-lg:flex-1`}>
           {
             v.factores.length === 0 ? (
               <p className="text-sm text-gris">Primero crea el factor en Configuración.</p>
@@ -340,7 +355,30 @@ function Factoring({ v }: { v: V }) {
       {v.cesiones.length === 0 ? (
         <Vacio titulo="Sin facturas cedidas" texto="Cuando cedas facturas a un factor, crea aquí la operación eligiendo cuáles fueron. Antes, crea el factor en Configuración." icono={<IconCreditCard size={24} stroke={1.6} />} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+        <>
+        {/* Celular: una tarjeta por cesión. A la vista, la fecha real de pago del cliente (la clave); lo demás en «⋯». */}
+        <ul className={LISTA_MOVIL}>
+          {v.cesiones.map((c) => (
+            <li key={c.id} className={TARJETA_MOVIL}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 truncate font-semibold text-tinta">{c.clienteNombre ?? "—"}</p>
+                <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={c.nominal} /></span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-gris">Op. {c.operacionNumero} · N° {c.folio} · {c.factorNombre} · vence {fechaCl(c.vence)}{c.diasMora ? <span className="text-alerta"> · {c.diasMora} d mora</span> : null}</p>
+              <div className="mt-3 flex items-center gap-2">
+                <span className="min-w-0 flex-1"><Chip texto={c.estado} tono={tonoFactoring(c.estado)} /></span>
+                <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-gris">Pagó<CampoEnLinea tipo="date" valor={c.fechaPagoReal} guardar={guardar(c.id, "fecha_pago_cliente")} ancho="w-32" /></label>
+                <MasAcciones>
+                  <p className="px-1 text-xs text-gris">Anticipo {clp(c.anticipo)} · neto {clp(c.netoRecibido)} · excedente {clp(c.excedenteEsperado)}</p>
+                  <label className="flex items-center justify-between gap-2 px-1 text-xs text-gris">Factor confirma<CampoEnLinea tipo="date" valor={c.factorConfirmaFecha} guardar={guardar(c.id, "factor_confirma_fecha")} ancho="w-32" /></label>
+                  <label className="flex items-center justify-between gap-2 px-1 text-xs text-gris">Mora cobrada<CampoEnLinea valor={c.moraCobrada === null ? null : String(c.moraCobrada)} guardar={guardar(c.id, "mora_cobrada")} placeholder="cobrada" ancho="w-32" /></label>
+                  <label className="flex items-center justify-between gap-2 px-1 text-xs text-gris">Excedente recibido<CampoEnLinea tipo="date" valor={c.excedenteRecibidoFecha} guardar={guardar(c.id, "excedente_fecha")} ancho="w-32" /></label>
+                </MasAcciones>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[86rem] text-sm">
             <thead><tr className="border-b border-borde"><th className={TH}>Operación</th><th className={TH}>Factura</th><th className={`${TH} text-right`}>Nominal</th><th className={`${TH} text-right`}>Anticipo / neto</th><th className={TH}>Vence / estimada</th><th className={TH}>Pago real cliente</th><th className={TH}>Factor confirma</th><th className={TH}>Mora</th><th className={`${TH} text-right`}>Excedente</th><th className={TH}>Excedente recibido</th><th className={TH}>Estado</th></tr></thead>
             <tbody className="divide-y divide-borde">
@@ -362,6 +400,7 @@ function Factoring({ v }: { v: V }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
@@ -399,8 +438,25 @@ function FlujoCaja({ v }: { v: V }) {
   );
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gris">Parte con la caja real de hoy, suma lo que se espera cobrar y resta lo que se espera pagar. Mes 1 incluye lo atrasado. Toca una cifra calculada para ver de dónde sale; las filas ámbar se escriben.</p>
-      <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+      <p className="text-sm text-gris max-lg:hidden">Parte con la caja real de hoy, suma lo que se espera cobrar y resta lo que se espera pagar. Mes 1 incluye lo atrasado. Toca una cifra calculada para ver de dónde sale; las filas ámbar se escriben.</p>
+      {/* Celular: un mes por tarjeta con las cifras clave; las partidas manuales se cargan con el formulario de abajo. */}
+      <ul className={LISTA_MOVIL}>
+        {f.meses.map((m, i) => (
+          <li key={m.mes} className={TARJETA_MOVIL}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 truncate font-semibold text-tinta first-letter:uppercase">{mesLargo(m.mes)}{i === 0 ? " (desde hoy)" : ""}</p>
+              <span className={`shrink-0 font-bold tabular-nums ${m.holgura < 0 ? "text-alerta" : "text-ok"}`}>{m.alerta === "OK" ? "Holgura" : m.alerta} {clpCorto(m.holgura)}</span>
+            </div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <dt className="text-gris">Caja al inicio</dt><dd className="text-right tabular-nums text-tinta">{clp(m.cajaInicio)}</dd>
+              <dt className="text-gris">+ Entradas</dt><dd className="text-right tabular-nums text-ok">{clp(m.totalEntradas)}</dd>
+              <dt className="text-gris">− Salidas</dt><dd className="text-right tabular-nums text-alerta">{clp(m.totalSalidas)}</dd>
+              <dt className="font-semibold text-tinta">Caja al final</dt><dd className={`text-right font-bold tabular-nums ${m.cajaFinal < 0 ? "text-alerta" : "text-tinta"}`}>{clp(m.cajaFinal)}</dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
         <table className="w-full min-w-[46rem]">
           <thead><tr className="border-b border-borde"><th className={TH}>Concepto</th>{f.meses.map((m, i) => <th key={m.mes} className={`${TH} text-right first-letter:uppercase`}>{mesLargo(m.mes)}{i === 0 ? " (desde hoy)" : ""}</th>)}</tr></thead>
           <tbody className="divide-y divide-borde">

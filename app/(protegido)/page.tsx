@@ -7,6 +7,9 @@ import GrillaDeModulos from "@/components/modulos/GrillaDeModulos";
 import WidgetCalendario from "@/components/WidgetCalendario";
 import AvanceDelDia, { puedeVerResumenDelDia } from "@/components/mi-dia/AvanceDelDia";
 import { contextoDeEmpresa } from "@/lib/empresas";
+import { pendientesDelInicio } from "@/lib/pendientes-inicio";
+import AtencionInicio from "@/components/movil/AtencionInicio";
+import VolverA from "@/components/movil/VolverA";
 
 const ZONA_HORARIA = "America/Santiago";
 
@@ -36,7 +39,10 @@ export default async function DashboardPage() {
   const primerNombre = usuario.nombre?.split(" ")[0];
   // El resumen del día sale de los datos de PERTEC: en otra empresa no va.
   const { activa } = await contextoDeEmpresa(usuario.id, usuario.rol);
-  const veResumen = Boolean(activa) && (await puedeVerResumenDelDia(usuario));
+  const [veResumen, pendientes] = await Promise.all([
+    Boolean(activa) ? puedeVerResumenDelDia(usuario) : Promise.resolve(false),
+    pendientesDelInicio(usuario),
+  ]);
 
   return (
     // En el celular el orden es: saludo, resumen, módulos y al final el calendario (max-lg:contents
@@ -46,6 +52,9 @@ export default async function DashboardPage() {
       <h1 className="mt-2 font-condensed text-4xl font-bold uppercase leading-none text-tinta sm:text-5xl">
         Hola{primerNombre ? `, ${primerNombre}` : ""}
       </h1>
+      {/* Celular (diseño «A · Dock + Rayo»): primero lo que hay que resolver y lo último que abriste. */}
+      <AtencionInicio pendientes={pendientes} />
+      <VolverA />
       {/* En vez del párrafo que explicaba qué es el Dashboard y a qué hora
           entraste —que nadie necesita después de la primera vez— acá va el
           adelanto del resumen del día: lo único que a esta altura de la mañana

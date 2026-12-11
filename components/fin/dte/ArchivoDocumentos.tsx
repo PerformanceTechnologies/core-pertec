@@ -8,8 +8,9 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import { marcarPorConciliarAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { Monto, TD, TH, Vacio } from "@/components/fin/piezas";
 import { BotonAccion } from "@/components/fin/ui";
-import { CAMPO } from "@/components/fin/estilos";
+import { CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import { TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import SubirDocumento from "./SubirDocumento";
 import ActualizarEstadoSii from "./ActualizarEstadoSii";
 import BotonEnviarDte from "./EnviarDocumento";
@@ -92,14 +93,15 @@ export default async function ArchivoDocumentos({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        {conClase && <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold">
+        {conClase && <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold max-lg:w-full max-lg:[&>*]:flex-1 max-lg:[&>*]:text-center">
           {(["emitido", "recibido"] as const).map((c) => (
             <Link key={c} href={`${base}&vista=${vista}&clase=${c}${anio ? `&anio=${anio}` : ""}`} className={`rounded-full px-3 py-1 ${clase === c ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
               {c === "emitido" ? "Emitidos" : "Recibidos (proveedores)"}
             </Link>
           ))}
         </div>}
-        <form className="flex flex-wrap items-center gap-2">
+        {/* En el celular: la búsqueda y «Filtrar» arriba, los selectores abajo, a lo ancho. */}
+        <form className="flex flex-wrap items-center gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-4">
           <input type="hidden" name="ver" value={pestana} />
           {modo && <input type="hidden" name="modo" value={modo} />}
           <input type="hidden" name="vista" value={vista} />
@@ -107,50 +109,71 @@ export default async function ArchivoDocumentos({
           <input type="hidden" name="tipos" value={tipos} />
           {(estado.orden !== "fecha" || estado.dir !== "desc") && <><input type="hidden" name="orden" value={estado.orden} /><input type="hidden" name="dir" value={estado.dir} /></>}
           {pestana !== "guias" && (
-            <div className="w-40">
+            <div className="w-40 max-lg:col-span-2 max-lg:w-auto">
               <select name="tipo" defaultValue={tipoDte ?? ""} className={CAMPO_MINI} aria-label="Tipo de documento">
                 <option value="">Todos los tipos</option>
                 {TIPOS_FILTRO_DTE.map((t) => <option key={t.codigo} value={t.codigo}>{t.texto}</option>)}
               </select>
             </div>
           )}
-          <div className="w-28">
+          <div className="w-28 max-lg:w-auto">
             <select name="anio" defaultValue={anio ?? ""} className={CAMPO_MINI}>
               <option value="">Todos los años</option>
               {anios.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
-          <div className="w-20">
+          <div className="w-20 max-lg:w-auto">
             <select name="mes" defaultValue={mes ?? ""} className={CAMPO_MINI}>
               <option value="">Mes</option>
               {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
             </select>
           </div>
-          <div className="w-44"><input name="q" defaultValue={q} placeholder={clase === "emitido" ? "Folio, cliente o RUT…" : "Folio, proveedor o RUT…"} className={CAMPO_MINI} /></div>
-          <button className={BOTON_MINI_TXT}>Filtrar</button>
+          <div className="w-44 max-lg:order-first max-lg:col-span-3 max-lg:w-auto"><input name="q" defaultValue={q} placeholder={clase === "emitido" ? "Folio, cliente o RUT…" : "Folio, proveedor o RUT…"} className={CAMPO_MINI} /></div>
+          <button className={`${BOTON_MINI_TXT} max-lg:order-first max-lg:justify-center`}>Filtrar</button>
         </form>
-        <span className="flex-1" />
-        <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold">
+        <span className="flex-1 max-lg:hidden" />
+        <div className="flex flex-wrap items-center gap-2 max-lg:w-full">
+        <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold max-lg:flex-1 max-lg:[&>*]:flex-1 max-lg:[&>*]:text-center">
           {(["lista", "resumen"] as const).map((x) => (
-            <Link key={x} href={`${base}&vista=${x}&${filtro}`} className={`rounded-full px-3 py-1 ${vista === x ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
+            <Link key={x} href={`${base}&vista=${x}&${filtro}`} className={`rounded-full px-3 py-1 max-lg:py-1.5 ${vista === x ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
               {x === "lista" ? "Lista" : "Resumen"}
             </Link>
           ))}
         </div>
+        {/* Escritorio: todo a la vista. Celular: Excel, Estado SII y Subir en «Opciones». */}
+        <div className="contents max-lg:hidden">
         <a href={`/api/finanzas/dte/archivo/excel?${filtro}`} className={BOTON_MINI_TXT}>
           <IconFileSpreadsheet size={15} /> Excel
         </a>
         {clase === "emitido" && <ActualizarEstadoSii pendientes={porConsultar} />}
         <SubirDocumento />
         </div>
+        <MenuOpciones className="shrink-0 lg:hidden">
+          <a href={`/api/finanzas/dte/archivo/excel?${filtro}`} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
+          {/* pendientes=0: la consulta automática ya la hace el botón de escritorio (montado aunque esté oculto). */}
+          {clase === "emitido" && <ActualizarEstadoSii pendientes={0} className={ITEM_MENU} />}
+          <SubirDocumento className={ITEM_MENU} />
+        </MenuOpciones>
+        </div>
       </div>
 
       {resumen ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className={`${TARJETA} overflow-x-auto p-0`}>
-            <h3 className="px-4 pt-4 text-sm font-bold text-tinta">Por {anio ? "mes" : "año"}</h3>
-            <table className="w-full text-sm">
+            <h3 className="px-4 pt-4 text-sm font-bold text-tinta max-lg:pb-2">Por {anio ? "mes" : "año"}</h3>
+            {/* Celular: una fila por periodo (neto a la derecha; el desglose en gris). */}
+            <ul className="divide-y divide-borde border-t border-borde lg:hidden">
+              {resumen.periodos.map((p) => (
+                <li key={p.periodo} className="px-4 py-2.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold text-tinta">{anio && p.periodo.length === 7 ? `${MESES[Number(p.periodo.slice(5)) - 1]} ${p.periodo.slice(0, 4)}` : p.periodo}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={p.neto} /></span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-gris">{p.documentos} docs. · {soloGuias ? "valor" : "facturado"} {clp(p.facturas)}{p.notasCredito ? ` · NC −${clp(p.notasCredito)}` : ""}</p>
+                </li>
+              ))}
+            </ul>
+            <table className="w-full text-sm max-lg:hidden">
               <thead><tr className="border-b border-borde"><th className={TH}>{anio ? "Mes" : "Año"}</th><th className={`${TH} text-right`}>Docs.</th><th className={`${TH} text-right`}>{soloGuias ? "Valor" : "Facturado"}</th><th className={`${TH} text-right`}>Notas de crédito</th><th className={`${TH} text-right`}>Neto</th></tr></thead>
               <tbody className="divide-y divide-borde">
                 {resumen.periodos.map((p) => (
@@ -200,7 +223,7 @@ export default async function ArchivoDocumentos({
           </p>
           <Paginador base={baseTabla} pag={pag} paginas={paginas} total={total} />
           {/* Celular: una tarjeta por documento con lo que importa (folio, monto, quién, estado). Toca para abrirlo. */}
-          <ul className="divide-y divide-borde/70 overflow-hidden rounded-2xl border border-borde/70 bg-superficie md:hidden">
+          <ul className="divide-y divide-borde/70 overflow-hidden rounded-2xl border border-borde/70 bg-superficie lg:hidden">
             {filas.map((f) => {
               const d = f.documentoId ? docDe.get(f.documentoId) : undefined;
               const conSaldo = d && ![61, 52].includes(d.tipoDte);
@@ -237,7 +260,7 @@ export default async function ArchivoDocumentos({
               );
             })}
           </ul>
-          <div className="hidden overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)] md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)] lg:block">
             <table className="w-full min-w-[62rem] text-sm">
               <thead className="bg-tinta/[0.03]">
                 <tr className="border-b border-borde">

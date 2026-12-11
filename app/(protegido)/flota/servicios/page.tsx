@@ -13,7 +13,7 @@ import {
   nombreVehiculo,
   type TipoServicio,
 } from "@/lib/flota-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -47,23 +47,46 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
         </div>
       </IntroSeccion>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
         {(["", ...Object.keys(ETIQUETA_TIPO_SERVICIO)] as (TipoServicio | "")[]).map((t) => (
           <Link
             key={t}
             href={t ? `/flota/servicios?tipo=${t}` : "/flota/servicios"}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${filtro === t ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
+            className={`shrink-0 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${filtro === t ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
           >
             {t ? ETIQUETA_TIPO_SERVICIO[t] : "Todos"}
           </Link>
         ))}
-        <span className="ml-auto text-sm text-gris">Total hecho: <strong className="text-tinta">{formatearMonto(total)}</strong></span>
+        <span className="ml-auto text-sm text-gris max-lg:hidden">Total hecho: <strong className="text-tinta">{formatearMonto(total)}</strong></span>
       </div>
 
       {servicios.length === 0 ? (
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>Sin servicios{filtro ? " de este tipo" : ""} todavía.</div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        <p className="text-sm text-gris lg:hidden">Total hecho: <strong className="text-tinta">{formatearMonto(total)}</strong></p>
+        {/* Celular: una tarjeta por servicio; las acciones (marcar hecho, borrar) quedan abajo a la derecha. */}
+        <ul className={LISTA_MOVIL}>
+          {servicios.map((s) => {
+            const v = vehiculo.get(s.vehiculoId);
+            return (
+              <li key={s.id} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{ETIQUETA_TIPO_SERVICIO[s.tipo]}{s.descripcion ? ` · ${s.descripcion}` : ""}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(s.costo)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {new Date(s.fecha + "T00:00:00").toLocaleDateString("es-CL")}{v ? ` · ${v.patente}` : ""}{s.proveedor ? ` · ${s.proveedor}` : ""}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="min-w-0 flex-1"><span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${TONO_ESTADO[s.estado]}`}>{ETIQUETA_ESTADO_SERVICIO[s.estado]}</span></span>
+                  <AccionesServicio id={s.id} vehiculoId={s.vehiculoId} estado={s.estado} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -104,6 +127,7 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

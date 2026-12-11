@@ -46,7 +46,7 @@ export default function SubirMaestro() {
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-borde bg-crema/50 p-5">
+    <div className="mt-6 rounded-2xl border border-borde bg-crema/50 p-5 max-lg:mt-4 max-lg:p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_240px_auto]">
         <label className="block">
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
@@ -76,7 +76,7 @@ export default function SubirMaestro() {
             value={empresa}
             disabled={cargando}
             onChange={(e) => setEmpresa(e.target.value as Empresa | "")}
-            className="mt-1 h-[38px] w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+            className="mt-1 h-[38px] w-full max-lg:h-11 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
           >
             <option value="">Sirve para todas</option>
             {EMPRESAS.map((e) => (
@@ -92,7 +92,7 @@ export default function SubirMaestro() {
             type="button"
             onClick={subir}
             disabled={!archivo || cargando}
-            className={`${BOTON_PRIMARIO} inline-flex h-[38px] items-center gap-2 py-0 disabled:opacity-40`}
+            className={`${BOTON_PRIMARIO} inline-flex h-[38px] items-center gap-2 py-0 disabled:opacity-40 max-lg:h-11 max-lg:w-full max-lg:justify-center`}
           >
             {cargando && <RuedaCarga />}
             {cargando ? "Leyendo el estilo…" : "Subir maestro"}
@@ -100,7 +100,7 @@ export default function SubirMaestro() {
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-pretty text-tinta/50">
+      <p className="mt-3 text-xs text-pretty text-tinta/50 max-lg:hidden">
         Del maestro se lee el <strong>estilo</strong>: paleta, tipografías, tamaños y el alto del encabezado.
         La estructura —las secciones, la tabla de precios, los aportes a dos columnas— ya está en el sistema y
         es la misma para todos los maestros. Se lee una sola vez: los valores quedan guardados y se pueden

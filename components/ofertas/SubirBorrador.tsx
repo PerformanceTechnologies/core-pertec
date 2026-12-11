@@ -53,7 +53,7 @@ export default function SubirBorrador() {
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-borde bg-crema/50 p-5">
+    <div className="mt-6 rounded-2xl border border-borde bg-crema/50 p-5 max-lg:mt-4 max-lg:p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_220px_auto]">
         <label className="block">
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
@@ -96,7 +96,7 @@ export default function SubirBorrador() {
             value={empresa}
             disabled={cargando}
             onChange={(e) => setEmpresa(e.target.value as Empresa)}
-            className="mt-1 h-[38px] w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+            className="mt-1 h-[38px] w-full rounded-lg max-lg:h-11 border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
           >
             {EMPRESAS.map((e) => (
               <option key={e} value={e}>
@@ -111,7 +111,7 @@ export default function SubirBorrador() {
             type="button"
             onClick={subir}
             disabled={!archivo || cargando}
-            className={`${BOTON_PRIMARIO} inline-flex h-[38px] items-center gap-2 py-0 disabled:opacity-40`}
+            className={`${BOTON_PRIMARIO} inline-flex h-[38px] items-center gap-2 py-0 disabled:opacity-40 max-lg:h-11 max-lg:w-full max-lg:justify-center`}
           >
             {cargando && <RuedaCarga />}
             {cargando ? "Normalizando…" : "Normalizar"}
@@ -119,7 +119,7 @@ export default function SubirBorrador() {
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-pretty text-tinta/50">
+      <p className="mt-3 text-xs text-pretty text-tinta/50 max-lg:hidden">
         El modelo transcribe el borrador a la estructura canónica —las diez secciones del maestro— y el
         servidor calcula los totales y corre los controles. Ningún total lo calcula el modelo. Después revisás
         lo que quedó marcado y ahí se emite el PDF. El logo del cliente va en la celda derecha del encabezado,
@@ -134,7 +134,7 @@ export default function SubirBorrador() {
           <button
             type="button"
             onClick={() => router.push(`/ofertas/${aviso.id}`)}
-            className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-naranjo transition-colors hover:text-naranjo/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-naranjo max-lg:min-h-11 transition-colors hover:text-naranjo/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
           >
             Ir a la oferta →
           </button>

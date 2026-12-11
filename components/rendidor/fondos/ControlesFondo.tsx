@@ -96,7 +96,7 @@ export function BotonAccion({
             setAbierta(true);
           } else ejecutar();
         }}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-bold transition disabled:opacity-50 ${compacto ? "min-h-7 px-2.5 text-xs" : "min-h-10 px-4 text-sm"} ${clases}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-bold transition disabled:opacity-50 ${compacto ? "min-h-7 px-2.5 text-xs max-lg:min-h-11" : "min-h-10 max-lg:min-h-11 px-4 text-sm"} ${clases}`}
       >
         {pendiente && !abierta && <IconLoader2 size={15} className="animate-spin" />}
         {children}
@@ -130,8 +130,8 @@ export function BotonAccion({
           )}
           {error && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" disabled={pendiente} onClick={() => setAbierta(false)} className="inline-flex min-h-10 items-center rounded-lg border border-borde px-4 text-sm font-semibold text-gris hover:text-tinta disabled:opacity-50">Cancelar</button>
-            <button type="button" disabled={pendiente} onClick={ejecutar} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-5 text-sm font-bold disabled:opacity-50 ${tono === "peligro" ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-naranjo text-white hover:bg-naranjo-suave"}`}>
+            <button type="button" disabled={pendiente} onClick={() => setAbierta(false)} className="inline-flex min-h-10 max-lg:min-h-11 items-center rounded-lg border border-borde px-4 text-sm font-semibold text-gris hover:text-tinta disabled:opacity-50">Cancelar</button>
+            <button type="button" disabled={pendiente} onClick={ejecutar} className={`inline-flex min-h-10 max-lg:min-h-11 items-center gap-2 rounded-lg px-5 text-sm font-bold disabled:opacity-50 ${tono === "peligro" ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-naranjo text-white hover:bg-naranjo-suave"}`}>
               {pendiente && <IconLoader2 size={16} className="animate-spin" />} Confirmar
             </button>
           </div>
@@ -185,7 +185,7 @@ export function SolicitarFondo({ comoTarjeta = false, abrirConAtajo = false }: {
       {comoTarjeta ? (
         <TarjetaAccion titulo="Solicitar fondo" detalle="Pide dinero para tus gastos" Icono={IconWallet} tono="bg-emerald-500/10 text-emerald-600" onClick={() => setAbierta(true)} />
       ) : (
-        <button onClick={() => setAbierta(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm">
+        <button onClick={() => setAbierta(true)} className="inline-flex min-h-10 max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm">
           <IconWallet size={16} /> Solicitar fondo
         </button>
       )}
@@ -236,7 +236,7 @@ export function AsignarFondo({
   return (
     <>
       {validado ? (
-        <button onClick={() => setAbierta(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm">
+        <button onClick={() => setAbierta(true)} className="inline-flex min-h-10 max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm">
           Asignar
         </button>
       ) : (
@@ -307,7 +307,7 @@ export function CargarFondo({ fondo }: { fondo: { id: string; codigo: string; re
   const diferencia = n - fondo.saldo;
   return (
     <>
-      <button type="button" onClick={() => { setTotal(String(fondo.montoAutorizado ?? "")); setError(null); setAbierta(true); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm transition hover:bg-naranjo-suave">
+      <button type="button" onClick={() => { setTotal(String(fondo.montoAutorizado ?? "")); setError(null); setAbierta(true); }} className="inline-flex min-h-10 max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm transition hover:bg-naranjo-suave">
         <IconPlus size={15} /> Cargar fondo
       </button>
       <VentanaModal abierta={abierta} alCerrar={() => !pendiente && setAbierta(false)} titulo={`Cargar ${fondo.codigo}`} descripcion={`${fondo.rendidorNombre} ya tiene ${pesos(fondo.saldo)} a favor. Cárgale el nuevo monto a este fondo en vez de crear otro: Tesorería transfiere solo la diferencia.`} ancho="max-w-md">
@@ -323,7 +323,7 @@ export function CargarFondo({ fondo }: { fondo: { id: string; codigo: string; re
           )}
           {error && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" disabled={pendiente} onClick={() => setAbierta(false)} className="inline-flex min-h-10 items-center rounded-lg border border-borde px-4 text-sm font-semibold text-gris hover:text-tinta">Cancelar</button>
+            <button type="button" disabled={pendiente} onClick={() => setAbierta(false)} className="inline-flex min-h-10 max-lg:min-h-11 items-center rounded-lg border border-borde px-4 text-sm font-semibold text-gris hover:text-tinta">Cancelar</button>
             <button
               type="button"
               disabled={pendiente || diferencia <= 0}
@@ -336,7 +336,7 @@ export function CargarFondo({ fondo }: { fondo: { id: string; codigo: string; re
                   router.refresh();
                 })
               }
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-naranjo px-5 text-sm font-bold text-white disabled:opacity-40"
+              className="inline-flex min-h-10 max-lg:min-h-11 items-center gap-2 rounded-lg bg-naranjo px-5 text-sm font-bold text-white disabled:opacity-40"
             >
               {pendiente && <IconLoader2 size={16} className="animate-spin" />} Cargar fondo
             </button>

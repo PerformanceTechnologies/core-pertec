@@ -33,9 +33,9 @@ export default function NavFin({ esAdmin = false, verRemuneraciones = false }: {
   const ruta = usePathname();
   const fila = usePestanaALaVista<HTMLElement>(ruta);
   return (
-    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1">
+    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1 max-lg:mb-4">
       <DialogosFin />
-      <div className="inline-flex min-w-full gap-1 rounded-2xl border border-borde bg-superficie p-1 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
+      <div className="inline-flex min-w-full gap-1 max-lg:flex-nowrap rounded-2xl border border-borde bg-superficie p-1 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
         {PESTANAS.filter((p) => (!p.soloAdmin || esAdmin) && (!p.soloRemuneraciones || verRemuneraciones)).map(({ href, etiqueta, Icono, exacto, ayuda }) => {
           const on = exacto ? ruta === href : ruta === href || ruta.startsWith(href + "/");
           return (
@@ -44,7 +44,7 @@ export default function NavFin({ esAdmin = false, verRemuneraciones = false }: {
               href={href}
               aria-current={on ? "page" : undefined}
               title={ayuda}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:bg-tinta/[0.04] hover:text-tinta"}`}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] max-lg:min-h-11 font-semibold transition ${on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:bg-tinta/[0.04] hover:text-tinta"}`}
             >
               <Icono size={16} stroke={1.75} />
               {etiqueta}

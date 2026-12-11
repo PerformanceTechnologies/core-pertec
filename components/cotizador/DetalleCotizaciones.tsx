@@ -153,7 +153,7 @@ export default function DetalleCotizaciones({ cotizaciones }: { cotizaciones: Co
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/55 max-lg:min-h-11 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         Ver detalle del portafolio
         <span aria-hidden="true">→</span>
@@ -165,7 +165,7 @@ export default function DetalleCotizaciones({ cotizaciones }: { cotizaciones: Co
           aria-modal="true"
           aria-label="Detalle del portafolio de cotizaciones"
           onClick={() => setAbierto(false)}
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/70 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/70 p-4 backdrop-blur-sm max-sm:p-2 sm:p-8"
         >
           <div
             // El clic dentro no cierra; solo el del fondo.
@@ -187,13 +187,13 @@ export default function DetalleCotizaciones({ cotizaciones }: { cotizaciones: Co
                 type="button"
                 onClick={() => setAbierto(false)}
                 aria-label="Cerrar"
-                className="shrink-0 rounded-md px-2 py-1 text-lg leading-none text-tinta/40 transition-colors hover:bg-crema hover:text-tinta focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                className="shrink-0 rounded-md px-2 py-1 text-lg leading-none text-tinta/40 max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:p-0 transition-colors hover:bg-crema hover:text-tinta focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
               >
                 ×
               </button>
             </div>
 
-            <div className="flex max-h-[75vh] flex-col gap-6 overflow-y-auto px-5 py-5">
+            <div className="flex max-h-[75vh] flex-col gap-6 overflow-y-auto px-5 py-5 max-lg:max-h-[80dvh] max-lg:gap-5 max-lg:px-4">
               {datos.reales.length === 0 ? (
                 <p className="text-sm text-tinta/50">
                   Todavía no hay cotizaciones reales que analizar. Las de ejemplo quedan fuera a propósito:
@@ -339,7 +339,7 @@ function Bloque({ titulo, ayuda, children }: { titulo: string; ayuda?: string; c
   return (
     <section>
       <h3 className="font-condensed text-sm font-bold uppercase tracking-wide text-tinta">{titulo}</h3>
-      {ayuda && <p className="mt-0.5 text-[11px] text-pretty text-tinta/45">{ayuda}</p>}
+      {ayuda && <p className="mt-0.5 text-[11px] text-pretty text-tinta/45 max-lg:hidden">{ayuda}</p>}
       <div className="mt-2.5">{children}</div>
     </section>
   );

@@ -11,7 +11,7 @@ export default function MasAcciones({ children, etiqueta = "Más acciones" }: { 
       <summary
         aria-label={etiqueta}
         title={etiqueta}
-        className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-borde bg-superficie text-gris transition group-open:border-tinta group-open:text-tinta [&::-webkit-details-marker]:hidden"
+        className="grid size-9 max-lg:size-11 cursor-pointer list-none place-items-center rounded-lg border border-borde bg-superficie text-gris transition group-open:border-tinta group-open:text-tinta [&::-webkit-details-marker]:hidden"
       >
         <IconDots size={18} />
       </summary>

@@ -45,7 +45,7 @@ export default async function ArriendosPage() {
           {p ? <EntregaDevolucion panel={p} puedeExtender={puedeExtender} /> : <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta">{e}</p>}
         </section>
       ))}
-      <p className="px-1 text-xs text-gris">Las cotizaciones y los hitos de cada arriendo están en <Link href="/leads" className="font-semibold text-naranjo hover:underline">Leads</Link> y en Ventas y cobranza.</p>
+      <p className="px-1 text-xs text-gris max-lg:hidden">Las cotizaciones y los hitos de cada arriendo están en <Link href="/leads" className="font-semibold text-naranjo hover:underline">Leads</Link> y en Ventas y cobranza.</p>
     </div>
   );
 }

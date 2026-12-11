@@ -89,7 +89,7 @@ export default async function AcreditacionPage() {
     <div className="animar-entrada">
       <EncabezadoDeAcreditacion actual="nomina" esAdmin={esAdmin} />
 
-      <p className="mt-4 text-sm text-gris">
+      <p className="mt-4 text-sm text-gris max-lg:hidden">
         <strong className="text-tinta">{contrato.nombre}</strong>
         {contrato.fechaInicio && <> · inicio {fechaCorta(contrato.fechaInicio)}</>}
         {contrato.administrador && <> · administra {contrato.administrador}</>}

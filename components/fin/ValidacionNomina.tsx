@@ -3,7 +3,7 @@ import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import { RUTA_FIN } from "@/lib/fin/datos";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { claveRut, type EstadoPersona, type EstadoValidacion, type ResumenValidacion, type ValidacionMes } from "@/lib/fin/nominas-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { Chip, TD, TH } from "@/components/fin/piezas";
 
 // Validación del líquido de BUK contra la nómina que pagó el banco. Dos vistas:
@@ -121,11 +121,11 @@ export function TarjetaValidacion({ v, periodo, fechaPago }: { v: ResumenValidac
       <Otros v={v} />
       <Alertas v={v} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borde pt-2">
-        <p className="text-[11px] text-gris">
+        <p className="text-[11px] text-gris max-lg:hidden">
           Se compara el líquido de cada persona en BUK con lo que pagó la nómina del banco (por RUT). Tolerancia: $1 por persona, por redondeo.
         </p>
         {nom && (
-          <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${periodo}`} prefetch={false} className="inline-flex items-center gap-1 text-xs font-semibold text-naranjo hover:underline">
+          <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${periodo}`} prefetch={false} className="inline-flex items-center gap-1 text-xs font-semibold text-naranjo hover:underline max-lg:min-h-11">
             Ver el detalle por persona <IconArrowRight size={13} />
           </Link>
         )}
@@ -151,7 +151,24 @@ export function DetallePersonas({ v, nombres, fechaPago }: { v: ValidacionMes; n
         <Chip texto={v.estado} tono={TONO_VALIDACION[v.estado]} />
       </div>
       {v.nomina && (
-        <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+        <>
+        {/* Celular: una tarjeta por persona: líquido en BUK a la derecha, lo pagado y la diferencia abajo. */}
+        <ul className={LISTA_MOVIL}>
+          {orden.map((p) => (
+            <li key={p.rut} className={TARJETA_MOVIL}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 truncate font-semibold text-tinta">{nombreDe(p.rut)}</p>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(p.liquido)}</span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 text-xs text-gris">
+                <span className="min-w-0 flex-1">{p.estado === "sin pago" ? "Sin pago en la nómina" : <>Pagado {clp(p.pagado)} · <Dif monto={p.diferencia} /></>}</span>
+                <Chip texto={ETIQUETA_PERSONA(p)} tono={TONO_PERSONA[p.estado]} />
+              </div>
+            </li>
+          ))}
+          <li className={`${TARJETA_MOVIL} text-xs font-semibold text-tinta`}>Total ({v.personas.length}) · BUK {clp(v.totalBuk)} · pagado {clp(v.totalPagado)} · <Dif monto={v.diferenciaNeta} /></li>
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[34rem]">
             <thead>
               <tr className="border-b border-borde">
@@ -184,6 +201,7 @@ export function DetallePersonas({ v, nombres, fechaPago }: { v: ValidacionMes; n
             </tfoot>
           </table>
         </div>
+        </>
       )}
       {v.extras.personas > 0 && (
         <p className="text-xs font-medium text-aviso">

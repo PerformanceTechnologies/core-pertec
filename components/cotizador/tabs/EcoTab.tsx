@@ -26,14 +26,14 @@ export default function EcoTab({
           href={`/api/cotizador/${cotizacion.id}/eco-pdf`}
           target="_blank"
           rel="noopener"
-          className="rounded-md border border-borde bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50"
+          className="rounded-md border border-borde bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 max-lg:inline-flex max-lg:min-h-11 max-lg:w-full max-lg:items-center max-lg:justify-center"
         >
           ↓ Descargar PDF
         </a>
       </div>
 
-      <div className="mx-auto max-w-3xl rounded border border-borde bg-white p-9 shadow-sm">
-        <div className="flex items-start justify-between border-b-4 border-tinta pb-3.5">
+      <div className="mx-auto max-w-3xl rounded border border-borde bg-white p-9 shadow-sm max-lg:p-4">
+        <div className="flex items-start justify-between border-b-4 border-tinta pb-3.5 max-lg:flex-col max-lg:gap-2">
           <div>
             <div className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
               {nombreMostrarEmpresa(cotizacion.empresa, empresa)}
@@ -47,7 +47,7 @@ export default function EcoTab({
               </div>
             )}
           </div>
-          <div className="text-right">
+          <div className="text-right max-lg:text-left">
             <div className="text-sm font-bold uppercase tracking-wide text-tinta">Formulario ECO-1</div>
             <div className="mt-1 text-xs text-tinta/60">
               Oferta económica · {cotizacion.rev} · {fechaCl(cotizacion.parametrosSnapshot.vigenteDesde)}
@@ -72,7 +72,8 @@ export default function EcoTab({
           </span>
         </div>
 
-        <div className="grid grid-cols-[40px_minmax(200px,2fr)_90px_50px_110px_120px] gap-x-2 border-b-2 border-tinta py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/50">
+        <ItemsMovil items={result.ecoItems} />
+        <div className="grid grid-cols-[40px_minmax(200px,2fr)_90px_50px_110px_120px] gap-x-2 border-b-2 border-tinta py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/50 max-lg:hidden">
           <span>Ítem</span>
           <span>Descripción</span>
           <span>Unidad</span>
@@ -83,7 +84,7 @@ export default function EcoTab({
         {result.ecoItems.map((e) => (
           <div
             key={e.item}
-            className="grid grid-cols-[40px_minmax(200px,2fr)_90px_50px_110px_120px] items-center gap-x-2 border-b border-borde py-2 text-sm"
+            className="grid grid-cols-[40px_minmax(200px,2fr)_90px_50px_110px_120px] items-center gap-x-2 border-b border-borde py-2 text-sm max-lg:hidden"
           >
             <span className="text-xs text-tinta/40">{e.item}</span>
             <span className="text-tinta">{e.descripcion}</span>
@@ -100,7 +101,8 @@ export default function EcoTab({
               <div className="border-b-2 border-tinta pb-1.5 text-xs font-bold uppercase tracking-wide text-tinta">
                 Personal SPOT del contrato — facturación por HH
               </div>
-              <div className="grid grid-cols-[40px_minmax(200px,2fr)_60px_70px_110px_120px] gap-x-2 border-b border-tinta py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/50">
+              <ItemsMovil items={result.ecoItemsPersonalSpotContrato} />
+              <div className="grid grid-cols-[40px_minmax(200px,2fr)_60px_70px_110px_120px] gap-x-2 border-b border-tinta py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/50 max-lg:hidden">
                 <span>Ítem</span>
                 <span>Cargo</span>
                 <span>Unidad</span>
@@ -111,7 +113,7 @@ export default function EcoTab({
               {result.ecoItemsPersonalSpotContrato.map((e) => (
                 <div
                   key={e.item}
-                  className="grid grid-cols-[40px_minmax(200px,2fr)_60px_70px_110px_120px] items-center gap-x-2 border-b border-borde py-2 text-sm"
+                  className="grid grid-cols-[40px_minmax(200px,2fr)_60px_70px_110px_120px] items-center gap-x-2 border-b border-borde py-2 text-sm max-lg:hidden"
                 >
                   <span className="text-xs text-tinta/40">{e.item}</span>
                   <span className="text-tinta">{e.descripcion}</span>
@@ -122,7 +124,7 @@ export default function EcoTab({
                 </div>
               ))}
               <div className="flex justify-end pt-3">
-                <div className="flex w-72 justify-between rounded-md bg-crema px-3 py-2 text-sm font-semibold text-tinta">
+                <div className="flex w-72 justify-between gap-3 rounded-md bg-crema px-3 py-2 text-sm font-semibold text-tinta max-lg:w-full">
                   <span>SUBTOTAL PERSONAL SPOT</span>
                   <span className="tabular-nums">{money(result.ecoSubtotalPersonalSpotContrato)}</span>
                 </div>
@@ -131,7 +133,7 @@ export default function EcoTab({
           )}
 
         <div className="mt-6 flex justify-end border-t-2 border-tinta pt-3">
-          <div className="w-72">
+          <div className="w-72 max-lg:w-full">
             <div className="flex justify-between py-1 text-sm font-medium">
               <span>TOTAL NETO MENSUAL</span>
               <span className="tabular-nums">{money(result.ecoTotalNeto)}</span>
@@ -154,7 +156,7 @@ export default function EcoTab({
           <div className="mt-1 text-sm font-medium">{result.glosa}</div>
         </div>
 
-        <div className="mt-11 flex items-end justify-between">
+        <div className="mt-11 flex items-end justify-between max-lg:mt-8 max-lg:flex-col max-lg:items-stretch max-lg:gap-6">
           <div className="text-xs leading-relaxed text-tinta/50">
             Oferta válida por 30 días corridos.
             <br />
@@ -173,5 +175,24 @@ export default function EcoTab({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Celular: cada ítem en dos líneas (descripción y total; abajo cantidad × precio). */
+function ItemsMovil({ items }: { items: QuotationResult["ecoItems"] }) {
+  return (
+    <ul className="divide-y divide-borde border-b border-borde lg:hidden">
+      {items.map((e) => (
+        <li key={e.item} className="py-2.5">
+          <div className="flex items-start justify-between gap-3 text-sm">
+            <span className="min-w-0 text-tinta">{e.descripcion}</span>
+            <span className="shrink-0 font-medium tabular-nums">{money(e.total)}</span>
+          </div>
+          <p className="text-xs text-gris">
+            Ítem {e.item} · {e.cantidad} {e.unidad} × {money(e.precioUnitario)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }

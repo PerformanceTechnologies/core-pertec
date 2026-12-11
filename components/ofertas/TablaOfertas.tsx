@@ -7,7 +7,8 @@ import { FILTROS_VACIOS, filtrarOfertas, hayFiltros, type FiltrosDeOfertas } fro
 import { EMPRESAS } from "@/lib/cotizador/empresas";
 import { NOMBRE_DE_TIPO, TIPOS_DE_DOCUMENTO, esOfertaTecnica } from "@/lib/ofertas/tipos";
 import { fechaCl } from "@/lib/cotizador/formato";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import MasAcciones from "@/components/fin/MasAcciones";
 import { duplicarOfertaAction, eliminarOfertaAction } from "@/app/(protegido)/ofertas/acciones";
 
 /**
@@ -41,7 +42,7 @@ export default function TablaOfertas({
   const autorDe = (oferta: OfertaResumen) => (oferta.creadoPor && autores?.[oferta.creadoPor]) || null;
 
   const control =
-    "h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50";
+    "h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1";
 
   return (
     <div className="mt-8">
@@ -51,7 +52,7 @@ export default function TablaOfertas({
           value={filtros.texto}
           onChange={(e) => cambiar({ texto: e.target.value })}
           placeholder="Buscar por número, servicio, cliente o faena…"
-          className={`${control} w-full sm:max-w-sm`}
+          className={`${control} w-full max-lg:flex-none sm:max-w-sm`}
         />
         <select
           value={filtros.estado}
@@ -100,7 +101,7 @@ export default function TablaOfertas({
           />
           <span className="text-xs font-medium">Con algo por revisar</span>
         </label>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-lg:w-full max-lg:flex-nowrap">
           <label className="text-xs text-tinta/50">Modificada</label>
           <input
             type="date"
@@ -122,7 +123,7 @@ export default function TablaOfertas({
           <button
             type="button"
             onClick={() => setFiltros(FILTROS_VACIOS)}
-            className="h-9 rounded-lg border border-borde bg-superficie px-3 text-xs font-semibold text-tinta/60 transition hover:border-naranjo/50 hover:text-naranjo"
+            className="h-9 rounded-lg border border-borde bg-superficie px-3 text-xs font-semibold text-tinta/60 transition max-lg:h-11 hover:border-naranjo/50 hover:text-naranjo"
           >
             Limpiar filtros
           </button>
@@ -142,13 +143,47 @@ export default function TablaOfertas({
           <button
             type="button"
             onClick={() => setFiltros(FILTROS_VACIOS)}
-            className="font-semibold text-naranjo underline"
+            className="font-semibold text-naranjo underline max-lg:min-h-11"
           >
             Limpiar los filtros
           </button>
         </p>
       ) : (
-        <div className={`mt-2 overflow-x-auto ${TARJETA}`}>
+        <>
+        {/* Celular: una tarjeta por oferta; la tarjeta abre la oferta y Duplicar/Eliminar quedan en «⋯». */}
+        <ul className={`mt-2 ${LISTA_MOVIL}`}>
+          {visibles.map((o) => (
+            <li key={o.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
+              <Link href={`/ofertas/${o.id}`} className="block min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 truncate font-semibold text-tinta">{o.nombre}</span>
+                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${o.estado === "emitida" ? "bg-teal/10 text-teal" : "bg-gris/10 text-gris"}`}>
+                    {o.estado === "emitida" ? "Emitida" : "Borrador"}
+                  </span>
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-gris">
+                  {!esOfertaTecnica(o.tipo) && `${NOMBRE_DE_TIPO[o.tipo]} · `}
+                  {o.cliente ?? "Sin cliente"}{o.faena ? ` · ${o.faena}` : ""} · {fechaCl(o.actualizadoEn)}
+                  {autorDe(o) && ` · ${autorDe(o)}`}
+                </span>
+                {o.pendientes > 0 && <span className="mt-1 block text-xs font-semibold text-naranjo">{o.pendientes} por revisar</span>}
+              </Link>
+              <MasAcciones>
+                <form action={duplicarOfertaAction}>
+                  <input type="hidden" name="id" value={o.id} />
+                  <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-tinta hover:bg-tinta/[0.05]">Duplicar</button>
+                </form>
+                {o.estado === "borrador" && (
+                  <form action={eliminarOfertaAction}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-alerta hover:bg-rose-500/[0.08]">Eliminar</button>
+                  </form>
+                )}
+              </MasAcciones>
+            </li>
+          ))}
+        </ul>
+        <div className={`mt-2 overflow-x-auto ${TARJETA} ${TABLA_ESCRITORIO}`}>
           <table className="w-full text-sm">
             {/* Los anchos se declaran para pantalla grande; en chica dos columnas
                 no se dibujan (hidden) y el resto se reparte el espacio solo. */}
@@ -266,6 +301,7 @@ export default function TablaOfertas({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

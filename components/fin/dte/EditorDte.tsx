@@ -363,14 +363,14 @@ export default function EditorDte({
         </ul>
         <div className="mt-2.5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setDoc((d) => ({ ...d, lineas: [...d.lineas, lineaVacia()] }))} className={BOTON_SEC}><IconPlus size={14} /> Agregar línea</button>
+            <button type="button" onClick={() => setDoc((d) => ({ ...d, lineas: [...d.lineas, lineaVacia()] }))} className={`${BOTON_SEC} max-lg:min-h-11`}><IconPlus size={14} /> Agregar línea</button>
             {t !== 34 && t !== 52 && (
               <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-tinta/70">Descuento global % (sobre lo afecto)
                 <input value={doc.descuentoGlobalPct} onChange={(e) => set("descuentoGlobalPct", Number(e.target.value.replace(",", ".")) || 0)} inputMode="decimal" className={`${CAMPO_C.replace("w-full ", "")} w-20 text-right`} />
               </label>
             )}
           </div>
-          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
+          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] max-lg:w-full gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
             {totales.descuentoGlobal > 0 && <><dt className="text-gris">Descuento global</dt><dd className="text-right tabular-nums">−{clp(totales.descuentoGlobal)}</dd></>}
             {t !== 34 && <><dt className="text-gris">{totales.exento > 0 ? "Neto afecto" : "Neto"}</dt><dd className="text-right tabular-nums">{clp(totales.neto)}</dd></>}
             {totales.exento > 0 && <><dt className="text-gris">Exento</dt><dd className="text-right tabular-nums">{clp(totales.exento)}</dd></>}
@@ -438,7 +438,7 @@ export default function EditorDte({
       )}
       {errorServidor && <p role="alert" className="rounded-xl bg-rose-500/[0.08] px-3 py-2.5 text-[13px] font-medium text-alerta">{errorServidor}</p>}
       {bloqueado && <p className="rounded-xl bg-amber-500/[0.08] px-3 py-2.5 text-[12px] text-aviso">{bloqueado}</p>}
-      <p className="px-1 text-[11px] leading-snug text-gris-suave">El borrador no sale del Core. Al emitir, el proveedor asigna el folio, lo firma y lo envía al SII; el cliente recibe la copia en su correo de intercambio.</p>
+      <p className="px-1 text-[11px] leading-snug text-gris-suave max-lg:hidden">El borrador no sale del Core. Al emitir, el proveedor asigna el folio, lo firma y lo envía al SII; el cliente recibe la copia en su correo de intercambio.</p>
 
       {/* En el celular la barra queda sobre el menú de abajo (h-16); en escritorio, al pie de la pantalla. Igual que en la OC. */}
       <div className="oculta-al-escribir sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
@@ -448,8 +448,8 @@ export default function EditorDte({
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:flex-wrap">
           {!intento && problemas.length === 0 && <span className="hidden items-center gap-1 text-[12px] font-semibold text-ok sm:inline-flex"><IconCheck size={15} /> Listo para emitir</span>}
-          <button type="button" disabled={pendiente} onClick={() => enviar("guardar")} className={BOTON_SEC}><IconDeviceFloppy size={14} /> Guardar<span className="max-sm:hidden"> borrador</span></button>
-          <button type="button" disabled={pendiente || !activo || Boolean(bloqueado)} onClick={() => enviar("emitir")} className={BOTON}>
+          <button type="button" disabled={pendiente} onClick={() => enviar("guardar")} className={`${BOTON_SEC} max-lg:min-h-11`}><IconDeviceFloppy size={14} /> Guardar<span className="max-sm:hidden"> borrador</span></button>
+          <button type="button" disabled={pendiente || !activo || Boolean(bloqueado)} onClick={() => enviar("emitir")} className={`${BOTON} max-lg:min-h-11`}>
             {pendiente ? <IconLoader2 size={14} className="animate-spin" /> : <IconSend size={14} />} Emitir{ambiente === "certificacion" ? " (prueba)" : ""}
           </button>
         </div>
@@ -481,7 +481,7 @@ function Seccion({ n, titulo, ayuda, error = false, children }: { n: number; tit
       <header className="mb-2.5 flex flex-wrap items-center gap-2.5" title={ayuda}>
         <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white ${error ? "bg-rose-500" : "bg-naranjo"}`}>{n}</span>
         <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
-        {ayuda && <span className="hidden truncate text-xs text-gris md:inline">{ayuda}</span>}
+        {ayuda && <span className="hidden truncate text-xs text-gris lg:inline">{ayuda}</span>}
       </header>
       {children}
     </section>

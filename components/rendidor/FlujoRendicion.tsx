@@ -68,7 +68,7 @@ export default function FlujoRendicion({
               type="button"
               disabled={pendiente}
               onClick={() => (a === "rechazar" || a === "pagar" ? (setNota(""), setError(null), setPidiendo(a)) : correr(a))}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold uppercase tracking-wide shadow-sm transition disabled:opacity-60 ${b.clase}`}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold uppercase tracking-wide shadow-sm transition disabled:opacity-60 max-lg:min-h-11 max-lg:flex-1 max-lg:justify-center ${b.clase}`}
             >
               {pendiente ? <RuedaCarga /> : <b.Icono size={14} />} {b.texto}
             </button>
@@ -109,7 +109,7 @@ export default function FlujoRendicion({
           </Campo>
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setPidiendo(null)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris hover:text-tinta">
+            <button type="button" onClick={() => setPidiendo(null)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris hover:text-tinta max-lg:min-h-11">
               Cancelar
             </button>
             <button
@@ -151,7 +151,7 @@ export function EditarCabecera({ id, titulo, monto }: { id: string; titulo: stri
       <button
         type="button"
         onClick={() => { setT(titulo); setM(String(monto)); setError(null); setAbierta(true); }}
-        className="borde-banda texto-banda inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-naranjo"
+        className="borde-banda texto-banda inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-naranjo max-lg:min-h-11"
       >
         <IconPencil size={14} /> Editar
       </button>
@@ -168,7 +168,7 @@ export function EditarCabecera({ id, titulo, monto }: { id: string; titulo: stri
           </Campo>
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris hover:text-tinta">
+            <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris hover:text-tinta max-lg:min-h-11">
               Cancelar
             </button>
             <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-azul px-4 text-xs font-bold uppercase tracking-wide text-white hover:bg-azul-suave disabled:opacity-60">
@@ -192,7 +192,7 @@ export function EliminarInforme({ id, titulo, cantidadGastos }: { id: string; ti
       <button
         type="button"
         onClick={() => { setError(null); setAbierta(true); }}
-        className="borde-banda texto-banda inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-rose-400 hover:text-rose-400"
+        className="borde-banda texto-banda inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-rose-400 hover:text-rose-400 max-lg:min-h-11"
       >
         <IconTrash size={14} /> Eliminar
       </button>

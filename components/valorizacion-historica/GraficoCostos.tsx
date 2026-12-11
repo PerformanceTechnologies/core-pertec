@@ -33,16 +33,16 @@ export default function GraficoCostos({ lineas }: { lineas: LineaCompra[] }) {
         {marcas.map((m) => (
           <g key={m}>
             <line x1={M.izq} x2={W - M.der} y1={y(m)} y2={y(m)} className="stroke-borde" strokeDasharray="3 4" />
-            <text x={M.izq - 8} y={y(m) + 4} textAnchor="end" className="fill-gris text-[11px] tabular-nums">
+            <text x={M.izq - 8} y={y(m) + 4} textAnchor="end" className="fill-gris text-[11px] tabular-nums max-lg:text-[22px]">
               {montoCorto(m)}
             </text>
           </g>
         ))}
-        <text x={M.izq} y={H - 10} className="fill-gris text-[11px]">{fechaCorta(compras[0].fecha)}</text>
-        <text x={W - M.der} y={H - 10} textAnchor="end" className="fill-gris text-[11px]">{fechaCorta(compras[compras.length - 1].fecha)}</text>
+        <text x={M.izq} y={H - 10} className="fill-gris text-[11px] max-lg:text-[22px]">{fechaCorta(compras[0].fecha)}</text>
+        <text x={W - M.der} y={H - 10} textAnchor="end" className="fill-gris text-[11px] max-lg:text-[22px]">{fechaCorta(compras[compras.length - 1].fecha)}</text>
         <path d={ruta} fill="none" className="stroke-tinta/25" strokeWidth={1.5} />
         {compras.map((l) => (
-          <circle key={l.n} cx={x(l.fecha)} cy={y(l.costoUnitario!)} r={5} fill={color.get(l.proveedor)} className="stroke-superficie" strokeWidth={2}>
+          <circle key={l.n} cx={x(l.fecha)} cy={y(l.costoUnitario!)} r={5} fill={color.get(l.proveedor)} className="stroke-superficie max-lg:[r:9px]" strokeWidth={2}>
             <title>{`${fechaCorta(l.fecha)} · ${l.proveedor}\n${monto(l.costoUnitario!)} c/u × ${l.cantidad}`}</title>
           </circle>
         ))}

@@ -19,14 +19,14 @@ export default async function NuevaPersonaPage() {
     <div className="animar-entrada">
       <Link
         href="/contratos/acreditacion"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
       >
         <IconArrowLeft size={14} />
         Nómina
       </Link>
 
       <h1 className="titular mt-3 text-3xl text-azul">Nueva persona</h1>
-      <p className="mt-1 max-w-2xl text-sm text-gris">
+      <p className="mt-1 max-w-2xl text-sm text-gris max-lg:hidden">
         Con el nombre, el RUT y el cargo alcanza para empezar: el checklist se arma solo según lo
         que pide el cargo, y el resto de los datos se completa después en su ficha.
       </p>

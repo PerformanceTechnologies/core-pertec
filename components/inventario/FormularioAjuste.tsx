@@ -143,11 +143,11 @@ export default function FormularioAjuste({
       <button
         type="submit"
         disabled={pendiente || diferencia === 0}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul max-lg:w-full max-lg:justify-center px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60"
       >
         <IconAdjustments size={16} /> {pendiente ? "Aplicando…" : "Aplicar ajuste"}
       </button>
-      <p className="text-xs text-gris-suave">
+      <p className="text-xs text-gris-suave max-lg:hidden">
         El sistema calcula la diferencia con lo que hay hoy y la mueve contra la ubicación «Ajustes de inventario».
       </p>
     </form>

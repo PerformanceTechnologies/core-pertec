@@ -65,12 +65,12 @@ export default function EditorCotizacion({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
         ← Cotizaciones
       </Link>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="font-condensed text-2xl font-bold uppercase text-tinta">{cotizacion.nombre}</h1>
+        <h1 className="font-condensed text-2xl font-bold uppercase text-tinta max-lg:w-full max-lg:text-xl max-lg:[overflow-wrap:anywhere]">{cotizacion.nombre}</h1>
         <span className="rounded-full bg-naranjo/10 px-2 py-0.5 text-[11px] font-semibold text-naranjo">
           {cotizacion.empresa}
         </span>
@@ -103,13 +103,13 @@ export default function EditorCotizacion({
             {ETIQUETA_GUARDADO[saveState]}
           </span>
         )}
-        <div className="flex-1" />
+        <div className="flex-1 max-lg:hidden" />
         {!cotizacion.emitida && puedeMarcarEmitida && (
           <button
             type="button"
             disabled={pendiente}
             onClick={() => iniciarTransicion(() => marcarEmitidaAction(cotizacion.id))}
-            className="rounded-md bg-naranjo px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50"
+            className="rounded-md bg-naranjo px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50 max-lg:min-h-11 max-lg:w-full"
           >
             Marcar como emitida
           </button>
@@ -119,14 +119,14 @@ export default function EditorCotizacion({
             type="button"
             disabled={pendiente}
             onClick={() => iniciarTransicion(() => crearNuevaVersionAction(cotizacion.id))}
-            className="rounded-md border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+            className="rounded-md border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 disabled:opacity-50 max-lg:min-h-11 max-lg:w-full"
           >
             Crear nueva versión
           </button>
         )}
       </div>
 
-      <div className="mt-1 text-sm text-tinta/60">
+      <div className="mt-1 text-sm text-tinta/60 max-lg:text-xs">
         {cotizacion.cliente ?? "Sin cliente"} · {cotizacion.faena ?? "Sin faena"} · duración{" "}
         {quotation.duracionMeses} {quotation.duracionMeses === 1 ? "mes" : "meses"} · {quotation.diasServicio}{" "}
         días de servicio · parámetros legales vigencia {cotizacion.parametrosSnapshot.vigenteDesde}
@@ -153,7 +153,8 @@ export default function EditorCotizacion({
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-0.5 border-b-2 border-tinta">
+      {/* Celular: pestañas en una fila con scroll lateral. */}
+      <div className="mt-5 flex flex-wrap gap-0.5 border-b-2 border-tinta max-lg:-mx-4 max-lg:mt-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none]">
         {TABS.map((t) => {
           const activo = tab === t.key;
           return (
@@ -161,7 +162,7 @@ export default function EditorCotizacion({
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`whitespace-nowrap rounded-t-md px-4 py-2.5 text-xs font-semibold uppercase tracking-wide transition ${
+              className={`whitespace-nowrap rounded-t-md px-4 py-2.5 text-xs font-semibold uppercase tracking-wide transition max-lg:min-h-11 max-lg:shrink-0 ${
                 activo ? "bg-tinta text-white" : "text-tinta/60 hover:bg-crema"
               }`}
             >

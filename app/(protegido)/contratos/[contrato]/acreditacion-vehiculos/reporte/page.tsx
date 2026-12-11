@@ -21,7 +21,7 @@ export default async function ReporteDeVehiculosPage() {
     <div className="animar-entrada">
       <EncabezadoDeVehiculos actual="reporte" />
 
-      <p className="mt-4 max-w-3xl text-sm text-gris">
+      <p className="mt-4 max-w-3xl text-sm text-gris max-lg:hidden">
         Cómo va la acreditación por tipo de vehículo y por faena, y qué documentos son los que más faltan.
         Cuenta solo a los vehículos activos.
       </p>

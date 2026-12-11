@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconBrandWhatsapp, IconMail, IconRefresh } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
-import { CAMPO, PASTILLA_ESTADO, TARJETA } from "@/lib/estilos";
+import { CAMPO, LISTA_MOVIL, PASTILLA_ESTADO, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import {
   enlaceWhatsAppSolicitud,
   ESTADOS_SOLICITUD,
@@ -81,7 +81,27 @@ export default function Solicitudes({ solicitudes }: { solicitudes: Solicitud[] 
           {solicitudes.length === 0 ? "Todavía no llegan solicitudes del sitio." : "Ninguna solicitud con esos filtros."}
         </div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por solicitud; tocarla abre el detalle. */}
+        <ul className={LISTA_MOVIL}>
+          {visibles.map((s) => {
+            const e = estado(s.estado);
+            return (
+              <li key={s.id}>
+                <button type="button" onClick={() => setAbierta(s)} className={`${TARJETA_MOVIL} w-full text-left`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-semibold text-tinta">{s.nombre}</p>
+                    <span className={`${PASTILLA_ESTADO} ${e.clase} shrink-0`}>{e.etiqueta}</span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-gris">
+                    {etiquetaTipo(s.tipo)}{s.empresa ? ` · ${s.empresa}` : ""} · {fecha(s.created_at)}
+                  </p>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -115,6 +135,7 @@ export default function Solicitudes({ solicitudes }: { solicitudes: Solicitud[] 
             </table>
           </div>
         </div>
+        </>
       )}
 
       {abierta && <DetalleSolicitud key={abierta.id} s={abierta} alCerrar={() => setAbierta(null)} />}

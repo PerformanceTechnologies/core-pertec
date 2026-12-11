@@ -60,7 +60,7 @@ export default function CreadorEntidad({
             )}
           </label>
         ))}
-        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul px-4 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
+        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul px-4 max-lg:w-full max-lg:justify-center text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
           <IconPlus size={16} /> {textoBoton}
         </button>
       </div>

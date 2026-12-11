@@ -162,7 +162,7 @@ export default function VistaDeModulo({
 
   return (
     <div className="animar-entrada space-y-4">
-      <nav aria-label="Ruta" className="flex items-center gap-1.5 text-xs text-tinta/60">
+      <nav aria-label="Ruta" className="flex items-center gap-1.5 text-xs text-tinta/60 max-lg:hidden">
         <Link href="/" className="transition hover:text-naranjo">
           Inicio
         </Link>
@@ -171,7 +171,7 @@ export default function VistaDeModulo({
       </nav>
 
       {/* ── Banda del módulo ── */}
-      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 sm:px-8">
+      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-lg:px-5 max-lg:py-5 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div className="flex items-start gap-4">
             <FichaDelModulo icono={iconoDeModulo(grupo.slug)} />
@@ -182,11 +182,11 @@ export default function VistaDeModulo({
               <h1 className="texto-banda mt-2 font-condensed text-4xl font-bold uppercase leading-none tracking-tight sm:text-5xl">
                 {grupo.titulo}
               </h1>
-              <p className="texto-banda-65 mt-3 max-w-xl text-sm">{grupo.descripcion}</p>
+              <p className="texto-banda-65 mt-3 max-w-xl text-sm max-lg:hidden">{grupo.descripcion}</p>
             </div>
           </div>
 
-          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-3 rounded-xl border px-5 py-4 lg:min-w-[17rem]">
+          <dl className="borde-banda grid grid-cols-2 gap-x-8 gap-y-3 rounded-xl border px-5 py-4 max-lg:py-3 lg:min-w-[17rem]">
             <div>
               <dt className="texto-banda-45 text-[10px] font-semibold uppercase tracking-[0.14em]">Submódulos</dt>
               <dd className="texto-banda mt-1 font-condensed text-3xl font-bold tabular-nums">{abribles}</dd>

@@ -41,7 +41,7 @@ export default function BuscadorVehiculo({
       <div className="flex items-center gap-3 rounded-xl border border-naranjo/40 bg-naranjo/[0.04] px-3 py-2.5">
         <Patente patente={elegido.patente} chica />
         <span className="min-w-0 flex-1 truncate text-sm text-tinta">{detalle(elegido)}</span>
-        <button type="button" onClick={() => alElegir("")} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-gris hover:text-tinta">
+        <button type="button" onClick={() => alElegir("")} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11">
           <IconX size={14} /> Cambiar
         </button>
       </div>
@@ -78,7 +78,7 @@ export default function BuscadorVehiculo({
               aria-selected={i === activo}
               onMouseDown={(e) => { e.preventDefault(); elegir(v); }}
               onMouseEnter={() => setActivo(i)}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2 ${i === activo ? "bg-naranjo/[0.07]" : ""}`}
+              className={`flex cursor-pointer items-center gap-3 px-3 py-2 max-lg:min-h-11 ${i === activo ? "bg-naranjo/[0.07]" : ""}`}
             >
               <Patente patente={v.patente} chica />
               <span className="truncate text-sm text-tinta">{detalle(v)}</span>

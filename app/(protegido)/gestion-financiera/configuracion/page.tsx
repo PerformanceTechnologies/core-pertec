@@ -9,7 +9,7 @@ import { RUTA_FIN, cargarVista, contextoFin, type Categoria, type Perfil, type S
 import { perfilDeEmpresa } from "@/lib/fin/empresa-perfil";
 import { clp, fechaCl, sumarDias } from "@/lib/fin/reglas";
 import { aciertoIa, proponerReglas, type Clasificado } from "@/lib/fin/clasificacion";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
 import { Pestanas, Seccion, TD, TH } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
@@ -28,6 +28,13 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
   const comprasMes = ver === "automatizaciones" ? await configComprasMes(ctx.empresa.id) : null;
   const esAdmin = ctx.usuario.rol === "admin";
   const p = v.p;
+  // Los contactos de «Clientes y proveedores» (búsqueda, primero los con perfil, hasta 80): misma lista en tabla y tarjetas.
+  const perfilesVisibles = ver === "perfiles"
+    ? v.contrapartes
+        .filter((c) => !sp.q || `${c.nombre} ${c.rut ?? ""}`.toLowerCase().includes(sp.q.toLowerCase()))
+        .sort((a, b) => Number(v.perfiles.has(b.id)) - Number(v.perfiles.has(a.id)))
+        .slice(0, 80)
+    : [];
   return (
     <div className="space-y-5">
       <Pestanas
@@ -40,7 +47,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
 
       {ver === "empresa" && perfilEmpresa && (
         <div className="max-w-3xl space-y-3">
-          <p className="text-sm text-gris">Lo que sale en el encabezado y el pie del PDF de las cotizaciones y de las órdenes de compra de {v.empresa.nombre}. Cada empresa del grupo tiene los suyos: cambia de empresa en el menú para completarlos.</p>
+          <p className="text-sm text-gris max-lg:hidden">Lo que sale en el encabezado y el pie del PDF de las cotizaciones y de las órdenes de compra de {v.empresa.nombre}. Cada empresa del grupo tiene los suyos: cambia de empresa en el menú para completarlos.</p>
           <DatosEmpresa pe={perfilEmpresa} />
         </div>
       )}
@@ -50,20 +57,20 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
           <Seccion titulo="Cuentas de banco, tarjeta y caja" accion={<ConVentana boton={<><IconPlus size={14} /> Cuenta</>} titulo="Nueva cuenta" className={BOTON_SEC}>{<FormCuenta hoy={v.hoy} />}</ConVentana>}>
             <ul className={`${TARJETA} divide-y divide-borde`}>
               {v.cuentas.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm max-lg:flex-wrap max-lg:gap-x-3 max-lg:gap-y-0.5 max-lg:px-3">
                   <span className="min-w-0 flex-1"><span className="font-semibold text-tinta">{c.nombre}</span> <span className="text-xs text-gris">{c.tipo} {c.banco ? `· ${c.banco}` : ""} {c.numeroEnmascarado ?? ""}{c.activa ? "" : " · inactiva"}</span></span>
-                  <span className="text-xs tabular-nums text-gris">{clp(c.saldoBanco)} al {fechaCl(c.fechaSaldo)}</span>
-                  <ConVentana boton="Editar" titulo={c.nombre} className="text-xs font-semibold text-naranjo">{<FormCuenta c={c} hoy={v.hoy} />}</ConVentana>
+                  <span className="text-xs tabular-nums text-gris max-lg:order-last max-lg:basis-full">{clp(c.saldoBanco)} al {fechaCl(c.fechaSaldo)}</span>
+                  <ConVentana boton="Editar" titulo={c.nombre} className="text-xs font-semibold text-naranjo max-lg:min-h-11 max-lg:px-2">{<FormCuenta c={c} hoy={v.hoy} />}</ConVentana>
                 </li>
               ))}
               {v.cuentas.length === 0 && <li className="px-4 py-4 text-xs text-gris">Sin cuentas. Crea Banco Chile CC, Itaú CC y la tarjeta de crédito (con el saldo de hoy).</li>}
             </ul>
             <div className={`${TARJETA} mt-3 flex flex-wrap items-center gap-3 px-4 py-3 text-sm`}>
               <span className="min-w-0 flex-1 text-xs text-gris">
-                <b className="text-tinta">Banco automático (Itaú vía Emisso).</b> Cada mañana llegan este mes y el anterior. Para completar la historia (la cartola de
-                meses anteriores que Emisso tenga guardada), tráela aquí. No duplica nada. Solo el administrador.
+                <b className="text-tinta">Banco automático (Itaú vía Emisso).</b><span className="max-lg:hidden"> Cada mañana llegan este mes y el anterior. Para completar la historia (la cartola de
+                meses anteriores que Emisso tenga guardada), tráela aquí. No duplica nada. Solo el administrador.</span>
               </span>
-              <BotonAccion accion={traerHistoriaBancoAction} confirmar="¿Traer toda la historia del banco que tiene Emisso? Los movimientos nuevos quedan «Por aclarar»." className={BOTON_SEC}>
+              <BotonAccion accion={traerHistoriaBancoAction} confirmar="¿Traer toda la historia del banco que tiene Emisso? Los movimientos nuevos quedan «Por aclarar»." className={`${BOTON_SEC} max-lg:min-h-11 max-lg:w-full`}>
                 Traer historia del banco
               </BotonAccion>
             </div>
@@ -71,10 +78,10 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
           <Seccion titulo="Factores" accion={<ConVentana boton={<><IconPlus size={14} /> Factor</>} titulo="Nuevo factor" className={BOTON_SEC}>{<FormFactor />}</ConVentana>}>
             <ul className={`${TARJETA} divide-y divide-borde`}>
               {v.factores.map((f) => (
-                <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 text-sm max-lg:flex-wrap max-lg:gap-y-0.5 max-lg:px-3">
                   <span className="flex-1 font-semibold text-tinta">{f.nombre}</span>
-                  <span className="text-xs text-gris">{f.recursoDefault === "con" ? "con" : "sin"} recurso · anticipo {Math.round(f.pctAnticipoDefault * 100)}% · mora {(f.tasaMoraMensual * 100).toLocaleString("es-CL")}%</span>
-                  <ConVentana boton="Editar" titulo={f.nombre} className="text-xs font-semibold text-naranjo">{<FormFactor f={f} />}</ConVentana>
+                  <span className="text-xs text-gris max-lg:order-last max-lg:basis-full">{f.recursoDefault === "con" ? "con" : "sin"} recurso · anticipo {Math.round(f.pctAnticipoDefault * 100)}% · mora {(f.tasaMoraMensual * 100).toLocaleString("es-CL")}%</span>
+                  <ConVentana boton="Editar" titulo={f.nombre} className="text-xs font-semibold text-naranjo max-lg:min-h-11 max-lg:px-2">{<FormFactor f={f} />}</ConVentana>
                 </li>
               ))}
               {v.factores.length === 0 && <li className="px-4 py-4 text-xs text-gris">Sin factores (ej. Itaú Factoring, Banchile Factoring).</li>}
@@ -104,17 +111,31 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
 
       {ver === "perfiles" && (
         <div className="space-y-3">
-          <p className="text-sm text-gris">El contacto (razón social, RUT) vive en Contactos. Aquí va su perfil financiero en {v.empresa.nombre}: condición de pago y lo que exige para facturar (OC, EDP, HES). Una cotización nueva lo hereda.</p>
+          <p className="text-sm text-gris max-lg:hidden">El contacto (razón social, RUT) vive en Contactos. Aquí va su perfil financiero en {v.empresa.nombre}: condición de pago y lo que exige para facturar (OC, EDP, HES). Una cotización nueva lo hereda.</p>
           <form className="max-w-md"><input type="hidden" name="ver" value="perfiles" /><input name="q" defaultValue={sp.q} placeholder="Buscar cliente o proveedor…" className={CAMPO} /></form>
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por contacto: plazos y lo que exige abajo, el botón del perfil a la derecha. */}
+          <ul className={LISTA_MOVIL}>
+            {perfilesVisibles.map((c) => {
+              const pf = v.perfiles.get(c.id);
+              return (
+                <li key={c.id} className={TARJETA_MOVIL}>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-semibold text-tinta">{c.nombre}</p>
+                    <span className="shrink-0 text-xs font-semibold text-gris">{pf ? [pf.requiereOc && "OC", pf.requiereEdp && "EDP", pf.requiereHes && "HES"].filter(Boolean).join(" · ") || "Nada" : "sin perfil"}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate text-xs text-gris">{c.rut ?? "sin RUT"} · venta {pf?.condicionVentaDias ?? c.plazoPagoDias ?? p.condicionPagoDefault} d · compra {pf?.condicionCompraDias ?? p.plazoPagoProveedorDias} d</p>
+                    <ConVentana boton={pf ? "Editar" : "Crear perfil"} titulo={`Perfil financiero · ${c.nombre}`} className={`${BOTON_SEC} min-h-11 shrink-0`}>{<FormPerfil contactoId={c.id} pf={pf} />}</ConVentana>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[52rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Contacto</th><th className={TH}>Venta (días)</th><th className={TH}>Compra (días)</th><th className={TH}>Exige</th><th className={TH}>Cobranza</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-borde">
-                {v.contrapartes
-                  .filter((c) => !sp.q || `${c.nombre} ${c.rut ?? ""}`.toLowerCase().includes(sp.q.toLowerCase()))
-                  .sort((a, b) => Number(v.perfiles.has(b.id)) - Number(v.perfiles.has(a.id)))
-                  .slice(0, 80)
-                  .map((c) => {
+                {perfilesVisibles.map((c) => {
                     const pf = v.perfiles.get(c.id);
                     return (
                       <tr key={c.id}>
@@ -236,7 +257,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
 
   return (
     <div className="space-y-4">
-      <p className="max-w-3xl text-sm text-gris">
+      <p className="max-w-3xl text-sm text-gris max-lg:hidden">
         La lista maestra de Finanzas para clasificar el banco, las compras y los gastos: {activas.length} categorías y {totalSubs} subcategorías. Los textos son los mismos
         del Excel de Finanzas. Solo quien tiene el permiso «Mantiene las categorías» puede cambiarla; si nadie lo tiene asignado, cualquiera con Finanzas puede.
       </p>
@@ -252,7 +273,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
                     return (
                       <li key={c.id}>
                         <details className="group">
-                          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm hover:bg-tinta/[0.02] [&::-webkit-details-marker]:hidden">
+                          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm hover:bg-tinta/[0.02] [&::-webkit-details-marker]:hidden max-lg:min-h-11 max-lg:px-3">
                             <span className="text-gris transition group-open:rotate-90">›</span>
                             <span className="flex-1 font-semibold text-tinta">{c.nombre}</span>
                             <span className="text-xs text-gris">
@@ -268,7 +289,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
                                   <li key={s.id} className={`flex items-center gap-2 text-xs ${s.activa ? "" : "opacity-50"}`}>
                                     <span className="min-w-0 flex-1 truncate text-tinta">{s.nombre}{s.activa ? "" : " (inactiva)"}</span>
                                     {s.cuentaContable && <span className="tabular-nums text-gris">{s.cuentaContable}</span>}
-                                    <ConVentana boton="Editar" titulo={s.nombre} className="font-semibold text-naranjo">{<FormSubcategoria categoria={c} s={s} />}</ConVentana>
+                                    <ConVentana boton="Editar" titulo={s.nombre} className="font-semibold text-naranjo max-lg:min-h-10 max-lg:px-1">{<FormSubcategoria categoria={c} s={s} />}</ConVentana>
                                   </li>
                                 ))}
                               </ul>
@@ -339,7 +360,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
 
         {propuestas.length > 0 && (
           <Seccion titulo="Reglas propuestas">
-            <p className="mb-2 text-xs text-gris">Movimientos que ya se clasificaron igual 3 o más veces y ninguna regla reconoce. Con un clic llegan clasificados solos.</p>
+            <p className="mb-2 text-xs text-gris max-lg:hidden">Movimientos que ya se clasificaron igual 3 o más veces y ninguna regla reconoce. Con un clic llegan clasificados solos.</p>
             <ul className={`${TARJETA} divide-y divide-borde`}>
               {propuestas.map((r) => (
                 <li key={`${r.tipo}-${r.valor}`} className="flex items-start gap-3 px-4 py-2 text-sm">
@@ -348,7 +369,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
                     <span className="block text-xs font-semibold text-tinta">→ {nombreClasif(r.categoriaId, r.subcategoriaId)}</span>
                     <span className="block truncate text-[11px] text-gris">{r.veces} veces · ej. {r.ejemplo}</span>
                   </span>
-                  <BotonAccion accion={crearReglaPropuestaAction.bind(null, r.tipo, r.valor, r.categoriaId, r.subcategoriaId)} className="text-xs font-semibold text-naranjo">Crear regla</BotonAccion>
+                  <BotonAccion accion={crearReglaPropuestaAction.bind(null, r.tipo, r.valor, r.categoriaId, r.subcategoriaId)} className="text-xs font-semibold text-naranjo max-lg:min-h-11">Crear regla</BotonAccion>
                 </li>
               ))}
             </ul>
@@ -356,7 +377,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
         )}
 
         <Seccion titulo="Reglas automáticas" accion={<ConVentana boton={<><IconPlus size={14} /> Regla</>} titulo="Nueva regla" className={BOTON_SEC}>{<FormRegla v={v} />}</ConVentana>}>
-          <p className="mb-2 text-xs text-gris">
+          <p className="mb-2 text-xs text-gris max-lg:hidden">
             Cada mañana, lo que calza con una regla llega clasificado. También se crean desde un movimiento del banco con «Regla por texto» o «Regla por RUT».
           </p>
           <ul className={`${TARJETA} divide-y divide-borde`}>
@@ -366,7 +387,7 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
                   <span className="font-mono text-xs">{r.contraparteRut ? `RUT ${r.contraparteRut}` : `«${r.patron}»`}</span>
                   <span className="block text-xs font-semibold text-tinta">→ {nombreClasif(r.categoriaId, r.subcategoriaId)}</span>
                 </span>
-                <BotonAccion accion={eliminarReglaAction.bind(null, r.id)} confirmar="¿Desactivar esta regla?" className="text-xs font-semibold text-gris hover:text-alerta">Quitar</BotonAccion>
+                <BotonAccion accion={eliminarReglaAction.bind(null, r.id)} confirmar="¿Desactivar esta regla?" className="text-xs font-semibold text-gris hover:text-alerta max-lg:min-h-11">Quitar</BotonAccion>
               </li>
             ))}
             {reglasActivas.length === 0 && <li className="px-4 py-4 text-xs text-gris">Sin reglas todavía. Créalas aquí o desde un movimiento del banco.</li>}
@@ -472,7 +493,7 @@ function Parametros({ v }: { v: VistaConfig }) {
   };
   return (
     <div className="max-w-3xl space-y-3">
-      <p className="text-sm text-gris">Las reglas con que se calcula todo en {v.empresa.nombre}. Vienen con valores razonables: cambia solo lo que tu empresa haga distinto.</p>
+      <p className="text-sm text-gris max-lg:hidden">Las reglas con que se calcula todo en {v.empresa.nombre}. Vienen con valores razonables: cambia solo lo que tu empresa haga distinto.</p>
       <FilaVentana titulo="Ventas y cobros" icono={<IconReceipt2 size={16} />} texto={`IVA ${pctCl(p.tasaIva)} · el cliente paga a ${p.condicionPagoDefault} días si su ficha no dice otra cosa`}>
         <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaIva", "condicionPagoDefault"]} columnas="sm:grid-cols-2">
           <Campo etiqueta="IVA (%)"><input name="tasaIva" defaultValue={valores.tasaIva} inputMode="decimal" className={CAMPO} /></Campo>
@@ -573,7 +594,7 @@ function Plantillas({ plantillas, correo, esAdmin }: { plantillas: PlantillaCond
       titulo="Plantillas de condiciones generales"
       accion={<ConVentana boton={<><IconPlus size={14} /> Plantilla</>} titulo="Nueva plantilla" ancho="max-w-3xl" className={BOTON_SEC}>{<FormPlantilla />}</ConVentana>}
     >
-      <p className="mb-3 max-w-3xl text-sm text-gris">Textos de condiciones que se cargan con un clic al hacer una cotización (en «Condiciones generales», «Usar plantilla…»). Cambiar o borrar una plantilla no toca las cotizaciones que ya la usaron.</p>
+      <p className="mb-3 max-w-3xl text-sm text-gris max-lg:hidden">Textos de condiciones que se cargan con un clic al hacer una cotización (en «Condiciones generales», «Usar plantilla…»). Cambiar o borrar una plantilla no toca las cotizaciones que ya la usaron.</p>
       <ul className={`${TARJETA} max-w-3xl divide-y divide-borde`}>
         {plantillas.map((pl) => {
           const puede = esAdmin || pl.creadoPor.toLowerCase() === correo.toLowerCase();
@@ -585,8 +606,8 @@ function Plantillas({ plantillas, correo, esAdmin }: { plantillas: PlantillaCond
               </span>
               {puede && (
                 <span className="flex shrink-0 items-center gap-3">
-                  <ConVentana boton="Editar" titulo={pl.nombre} ancho="max-w-3xl" className="text-xs font-semibold text-naranjo">{<FormPlantilla pl={pl} />}</ConVentana>
-                  <BotonAccion accion={borrarPlantillaAction.bind(null, pl.id)} confirmar={`¿Borrar la plantilla «${pl.nombre}»?`} className="text-xs font-semibold text-gris hover:text-alerta">Borrar</BotonAccion>
+                  <ConVentana boton="Editar" titulo={pl.nombre} ancho="max-w-3xl" className="text-xs font-semibold text-naranjo max-lg:min-h-11">{<FormPlantilla pl={pl} />}</ConVentana>
+                  <BotonAccion accion={borrarPlantillaAction.bind(null, pl.id)} confirmar={`¿Borrar la plantilla «${pl.nombre}»?`} className="text-xs font-semibold text-gris hover:text-alerta max-lg:min-h-11">Borrar</BotonAccion>
                 </span>
               )}
             </li>
@@ -632,7 +653,7 @@ function FilaVentana({ titulo, texto, icono, estado, ancho, children }: { titulo
       titulo={titulo}
       descripcion={texto}
       ancho={ancho}
-      className={`${TARJETA} group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:border-naranjo/50`}
+      className={`${TARJETA} group flex w-full items-center gap-4 px-4 py-3.5 text-left max-lg:gap-3 max-lg:px-3 transition hover:border-naranjo/50`}
       boton={
         <>
           {icono && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-naranjo/10 text-naranjo">{icono}</span>}
@@ -685,7 +706,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
   const elegidos = new Set(config.destinatarios);
   return (
     <div className="grid max-w-5xl gap-5 lg:grid-cols-[1fr_20rem]">
-      <div className={`${TARJETA} p-5`}>
+      <div className={`${TARJETA} p-5 max-lg:p-4`}>
         {!esAdmin && <p className="mb-4 rounded-lg bg-tinta/[0.04] px-3 py-2 text-xs text-gris">Solo el administrador del sistema puede cambiar esta configuración.</p>}
         <FormAccion accion={guardarAvisosArriendoAction} className="space-y-6">
           <GrupoParametros titulo="Cuándo avisar" icono={<IconBell size={15} />}>
@@ -708,7 +729,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
             <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-borde p-2 sm:col-span-3">
               {candidatos.length === 0 && <p className="p-2 text-xs text-gris">No hay usuarios con Gestión financiera.</p>}
               {candidatos.map((c) => (
-                <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-tinta/[0.04]">
+                <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-tinta/[0.04] max-lg:min-h-11">
                   <input type="checkbox" name="destinatarios" value={c.id} defaultChecked={elegidos.has(c.id)} />
                   <span className="text-tinta">{c.nombre}</span>
                   <span className="truncate text-[11px] text-gris">{c.correo}</span>

@@ -84,7 +84,23 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
           {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={BOTON_SEC}><IconBellRinging size={15} /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
         </div>
         {panel.plazo && <PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={panel.cerrado} puedeExtender={puedeExtender} />}
-        <div className="overflow-x-auto">
+        {/* Celular: una fila por equipo (lo pendiente a la derecha; el resto de la cuenta en gris). */}
+        <ul className="divide-y divide-borde/60 text-[13px] lg:hidden">
+          {panel.productos.map((p) => (
+            <li key={p.productoId} className="px-4 py-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-semibold text-tinta">{p.nombre}</p>
+                <span className={`shrink-0 font-bold tabular-nums ${p.cuenta.pendiente > 0 ? "text-tinta" : "text-gris-suave"}`}>{fmt(p.cuenta.pendiente)} pend.</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">
+                Cotizado {fmt(p.cotizado)} · entregado {fmt(p.cuenta.entregado)} · devuelto {fmt(p.cuenta.devueltoBueno + p.cuenta.devueltoDanado)}
+                {p.cuenta.devueltoDanado > 0 && <span className="text-amber-700 dark:text-amber-300"> ({fmt(p.cuenta.devueltoDanado)} dañado)</span>}
+                {p.cuenta.noDevuelto > 0 && <span className="font-bold text-rose-600"> · no devuelto {fmt(p.cuenta.noDevuelto)}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="overflow-x-auto max-lg:hidden">
           <table className="w-full min-w-[34rem] text-[13px]">
             <thead>
               <tr className="text-left text-[10px] font-semibold uppercase tracking-wide text-gris">

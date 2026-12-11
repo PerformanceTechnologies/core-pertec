@@ -76,7 +76,7 @@ export default function PanelEmpresas({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
         ← Cotizaciones
       </Link>
 
@@ -84,7 +84,7 @@ export default function PanelEmpresas({
         <span className="etiqueta-seccion">Cotizador</span>
       </div>
       <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Empresas emisoras</h1>
-      <p className="mt-1 max-w-2xl text-sm text-tinta/60">
+      <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         Identidad legal que se imprime en el encabezado del ECO-1 y del PDF de cada cotización, según la
         empresa que la emite. Lo que quede en blanco simplemente no se muestra en el documento.
       </p>
@@ -107,7 +107,7 @@ export default function PanelEmpresas({
           const incompleta = !empresa.razonSocial.trim() || !empresa.rut.trim();
 
           return (
-            <div key={empresa.id} className="rounded-2xl border border-borde bg-white p-5 shadow-sm">
+            <div key={empresa.id} className="rounded-2xl border border-borde bg-white p-5 shadow-sm max-lg:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
@@ -166,7 +166,7 @@ export default function PanelEmpresas({
                   type="button"
                   onClick={() => guardar(empresa)}
                   disabled={!puedeEditar || guardando === empresa.id}
-                  className="texto-sobre-contraste rounded-md bg-tinta px-4 py-2 text-xs font-semibold uppercase tracking-wide transition hover:bg-tinta/85 disabled:cursor-default disabled:opacity-40"
+                  className="texto-sobre-contraste rounded-md bg-tinta px-4 py-2 max-lg:min-h-11 max-lg:flex-1 text-xs font-semibold uppercase tracking-wide transition hover:bg-tinta/85 disabled:cursor-default disabled:opacity-40"
                 >
                   {guardando === empresa.id ? "Guardando..." : "Guardar"}
                 </button>

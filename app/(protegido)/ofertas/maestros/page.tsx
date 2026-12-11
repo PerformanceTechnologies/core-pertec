@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MasAcciones from "@/components/fin/MasAcciones";
 import { exigirAccesoOfertas } from "@/lib/ofertas/datos";
 import { listarMaestros } from "@/lib/ofertas/maestros";
 import { ESTILO_PERTEC } from "@/lib/ofertas/estilo";
@@ -52,7 +53,7 @@ export default async function MaestrosPage() {
     <div className="animar-entrada max-w-[1200px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
@@ -68,15 +69,15 @@ export default async function MaestrosPage() {
       <SubirMaestro />
 
       {maestros.length === 0 ? (
-        <p className="mt-8 text-sm text-pretty text-tinta/50">
+        <p className="mt-8 text-sm text-pretty text-tinta/50 max-lg:mt-4">
           Todavía no hay maestros subidos. Sin ninguno, las ofertas se imprimen con el formato de PERTEC que
           ya trae el sistema, así que esto es opcional: sirve para tener más de un formato o para ajustar el
           que hay.
         </p>
       ) : (
-        <div className="mt-8 flex flex-col gap-5">
+        <div className="mt-8 flex flex-col gap-5 max-lg:mt-4 max-lg:gap-3">
           {maestros.map((m) => (
-            <section key={m.id} className={`${TARJETA} p-5`}>
+            <section key={m.id} className={`${TARJETA} p-5 max-lg:p-4`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="font-condensed text-lg font-bold uppercase tracking-wide text-tinta">
@@ -92,7 +93,26 @@ export default async function MaestrosPage() {
                     {m.archivoNombre && ` · desde ${m.archivoNombre}`}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                {/* Celular: «Usar por defecto» a la vista y «Eliminar» en «⋯». */}
+                {!m.predeterminado && (
+                  <div className="flex w-full items-center gap-2 lg:hidden">
+                    <form action={predeterminarMaestroAction} className="flex-1">
+                      <input type="hidden" name="id" value={m.id} />
+                      <button type="submit" className="min-h-11 w-full rounded-lg border border-borde px-3 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-teal/50 hover:text-teal">
+                        Usar por defecto
+                      </button>
+                    </form>
+                    <MasAcciones>
+                      <form action={eliminarMaestroAction}>
+                        <input type="hidden" name="id" value={m.id} />
+                        <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-alerta hover:bg-rose-500/[0.08]">
+                          Eliminar
+                        </button>
+                      </form>
+                    </MasAcciones>
+                  </div>
+                )}
+                <div className="flex shrink-0 items-center gap-3 max-lg:hidden">
                   {!m.predeterminado && (
                     <>
                       <form action={predeterminarMaestroAction}>
@@ -158,7 +178,7 @@ export default async function MaestrosPage() {
                   <input
                     name="nombre"
                     defaultValue={m.nombre}
-                    className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none focus:border-naranjo/50"
+                    className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none max-lg:min-h-11 focus:border-naranjo/50"
                   />
                 </label>
 
@@ -174,7 +194,7 @@ export default async function MaestrosPage() {
                           <input
                             name={campo}
                             defaultValue={String(m.estilo[campo])}
-                            className="mt-0.5 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm tabular-nums text-tinta outline-none focus:border-naranjo/50"
+                            className="mt-0.5 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm tabular-nums max-lg:min-h-11 text-tinta outline-none focus:border-naranjo/50"
                           />
                         </label>
                       ))}
@@ -184,11 +204,11 @@ export default async function MaestrosPage() {
 
                 <button
                   type="submit"
-                  className="mt-4 rounded-lg border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                  className="mt-4 rounded-lg border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition max-lg:min-h-11 max-lg:w-full hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
                 >
                   Guardar cambios
                 </button>
-                <p className="mt-2 text-[11px] text-pretty text-tinta/45">
+                <p className="mt-2 text-[11px] text-pretty text-tinta/45 max-lg:hidden">
                   Un valor que no sea un hex de 6 dígitos, o un tamaño fuera de rango, se descarta y queda el
                   de PERTEC: el documento no se puede romper desde acá.
                 </p>

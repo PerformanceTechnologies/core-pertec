@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconMessages, IconSearch, IconSunHigh } from "@tabler/icons-react";
+import { IconMessages, IconSunHigh } from "@tabler/icons-react";
 import { InsigniaMuro, useNuevosMuro } from "@/components/muro/aviso-muro";
 import BuzonNotificaciones from "@/components/BuzonNotificaciones";
 import Atajos from "@/components/Atajos";
 import SelectorEmpresa from "@/components/SelectorEmpresa";
 import type { Empresa } from "@/lib/empresas-modelo";
-import { EVENTO_ABRIR_BUSCADOR } from "@/lib/estilos";
 
 /**
  * Arriba a la derecha de toda página, de izquierda a derecha: las notificaciones,
@@ -40,20 +39,10 @@ export default function BarraSuperior({
   const muroConNuevos = useNuevosMuro() > 0 && !enMuro;
 
   return (
-    // En el celular se monta en la barra fija de arriba (al lado del menú) y queda solo con íconos.
-    <div className="z-40 flex items-center justify-end gap-1.5 max-lg:fixed max-lg:right-3 max-lg:top-[calc(0.6875rem+env(safe-area-inset-top))] lg:mb-4 lg:gap-2">
-      {/* En el celular las acciones viven en el rayo de la barra de abajo; acá, la lupa del buscador. */}
-      <div className="max-lg:hidden">
-        <Atajos />
-      </div>
-      <button
-        type="button"
-        onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCADOR))}
-        aria-label="Buscar"
-        className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-borde bg-superficie text-tinta/70 lg:hidden"
-      >
-        <IconSearch size={18} stroke={1.75} />
-      </button>
+    // Solo en pantallas grandes: en el celular lo reemplazan el encabezado (components/movil/ShellMovil),
+    // la Bandeja de la barra de abajo y la hoja de cuenta.
+    <div className="z-40 mb-4 flex items-center justify-end gap-2 max-lg:hidden">
+      <Atajos />
       {mostrarBuzon && <BuzonNotificaciones activa={empresaActiva} empresas={empresasPermitidas} />}
       {veMiDia && (
         <Link
@@ -88,8 +77,7 @@ export default function BarraSuperior({
       </Link>
       </>
       )}
-      {/* En el celular la empresa va a la izquierda de la barra (hace de logo y de selector). */}
-      <div className={`lg:static max-lg:fixed max-lg:top-[calc(0.6875rem+env(safe-area-inset-top))] ${pathname === "/" ? "max-lg:left-3" : "max-lg:left-[3.25rem]"}`}>
+      <div>
         <SelectorEmpresa activa={empresaActiva} permitidas={empresasPermitidas} />
       </div>
     </div>

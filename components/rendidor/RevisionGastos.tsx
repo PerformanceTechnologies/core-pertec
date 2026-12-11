@@ -14,7 +14,7 @@ import { TRATAMIENTO_DOCUMENTO, subcategoriaSugerida, type GastoRendicion, type 
 const fechaCorta = (f: string | null) =>
   f ? new Date(`${f}T12:00:00Z`).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "Sin fecha";
 
-const COLS = "md:grid-cols-[1.5rem_5.25rem_minmax(0,1.5fr)_minmax(0,1fr)_6rem_minmax(11rem,auto)_auto]";
+const COLS = "lg:grid-cols-[1.5rem_5.25rem_minmax(0,1.5fr)_minmax(0,1fr)_6rem_minmax(11rem,auto)_auto]";
 
 /**
  * Lo que ve quien revisa un informe enviado: los gastos en lista (una línea cada uno), con el
@@ -116,7 +116,7 @@ export default function RevisionGastos({
   };
 
   return (
-    <section className="rounded-2xl border border-borde bg-superficie p-4 sm:p-5">
+    <section className="rounded-2xl border border-borde bg-superficie p-4 sm:p-5 max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-tinta">Gastos del informe</h2>
@@ -125,29 +125,30 @@ export default function RevisionGastos({
             {puedeRevisarBoletas && ` · ${cuenta("aceptada")} aceptados, ${cuenta("cargada")} por revisar${cuenta("observada") ? `, ${cuenta("observada")} observados` : ""}${cuenta("rechazada") ? `, ${cuenta("rechazada")} rechazados` : ""}`}
           </p>
         </div>
-        <button type="button" disabled={generandoExcel} onClick={descargarExcel} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 text-xs font-bold text-tinta transition hover:border-naranjo/50 disabled:opacity-50">
+        <button type="button" disabled={generandoExcel} onClick={descargarExcel} className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 text-xs font-bold text-tinta transition hover:border-naranjo/50 disabled:opacity-50">
           {generandoExcel ? <IconLoader2 size={14} className="animate-spin" /> : <IconFileSpreadsheet size={14} />} Descargar Excel
         </button>
         {puedeRevisarBoletas && cuenta("cargada") > 0 && (
-          <button type="button" disabled={pendiente} onClick={aceptarTodas} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50">
+          <button type="button" disabled={pendiente} onClick={aceptarTodas} className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50">
             {pendiente && !enCurso ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />} Aceptar las {cuenta("cargada")} por revisar
           </button>
         )}
       </div>
       {error && <p className="mt-3 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-      <div className="mt-3 rounded-lg border border-borde">
-        <div className={`hidden ${COLS} items-center gap-2.5 border-b border-borde bg-tinta/[0.03] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gris md:grid`}>
+      {/* Celular: cada gasto es una tarjeta, con los botones de revisión abajo. */}
+      <div className="mt-3 rounded-lg border border-borde max-lg:border-0">
+        <div className={`hidden ${COLS} items-center gap-2.5 border-b border-borde bg-tinta/[0.03] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gris lg:grid`}>
           <span>#</span><span>Fecha</span><span>Proveedor</span><span>Tipo de gasto</span><span className="text-right">Total</span><span>Estado</span><span className="text-right">Revisión</span>
         </div>
-        <ul className="divide-y divide-borde">
+        <ul className="divide-y divide-borde max-lg:space-y-2.5 max-lg:divide-y-0">
           {gastos.map((g, i) => {
             const est = estadoDe(g);
             const url = urlsRespaldo[g.id];
             return (
-              <li key={g.id} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-[13px] leading-tight ${COLS}`}>
+              <li key={g.id} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-[13px] leading-tight max-lg:gap-y-2 max-lg:rounded-xl max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:p-3.5 ${COLS}`}>
                 <span className="text-[11px] tabular-nums text-gris-suave">{i + 1}</span>
-                <span className="hidden text-xs tabular-nums text-gris md:block">{fechaCorta(g.fecha)}</span>
+                <span className="hidden text-xs tabular-nums text-gris lg:block">{fechaCorta(g.fecha)}</span>
                 <span className="min-w-0">
                   <button
                     type="button"
@@ -159,9 +160,9 @@ export default function RevisionGastos({
                   >
                     {g.proveedor?.trim() || "Sin proveedor"}
                   </button>
-                  <span className="block text-[11px] text-gris md:hidden">{fechaCorta(g.fecha)}{g.categoria ? ` · ${g.categoria}` : ""}</span>
+                  <span className="block text-[11px] text-gris lg:hidden">{fechaCorta(g.fecha)}{g.categoria ? ` · ${g.categoria}` : ""}</span>
                 </span>
-                <span className="hidden min-w-0 truncate text-xs md:block" title={g.categoria ? `Categoría rápida: ${g.categoria}` : undefined}>
+                <span className="hidden min-w-0 truncate text-xs lg:block" title={g.categoria ? `Categoría rápida: ${g.categoria}` : undefined}>
                   {(() => {
                     const t = tipoDe(g);
                     if (t?.propio) return <span className="text-tinta">{t.texto}</span>;
@@ -170,7 +171,7 @@ export default function RevisionGastos({
                   })()}
                 </span>
                 <span className="text-right font-semibold tabular-nums text-tinta">{pesos(Number(g.total) || 0)}</span>
-                <span className="hidden whitespace-nowrap md:block">
+                <span className="hidden whitespace-nowrap lg:block">
                   <span className={`inline-flex rounded px-1.5 py-px text-[10.5px] font-semibold ${TONO_BOLETA[est]}`}>{ETIQUETA_BOLETA[est]}</span>
                   {validado && est !== "rechazada" && est !== "observada" && (
                     <span className="ml-1.5 align-middle">
@@ -188,34 +189,49 @@ export default function RevisionGastos({
                   )}
                   {g.duplicadoDe && <span className="ml-1 text-[10px] font-semibold text-rose-600" title={`Mismo RUT, folio y monto que en «${g.duplicadoDe.titulo}»`}>Duplicado</span>}
                 </span>
-                <span className="col-span-3 flex items-center justify-end gap-1 md:col-span-1">
-                  <span className={`mr-1 rounded px-1.5 py-px text-[10px] font-semibold md:hidden ${TONO_BOLETA[est]}`}>{ETIQUETA_BOLETA[est]}</span>
+                <span className="col-span-3 flex items-center justify-end gap-1 lg:col-span-1">
+                  <span className={`mr-1 max-lg:mr-auto rounded px-1.5 py-px text-[10px] font-semibold lg:hidden ${TONO_BOLETA[est]}`}>{ETIQUETA_BOLETA[est]}</span>
                   <button
                     type="button"
                     disabled={!url}
                     onClick={() => url && setViendo({ url, nombre: g.archivoNombre || "documento", esPdf: g.archivoTipo === "application/pdf" || g.archivoNombre?.toLowerCase().endsWith(".pdf") })}
                     title={url ? "Ver documento" : "Sin documento"}
                     aria-label="Ver documento"
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-borde px-2 text-[11px] font-semibold text-tinta transition hover:border-naranjo/50 hover:text-naranjo disabled:opacity-35 disabled:hover:border-borde disabled:hover:text-tinta"
+                    className="inline-flex h-7 max-lg:h-10 items-center gap-1 rounded-md border border-borde px-2 text-[11px] font-semibold text-tinta transition hover:border-naranjo/50 hover:text-naranjo disabled:opacity-35 disabled:hover:border-borde disabled:hover:text-tinta"
                   >
                     <IconPaperclip size={13} /> Documento
                   </button>
                   {puedeRevisarBoletas && (
                     <>
-                      <button type="button" disabled={pendiente} onClick={() => marcar(g.id, "aceptada")} title="Aceptar" aria-label="Aceptar" className={`grid h-7 w-7 place-items-center rounded-md border transition disabled:opacity-50 ${est === "aceptada" ? "border-emerald-500 bg-emerald-500 text-white" : "border-borde text-emerald-600 hover:bg-emerald-500/10"}`}>
+                      <button type="button" disabled={pendiente} onClick={() => marcar(g.id, "aceptada")} title="Aceptar" aria-label="Aceptar" className={`grid h-7 w-7 max-lg:size-10 place-items-center rounded-md border transition disabled:opacity-50 ${est === "aceptada" ? "border-emerald-500 bg-emerald-500 text-white" : "border-borde text-emerald-600 hover:bg-emerald-500/10"}`}>
                         {enCurso === g.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                       </button>
-                      <button type="button" disabled={pendiente} onClick={() => { setTexto(""); setError(null); setMotivo({ gastoId: g.id, estado: "observada", proveedor: g.proveedor }); }} title="Observar (qué corregir)" aria-label="Observar" className={`grid h-7 w-7 place-items-center rounded-md border transition disabled:opacity-50 ${est === "observada" ? "border-amber-500 bg-amber-500 text-white" : "border-borde text-amber-600 hover:bg-amber-500/10"}`}>
+                      <button type="button" disabled={pendiente} onClick={() => { setTexto(""); setError(null); setMotivo({ gastoId: g.id, estado: "observada", proveedor: g.proveedor }); }} title="Observar (qué corregir)" aria-label="Observar" className={`grid h-7 w-7 max-lg:size-10 place-items-center rounded-md border transition disabled:opacity-50 ${est === "observada" ? "border-amber-500 bg-amber-500 text-white" : "border-borde text-amber-600 hover:bg-amber-500/10"}`}>
                         <IconEye size={14} />
                       </button>
-                      <button type="button" disabled={pendiente} onClick={() => { setTexto(""); setError(null); setMotivo({ gastoId: g.id, estado: "rechazada", proveedor: g.proveedor }); }} title="Rechazar" aria-label="Rechazar" className={`grid h-7 w-7 place-items-center rounded-md border transition disabled:opacity-50 ${est === "rechazada" ? "border-rose-500 bg-rose-500 text-white" : "border-borde text-rose-500 hover:bg-rose-500/10"}`}>
+                      <button type="button" disabled={pendiente} onClick={() => { setTexto(""); setError(null); setMotivo({ gastoId: g.id, estado: "rechazada", proveedor: g.proveedor }); }} title="Rechazar" aria-label="Rechazar" className={`grid h-7 w-7 max-lg:size-10 place-items-center rounded-md border transition disabled:opacity-50 ${est === "rechazada" ? "border-rose-500 bg-rose-500 text-white" : "border-borde text-rose-500 hover:bg-rose-500/10"}`}>
                         <IconX size={14} />
                       </button>
                     </>
                   )}
                 </span>
+                {/* Celular: la conciliación (en escritorio va en la columna «Estado»). */}
+                {validado && est !== "rechazada" && est !== "observada" && (
+                  <span className="col-span-3 lg:hidden">
+                    <ConciliarGasto
+                      compacto
+                      informeId={informeId}
+                      gasto={g}
+                      puedeConciliar={puedeConciliar}
+                      tiposGasto={tiposGasto}
+                      alCambiar={(c, t) =>
+                        setGastos((prev) => prev.map((x) => (x.id === g.id ? { ...x, conciliacion: c, ...(t ? { subcategoriaId: t.id, subcategoriaNombre: t.nombre } : {}) } : x)))
+                      }
+                    />
+                  </span>
+                )}
                 {g.revision?.motivo && est !== "aceptada" && (
-                  <span className="col-span-3 rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 md:col-start-3 md:col-span-5"><b>{ETIQUETA_BOLETA[est]}:</b> {g.revision.motivo}</span>
+                  <span className="col-span-3 rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 lg:col-start-3 lg:col-span-5"><b>{ETIQUETA_BOLETA[est]}:</b> {g.revision.motivo}</span>
                 )}
               </li>
             );

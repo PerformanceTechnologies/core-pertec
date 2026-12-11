@@ -27,13 +27,13 @@ export default function ConfigDocumentos({ tipos }: { tipos: TipoDocumento[] }) 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex gap-1 rounded-xl border border-borde bg-superficie p-1">
+        <div className="inline-flex gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:w-full max-lg:[&>*]:flex-1 max-lg:[&>*]:justify-center">
           {(Object.keys(ETIQUETA_SECCION) as SeccionDocumento[]).map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setSeccion(s)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 max-lg:min-h-11 text-sm font-semibold transition ${
                 seccion === s ? "bg-tinta text-superficie" : "text-gris hover:bg-tinta/[0.05] hover:text-tinta"
               }`}
             >
@@ -44,7 +44,7 @@ export default function ConfigDocumentos({ tipos }: { tipos: TipoDocumento[] }) 
             </button>
           ))}
         </div>
-        <p className="text-xs text-gris">{AYUDA[seccion]}</p>
+        <p className="text-xs text-gris max-lg:hidden">{AYUDA[seccion]}</p>
       </div>
 
       <section className={`${TARJETA} overflow-hidden`}>
@@ -60,14 +60,14 @@ export default function ConfigDocumentos({ tipos }: { tipos: TipoDocumento[] }) 
         <Agregar seccion={seccion} />
         {quitados.length > 0 && (
           <div className="border-t border-borde">
-            <button type="button" onClick={() => setVerQuitados((v) => !v)} className="w-full px-5 py-2.5 text-left text-xs font-semibold text-gris hover:text-tinta">
+            <button type="button" onClick={() => setVerQuitados((v) => !v)} className="w-full px-5 py-2.5 text-left text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11">
               {verQuitados ? "Ocultar" : "Ver"} {quitados.length} que ya no se {quitados.length === 1 ? "pide" : "piden"}
             </button>
             {verQuitados && <ul className="divide-y divide-borde border-t border-dashed border-borde">{quitados.map((t) => <Fila key={t.id} tipo={t} />)}</ul>}
           </div>
         )}
       </section>
-      <p className="text-xs text-gris-suave">
+      <p className="text-xs text-gris-suave max-lg:hidden">
         Los cambios se ven en la ficha de todos los vehículos. Quitar un documento no borra lo que ya se subió; para un vehículo puntual, márcalo «no aplica» en su ficha.
       </p>
     </div>
@@ -96,8 +96,8 @@ function Fila({ tipo }: { tipo: TipoDocumento }) {
   }
 
   return (
-    <li className={`grid items-center gap-x-4 gap-y-2 px-5 py-3 sm:grid-cols-[minmax(0,1fr)_11rem_6rem] ${tipo.activo ? "" : "opacity-55"} ${pendiente ? "opacity-60" : ""}`}>
-      <div className="min-w-0">
+    <li className={`grid items-center gap-x-4 gap-y-2 px-5 py-3 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:px-4 sm:grid-cols-[minmax(0,1fr)_11rem_6rem] ${tipo.activo ? "" : "opacity-55"} ${pendiente ? "opacity-60" : ""}`}>
+      <div className="min-w-0 max-sm:col-span-2">
         {editando ? (
           <form action={guardarNombre} className="flex items-center gap-1.5">
             <input
@@ -116,7 +116,7 @@ function Fila({ tipo }: { tipo: TipoDocumento }) {
             </button>
           </form>
         ) : (
-          <button type="button" onClick={() => tipo.activo && setEditando(true)} className="group flex w-full items-center gap-2 text-left" disabled={!tipo.activo}>
+          <button type="button" onClick={() => tipo.activo && setEditando(true)} className="group flex w-full items-center gap-2 text-left max-lg:min-h-11" disabled={!tipo.activo}>
             <span className={`text-sm ${tipo.activo ? "text-tinta" : "text-gris line-through"}`}>{tipo.nombre}</span>
             {tipo.activo && <IconPencil size={14} className="shrink-0 text-gris-suave opacity-0 transition group-hover:opacity-100" />}
           </button>
@@ -135,7 +135,7 @@ function Fila({ tipo }: { tipo: TipoDocumento }) {
             type="button"
             disabled={pendiente || !tipo.activo || tipo.vence === o.v}
             onClick={() => correr(() => actualizarTipoDocumentoAction(tipo.id, { vence: o.v }))}
-            className={`rounded-md px-2.5 py-1.5 transition ${tipo.vence === o.v ? (o.v ? "bg-amber-500/15 text-amber-700" : "bg-tinta/[0.07] text-tinta") : "text-gris hover:text-tinta"}`}
+            className={`rounded-md px-2.5 py-1.5 max-lg:min-h-10 transition ${tipo.vence === o.v ? (o.v ? "bg-amber-500/15 text-amber-700" : "bg-tinta/[0.07] text-tinta") : "text-gris hover:text-tinta"}`}
           >
             {o.t}
           </button>
@@ -149,12 +149,12 @@ function Fila({ tipo }: { tipo: TipoDocumento }) {
             disabled={pendiente}
             onClick={() => correr(() => activarTipoDocumentoAction(tipo.id, false))}
             title="Dejar de pedirlo"
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gris transition hover:bg-rose-500/10 hover:text-rose-600"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 max-lg:min-h-11 text-xs font-semibold text-gris transition hover:bg-rose-500/10 hover:text-rose-600"
           >
             <IconEyeOff size={14} /> Quitar
           </button>
         ) : (
-          <button type="button" disabled={pendiente} onClick={() => correr(() => activarTipoDocumentoAction(tipo.id, true))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-cian hover:underline">
+          <button type="button" disabled={pendiente} onClick={() => correr(() => activarTipoDocumentoAction(tipo.id, true))} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 max-lg:min-h-11 text-xs font-semibold text-cian hover:underline">
             <IconRotate size={14} /> Volver a pedir
           </button>
         )}
@@ -186,7 +186,7 @@ function Agregar({ seccion }: { seccion: SeccionDocumento }) {
   if (!abierto)
     return (
       <div className="border-t border-borde bg-tinta/[0.015] px-5 py-3">
-        <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-cian hover:underline">
+        <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-cian hover:underline max-lg:min-h-11 max-lg:text-left">
           <IconPlus size={15} /> Agregar documento a {seccion === "base" ? "documentos base" : "acreditación"}
         </button>
       </div>
@@ -194,18 +194,18 @@ function Agregar({ seccion }: { seccion: SeccionDocumento }) {
 
   return (
     <form action={enviar} className="flex flex-wrap items-center gap-2 border-t border-borde bg-naranjo/[0.03] px-5 py-3">
-      <input name="nombre" autoFocus required placeholder="Ej: Certificado de grúa" className={`${CAMPO} min-w-56 flex-1`} />
+      <input name="nombre" autoFocus required placeholder="Ej: Certificado de grúa" className={`${CAMPO} min-w-56 flex-1 max-lg:min-w-0 max-lg:basis-full`} />
       <div className="inline-flex rounded-lg border border-borde bg-superficie p-0.5 text-xs font-semibold">
         {[
           { v: true, t: "Vence" },
           { v: false, t: "No vence" },
         ].map((o) => (
-          <button key={o.t} type="button" onClick={() => setVence(o.v)} className={`rounded-md px-2.5 py-2 transition ${vence === o.v ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
+          <button key={o.t} type="button" onClick={() => setVence(o.v)} className={`rounded-md px-2.5 py-2 max-lg:min-h-10 transition ${vence === o.v ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
             {o.t}
           </button>
         ))}
       </div>
-      <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-60">
+      <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-naranjo px-4 max-lg:flex-1 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-60">
         Agregar
       </button>
       <button type="button" onClick={() => setAbierto(false)} className="grid h-11 w-10 place-items-center text-gris hover:text-tinta" aria-label="Cancelar">

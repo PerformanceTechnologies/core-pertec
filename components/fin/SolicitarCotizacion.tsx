@@ -120,7 +120,7 @@ export default function SolicitarCotizacion({ contactos, correos, empresa, yo, l
 
         <RemitenteCorreo quien="el proveedor" alCambiar={setRemitenteListo} />
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <button type="button" onClick={enviar} disabled={pendiente || !remitenteListo} className={BOTON}>
+          <button type="button" onClick={enviar} disabled={pendiente || !remitenteListo} className={`${BOTON} max-lg:min-h-11 max-lg:w-full`}>
             {pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconSend size={15} />} Enviar solicitud
           </button>
         </div>

@@ -18,14 +18,14 @@ export default async function ImportarPage() {
     <div className="animar-entrada max-w-3xl">
       <Link
         href="/contratos/acreditacion"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
       >
         <IconArrowLeft size={14} />
         Nómina
       </Link>
 
       <h1 className="titular mt-3 text-3xl text-azul">Importar personas</h1>
-      <p className="mt-1 text-sm text-gris">
+      <p className="mt-1 text-sm text-gris max-lg:hidden">
         Para dar de alta a varias personas de una vez. Cada una queda con su checklist según su
         cargo, y el resto de los datos se completa después en su ficha.
       </p>

@@ -54,19 +54,19 @@ export default function EditorDeFirma({
           className="w-full resize-y rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm leading-relaxed text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={guardandoTexto || !textoCambiado} className={BOTON_SUAVE_C}>
+          <button type="submit" disabled={guardandoTexto || !textoCambiado} className={`${BOTON_SUAVE_C} max-lg:min-h-11 max-lg:flex-1`}>
             {guardandoTexto ? <IconLoader2 size={16} className="animate-spin" /> : <IconDeviceFloppy size={16} />} Guardar texto
           </button>
           <span className="text-[11px] tabular-nums text-gris-suave">{texto.length}/{LARGO_MAX_TEXTO}</span>
           {estadoTexto?.ok && !guardandoTexto && !textoCambiado && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ok"><IconCheck size={16} /> Guardado</span>}
         </div>
-        <p className="text-xs leading-snug text-gris">Va al final del correo, sobre la imagen si también tienes. Cada línea queda como la escribas. Déjalo vacío y guarda para quitarlo.</p>
+        <p className="text-xs leading-snug text-gris max-lg:hidden">Va al final del correo, sobre la imagen si también tienes. Cada línea queda como la escribas. Déjalo vacío y guarda para quitarlo.</p>
         {estadoTexto?.error && <p role="alert" className="text-sm font-medium text-alerta">{estadoTexto.error}</p>}
       </form>
 
       <form ref={formulario} action={accion} className="space-y-3">
         <span className="block text-xs font-semibold text-gris">Imagen de tu firma (opcional)</span>
-        <label className={`${BOTON_C} cursor-pointer`}>
+        <label className={`${BOTON_C} cursor-pointer max-lg:min-h-11 max-lg:w-full`}>
           {guardando ? <IconLoader2 size={16} className="animate-spin" /> : <IconPhotoUp size={16} />}
           {actual ? "Cambiar imagen" : "Subir imagen"}
           <input
@@ -83,7 +83,7 @@ export default function EditorDeFirma({
             }}
           />
         </label>
-        <p className="text-xs leading-snug text-gris">
+        <p className="text-xs leading-snug text-gris max-lg:hidden">
           PNG o JPG, hasta 1 MB. El Core la achica a un máximo de 600 × 240 px para que el correo no pese. Lo ideal es una imagen ancha y con fondo blanco o transparente.
         </p>
         {estado?.ok && !guardando && <p className="inline-flex items-center gap-1 text-sm font-semibold text-ok"><IconCheck size={16} /> Guardada</p>}
@@ -105,7 +105,7 @@ export default function EditorDeFirma({
         </div>
         {enviarPrueba && (
           <form action={accionPrueba} className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={enviandoPrueba || textoCambiado} className={BOTON_SUAVE_C} title={textoCambiado ? "Guarda el texto antes de probar" : "Te llega a tu propio correo, con la firma guardada"}>
+            <button type="submit" disabled={enviandoPrueba || textoCambiado} className={`${BOTON_SUAVE_C} max-lg:min-h-11 max-lg:w-full`} title={textoCambiado ? "Guarda el texto antes de probar" : "Te llega a tu propio correo, con la firma guardada"}>
               {enviandoPrueba ? <IconLoader2 size={16} className="animate-spin" /> : <IconMailForward size={16} />} Enviarme un correo de prueba
             </button>
             {estadoPrueba?.ok && !enviandoPrueba && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ok"><IconCheck size={16} /> Enviado: revisa tu bandeja de entrada</span>}
@@ -115,7 +115,7 @@ export default function EditorDeFirma({
         {actual && (
           <form action={accion} className="mt-3">
             <input type="hidden" name="quitar" value="1" />
-            <button type="submit" disabled={guardando} className={BOTON_SUAVE_C}>
+            <button type="submit" disabled={guardando} className={`${BOTON_SUAVE_C} max-lg:min-h-11 max-lg:w-full`}>
               <IconTrash size={16} /> Quitar imagen
             </button>
           </form>

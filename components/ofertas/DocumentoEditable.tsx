@@ -398,7 +398,7 @@ export default function DocumentoEditable({
         <div
           role="status"
           aria-live="polite"
-          className="animar-entrada fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-borde bg-superficie px-4 py-2 text-xs font-medium text-tinta shadow-lg"
+          className="animar-entrada fixed bottom-5 max-lg:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-borde bg-superficie px-4 py-2 text-xs font-medium text-tinta shadow-lg"
         >
           <RuedaCarga />
           {moviendo}
@@ -411,9 +411,12 @@ export default function DocumentoEditable({
           servidor— ya lo dice el encabezado de la pantalla. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="text-[11px] text-pretty text-tinta/50">
+          {/* Celular: la ayuda larga se oculta (el documento se recorre de lado). */}
+          <span className={editable ? "max-lg:hidden" : ""}>
           {editable
             ? "Escribe sobre el documento, títulos incluidos. Con los + que aparecen al pasar por encima se agregan secciones, subtítulos, párrafos, filas y columnas; las filas de las tablas del maestro, en el formulario. Las fotos, las firmas y los logos se arrastran hasta donde van."
             : "La oferta está emitida: el documento es de solo lectura."}
+          </span>
           {/* El aviso va acá y no junto a las fotos: al soltar una, la vista está en
               el documento, que es donde se espera ver que algo pasó. */}
           {moviendo && <span className="ml-2 font-medium text-naranjo">{moviendo}</span>}
@@ -426,7 +429,7 @@ export default function DocumentoEditable({
             setRevision((n) => n + 1);
           }}
           disabled={cargando}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 max-lg:min-h-11 max-lg:w-full max-lg:justify-center text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
         >
           {cargando && <RuedaCarga />}
           {cargando ? "Armando…" : "Actualizar vista"}

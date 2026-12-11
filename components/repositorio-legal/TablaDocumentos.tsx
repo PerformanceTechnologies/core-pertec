@@ -14,7 +14,8 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import VentanaModal from "@/components/contratos/VentanaModal";
-import { BOTON_PRIMARIO, CAMPO, CELDA_SIN_CORTE } from "@/lib/estilos";
+import { BOTON_PRIMARIO, CAMPO, CELDA_SIN_CORTE, LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import MasAcciones from "@/components/fin/MasAcciones";
 import { TD, TH, Vacio } from "@/components/fin/piezas";
 import { HOJA } from "./Resumen";
 import {
@@ -40,7 +41,10 @@ export interface PermisosCliente {
 type FiltroEstado = "todos" | "atencion" | Estado;
 
 /** Los selectores de la barra de filtros: el campo del Core, pero de su propio ancho (no toda la fila). */
-const SELECTOR = `${CAMPO.replace("w-full", "")} w-auto min-w-[9.5rem] flex-none`;
+const SELECTOR = `${CAMPO.replace("w-full", "")} w-auto min-w-[9.5rem] flex-none max-lg:min-w-0 max-lg:flex-1 max-lg:basis-[calc(50%-0.25rem)]`;
+
+/** Una opción dentro de «⋯» en las tarjetas del celular. */
+const OPCION_MOVIL = "flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.05] disabled:opacity-40";
 
 /**
  * La tabla de documentos del Repositorio Legal: buscador, filtros (sociedad, categoría, estado,
@@ -162,9 +166,10 @@ export default function TablaDocumentos({
   return (
     <div className="space-y-4">
       {/* Categorías: el mismo selector de pestañas que Gestión financiera */}
-      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1">
+      {/* Celular: las categorías en una fila que se desliza de lado. */}
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:flex max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
         {[{ id: "todas" as const, corto: "Todas", n: [...porCategoria.values()].reduce((a, b) => a + b, 0) }, ...CATEGORIAS.filter((c) => porCategoria.get(c.id)).map((c) => ({ id: c.id, corto: c.corto, n: porCategoria.get(c.id) ?? 0 }))].map((c) => (
-          <button key={c.id} type="button" onClick={() => setCategoria(c.id)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${categoria === c.id ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
+          <button key={c.id} type="button" onClick={() => setCategoria(c.id)} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-11 ${categoria === c.id ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
             {c.corto}
             <span className="tabular-nums opacity-70">{c.n}</span>
           </button>
@@ -173,7 +178,7 @@ export default function TablaDocumentos({
 
       {/* Filtros */}
       <div className={`${HOJA} flex flex-wrap items-center gap-2 p-3`}>
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative min-w-[220px] flex-1 max-lg:min-w-0 max-lg:basis-full">
           <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-suave" />
           <input className={`${CAMPO} pl-9`} placeholder="Buscar por nombre, tipo o carpeta…" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </label>
@@ -210,11 +215,11 @@ export default function TablaDocumentos({
           <option value="estado">Lo urgente primero</option>
           <option value="nombre">Por nombre</option>
         </select>
-        <label className="flex items-center gap-2 px-1 text-sm text-gris">
+        <label className="flex items-center gap-2 px-1 text-sm text-gris max-lg:min-h-11">
           <input type="checkbox" checked={conCopias} onChange={(e) => setConCopias(e.target.checked)} /> Ver copias
         </label>
         {permisos.subir && (
-          <button type="button" className={`${BOTON_PRIMARIO} ml-auto`} onClick={() => setSubir(true)}>
+          <button type="button" className={`${BOTON_PRIMARIO} ml-auto max-lg:order-first max-lg:min-h-11 max-lg:w-full max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-2`} onClick={() => setSubir(true)}>
             <IconFileUpload size={17} stroke={1.75} /> Subir documento
           </button>
         )}
@@ -229,11 +234,11 @@ export default function TablaDocumentos({
             <input key={id} type="hidden" name="id" value={id} />
           ))}
           <span className="text-sm font-semibold text-tinta">{elegidos.size} elegidos</span>
-          <input name="titulo" className={`${CAMPO.replace("w-full", "")} min-w-[14rem] flex-1`} placeholder="Nombre del paquete (ej. Antecedentes Banco - nov 2026)" />
+          <input name="titulo" className={`${CAMPO.replace("w-full", "")} min-w-[14rem] flex-1 max-lg:min-w-0 max-lg:basis-full`} placeholder="Nombre del paquete (ej. Antecedentes Banco - nov 2026)" />
           <button type="submit" className={BOTON_PRIMARIO}>
             <IconPackageExport size={17} stroke={1.75} /> Descargar ZIP
           </button>
-          <button type="button" className="text-sm text-gris hover:text-tinta" onClick={() => setElegidos(new Set())}>
+          <button type="button" className="text-sm text-gris hover:text-tinta max-lg:min-h-11 max-lg:px-2" onClick={() => setElegidos(new Set())}>
             Limpiar
           </button>
         </form>
@@ -243,7 +248,78 @@ export default function TablaDocumentos({
       {filas.length === 0 ? (
         <Vacio titulo="No hay documentos con estos filtros" texto="Prueba con otra categoría, otro estado o «Todas las sociedades»." />
       ) : (
-      <div className={`${HOJA} overflow-x-auto p-1.5`}>
+      <>
+      {/* Celular: una tarjeta por documento. Tocar el nombre lo abre; una acción a la vista y el resto en «⋯». */}
+      <ul className={LISTA_MOVIL}>
+        {filas.map((d) => {
+          const urgente = d.estado === "vencido" || d.estado === "por_vencer";
+          return (
+            <li key={d.id} className={`${TARJETA_MOVIL} ${d.estado === "historico" ? "opacity-60" : ""}`}>
+              <div className="flex items-start justify-between gap-3">
+                <button type="button" onClick={() => ver(d)} className="min-w-0 truncate text-left font-semibold text-tinta">
+                  {d.nombre}
+                </button>
+                <span className="shrink-0">
+                  <ChipEstado estado={d.estado} />
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-gris">
+                {[d.tipoNombre, !sociedadFija && d.sociedad ? nombreSociedad.get(d.sociedad) : null, d.emision ? `emitido ${formatearFecha(d.emision)}` : "sin fecha", d.vence ? `hasta ${formatearFecha(d.vence)}` : null].filter(Boolean).join(" · ")}
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-xs text-gris">
+                  <input type="checkbox" checked={elegidos.has(d.id)} onChange={() => alternar(d.id)} className="size-5" /> Al paquete
+                </label>
+                {permisos.editar && urgente ? (
+                  <button type="button" onClick={() => setRenovar(d)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3 text-sm font-semibold text-white">
+                    <IconRefresh size={16} stroke={1.75} /> Renovar
+                  </button>
+                ) : (
+                  <a href={`/api/repositorio-legal/archivo/${d.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 text-sm font-semibold text-tinta">
+                    <IconDownload size={16} stroke={1.75} /> Descargar
+                  </a>
+                )}
+                <MasAcciones>
+                  <button type="button" onClick={() => ver(d)} className={OPCION_MOVIL}>
+                    <IconEye size={16} stroke={1.75} /> Ver
+                  </button>
+                  {permisos.editar && urgente && (
+                    <a href={`/api/repositorio-legal/archivo/${d.id}`} className={OPCION_MOVIL}>
+                      <IconDownload size={16} stroke={1.75} /> Descargar
+                    </a>
+                  )}
+                  {permisos.editar && (
+                    <>
+                      {!urgente && (
+                        <button type="button" onClick={() => setRenovar(d)} className={OPCION_MOVIL}>
+                          <IconRefresh size={16} stroke={1.75} /> Renovar
+                        </button>
+                      )}
+                      <button type="button" onClick={() => pedirRenombre(d)} disabled={pendiente} className={OPCION_MOVIL}>
+                        <IconPencil size={16} stroke={1.75} /> Renombrar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoviendo(d);
+                          setDestino(d.carpeta);
+                        }}
+                        className={OPCION_MOVIL}
+                      >
+                        <IconArrowsMove size={16} stroke={1.75} /> Mover
+                      </button>
+                      <button type="button" onClick={() => pedirEliminar(d)} disabled={pendiente} className={`${OPCION_MOVIL} text-alerta`}>
+                        <IconTrash size={16} stroke={1.75} /> Eliminar
+                      </button>
+                    </>
+                  )}
+                </MasAcciones>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={`${TABLA_ESCRITORIO} ${HOJA} overflow-x-auto p-1.5`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-borde">
@@ -320,6 +396,7 @@ export default function TablaDocumentos({
           </tbody>
         </table>
       </div>
+      </>
       )}
       <p className="text-xs text-gris">{filas.length} documentos{!conCopias ? " (sin contar copias repetidas)" : ""}.</p>
 

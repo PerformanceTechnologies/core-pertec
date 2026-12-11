@@ -1,7 +1,7 @@
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import type { cargarVista } from "@/lib/fin/datos";
 import { listaConciliada, type FilaConciliada } from "@/lib/fin/conciliaciones-lista";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { Kpi, Seccion, TD, TH } from "./piezas";
 
 type V = Awaited<ReturnType<typeof cargarVista>>;
@@ -17,7 +17,7 @@ export default function TablaConciliaciones({ v }: { v: V }) {
     <div className="space-y-6">
       <div className={`${TARJETA} space-y-1 p-4 text-sm`}>
         <p className="font-semibold text-tinta">Conciliaciones con facturas</p>
-        <p className="text-gris">
+        <p className="text-gris max-lg:hidden">
           Cada movimiento del banco que ya quedó ligado a sus facturas, con el cobro o pago que lo registra. Del más reciente al más antiguo, sin el límite de la bandeja del banco.
           Si conciliaste por error, usa «Deshacer» en Banco diario › Conciliados (sirve durante 7 días) o anula el cobro desde Ventas.
         </p>
@@ -41,7 +41,23 @@ function Bloque({ titulo, etiqueta, filas, vacio }: { titulo: string; etiqueta: 
         <Kpi etiqueta="Monto" valor={clp(total)} />
         <Kpi etiqueta="Más reciente" valor={fechaCl(filas[0].fecha)} detalle={`el más antiguo: ${fechaCl(filas[filas.length - 1].fecha)}`} />
       </div>
-      <div className={`${TARJETA} mt-3 overflow-x-auto`}>
+      {/* Celular: una tarjeta por conciliación: glosa y monto arriba; fecha, cobro/pago y facturas abajo. */}
+      <ul className={`${LISTA_MOVIL} mt-3`}>
+        {filas.slice(0, FILAS).map((f) => (
+          <li key={f.id} className={TARJETA_MOVIL}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 truncate font-semibold text-tinta">{f.glosa ?? <span className="text-gris-suave">(movimiento fuera de la vista)</span>}</p>
+              <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(f.monto)}</span>
+            </div>
+            <p className="mt-0.5 text-xs text-gris">
+              {fechaCl(f.fecha)} · {f.numero} · {f.documentos.map((d) => d.etiqueta).join(", ")}
+              {f.compartido && <> · parte de un movimiento con varios {f.tipo === "pago" ? "pagos" : "cobros"}</>}
+            </p>
+            {f.documentos[0] && <p className="truncate text-xs text-gris">{[...new Set(f.documentos.map((d) => d.nombre))].join(", ")}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className={`${TABLA_ESCRITORIO} ${TARJETA} mt-3 overflow-x-auto`}>
         <table className="w-full min-w-[60rem] text-sm">
           <thead>
             <tr className="border-b border-borde">

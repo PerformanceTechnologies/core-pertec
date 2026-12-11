@@ -237,7 +237,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
             <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-borde bg-tinta/[0.03] p-0.5" role="group" aria-label="Tipo de cotización">
               {([["servicio", "Servicio"], ["arriendo", "Arriendo"], ["venta", "Venta"]] as const).map(([k, et]) => (
                 <button key={k} type="button" aria-pressed={d.tipo === k} onClick={() => setD((x) => ({ ...x, tipo: k, lineas: x.lineas.map((l) => ({ ...l, meses: k === "arriendo" ? l.meses ?? 1 : null })) }))}
-                  className={`rounded-md py-1.5 text-xs font-semibold transition ${d.tipo === k ? "bg-naranjo text-white shadow-sm" : "text-gris hover:text-tinta"}`}>{et}</button>
+                  className={`rounded-md py-1.5 text-xs font-semibold transition max-lg:min-h-10 ${d.tipo === k ? "bg-naranjo text-white shadow-sm" : "text-gris hover:text-tinta"}`}>{et}</button>
               ))}
             </div>
           </Et>
@@ -288,7 +288,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
         titulo="¿Qué se cotiza?"
         ayuda={arriendo ? `En arriendo, la tarifa es ${porDia ? "diaria y se multiplica por los días" : "mensual y se multiplica por los meses"}.` : "Una fila por servicio o producto."}
         derecha={productos.length > 0 ? (
-          <select aria-label="Agregar un producto del Inventario" value="" className={`${CAMPO_C} max-w-[13rem] text-xs`}
+          <select aria-label="Agregar un producto del Inventario" value="" className={`${CAMPO_C} max-w-[13rem] text-xs max-lg:max-w-[11rem]`}
             onChange={(e) => {
               const p = productos.find((x) => x.id === e.target.value);
               if (p) setD((x) => ({ ...x, lineas: [...x.lineas.filter((l) => l.descripcion.trim() || l.precioUnitario > 0 || l.productoId), { ...NUEVA, productoId: p.id, descripcion: p.nombre, precioUnitario: p.precio, unidad: p.unidad ?? "un", meses: arriendo ? 1 : null }] }));
@@ -323,15 +323,15 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
                   <textarea aria-label={`Descripción de la línea ${i + 1}`} value={l.descripcion} rows={1} onChange={(e) => cambiarLinea(i, { descripcion: e.target.value })} className={`${CAMPO_C} min-h-9 w-full resize-y`} placeholder={buscables.length ? "Busca en el inventario o escribe la descripción" : "Descripción del servicio o producto"} />
                 </BuscadorProducto>
                 <button type="button" onClick={() => alternarNota(i)} aria-pressed={notasAbiertas.includes(i) || Boolean(l.nota?.trim())} title={l.nota?.trim() ? "Editar la nota de esta línea" : "Agregar una nota o descripción larga a esta línea"}
-                  className={`rounded-lg p-1.5 transition ${l.nota?.trim() ? "bg-naranjo/10 text-naranjo" : notasAbiertas.includes(i) ? "bg-tinta/[0.07] text-tinta" : "text-gris hover:bg-tinta/[0.06] hover:text-tinta"}`} aria-label={`Nota de la línea ${i + 1}`}><IconNotes size={16} /></button>
-                <button type="button" onClick={() => quitarLinea(i)} disabled={d.lineas.length === 1} className="rounded-lg p-1.5 text-gris hover:bg-rose-500/10 hover:text-alerta disabled:opacity-30 lg:hidden" aria-label={`Quitar la línea ${i + 1}`}><IconTrash size={16} /></button>
+                  className={`rounded-lg p-1.5 transition max-lg:grid max-lg:size-11 max-lg:place-items-center ${l.nota?.trim() ? "bg-naranjo/10 text-naranjo" : notasAbiertas.includes(i) ? "bg-tinta/[0.07] text-tinta" : "text-gris hover:bg-tinta/[0.06] hover:text-tinta"}`} aria-label={`Nota de la línea ${i + 1}`}><IconNotes size={16} /></button>
+                <button type="button" onClick={() => quitarLinea(i)} disabled={d.lineas.length === 1} className="grid size-11 place-items-center rounded-lg text-gris hover:bg-rose-500/10 hover:text-alerta disabled:opacity-30 lg:hidden" aria-label={`Quitar la línea ${i + 1}`}><IconTrash size={16} /></button>
               </div>
               <label className="block"><span className={lbl}>Cantidad</span><Numero etiqueta="Cantidad" valor={l.cantidad} alCambiar={(n) => cambiarLinea(i, { cantidad: n })} /></label>
               <label className="block"><span className={lbl}>Unidad</span><input aria-label="Unidad" value={l.unidad ?? ""} onChange={(e) => cambiarLinea(i, { unidad: e.target.value })} className={CAMPO_C} /></label>
               <label className="block"><span className={lbl}>{arriendo ? (porDia ? "Tarifa por día" : "Tarifa mensual") : "Precio unitario"}</span><Numero etiqueta="Precio" valor={l.precioUnitario} alCambiar={(n) => cambiarLinea(i, { precioUnitario: n })} /></label>
               {arriendo && <label className="block"><span className={lbl}>{porDia ? "Días" : "Meses"}</span><Numero etiqueta={porDia ? "Días de arriendo" : "Meses de arriendo"} valor={l.meses} alCambiar={(n) => cambiarLinea(i, { meses: n || null })} /></label>}
               <label className="block"><span className={lbl}>Descuento %</span><Numero etiqueta="Descuento de la línea" valor={l.descuentoPct ? Math.round(l.descuentoPct * 1000) / 10 : null} vacioSiCero placeholder="0" alCambiar={(n) => cambiarLinea(i, { descuentoPct: Math.max(0, Math.min(100, n)) / 100 })} /></label>
-              <label className="flex items-center gap-1.5 text-xs text-gris lg:justify-center"><input type="checkbox" checked={l.exento} onChange={(e) => cambiarLinea(i, { exento: e.target.checked })} aria-label="Exento de IVA" /> <span className="lg:hidden">Exento de IVA</span></label>
+              <label className="flex items-center gap-1.5 text-xs text-gris max-lg:min-h-11 lg:justify-center"><input type="checkbox" checked={l.exento} onChange={(e) => cambiarLinea(i, { exento: e.target.checked })} aria-label="Exento de IVA" /> <span className="lg:hidden">Exento de IVA</span></label>
               <span className="col-span-2 text-right font-condensed text-base font-bold tabular-nums text-tinta lg:col-span-1">{clp(lineaNeta(l))}</span>
               <button type="button" onClick={() => quitarLinea(i)} disabled={d.lineas.length === 1} className="hidden rounded-lg p-1 text-gris hover:bg-rose-500/10 hover:text-alerta disabled:opacity-30 lg:block" aria-label={`Quitar la línea ${i + 1}`}><IconTrash size={15} /></button>
               {l.productoId && arrendados[l.productoId] && (
@@ -355,7 +355,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
         </ul>
         <div className="mt-2.5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setD({ ...d, lineas: [...d.lineas, { ...NUEVA, meses: arriendo ? 1 : null }] })} className={BOTON_SEC}><IconPlus size={14} /> Agregar línea</button>
+            <button type="button" onClick={() => setD({ ...d, lineas: [...d.lineas, { ...NUEVA, meses: arriendo ? 1 : null }] })} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:w-full`}><IconPlus size={14} /> Agregar línea</button>
             <div className="flex items-center gap-1.5 rounded-xl border border-borde px-2 py-1" title="Sobre toda la cotización, además del descuento de cada línea">
               <span className="text-[11px] font-semibold text-tinta/70">Descuento general</span>
               <div className="inline-flex rounded-md border border-borde bg-tinta/[0.03] p-0.5" role="group" aria-label="Tipo de descuento general">
@@ -367,7 +367,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
               <div className="w-28"><Numero etiqueta="Descuento general" valor={d.descuentoGeneralValor} vacioSiCero placeholder="Ninguno" alCambiar={(n) => setD({ ...d, descuentoGeneralTipo: d.descuentoGeneralTipo ?? "pct", descuentoGeneralValor: n })} /></div>
             </div>
           </div>
-          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
+          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] max-lg:w-full gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
             {t.descuento > 0 && <><dt className="text-gris">Subtotal</dt><dd className="text-right tabular-nums">{clp(t.bruto)}</dd>
               <dt className="text-gris">Descuento{d.descuentoGeneralTipo === "pct" ? ` (${d.descuentoGeneralValor.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%)` : ""}</dt><dd className="text-right tabular-nums text-alerta">−{clp(t.descuento)}</dd></>}
             <dt className="text-gris">{t.exento > 0 ? "Neto afecto" : "Neto"}</dt><dd className="text-right tabular-nums">{clp(t.neto)}</dd>
@@ -391,7 +391,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
             <span className="mb-1 block text-[11px] font-semibold text-tinta/70">El cliente exige para facturar</span>
             <div className="flex flex-wrap gap-1.5">
               {([["requiereOc", "Orden de compra"], ["requiereEdp", "EDP aprobado"], ["requiereHes", "HES"]] as const).map(([k, et]) => (
-                <label key={k} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${d[k] ? "border-naranjo bg-naranjo/10 text-naranjo" : "border-borde text-gris"}`}><input type="checkbox" className="sr-only" checked={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.checked })} /> {d[k] && <IconCheck size={12} />} {et}</label>
+                <label key={k} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-11 ${d[k] ? "border-naranjo bg-naranjo/10 text-naranjo" : "border-borde text-gris"}`}><input type="checkbox" className="sr-only" checked={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.checked })} /> {d[k] && <IconCheck size={12} />} {et}</label>
               ))}
             </div>
           </div>
@@ -423,7 +423,7 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
             </div>
             <textarea value={d.condicionesGenerales ?? ""} onChange={(e) => setD({ ...d, condicionesGenerales: e.target.value })} maxLength={MAX_CARACTERES_GENERALES} rows={3} className={`${CAMPO_C} resize-y`} placeholder={"Una condición por línea. Ej.:\nLos valores no incluyen traslados fuera de la región.\nLos equipos se entregan limpios y se devuelven en el mismo estado."} />
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="flex-1 text-[11px] text-gris">Salen en el PDF en letra chica, arriba de las observaciones y de las condiciones comerciales; se ajustan solas para que todo quepa en la hoja.</p>
+              <p className="flex-1 text-[11px] text-gris max-lg:hidden">Salen en el PDF en letra chica, arriba de las observaciones y de las condiciones comerciales; se ajustan solas para que todo quepa en la hoja.</p>
               {condicionesAntes !== null && (
                 <button type="button" onClick={() => { setD((x) => ({ ...x, condicionesGenerales: condicionesAntes })); setCondicionesAntes(null); }} className="inline-flex items-center gap-1 text-[11px] font-semibold text-naranjo hover:underline">
                   <IconArrowBackUp size={13} /> Deshacer
@@ -468,10 +468,10 @@ export default function EditorCotizacion({ inicial, clientes, perfiles, producto
           <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{clp(t.total)}</p>
         </div>
         <div className="flex shrink-0 gap-2 sm:flex-wrap">
-          <button type="button" disabled={pendiente} className={BOTON_SEC} onClick={() => guardar(false)}>
+          <button type="button" disabled={pendiente} className={`${BOTON_SEC} max-lg:min-h-11`} onClick={() => guardar(false)}>
             {pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar<span className="max-sm:hidden"> borrador</span>
           </button>
-          <button type="button" disabled={pendiente} className={BOTON} onClick={() => guardar(true)}>
+          <button type="button" disabled={pendiente} className={`${BOTON} max-lg:min-h-11`} onClick={() => guardar(true)}>
             <IconSend size={14} /> <span className="max-sm:hidden">Guardar y </span>enviar
           </button>
         </div>

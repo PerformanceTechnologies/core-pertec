@@ -101,13 +101,13 @@ function Columna({
                     checked={o.hecho}
                     disabled={!puedeAlternar}
                     onChange={() => onAlternar(o)}
-                    className="mt-0.5 h-4 w-4 accent-naranjo"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-naranjo max-lg:h-5 max-lg:w-5"
                   />
                   <button
                     type="button"
                     onClick={() => puedeEditar && onEditar(o)}
                     disabled={!puedeEditar}
-                    className="flex-1 text-left disabled:cursor-default"
+                    className="min-w-0 flex-1 text-left disabled:cursor-default"
                   >
                     <p
                       className={`text-sm font-semibold text-tinta ${o.hecho ? "text-tinta/40 line-through" : ""}`}
@@ -121,7 +121,7 @@ function Columna({
                       {puedeEditar && (
                         <button
                           onClick={() => onEditar(o)}
-                          className="rounded p-1 text-tinta/40 hover:text-naranjo"
+                          className="rounded p-1 text-tinta/40 hover:text-naranjo max-lg:hidden"
                           aria-label="Editar"
                         >
                           ✎
@@ -130,7 +130,7 @@ function Columna({
                       {puedeEliminar && (
                         <button
                           onClick={() => onEliminar(o)}
-                          className="rounded p-1 text-tinta/40 hover:text-red-600"
+                          className="rounded p-1 text-tinta/40 hover:text-red-600 max-lg:-my-2 max-lg:-mr-2 max-lg:size-10 max-lg:text-lg"
                           aria-label="Eliminar"
                         >
                           ×
@@ -157,11 +157,11 @@ function Columna({
                   )}
                   <button
                     onClick={() => setExpandido((s) => ({ ...s, [o.id]: !s[o.id] }))}
-                    className="ml-auto hover:text-naranjo"
+                    className="ml-auto hover:text-naranjo max-lg:min-h-10 max-lg:px-1"
                   >
                     {subs.length > 0 ? `${subsHechos}/${subs.length} ` : "+ "}sub-objetivos
                   </button>
-                  <button onClick={() => setComentariosDe(o)} className="hover:text-naranjo">
+                  <button onClick={() => setComentariosDe(o)} className="hover:text-naranjo max-lg:min-h-10 max-lg:px-1">
                     comentarios
                   </button>
                 </div>
@@ -190,18 +190,18 @@ function Columna({
                           checked={sub.hecho}
                           disabled={!puedeAlternar}
                           onChange={() => onAlternar(sub)}
-                          className="h-3.5 w-3.5 accent-naranjo"
+                          className="h-3.5 w-3.5 shrink-0 accent-naranjo max-lg:h-5 max-lg:w-5"
                         />
                         <button
                           onClick={() => esAdmin && onEditar(sub)}
                           disabled={!esAdmin}
-                          className={`flex-1 text-left text-xs disabled:cursor-default ${sub.hecho ? "text-tinta/40 line-through" : "text-tinta/80"}`}
+                          className={`min-w-0 flex-1 text-left text-xs disabled:cursor-default max-lg:min-h-10 max-lg:text-sm ${sub.hecho ? "text-tinta/40 line-through" : "text-tinta/80"}`}
                         >
                           {sub.titulo}
                         </button>
                         <button
                           onClick={() => setComentariosDe(sub)}
-                          className="text-tinta/35 hover:text-naranjo"
+                          className="text-tinta/35 hover:text-naranjo max-lg:size-10 max-lg:shrink-0"
                           aria-label="Comentarios"
                         >
                           💬
@@ -209,7 +209,7 @@ function Columna({
                         {esAdmin && (
                           <button
                             onClick={() => onEliminar(sub)}
-                            className="text-tinta/35 hover:text-red-600"
+                            className="text-tinta/35 hover:text-red-600 max-lg:size-10 max-lg:shrink-0 max-lg:text-lg"
                             aria-label="Eliminar"
                           >
                             ×
@@ -230,12 +230,12 @@ function Columna({
                             }
                           }}
                           placeholder="Agregar sub-objetivo…"
-                          className="flex-1 rounded-lg border border-borde px-2.5 py-1.5 text-xs outline-none focus:border-naranjo/50"
+                          className="min-w-0 flex-1 rounded-lg border border-borde px-2.5 py-1.5 text-xs outline-none focus:border-naranjo/50 max-lg:min-h-11 max-lg:text-base"
                         />
                         <button
                           onClick={() => enviarSub(o)}
                           disabled={!(borradorSub[o.id] ?? "").trim()}
-                          className="rounded-lg border border-borde px-3 text-xs font-medium text-tinta/70 hover:border-naranjo/40 disabled:opacity-40"
+                          className="shrink-0 rounded-lg border border-borde px-3 text-xs font-medium text-tinta/70 hover:border-naranjo/40 disabled:opacity-40 max-lg:min-h-11"
                         >
                           + Agregar
                         </button>

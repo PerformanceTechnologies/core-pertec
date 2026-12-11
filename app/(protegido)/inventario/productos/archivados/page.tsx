@@ -6,7 +6,7 @@ import { FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { listarCategorias, listarProductosArchivados } from "@/lib/inventario";
 import { puedeArchivar } from "@/lib/inventario-archivado";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function ProductosArchivadosPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/inventario/productos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:min-h-11 text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a productos
       </Link>
 
@@ -42,7 +42,29 @@ export default async function ProductosArchivadosPage() {
           <p className="text-sm text-gris">No hay productos archivados.</p>
         </div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        {/* Celular: tarjeta por producto; arriba abre la ficha, abajo «Restaurar». */}
+        <ul className={LISTA_MOVIL}>
+          {productos.map((p) => {
+            const categoria = p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null;
+            return (
+              <li key={p.id} className={TARJETA_MOVIL}>
+                <Link href={`/inventario/productos/${p.id}`} className="flex items-start gap-3">
+                  <FichaProducto chica nombre={p.nombre} categoria={categoria} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-tinta">{p.nombre}</span>
+                    <span className="mt-0.5 block truncate text-xs text-gris">
+                      {p.sku ?? "sin SKU"}{categoria ? ` · ${categoria}` : ""} · {p.archivadoEn ? fechaCorta(p.archivadoEn) : "sin fecha"}
+                    </span>
+                  </span>
+                  <IconChevronRight size={18} className="mt-1 shrink-0 text-gris-suave" />
+                </Link>
+                {puedeRestaurar && <div className="mt-3 flex justify-end"><BotonRestaurar productoId={p.id} nombre={p.nombre} chico /></div>}
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -96,6 +118,7 @@ export default async function ProductosArchivadosPage() {
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

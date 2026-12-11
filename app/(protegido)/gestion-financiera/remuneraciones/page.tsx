@@ -6,11 +6,12 @@ import { clp, clpCorto, fechaCl, mesLargo } from "@/lib/fin/reglas";
 import { cargarRemuneraciones, MESES_EN_PANTALLA } from "@/lib/fin/remuneraciones";
 import { puedeVerRemuneraciones } from "@/lib/fin/remuneraciones-acceso";
 import type { CoberturaCartola, EstadoPago, GrupoPrevisional, LineaResumen, ResultadoPago } from "@/lib/fin/remuneraciones-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { Banda, Chip, Seccion, TD, TH, Vacio } from "@/components/fin/piezas";
 import { TONO_VALIDACION, TarjetaValidacion } from "@/components/fin/ValidacionNomina";
 import { BotonAccion } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import { actualizarDesdeBukAction, usarSugerenciaEnFlujoAction } from "../acciones-remuneraciones";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,18 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
   const sel = filas.find((f) => f.periodo === sp.mes) ?? filas.find((f) => f.periodo === ctx.hoy.slice(0, 7)) ?? filas[0];
   const r = sel.resumen;
   const nombreMes = mesLargo(`${sel.periodo}-01`);
+  // Lo sugerido para el flujo de un mes contra lo que ya está escrito, y su botón (misma lógica en tabla y tarjeta).
+  const sugerencia = (mes: string, sugerido: number) => {
+    const actual = datos.manualFlujo.get(mes) ?? 0;
+    const monto = Math.round(sugerido);
+    return { actual, monto, igual: Math.abs(actual - monto) < 1 };
+  };
+  const botonFlujo = (mes: string, monto: number, actual: number, igual: boolean, extra = "") =>
+    igual ? (
+      <Chip texto="Ya cargado" tono="bg-emerald-500/12 text-ok dark:text-emerald-300" />
+    ) : (
+      <BotonAccion accion={usarSugerenciaEnFlujoAction.bind(null, mes)} confirmar={`¿Cargar ${clp(monto)} en «Remuneraciones» del flujo de ${mesLargo(mes)}? Reemplaza ${clp(actual)}.`} className={`${BOTON_SEC} ${extra}`}>Cargar en el flujo</BotonAccion>
+    );
 
   return (
     <div className="space-y-3">
@@ -76,23 +89,28 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Mes" className="flex flex-wrap items-center gap-1.5">
+        {/* Celular: los meses en una sola fila que se desliza de lado. */}
+        <nav aria-label="Mes" className="flex flex-wrap items-center gap-1.5 max-lg:-mx-1 max-lg:w-full max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {filas.map((f) => (
             <Link
               key={f.periodo}
               href={`${RUTA_FIN}/remuneraciones?mes=${f.periodo}`}
               scroll={false}
               aria-current={f.periodo === sel.periodo ? "page" : undefined}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${f.periodo === sel.periodo ? "bg-tinta text-superficie" : "border border-borde bg-superficie text-gris hover:text-tinta"}`}
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition max-lg:inline-flex max-lg:min-h-11 max-lg:items-center ${f.periodo === sel.periodo ? "bg-tinta text-superficie" : "border border-borde bg-superficie text-gris hover:text-tinta"}`}
             >
               {mesLargo(`${f.periodo}-01`)}
             </Link>
           ))}
         </nav>
         {/* Lo más sensible (nombre, RUT y sueldo por persona) va aparte: se pide solo al abrirlo y queda registrado. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${sel.periodo}`} prefetch={false} className={BOTON_SEC}><IconListDetails size={14} /> Ver desglose por persona</Link>
-          <a href={`/api/gestion-financiera/remuneraciones/libro?mes=${sel.periodo}`} className={BOTON} title="El libro de remuneraciones del mes en Excel, para Contabilidad"><IconFileSpreadsheet size={15} /> Libro en Excel</a>
+        <div className="flex flex-wrap items-center gap-2 max-lg:w-full max-lg:flex-nowrap">
+          <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${sel.periodo}`} prefetch={false} className={`${BOTON_SEC} max-lg:hidden`}><IconListDetails size={14} /> Ver desglose por persona</Link>
+          <a href={`/api/gestion-financiera/remuneraciones/libro?mes=${sel.periodo}`} className={`${BOTON} max-lg:min-h-11 max-lg:flex-1`} title="El libro de remuneraciones del mes en Excel, para Contabilidad"><IconFileSpreadsheet size={15} /> Libro en Excel</a>
+          <MenuOpciones className="shrink-0 lg:hidden">
+            <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${sel.periodo}`} prefetch={false} className={ITEM_MENU}><IconListDetails size={15} className="text-gris" /> Ver desglose por persona</Link>
+            <BotonAccion accion={actualizarDesdeBukAction} className={ITEM_MENU}><IconRefresh size={15} className="text-gris" /> Actualizar desde BUK</BotonAccion>
+          </MenuOpciones>
         </div>
       </div>
 
@@ -112,10 +130,10 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
               <Chip texto="Va en el F29" tono="bg-slate-500/10 text-slate-500 dark:text-slate-300" />
             </div>
             <p className="mt-2 font-condensed text-2xl font-bold tabular-nums text-tinta">{clp(r.impuesto)}</p>
-            <p className="mt-1 text-xs text-gris">Es el impuesto retenido a las personas. Se declara y paga en el F29 del mes siguiente, junto con el resto de los impuestos: no tiene estado propio acá.</p>
+            <p className="mt-1 text-xs text-gris max-lg:hidden">Es el impuesto retenido a las personas. Se declara y paga en el F29 del mes siguiente, junto con el resto de los impuestos: no tiene estado propio acá.</p>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-gris">
+        <p className="mt-2 text-[11px] text-gris max-lg:hidden">
           El estado sale de cruzar lo que dice BUK con los movimientos del banco de Tesorería: salidas categorizadas como remuneraciones (o con «sueldo», «remuneración» o «nómina» en la glosa) cerca de la fecha de pago, y las que dicen «Previred».
           Banco cargado: {datos.cobertura ? `del ${fechaCl(datos.cobertura.desde)} al ${fechaCl(datos.cobertura.hasta)}` : "sin movimientos"}.
         </p>
@@ -128,7 +146,26 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       )}
 
       <Seccion titulo="Últimos meses" icono={<IconUsers size={15} />}>
-        <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+        {/* Celular: un mes por tarjeta (abre ese mes): líquido a la derecha, cifras y estados abajo. */}
+        <ul className={LISTA_MOVIL}>
+          {filas.map((f) => (
+            <li key={f.periodo}>
+              <Link href={`${RUTA_FIN}/remuneraciones?mes=${f.periodo}`} scroll={false} className={`${TARJETA_MOVIL} ${f.periodo === sel.periodo ? "border-tinta/40" : ""}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold capitalize text-tinta">{mesLargo(`${f.periodo}-01`)}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(f.resumen.liquido)}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-gris">{f.resumen.personas} personas · Previred {clpCorto(f.resumen.previred)} · costo {clpCorto(f.resumen.costoEmpresa)} · {f.cerrado ? "cerrado" : "abierto"}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  <Chip texto={`Sueldos: ${f.sueldos.estado}`} tono={TONO_PAGO[f.sueldos.estado]} />
+                  <Chip texto={`Previred: ${f.previred.estado}`} tono={TONO_PAGO[f.previred.estado]} />
+                  {f.nominas && <Chip texto={`Nómina: ${f.nominas.estado}`} tono={TONO_VALIDACION[f.nominas.estado]} />}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[60rem]">
             <thead>
               <tr className="border-b border-borde">
@@ -165,11 +202,27 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       </Seccion>
 
       <Seccion titulo={`Para el flujo de caja`} icono={<IconCalendarEvent size={15} />}>
-        <p className="mb-3 text-sm text-gris">
+        <p className="mb-3 text-sm text-gris max-lg:hidden">
           Lo que sale de la caja por remuneraciones en cada mes del flujo: los sueldos cuando se pagan y Previred cuando vence. Lo que el banco ya muestra pagado no se suma (el flujo parte de la caja real de hoy).
           Cargarlo reemplaza lo escrito a mano en la fila «Remuneraciones» de Tesorería › Flujo de caja.
         </p>
-        <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+        {/* Celular: un mes del flujo por tarjeta con su botón para cargarlo. */}
+        <ul className={LISTA_MOVIL}>
+          {datos.sugerencias.map((s) => {
+            const { actual, monto, igual } = sugerencia(s.mes, s.monto);
+            return (
+              <li key={s.mes} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold capitalize text-tinta">{mesLargo(s.mes)}{s.estimado && <span className="ml-1.5 rounded bg-amber-400/20 px-1 text-[10px] font-semibold normal-case text-aviso">estimado</span>}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(monto)}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-gris">{s.partes.map((p) => `${p.concepto} ${clpCorto(p.monto)}`).join(" · ")} · hoy en el flujo {clp(actual)}</p>
+                <div className="mt-2.5">{botonFlujo(s.mes, monto, actual, igual, "min-h-11 w-full")}</div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[46rem]">
             <thead>
               <tr className="border-b border-borde">
@@ -182,9 +235,7 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
             </thead>
             <tbody className="divide-y divide-borde">
               {datos.sugerencias.map((s) => {
-                const actual = datos.manualFlujo.get(s.mes) ?? 0;
-                const monto = Math.round(s.monto);
-                const igual = Math.abs(actual - monto) < 1;
+                const { actual, monto, igual } = sugerencia(s.mes, s.monto);
                 return (
                   <tr key={s.mes}>
                     <td className={`${TD} font-semibold capitalize text-tinta`}>{mesLargo(s.mes)}{s.estimado && <span className="ml-1.5 rounded bg-amber-400/20 px-1 text-[10px] font-semibold normal-case text-aviso">estimado</span>}</td>
@@ -198,11 +249,7 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
                     <td className={`${TD} text-right font-semibold tabular-nums`}>{clp(monto)}</td>
                     <td className={`${TD} text-right tabular-nums`}>{clp(actual)}</td>
                     <td className={`${TD} text-right`}>
-                      {igual ? (
-                        <Chip texto="Ya cargado" tono="bg-emerald-500/12 text-ok dark:text-emerald-300" />
-                      ) : (
-                        <BotonAccion accion={usarSugerenciaEnFlujoAction.bind(null, s.mes)} confirmar={`¿Cargar ${clp(monto)} en «Remuneraciones» del flujo de ${mesLargo(s.mes)}? Reemplaza ${clp(actual)}.`} className={BOTON_SEC}>Cargar en el flujo</BotonAccion>
-                      )}
+                      {botonFlujo(s.mes, monto, actual, igual)}
                     </td>
                   </tr>
                 );
@@ -233,7 +280,7 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-gris">
         <span className="inline-flex items-center gap-1.5"><IconLock size={13} /> Información confidencial: solo la ven el administrador y las personas asignadas. No se muestran nombres ni RUT de las personas: solo totales por concepto.</span>
         <span>Leído de BUK a las {hora(datos.leidoEn)}.</span>
-        <BotonAccion accion={actualizarDesdeBukAction} className={BOTON_SEC}><IconRefresh size={13} /> Actualizar desde BUK</BotonAccion>
+        <BotonAccion accion={actualizarDesdeBukAction} className={`${BOTON_SEC} max-lg:hidden`}><IconRefresh size={13} /> Actualizar desde BUK</BotonAccion>
       </div>
     </div>
   );

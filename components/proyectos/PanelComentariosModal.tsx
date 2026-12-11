@@ -62,14 +62,14 @@ export default function PanelComentariosModal({
     });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
+        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between border-b border-borde px-5 py-3">
           <h2 className="font-condensed text-base font-bold text-tinta">Comentarios · {objetivo.titulo}</h2>
-          <button onClick={onClose} className="text-tinta/40 hover:text-tinta" aria-label="Cerrar">
+          <button onClick={onClose} className="text-tinta/40 hover:text-tinta max-lg:-my-2 max-lg:-mr-3 max-lg:grid max-lg:size-11 max-lg:place-items-center" aria-label="Cerrar">
             ×
           </button>
         </div>
@@ -90,7 +90,7 @@ export default function PanelComentariosModal({
                       {puedeEscribir && datos && (datos.borraTodos || (c.user_email ?? "").toLowerCase() === datos.yo) && (
                         <button
                           onClick={() => eliminar(c.id)}
-                          className="text-tinta/35 hover:text-red-600"
+                          className="text-tinta/35 hover:text-red-600 max-lg:-my-2 max-lg:size-10 max-lg:text-lg"
                           aria-label="Eliminar"
                         >
                           ×
@@ -115,12 +115,12 @@ export default function PanelComentariosModal({
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) enviar();
               }}
               placeholder="Escribir un comentario…"
-              className="flex-1 rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+              className="min-w-0 flex-1 rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50 max-lg:text-base"
             />
             <button
               onClick={enviar}
               disabled={enviando || !borrador.trim()}
-              className="self-end rounded-lg bg-naranjo px-3 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:opacity-40"
+              className="self-end rounded-lg bg-naranjo px-3 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:opacity-40 max-lg:min-h-11"
             >
               {enviando ? "…" : "Enviar"}
             </button>

@@ -88,7 +88,7 @@ export default function EditorObra({
     <div className="animar-entrada max-w-[1500px]">
       <Link
         href="/cotizador"
-        className="text-xs font-medium text-tinta/50 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Cotizaciones
       </Link>
@@ -96,7 +96,7 @@ export default function EditorObra({
       <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <span className="etiqueta-seccion">Obra · {cotizacion.rev}</span>
-          <h1 className="mt-2 max-w-[28ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
+          <h1 className="mt-2 max-w-[28ch] font-condensed text-3xl max-lg:text-2xl max-lg:[overflow-wrap:anywhere] font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
             {cotizacion.nombre}
             <span className="block text-tinta/40">
               {cotizacion.cliente ?? "Sin cliente"}
@@ -117,7 +117,7 @@ export default function EditorObra({
                 type="button"
                 disabled={pendiente}
                 onClick={() => iniciarTransicion(() => void marcarEmitidaAction(cotizacion.id))}
-                className="rounded-lg border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta/70 transition hover:border-teal/40 hover:text-teal disabled:opacity-50"
+                className="rounded-lg border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta/70 transition max-lg:min-h-11 max-lg:flex-1 hover:border-teal/40 hover:text-teal disabled:opacity-50"
               >
                 Marcar emitida
               </button>
@@ -128,7 +128,7 @@ export default function EditorObra({
               type="button"
               disabled={pendiente}
               onClick={() => iniciarTransicion(() => void crearNuevaVersionAction(cotizacion.id))}
-              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo disabled:opacity-50"
+              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 font-semibold text-tinta/70 transition max-lg:min-h-11 max-lg:flex-1 hover:border-naranjo/40 hover:text-naranjo disabled:opacity-50"
             >
               Nueva revisión
             </button>
@@ -137,7 +137,7 @@ export default function EditorObra({
       </div>
 
       {/* ── Cifras, arriba y siempre visibles ───────────────────────────── */}
-      <dl className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-borde sm:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-borde max-lg:mt-4 sm:grid-cols-4">
         <Cifra
           titulo="Horas-hombre"
           valor={String(result.hhTotal)}
@@ -270,9 +270,9 @@ export default function EditorObra({
         titulo="Cuadrilla por turno"
         accion={
           !disabled && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-lg:w-full">
               <select
-                className={`${campo} w-auto`}
+                className={`${campo} w-auto max-lg:min-w-0 max-lg:flex-1`}
                 defaultValue=""
                 onChange={(e) => {
                   const plantilla = catalogoCargos.find((c) => c.id === e.target.value);
@@ -290,7 +290,7 @@ export default function EditorObra({
               <button
                 type="button"
                 onClick={() => agregarCargo()}
-                className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo"
+                className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo max-lg:min-h-11"
               >
                 + Cargo
               </button>
@@ -398,7 +398,7 @@ export default function EditorObra({
                                 trabajosPrevios: o.trabajosPrevios.filter((p) => p.cargoId !== c.id),
                               }))
                             }
-                            className="rounded px-1.5 text-tinta/40 transition hover:text-red-600"
+                            className="rounded px-1.5 text-tinta/40 transition hover:text-red-600 max-lg:size-11"
                           >
                             ×
                           </button>
@@ -430,14 +430,14 @@ export default function EditorObra({
                   ],
                 }))
               }
-              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo"
+              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo max-lg:min-h-11"
             >
               + Trabajo previo
             </button>
           )
         }
       >
-        <p className="mb-3 text-xs text-pretty text-tinta/50">
+        <p className="mb-3 text-xs text-pretty text-tinta/50 max-lg:hidden">
           Se ejecutan antes de la detención y no consumen las horas del programa, así que van en horas-hombre
           aparte.
         </p>
@@ -505,7 +505,7 @@ export default function EditorObra({
                         trabajosPrevios: o.trabajosPrevios.filter((x) => x.id !== p.id),
                       }))
                     }
-                    className="rounded text-tinta/40 transition hover:text-red-600"
+                    className="rounded text-tinta/40 transition hover:text-red-600 max-lg:min-h-11"
                   >
                     ×
                   </button>
@@ -540,14 +540,14 @@ export default function EditorObra({
                   ],
                 }))
               }
-              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo"
+              className="rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta/70 transition hover:border-naranjo/40 hover:text-naranjo max-lg:min-h-11"
             >
               + Ítem
             </button>
           )
         }
       >
-        <p className="mb-3 text-xs text-pretty text-tinta/50">
+        <p className="mb-3 text-xs text-pretty text-tinta/50 max-lg:hidden">
           <strong>Costo</strong> es propio y lleva margen encima. <strong>Precio</strong> es lo subcontratado
           que se traspasa tal cual —grúa con operador, enrollador, camas bajas— y va al total sin margen.
         </p>
@@ -693,7 +693,7 @@ export default function EditorObra({
                           onClick={() =>
                             update((o) => ({ ...o, items: o.items.filter((x) => x.id !== it.id) }))
                           }
-                          className="rounded px-1.5 text-tinta/40 transition hover:text-red-600"
+                          className="rounded px-1.5 text-tinta/40 transition hover:text-red-600 max-lg:size-11"
                         >
                           ×
                         </button>
@@ -759,7 +759,7 @@ function Seccion({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`mt-6 p-5 ${TARJETA}`}>
+    <section className={`mt-6 p-5 max-lg:mt-4 max-lg:p-4 ${TARJETA}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-borde pb-3">
         <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">{titulo}</h2>
         {accion}
@@ -785,10 +785,10 @@ function Cifra({
   ultimo?: boolean;
 }) {
   return (
-    <div className={`border-b border-borde px-5 py-4 sm:border-b-0 ${ultimo ? "" : "sm:border-r"} ${tinte}`}>
+    <div className={`min-w-0 border-b border-borde px-5 py-4 max-lg:px-3 max-lg:py-3 sm:border-b-0 ${ultimo ? "" : "sm:border-r"} ${tinte}`}>
       <dt className="text-xs font-medium text-tinta/55">{titulo}</dt>
       <dd
-        className={`mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-3xl ${color}`}
+        className={`mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums max-sm:text-xl sm:text-3xl ${color}`}
       >
         {valor}
       </dd>

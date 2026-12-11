@@ -54,7 +54,7 @@ function NuevaMarca() {
   }
   return (
     <form id="nueva-marca" action={enviar} className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
-      <input name="nombre" required placeholder="Nueva marca" className={`${CAMPO} w-full sm:w-48`} />
+      <input name="nombre" required placeholder="Nueva marca" className={`${CAMPO} w-full max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 sm:w-48`} />
       <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-60">
         <IconPlus size={15} /> Marca
       </button>
@@ -110,19 +110,19 @@ function TarjetaMarca({ marca, modelos }: { marca: Marca; modelos: Modelo[] }) {
                 key={c}
                 type="button"
                 onClick={() => setCategoria(c)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${categoria === c ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:text-tinta"}`}
+                className={`rounded-full px-2.5 py-1 max-lg:min-h-9 text-[11px] font-semibold transition ${categoria === c ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:text-tinta"}`}
               >
                 {ETIQUETA_CATEGORIA[c]}
               </button>
             ))}
           </div>
-          <button type="submit" disabled={pendiente} className="w-full rounded-lg bg-azul py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
+          <button type="submit" disabled={pendiente} className="w-full max-lg:min-h-11 rounded-lg bg-azul py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
             Agregar modelo
           </button>
           {error && <p className="text-xs text-rose-600">{error}</p>}
         </form>
       ) : (
-        <button type="button" onClick={() => setAgregando(true)} className="mt-3 inline-flex items-center gap-1 self-start text-xs font-semibold text-cian hover:underline">
+        <button type="button" onClick={() => setAgregando(true)} className="mt-3 inline-flex items-center gap-1 self-start text-xs font-semibold text-cian hover:underline max-lg:min-h-11">
           <IconPlus size={14} /> Agregar modelo
         </button>
       )}

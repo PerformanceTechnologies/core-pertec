@@ -4,7 +4,7 @@ import { IconArrowLeft, IconFileInvoice, IconListDetails, IconMapPin, IconUser }
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, cantidad, claveDocumento, fechaCorta, monto, nombrePdf, pct, unidadLegible } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { ChipCategoria, EnlacePdf, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
 
   return (
     <div className="space-y-6">
-      <Link href={`${RUTA_VH}/documentos`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo">
+      <Link href={`${RUTA_VH}/documentos`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Documentos
       </Link>
 
@@ -103,7 +103,28 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
       </div>
 
       <Seccion titulo="Líneas de materiales, herramientas y EPP" icono={<IconListDetails size={15} />}>
-        <div className={`${TARJETA} overflow-hidden`}>
+        {/* Celular: una tarjeta por línea que lleva al ítem; al final el total en alcance. */}
+        <ul className={LISTA_MOVIL}>
+          {lineas.map((l) => (
+            <li key={l.n}>
+              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(l.clave)}`} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta">{l.glosa}</p>
+                  <span className={`shrink-0 font-bold tabular-nums ${l.valorAjustado < 0 ? "text-rose-600" : "text-tinta"}`}>{monto(l.valorAjustado)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {cantidad(l.cantidad)} {unidadLegible(l.unidad)} · {l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}
+                  {l.revisar && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Revisar</span>}
+                </p>
+              </Link>
+            </li>
+          ))}
+          <li className="flex items-baseline justify-between px-1 pt-1 font-bold text-tinta">
+            <span>Total en alcance</span>
+            <span className="tabular-nums">{monto(doc.montoAlcance)}</span>
+          </li>
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-sm">
               <thead>
@@ -149,7 +170,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
             </table>
           </div>
         </div>
-        {doc.pdf && <p className="mt-2 px-1 text-[11px] text-gris">El PDF original ({nombrePdf(doc.pdf)}) se abre desde la carpeta DTE_SII de SharePoint.</p>}
+        {doc.pdf && <p className="mt-2 px-1 text-[11px] text-gris max-lg:hidden">El PDF original ({nombrePdf(doc.pdf)}) se abre desde la carpeta DTE_SII de SharePoint.</p>}
       </Seccion>
     </div>
   );

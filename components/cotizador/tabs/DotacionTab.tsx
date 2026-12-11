@@ -203,8 +203,8 @@ export default function DotacionTab({
 
   return (
     <div className="mt-6">
-      <div className="mb-3 flex items-center gap-3">
-        <div className="text-xs text-tinta/60">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="text-xs text-tinta/60 max-lg:hidden">
           Celdas <span className="rounded border border-borde bg-white px-1.5 py-0.5">blancas</span> editables
           · <span className="rounded bg-crema px-1.5 py-0.5">grises</span> calculadas
         </div>
@@ -216,7 +216,7 @@ export default function DotacionTab({
               if (e.target.value) addStaffDesdeCatalogo(e.target.value);
               e.target.value = "";
             }}
-            className="h-8 rounded-md border border-borde bg-white px-2 text-xs text-tinta outline-none focus:border-naranjo/50"
+            className="h-8 rounded-md border border-borde bg-white px-2 text-xs text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
           >
             <option value="" disabled>
               + Desde catálogo…
@@ -232,7 +232,7 @@ export default function DotacionTab({
           <button
             type="button"
             onClick={addStaff}
-            className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+            className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
           >
             + Agregar cargo
           </button>
@@ -644,14 +644,14 @@ export default function DotacionTab({
 
       {quotation.tipoServicio === "contrato_permanente" && (
         <div className="mt-6">
-          <div className="mb-3 flex items-center gap-3">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
             <span className="etiqueta-seccion">Personal SPOT del contrato — refuerzo por hora-hombre</span>
             <div className="flex-1" />
             {!disabled && (
               <button
                 type="button"
                 onClick={addSpotContrato}
-                className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+                className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
               >
                 + Agregar refuerzo SPOT
               </button>

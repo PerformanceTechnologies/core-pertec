@@ -32,7 +32,7 @@ export default function RolesMuro({ personas, roles: iniciales, yo }: { personas
 
   return (
     <section className="rounded-2xl border border-borde bg-superficie">
-      <button type="button" onClick={() => setAbierto((a) => !a)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm">
+      <button type="button" onClick={() => setAbierto((a) => !a)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm max-lg:min-h-12">
         <IconShieldCheck size={18} className="text-naranjo" />
         <span className="font-bold text-tinta">Roles del muro</span>
         <span className="text-gris">· {moderadores === 1 ? "1 moderador" : `${moderadores} moderadores`}</span>
@@ -40,7 +40,7 @@ export default function RolesMuro({ personas, roles: iniciales, yo }: { personas
       </button>
       {abierto && (
         <div className="border-t border-borde px-4 pb-4 pt-3">
-          <p className="mb-3 text-xs text-gris">
+          <p className="mb-3 text-xs text-gris max-lg:hidden">
             {ROLES_MURO.map((r) => (
               <span key={r} className="mr-3 inline-block">
                 <b className="text-tinta">{NOMBRE_ROL_MURO[r]}:</b> {DETALLE_ROL_MURO[r].toLowerCase()}
@@ -49,7 +49,7 @@ export default function RolesMuro({ personas, roles: iniciales, yo }: { personas
             <span className="inline-block">Los administradores siempre pueden borrar todo.</span>
           </p>
           {error && <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
-          <ul className="max-h-80 divide-y divide-borde overflow-y-auto">
+          <ul className="max-h-80 max-lg:max-h-none divide-y divide-borde overflow-y-auto">
             {personas.map((p) => (
               <li key={p.correo} className="flex items-center gap-3 py-2">
                 <Avatar correo={p.correo} nombre={p.nombre} tamano="h-8 w-8 text-[10px]" />
@@ -65,7 +65,7 @@ export default function RolesMuro({ personas, roles: iniciales, yo }: { personas
                   value={roles[p.correo] ?? "miembro"}
                   onChange={(e) => cambiar(p.correo, e.target.value as RolMuro)}
                   disabled={guardando === p.correo}
-                  className="rounded-lg border border-borde bg-superficie px-2 py-1.5 text-sm text-tinta focus:border-naranjo focus:outline-none"
+                  className="rounded-lg border border-borde bg-superficie px-2 py-1.5 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:shrink-0"
                 >
                   {ROLES_MURO.map((r) => (
                     <option key={r} value={r}>

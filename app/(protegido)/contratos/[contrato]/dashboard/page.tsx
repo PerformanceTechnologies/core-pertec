@@ -95,7 +95,7 @@ export default async function PanelPage() {
             )}
           </div>
         </div>
-        <p className="mt-1 text-sm text-gris">
+        <p className="mt-1 text-sm text-gris max-lg:hidden">
           {usuario.nombre ? `Hola, ${primerNombre(usuario.nombre)}. ` : ""}
           Así va el contrato en una mirada.
         </p>

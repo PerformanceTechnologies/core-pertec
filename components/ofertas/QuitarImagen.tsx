@@ -45,7 +45,7 @@ export default function QuitarImagen({
       onClick={quitar}
       disabled={quitando}
       title="Quitar esta imagen de la oferta"
-      className="text-[10px] font-medium text-tinta/40 transition-colors hover:text-red-600 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+      className="text-[10px] font-medium text-tinta/40 max-lg:min-h-11 max-lg:text-xs transition-colors hover:text-red-600 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
     >
       {quitando ? "Quitando…" : "Quitar"}
     </button>

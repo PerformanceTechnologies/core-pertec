@@ -102,7 +102,7 @@ export default async function FichaDeVehiculoPage({
     <div className="animar-entrada">
       <Link
         href={RAIZ}
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
       >
         <IconArrowLeft size={14} />
         Flota
@@ -207,13 +207,13 @@ export default async function FichaDeVehiculoPage({
               <div className="flex gap-1 rounded-lg border border-borde p-0.5 text-[11px] font-bold uppercase tracking-wide">
                 <Link
                   href="?"
-                  className={`rounded-md px-3 py-1.5 transition ${!soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
+                  className={`rounded-md px-3 py-1.5 transition max-lg:inline-flex max-lg:min-h-10 max-lg:items-center ${!soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
                 >
                   Todos
                 </Link>
                 <Link
                   href="?ver=pendientes"
-                  className={`rounded-md px-3 py-1.5 transition ${soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
+                  className={`rounded-md px-3 py-1.5 transition max-lg:inline-flex max-lg:min-h-10 max-lg:items-center ${soloPendientes ? "bg-cian-lavado text-azul" : "text-gris hover:text-azul"}`}
                 >
                   Lo que falta
                 </Link>
@@ -224,7 +224,7 @@ export default async function FichaDeVehiculoPage({
                   href={vehiculo.carpetaUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-azul hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-azul hover:underline max-lg:min-h-11"
                 >
                   <IconFolderOpen size={15} />
                   Carpeta en SharePoint
@@ -270,7 +270,7 @@ export default async function FichaDeVehiculoPage({
               <form action={cambiarActivoAction.bind(null, vehiculo.id, !vehiculo.activo)}>
                 <BotonEnviar
                   cargando="Guardando..."
-                  className="rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-gris transition hover:border-cian hover:text-azul"
+                  className="rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-gris transition hover:border-cian hover:text-azul max-lg:min-h-11"
                 >
                   {vehiculo.activo ? "Dar de baja" : "Reactivar"}
                 </BotonEnviar>

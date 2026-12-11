@@ -23,7 +23,7 @@ export default async function ReportePage() {
     <div className="animar-entrada">
       <EncabezadoDeAcreditacion actual="reporte" esAdmin={usuario.rol === "admin"} />
 
-      <p className="mt-4 max-w-3xl text-sm text-gris">
+      <p className="mt-4 max-w-3xl text-sm text-gris max-lg:hidden">
         Cómo va la acreditación por cargo y por faena, y qué documentos son los que más faltan.
         Cuenta solo a las personas activas.
       </p>

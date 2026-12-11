@@ -32,11 +32,11 @@ function Boton({ accion, children, clase = BOTON_SEC, pregunta }: { accion: () =
   const [pendiente, iniciar] = useTransition();
   const [r, setR] = useState<Res | null>(null);
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-lg:w-full">
       <button
         type="button"
         disabled={pendiente}
-        className={clase}
+        className={`${clase} max-lg:min-h-11 max-lg:w-full`}
         onClick={async () => {
           if (pregunta && !(await confirmar({ titulo: pregunta }))) return;
           iniciar(async () => {
@@ -63,7 +63,7 @@ export function FormularioCuenta({ e }: { e: EstadoVista }) {
         <input type="hidden" name="metodo" value={metodo} />
         <div className="flex flex-wrap gap-2 text-[13px]">
           {(["usuario", "token"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMetodo(m)} className={`rounded-full px-3 py-1.5 font-semibold ${metodo === m ? "bg-tinta text-white" : "bg-tinta/[0.05] text-tinta/70"}`}>
+            <button key={m} type="button" onClick={() => setMetodo(m)} className={`rounded-full px-3 py-1.5 font-semibold max-lg:min-h-11 max-lg:flex-1 ${metodo === m ? "bg-tinta text-white" : "bg-tinta/[0.05] text-tinta/70"}`}>
               {m === "usuario" ? "Usuario y clave" : "Token de integración"}
             </button>
           ))}
@@ -91,7 +91,7 @@ export function FormularioCuenta({ e }: { e: EstadoVista }) {
             </Campo>
           )}
         </div>
-        <p className="flex items-start gap-1.5 text-[11px] leading-snug text-gris">
+        <p className="flex items-start gap-1.5 text-[11px] leading-snug text-gris max-lg:hidden">
           <IconLock size={13} className="mt-px shrink-0" /> Se guarda cifrado y no se vuelve a mostrar. Si dejas los campos vacíos se conserva lo guardado. Cambiar la cuenta o el ambiente deshabilita la emisión hasta volver a probar y habilitar.
         </p>
       </FormAccion>

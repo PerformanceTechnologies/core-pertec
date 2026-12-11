@@ -5,7 +5,7 @@ import AccionesTransferencia from "@/components/inventario/AccionesTransferencia
 import { ChipEstado } from "@/components/inventario/Visual";
 import { listarUbicaciones, nombresDeProductos, obtenerTransferencia } from "@/lib/inventario";
 import { ETIQUETA_CLASE, formatearCantidad } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +21,13 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
 
   return (
     <div className="space-y-5">
-      <Link href="/inventario/operaciones" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/inventario/operaciones" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a operaciones
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="font-mono text-xl font-extrabold text-tinta">{t.referencia}</h2>
             <ChipEstado estado={t.estado} />
           </div>
@@ -38,10 +38,24 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-[1fr_320px]">
         <section className={`${TARJETA} overflow-hidden`}>
           <h3 className="border-b border-borde px-4 py-3 text-sm font-bold text-tinta">Líneas</h3>
-          <table className="w-full text-sm">
+          {/* Celular: una fila por producto, sin columnas. */}
+          <ul className={`${LISTA_MOVIL} divide-y divide-borde !space-y-0`}>
+            {movimientos.map((m) => (
+              <li key={m.id}>
+                <Link href={`/inventario/productos/${m.productoId}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5">
+                  <span className="min-w-0 truncate font-semibold text-tinta">{nombreProd.get(m.productoId) ?? "Producto"}</span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-bold tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</span>
+                    {m.cantidadHecha != null && <span className="block text-xs tabular-nums text-gris">hecho {formatearCantidad(m.cantidadHecha)}</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <table className={`${TABLA_ESCRITORIO} w-full text-sm`}>
             <thead>
               <tr className="border-b border-borde text-left text-xs font-semibold uppercase tracking-wide text-gris">
                 <th className="px-4 py-2.5">Producto</th>

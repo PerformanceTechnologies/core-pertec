@@ -13,7 +13,7 @@ import {
   nombreVehiculo,
   type EstadoVehiculo,
 } from "@/lib/flota-modelo";
-import { CAMPO, TARJETA } from "@/lib/estilos";
+import { CAMPO, LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,13 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
     return s ? `/flota/vehiculos?${s}` : "/flota/vehiculos";
   };
 
+  // Avance de la documentación y si algo está vencido; el detalle está en la ficha. Lo usan la tabla y las tarjetas.
+  const docsDe = (v: (typeof vehiculos)[number]) => {
+    const secs = armarDocumentos(tipos, documentos.filter((d) => d.vehiculoId === v.id));
+    const filas = [...secs.base, ...secs.acreditacion];
+    return { ...avanceDocumentos(filas), vencidos: filas.filter((f) => f.estado === "vencido").length, porVencer: filas.filter((f) => f.estado === "por_vencer").length };
+  };
+
   return (
     <div className="space-y-4">
       <IntroSeccion
@@ -50,12 +57,12 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
       </IntroSeccion>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {FILTROS.map((e) => (
             <Link
               key={e}
               href={url(e)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${filtro === e ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
+              className={`shrink-0 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${filtro === e ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
             >
               {e ? ETIQUETA_ESTADO[e] : "En servicio"} <span className="opacity-60">{e ? todos.filter((v) => v.estado === e).length : ""}</span>
             </Link>
@@ -73,7 +80,37 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
           {todos.length === 0 ? "Todavía no hay vehículos. Crea el primero con «Nuevo vehículo»." : "Ningún vehículo coincide con el filtro."}
         </div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por vehículo; toca para abrir la ficha. */}
+        <ul className={LISTA_MOVIL}>
+          {vehiculos.map((v) => {
+            const { listos, total, vencidos, porVencer } = docsDe(v);
+            return (
+              <li key={v.id}>
+                <Link href={`/flota/vehiculos/${v.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3`}>
+                  <IconoVehiculo categoria={v.categoria} estado={v.estado} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 truncate font-semibold text-tinta">{nombreVehiculo(v)}{v.anio ? ` · ${v.anio}` : ""}</span>
+                      <ChipEstado estado={v.estado} />
+                    </span>
+                    <span className="mt-1 flex items-center gap-2">
+                      <Patente patente={v.patente} chica />
+                      <span className="min-w-0 truncate text-xs text-gris">
+                        {v.conductor ?? "Sin conductor"}{v.odometro !== null ? ` · ${formatearNumero(v.odometro)} ${v.unidadOdometro}` : ""}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-xs text-gris">
+                      Documentos {listos}/{total}
+                      {vencidos > 0 ? <b className="font-semibold text-rose-700"> · {vencidos} vencido{vencidos > 1 ? "s" : ""}</b> : porVencer > 0 ? <b className="font-semibold text-amber-700"> · {porVencer} por vencer</b> : null}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -88,12 +125,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
               </thead>
               <tbody className="divide-y divide-borde">
                 {vehiculos.map((v) => {
-                  // Avance de la documentación y si algo está vencido; el detalle está en la ficha.
-                  const secs = armarDocumentos(tipos, documentos.filter((d) => d.vehiculoId === v.id));
-                  const filas = [...secs.base, ...secs.acreditacion];
-                  const { listos, total } = avanceDocumentos(filas);
-                  const vencidos = filas.filter((f) => f.estado === "vencido").length;
-                  const porVencer = filas.filter((f) => f.estado === "por_vencer").length;
+                  const { listos, total, vencidos, porVencer } = docsDe(v);
                   return (
                     <tr key={v.id} className="group transition hover:bg-tinta/[0.02]">
                       <td className="px-4 py-3">
@@ -134,6 +166,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

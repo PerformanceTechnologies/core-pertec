@@ -82,7 +82,7 @@ export default function SubirLogo({
   };
 
   return (
-    <div className="rounded-xl border border-borde bg-crema/40 p-4">
+    <div className="rounded-xl border border-borde bg-crema/40 p-4 max-lg:p-3">
       <p className="font-condensed text-sm font-bold uppercase tracking-wide text-tinta">{titulo}</p>
       {nota && <p className="mt-0.5 text-[11px] text-pretty text-tinta/45">{nota}</p>}
 
@@ -106,7 +106,7 @@ export default function SubirLogo({
               type="button"
               onClick={() => entrada.current?.click()}
               disabled={cargando || deshabilitado}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
             >
               {cargando && <RuedaCarga />}
               {urlActual ? "Reemplazar" : "Subir logo"}
@@ -116,7 +116,7 @@ export default function SubirLogo({
                 type="button"
                 onClick={quitar}
                 disabled={cargando}
-                className="text-[11px] font-medium text-tinta/40 transition-colors hover:text-red-600 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                className="text-[11px] font-medium text-tinta/40 max-lg:min-h-11 transition-colors hover:text-red-600 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
               >
                 Quitar
               </button>

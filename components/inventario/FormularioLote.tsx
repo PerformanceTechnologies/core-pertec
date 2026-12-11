@@ -40,7 +40,7 @@ export default function FormularioLote({ productoId, seguimiento }: { productoId
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul max-lg:w-full max-lg:justify-center transition hover:border-cian disabled:opacity-60"
         >
           <IconPlus size={16} /> Agregar
         </button>

@@ -194,7 +194,7 @@ export default function MuroChat({
         onClick={() => borrar(m)}
         aria-label={m.respuestaA ? "Borrar respuesta" : "Borrar publicación"}
         title={m.respuestaA ? "Borrar respuesta" : "Borrar publicación"}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris-suave opacity-0 transition hover:bg-rose-500/10 hover:text-rose-600 focus:opacity-100 group-hover/item:opacity-100"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris-suave opacity-0 transition max-lg:size-10 max-lg:opacity-100 hover:bg-rose-500/10 hover:text-rose-600 focus:opacity-100 group-hover/item:opacity-100"
       >
         <IconTrash size={15} />
       </button>
@@ -223,7 +223,7 @@ export default function MuroChat({
 
           {pendientes.length > 0 && (
             <div className="sticky top-16 z-10 text-center lg:top-3">
-              <button type="button" onClick={verNuevas} className="inline-flex items-center gap-1.5 rounded-full bg-naranjo px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-naranjo-suave">
+              <button type="button" onClick={verNuevas} className="inline-flex items-center gap-1.5 rounded-full bg-naranjo px-4 py-2 text-sm font-semibold text-white shadow-lg max-lg:min-h-11 transition hover:bg-naranjo-suave">
                 <IconArrowUp size={16} /> {pendientes.length === 1 ? "1 publicación nueva" : `${pendientes.length} publicaciones nuevas`}
               </button>
             </div>
@@ -265,7 +265,7 @@ export default function MuroChat({
                       <button
                         type="button"
                         onClick={() => setRespondiendo(respondiendo === m.id ? null : m.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition ${respondiendo === m.id ? "bg-naranjo/10 text-naranjo" : "text-gris hover:bg-naranjo/10 hover:text-naranjo"}`}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition max-lg:min-h-11 ${respondiendo === m.id ? "bg-naranjo/10 text-naranjo" : "text-gris hover:bg-naranjo/10 hover:text-naranjo"}`}
                       >
                         <IconMessageCircle size={17} /> Responder
                       </button>
@@ -316,7 +316,7 @@ export default function MuroChat({
                           className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left text-sm text-gris-suave transition hover:text-gris"
                         >
                           <Avatar correo={yo.correo} nombre={yo.nombre} tamano="h-8 w-8 text-[10px]" />
-                          <span className="flex-1 rounded-full bg-tinta/[0.04] px-4 py-2">Escribe una respuesta…</span>
+                          <span className="flex-1 rounded-full bg-tinta/[0.04] px-4 py-2 max-lg:py-3">Escribe una respuesta…</span>
                         </button>
                       )}
                     </div>
@@ -328,7 +328,7 @@ export default function MuroChat({
 
           {hayMas && (
             <div className="text-center">
-              <button type="button" onClick={verAnteriores} disabled={cargandoAntes} className="inline-flex items-center gap-1.5 rounded-full border border-borde bg-superficie px-4 py-2 text-sm font-semibold text-gris transition hover:text-tinta disabled:opacity-60">
+              <button type="button" onClick={verAnteriores} disabled={cargandoAntes} className="inline-flex items-center gap-1.5 rounded-full border border-borde bg-superficie px-4 py-2 text-sm font-semibold text-gris max-lg:min-h-11 transition hover:text-tinta disabled:opacity-60">
                 {cargandoAntes && <IconLoader2 size={16} className="animate-spin" />} Ver publicaciones anteriores
               </button>
             </div>

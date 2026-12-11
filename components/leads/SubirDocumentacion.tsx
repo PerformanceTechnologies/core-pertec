@@ -75,7 +75,7 @@ function Formulario({ entidadTipo, entidadId, destino, cerrar }: { entidadTipo: 
           onDragOver={(e) => { e.preventDefault(); setEncima(true); }}
           onDragLeave={() => setEncima(false)}
           onDrop={(e) => { e.preventDefault(); setEncima(false); setArchivos([...archivos, ...Array.from(e.dataTransfer.files)]); }}
-          className={`flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${encima ? "border-naranjo bg-naranjo/[0.06]" : "border-borde hover:border-naranjo/50"}`}
+          className={`flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 max-lg:py-5 text-center transition ${encima ? "border-naranjo bg-naranjo/[0.06]" : "border-borde hover:border-naranjo/50"}`}
         >
           <IconCloudUpload size={30} className="text-naranjo" />
           <span className="text-sm font-semibold text-tinta">Toca para elegir o arrastra aquí</span>
@@ -87,7 +87,7 @@ function Formulario({ entidadTipo, entidadId, destino, cerrar }: { entidadTipo: 
               <li key={i} className="flex items-center gap-2 rounded-lg bg-tinta/[0.03] px-3 py-2 text-sm">
                 <IconPaperclip size={14} className="shrink-0 text-gris" />
                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                <button type="button" aria-label="Quitar" onClick={() => setArchivos(archivos.filter((_, j) => j !== i))} className="text-gris hover:text-alerta"><IconX size={14} /></button>
+                <button type="button" aria-label="Quitar" onClick={() => setArchivos(archivos.filter((_, j) => j !== i))} className="text-gris hover:text-alerta max-lg:-my-2 max-lg:grid max-lg:size-11 max-lg:place-items-center"><IconX size={14} /></button>
               </li>
             ))}
           </ul>
@@ -100,8 +100,8 @@ function Formulario({ entidadTipo, entidadId, destino, cerrar }: { entidadTipo: 
       </p>
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={cerrar} className={BOTON_SEC}>Cancelar</button>
-        <button type="button" onClick={subir} disabled={!archivos.length || subiendo} className={BOTON}>
+        <button type="button" onClick={cerrar} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}>Cancelar</button>
+        <button type="button" onClick={subir} disabled={!archivos.length || subiendo} className={`${BOTON} max-lg:min-h-11 max-lg:flex-1`}>
           {subiendo ? <IconLoader2 size={15} className="animate-spin" /> : <IconFileCheck size={15} />}
           {subiendo ? (progreso ? `Subiendo ${progreso.pct}%` : "Subiendo…") : `Subir${archivos.length > 1 ? ` ${archivos.length} archivos` : ""}`}
         </button>

@@ -12,7 +12,8 @@ const RECLAMOS = [
   { codigo: "RFT", texto: "Falta total de mercaderías", ayuda: "No llegó nada de lo facturado.", pregunta: "¿Qué no llegó?" },
 ] as const;
 
-const BOTON = "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition disabled:opacity-50";
+// En el celular, más altos: se tocan con el dedo.
+const BOTON = "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition disabled:opacity-50 max-lg:min-h-10 max-lg:px-3.5";
 
 /** Las dos respuestas al SII de un documento recibido: Aceptar o Reclamar (con sus tres tipos de reclamo). */
 export default function RespuestaSii({ id, folio, proveedor }: { id: string; folio: string; proveedor: string }) {

@@ -81,7 +81,7 @@ export default async function ResumenRepositorioLegal() {
       <Seccion titulo={`Sociedades · ${repo.sociedades.length}`} icono={<IconBuildingBank size={15} />}>
         <div className="escalonar grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {orden.map(({ s, r, clave }) => (
-            <Link key={s.slug} href={rutaSociedad(s.slug)} className={`${HOJA} group flex flex-col p-5 transition duration-300 hover:-translate-y-1 hover:border-naranjo/40`}>
+            <Link key={s.slug} href={rutaSociedad(s.slug)} className={`${HOJA} group flex flex-col p-5 max-lg:p-4 transition duration-300 hover:-translate-y-1 hover:border-naranjo/40`}>
               <div className="flex items-center gap-3">
                 <IconoEnTile Icono={IconBuildingBank} tono={r.vencidos ? "alerta" : r.porVencer ? "aviso" : r.faltantes ? "naranjo" : "cian"} chico />
                 <p className="min-w-0 flex-1 truncate font-semibold text-tinta">{s.nombre}</p>

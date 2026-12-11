@@ -33,13 +33,13 @@ export default async function ContratosPage() {
           <h1 className="font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
             Contratos
           </h1>
-          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-tinta/60">
+          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-tinta/60 max-lg:hidden">
             Cada contrato tiene sus documentos en SharePoint (Core Pertec › CONTRATOS), la acreditación de
             personas y vehículos, la logística y los gastos de arranque.
           </p>
         </div>
         {puedeCrear && (
-          <Link href="/contratos/nuevo" className={`${BOTON_PRIMARIO} inline-flex items-center gap-2`}>
+          <Link href="/contratos/nuevo" className={`${BOTON_PRIMARIO} inline-flex items-center gap-2 max-lg:min-h-11 max-lg:w-full max-lg:justify-center`}>
             <IconPlus size={16} />
             Nuevo contrato
           </Link>
@@ -57,12 +57,12 @@ export default async function ContratosPage() {
           </p>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 max-lg:mt-5">
           {contratos.map((c) => (
             <li key={c.id}>
               <Link
                 href={`/contratos/${c.slug}`}
-                className={`${TARJETA} group flex h-full flex-col p-5 transition hover:border-naranjo/50 ${
+                className={`${TARJETA} group flex h-full flex-col p-5 max-lg:p-4 transition hover:border-naranjo/50 ${
                   c.activo ? "" : "opacity-60"
                 }`}
               >

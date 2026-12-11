@@ -71,7 +71,7 @@ export default function EditorCostos({
           <button
             type="button"
             onClick={() => setModal({ grupo: "material", item: null })}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-naranjo px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+            className="inline-flex h-9 max-lg:h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
           >
             <IconPlus size={15} /> Agregar ítem
           </button>
@@ -85,7 +85,7 @@ export default function EditorCostos({
       ) : (
         <>
           {/* Tabla: tablet y escritorio */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-borde bg-tinta/[0.02] text-left text-[10px] font-semibold uppercase tracking-wide text-gris">
@@ -136,7 +136,7 @@ export default function EditorCostos({
           </div>
 
           {/* Dos líneas por ítem: celular */}
-          <ul className="md:hidden">
+          <ul className="lg:hidden">
             {ordenados.map((i) => {
               const { Icono, tono } = ESTILO_GRUPO[i.grupo];
               return (
@@ -208,7 +208,7 @@ function BotonQuitar({ fabricacionId, item }: { fabricacionId: string; item: Ite
   }
 
   return (
-    <button type="button" onClick={quitar} disabled={pendiente} aria-label={`Quitar ${item.descripcion}`} title="Quitar" className="grid h-8 w-8 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50">
+    <button type="button" onClick={quitar} disabled={pendiente} aria-label={`Quitar ${item.descripcion}`} title="Quitar" className="grid h-8 w-8 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50">
       {pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconTrash size={15} />}
     </button>
   );
@@ -277,7 +277,7 @@ function FormularioItem({
     <VentanaModal abierta alCerrar={alCerrar} titulo={item ? "Editar ítem" : "Agregar ítem de costo"} ancho="max-w-lg" completaEnMovil>
       <form onSubmit={enviar} className="space-y-3.5">
         {/* Tipo: una sola fila de pastillas, sin cajas altas */}
-        <div role="radiogroup" aria-label="Tipo de costo" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5">
+        <div role="radiogroup" aria-label="Tipo de costo" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5 max-lg:[scrollbar-width:none]">
           {GRUPOS_COSTO.map((g) => {
             const { Icono, tono } = ESTILO_GRUPO[g];
             const on = g === grupo;
@@ -288,7 +288,7 @@ function FormularioItem({
                 role="radio"
                 aria-checked={on}
                 onClick={() => cambiarGrupo(g)}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${on ? "border-naranjo bg-naranjo/[0.08] text-tinta" : "border-borde text-gris hover:border-naranjo/40"}`}
+                className={`inline-flex h-9 max-lg:h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${on ? "border-naranjo bg-naranjo/[0.08] text-tinta" : "border-borde text-gris hover:border-naranjo/40"}`}
               >
                 <span className={`grid h-5 w-5 place-items-center rounded ${tono}`}><Icono size={12} stroke={1.9} /></span>
                 {ETIQUETA_GRUPO[g]}

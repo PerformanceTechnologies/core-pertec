@@ -66,7 +66,7 @@ export default function PanelDeAtencion({ alertas }: { alertas: Alerta[] }) {
 
       {resto.length > 0 && (
         <details className="border-t border-borde">
-          <summary className="cursor-pointer list-none px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-azul hover:underline">
+          <summary className="cursor-pointer list-none px-4 py-2.5 max-lg:flex max-lg:min-h-11 max-lg:items-center text-[11px] font-bold uppercase tracking-wide text-azul hover:underline">
             Ver {resto.length} más
           </summary>
           <ul className="divide-y divide-borde border-t border-borde">

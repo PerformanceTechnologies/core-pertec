@@ -184,10 +184,10 @@ export default function FormularioProducto({
         onClick={abrir}
         className={
           editar
-            ? "inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian"
+            ? "inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian"
             : chico
-              ? "inline-flex items-center gap-1 rounded-lg bg-naranjo px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-naranjo-suave"
-              : "inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+              ? "inline-flex max-lg:min-h-11 items-center gap-1 rounded-lg bg-naranjo px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-naranjo-suave"
+              : "inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
         }
       >
         {editar ? <IconPencil size={16} /> : <IconPlus size={chico ? 14 : 16} />}
@@ -200,10 +200,11 @@ export default function FormularioProducto({
         titulo={editar ? "Editar producto" : "Nuevo producto"}
         descripcion="Solo el nombre es obligatorio. El resto lo puedes completar después."
         ancho="max-w-7xl"
+        completaEnMovil
       >
         <form action={enviar} className="grid gap-6 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
           {/* Vista previa: cómo se va a ver en la lista mientras se completa. */}
-          <aside className="space-y-4 lg:sticky lg:top-0 lg:self-start">
+          <aside className="space-y-4 max-lg:hidden lg:sticky lg:top-0 lg:self-start">
             <div className="banda-contraste rounded-2xl p-5">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">Vista previa</span>
               <div className="mt-4 flex items-center gap-3">
@@ -495,8 +496,8 @@ export default function FormularioProducto({
 
             {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-            <div className="flex items-center justify-end gap-2 border-t border-borde pt-4">
-              <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
+            <div className="flex items-center justify-end gap-2 border-t border-borde pt-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-5 max-lg:bg-superficie max-lg:px-5 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:[&>*]:flex-1">
+              <button type="button" onClick={() => setAbierta(false)} className="max-lg:min-h-11 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
                 Cancelar
               </button>
               <BotonGuardar pendiente={pendiente}>{editar ? "Guardar cambios" : "Crear producto"}</BotonGuardar>

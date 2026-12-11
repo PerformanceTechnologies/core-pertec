@@ -142,7 +142,7 @@ export default function FichaEquipo({
               <button
                 type="button"
                 onClick={onNuevaInspeccion}
-                className="rounded-full bg-naranjo px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-white shadow-[0_4px_14px_rgba(200,82,23,.25)] transition hover:bg-[#b14614]"
+                className="rounded-full bg-naranjo px-3.5 py-1.5 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-[.08em] text-white shadow-[0_4px_14px_rgba(200,82,23,.25)] transition hover:bg-[#b14614]"
               >
                 + Nueva inspección
               </button>

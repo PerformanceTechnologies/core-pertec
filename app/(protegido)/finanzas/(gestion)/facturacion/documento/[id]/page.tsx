@@ -8,7 +8,8 @@ import { textoXml } from "@/lib/fin/dte/leer-documento";
 import { bajarDeSharePoint } from "@/lib/archivos/sharepoint-core";
 import { NOMBRE_DTE } from "@/lib/fin/dte/modelo";
 import { clp, fechaCl } from "@/lib/fin/reglas";
-import { BOTON_SEC } from "@/components/fin/estilos";
+import { BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import { TARJETA } from "@/lib/estilos";
 import BotonImprimir from "@/components/fin/dte/BotonImprimir";
 import BotonEnviarDte from "@/components/fin/dte/EnviarDocumento";
@@ -37,7 +38,7 @@ function Parte({ titulo, p }: { titulo: string; p: ParteDte }) {
 function Documento({ v }: { v: VistaDte }) {
   const t = v.totales;
   return (
-    <article className={`${TARJETA} space-y-5 p-6 print:border-0 print:shadow-none`}>
+    <article className={`${TARJETA} space-y-5 p-6 max-lg:p-4 print:border-0 print:p-6! print:shadow-none`}>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <Parte titulo="Emisor" p={v.emisor} />
         <div className="rounded-xl border-2 border-naranjo/70 px-5 py-3 text-center">
@@ -57,7 +58,22 @@ function Documento({ v }: { v: VistaDte }) {
           {v.transporte?.destino && <div className="flex justify-between gap-2"><dt className="text-gris">Destino</dt><dd className="text-right font-semibold">{v.transporte.destino}</dd></div>}
         </dl>
       </div>
-      <div className="overflow-x-auto">
+      {/* Celular: una fila por ítem. Al imprimir siempre va la tabla. */}
+      <ul className="divide-y divide-borde border-y border-borde text-[13px] lg:hidden print:hidden">
+        {v.detalle.map((d) => (
+          <li key={d.linea} className="py-2">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-semibold">{d.nombre}{d.exento && <span className="ml-1 text-[10px] font-normal text-gris">(exento)</span>}</p>
+              <span className="shrink-0 font-semibold tabular-nums">{d.monto !== null ? clp(d.monto) : ""}</span>
+            </div>
+            <p className="text-xs text-gris">
+              {[d.codigo, d.cantidad !== null ? `${d.cantidad.toLocaleString("es-CL")}${d.unidad ? ` ${d.unidad}` : ""}${d.precio !== null ? ` × ${clp(d.precio)}` : ""}` : null, d.descuentoPct ? `dcto ${d.descuentoPct}%` : null].filter(Boolean).join(" · ")}
+            </p>
+            {d.descripcion && <p className="whitespace-pre-line text-[12px] text-gris">{d.descripcion}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-x-auto max-lg:hidden print:block!">
         <table className="w-full min-w-[36rem] text-[13px]">
           <thead>
             <tr className="border-b border-borde text-left text-[10.5px] uppercase tracking-wide text-gris">
@@ -138,12 +154,13 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
     }
   }
   const volver = sp.volver && sp.volver.startsWith(RUTA) ? sp.volver : `${RUTA}?ver=${f.clase === "recibido" ? "recibidos&modo=historial" : f.tipoDte === 52 ? "guias" : "emitidos"}`;
+  const conEnvio = f.clase === "emitido" && Boolean(f.pdfRef || f.xmlRef);
   const titulo = `${(f.tipoDte && NOMBRE_DTE[f.tipoDte]) ?? "Documento"} N° ${f.folio ?? "—"}`;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <Link href={volver} className={BOTON_SEC}><IconArrowLeft size={15} /> Volver</Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-7rem)]">
           <h1 className="text-lg font-bold leading-snug text-tinta lg:truncate">{titulo}</h1>
           <p className="text-[12px] text-gris lg:truncate">
             {f.clase === "emitido" ? "Emitido a" : "Recibido de"} {f.nombre ?? f.rut ?? "—"} · {f.fecha ? fechaCl(f.fecha) : "sin fecha"}
@@ -151,17 +168,25 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
           </p>
         </div>
         {f.pdfRef && f.xmlRef && (
-          <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold">
+          <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold max-lg:order-last max-lg:w-full max-lg:[&>*]:flex-1 max-lg:[&>*]:text-center">
             <Link href={`?como=pdf${sp.volver ? `&volver=${encodeURIComponent(sp.volver)}` : ""}`} className={`rounded-full px-3 py-1 ${!comoXml ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>PDF</Link>
             <Link href={`?como=xml${sp.volver ? `&volver=${encodeURIComponent(sp.volver)}` : ""}`} className={`rounded-full px-3 py-1 ${comoXml ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>Desde el XML</Link>
           </div>
         )}
-        {(f.pdfRef || sinArchivos) && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={BOTON_SEC}><IconFileTypePdf size={15} /> {sinArchivos ? "Abrir resumen" : "Abrir PDF"}</a>}
-        {f.xmlRef && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={BOTON_SEC}><IconDownload size={15} /> XML</a>}
-        {comoXml && vista && <BotonImprimir className={BOTON_SEC} />}
-        {f.clase === "emitido" && (f.pdfRef || f.xmlRef) && <BotonEnviarDte fuente={{ archivo: f.id }} variante="primario" />}
+        {/* En el celular: a la vista «Enviar al cliente» (o, si no se envía, «Abrir PDF»); lo demás en «Opciones». */}
+        {(f.pdfRef || sinArchivos) && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={`${BOTON_SEC} ${conEnvio ? "max-lg:hidden" : "max-lg:min-h-11 max-lg:flex-1"}`}><IconFileTypePdf size={15} /> {sinArchivos ? "Abrir resumen" : "Abrir PDF"}</a>}
+        {f.xmlRef && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={`${BOTON_SEC} max-lg:hidden`}><IconDownload size={15} /> XML</a>}
+        {comoXml && vista && <BotonImprimir className={`${BOTON_SEC} max-lg:hidden`} />}
+        {conEnvio && <BotonEnviarDte fuente={{ archivo: f.id }} variante="primario" />}
+        {((conEnvio && (f.pdfRef || sinArchivos)) || f.xmlRef || (comoXml && vista)) && (
+          <MenuOpciones className="shrink-0 lg:hidden">
+            {conEnvio && (f.pdfRef || sinArchivos) && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> {sinArchivos ? "Abrir resumen" : "Abrir PDF"}</a>}
+            {f.xmlRef && <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar XML</a>}
+            {comoXml && vista && <BotonImprimir className={ITEM_MENU} />}
+          </MenuOpciones>
+        )}
       </div>
-      {sinArchivos && <p className="text-[12px] text-gris print:hidden">No llegó el PDF ni el XML de este documento: se muestra un resumen con los montos del SII. El original se puede subir con «Subir documento».</p>}
+      {sinArchivos && <p className="text-[12px] text-gris print:hidden max-lg:hidden">No llegó el PDF ni el XML de este documento: se muestra un resumen con los montos del SII. El original se puede subir con «Subir documento».</p>}
       {!comoXml ? (
         <iframe src={`/api/finanzas/dte/archivo/${f.id}/pdf`} title={titulo} className="h-[80vh] w-full rounded-xl border border-borde bg-white" />
       ) : vista ? (

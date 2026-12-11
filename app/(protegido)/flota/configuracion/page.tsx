@@ -17,7 +17,7 @@ export default async function ConfiguracionFlotaPage({ searchParams }: { searchP
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:space-y-3">
       <IntroSeccion
         Icono={IconSettings}
         tono="bg-slate-500/10 text-slate-600"
@@ -25,22 +25,22 @@ export default async function ConfiguracionFlotaPage({ searchParams }: { searchP
         bajada="Qué documentos se le piden a cada vehículo, y las marcas y modelos que se eligen al crearlo."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 max-lg:gap-2">
         {pestanas.map((p) => (
           <Link
             key={p.href}
             href={p.href}
             scroll={false}
-            className={`flex items-center gap-3 rounded-2xl border p-4 transition ${
+            className={`flex items-center gap-3 rounded-2xl border p-4 max-sm:gap-2 max-sm:p-3 transition ${
               p.on ? "border-naranjo bg-naranjo/[0.06] ring-2 ring-naranjo/15" : "border-borde bg-superficie hover:border-naranjo/40"
             }`}
           >
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ${p.on ? "bg-naranjo text-white" : "bg-tinta/[0.05] text-gris"}`}>
+            <span className={`grid h-10 w-10 shrink-0 max-sm:h-8 max-sm:w-8 place-items-center rounded-xl ${p.on ? "bg-naranjo text-white" : "bg-tinta/[0.05] text-gris"}`}>
               <p.Icono size={20} stroke={1.75} />
             </span>
-            <span>
-              <span className="block text-sm font-bold text-tinta">{p.texto}</span>
-              <span className="block text-xs text-gris">{p.detalle}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-tinta max-sm:text-[13px] max-sm:leading-tight">{p.texto}</span>
+              <span className="block text-xs text-gris max-sm:hidden">{p.detalle}</span>
             </span>
           </Link>
         ))}

@@ -54,8 +54,8 @@ export default async function ResumenHistoricoPage() {
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Total comprado
             </span>
-            <p className="texto-banda mt-3 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums sm:text-6xl">{monto(r.total)}</p>
-            <p className="texto-banda-65 mt-3 max-w-xl text-sm">
+            <p className="texto-banda mt-3 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums max-sm:text-4xl sm:text-6xl">{monto(r.total)}</p>
+            <p className="texto-banda-65 mt-3 max-w-xl text-sm max-lg:hidden">
               Materiales, herramientas y EPP del {fechaCorta(r.desde)} al {fechaCorta(r.hasta)} · valores netos sin IVA, con notas de crédito descontadas.
             </p>
           </div>
@@ -92,14 +92,14 @@ export default async function ResumenHistoricoPage() {
             name="q"
             type="search"
             placeholder="¿Qué quieres saber cuánto costó? Escribe un producto, marca o proveedor: taladro, guante, makita…"
-            className="w-full rounded-xl border border-borde bg-fondo py-3.5 pl-12 pr-28 text-base text-tinta outline-none transition placeholder:text-gris-suave focus:border-naranjo/60 focus:ring-4 focus:ring-naranjo/10"
+            className="w-full rounded-xl border border-borde bg-fondo py-3.5 pl-12 pr-28 text-base text-tinta outline-none transition placeholder:text-gris-suave focus:border-naranjo/60 focus:ring-4 focus:ring-naranjo/10 max-lg:pr-24"
           />
-          <button className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-naranjo px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave">Buscar</button>
+          <button className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-naranjo px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave max-lg:min-h-11">Buscar</button>
         </label>
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-gris">Lo que más se compra</span>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
+          <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-gris">Lo que más se compra</span>
           {sugerencias.map((s) => (
-            <Link key={s} href={`${RUTA_VH}/buscador?q=${encodeURIComponent(s)}`} className="rounded-full border border-borde bg-superficie px-3 py-1 text-xs font-semibold text-tinta transition hover:border-naranjo/50 hover:text-naranjo">
+            <Link key={s} href={`${RUTA_VH}/buscador?q=${encodeURIComponent(s)}`} className="shrink-0 rounded-full border border-borde bg-superficie px-3 py-1 text-xs font-semibold text-tinta transition hover:border-naranjo/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
               {s}
             </Link>
           ))}
@@ -144,7 +144,7 @@ export default async function ResumenHistoricoPage() {
 
         <Seccion titulo="Por tipo de ítem" icono={<IconStack2 size={15} />}>
           <div className={`${TARJETA} space-y-3.5 p-5`}>
-            <p className="text-xs text-gris">Qué tipo de cosa se compró: lo durable (herramientas y equipos) se cuenta en bodega; lo consumible se gasta.</p>
+            <p className="text-xs text-gris max-lg:hidden">Qué tipo de cosa se compró: lo durable (herramientas y equipos) se cuenta en bodega; lo consumible se gasta.</p>
             {r.porTipoItem.map((t, i) => (
               <Barra
                 key={t.nombre}
@@ -187,7 +187,7 @@ export default async function ResumenHistoricoPage() {
         </div>
         {/* La misma tabla del Excel (categoría × año), con el color como mapa de calor. */}
         <details className={`${TARJETA} mt-3 overflow-hidden`}>
-          <summary className="cursor-pointer select-none px-5 py-3 text-xs font-semibold text-tinta hover:text-naranjo">Ver por categoría y año</summary>
+          <summary className="cursor-pointer select-none px-5 py-3 text-xs max-lg:py-4 font-semibold text-tinta hover:text-naranjo">Ver por categoría y año</summary>
           <div className="overflow-x-auto border-t border-borde">
             <table className="w-full text-sm">
               <thead>
@@ -292,7 +292,7 @@ function Acceso({ href, Icono, titulo, detalle }: { href: string; Icono: Icon; t
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-tinta">{titulo}</span>
-        <span className="block text-[11px] text-gris">{detalle}</span>
+        <span className="block text-[11px] text-gris max-lg:hidden">{detalle}</span>
       </span>
       <IconArrowRight size={16} className="shrink-0 text-gris-suave transition group-hover:translate-x-0.5 group-hover:text-naranjo" />
     </Link>

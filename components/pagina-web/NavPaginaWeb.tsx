@@ -15,14 +15,14 @@ export default function NavPaginaWeb({ nuevas }: { nuevas: number }) {
   const activa = (href: string, exacto?: boolean) => (exacto ? ruta === href : ruta === href || ruta.startsWith(href + "/"));
 
   return (
-    <nav className="mb-6 flex flex-wrap gap-1.5 border-b border-borde pb-3">
+    <nav className="mb-6 flex flex-wrap gap-1.5 border-b border-borde pb-3 max-lg:-mx-1 max-lg:mb-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
       {PESTANAS.map((p) => {
         const on = activa(p.href, p.exacto);
         return (
           <Link
             key={p.href}
             href={p.href}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm max-lg:min-h-11 font-semibold transition ${
               on ? "bg-azul text-white" : "text-gris hover:bg-borde/60 hover:text-tinta"
             }`}
           >

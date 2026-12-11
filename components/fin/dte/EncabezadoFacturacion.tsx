@@ -47,15 +47,16 @@ export default function EncabezadoFacturacion({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`${PILDORA} ${prueba ? "bg-violet-500/10 text-violet-700 dark:text-violet-300" : "bg-emerald-500/12 text-ok"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />Ambiente: {prueba ? "Pruebas" : "Producción"}</span>
             <span className={`${PILDORA} ${bloqueo ? "bg-amber-500/12 text-aviso" : "bg-emerald-500/12 text-ok"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{bloqueo ? "Por configurar" : "Listo para emitir"}</span>
-            <span className={`${PILDORA} ${urgentes > 0 ? "bg-naranjo/10 text-naranjo" : "bg-tinta/[0.05] text-tinta/70"}`}>Recibidos urgentes: {urgentes}</span>
-            <span className={`${PILDORA} bg-tinta/[0.05] text-tinta/70`}>Sin registrar en Compras: {sinRegistrar}</span>
+            <span className={`${PILDORA} ${urgentes > 0 ? "bg-naranjo/10 text-naranjo" : "bg-tinta/[0.05] text-tinta/70 max-lg:hidden"}`}>Recibidos urgentes: {urgentes}</span>
+            <span className={`${PILDORA} bg-tinta/[0.05] text-tinta/70 ${sinRegistrar === 0 ? "max-lg:hidden" : ""}`}>Sin registrar en Compras: {sinRegistrar}</span>
           </div>
         </div>
-        <ol className="grid grid-cols-1 divide-borde/60 border-t border-borde/60 bg-tinta/[0.015] min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x" aria-label="Cómo avanza">
+        {/* En el celular, los pasos en una fila que se desliza (no cinco filas apiladas). */}
+        <ol className="grid grid-cols-1 divide-borde/60 border-t border-borde/60 bg-tinta/[0.015] min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x max-lg:flex max-lg:divide-x max-lg:overflow-x-auto max-lg:[scrollbar-width:none]" aria-label="Cómo avanza">
           {pasos.map((p, i) => {
             const pendiente = p.n > 0;
             return (
-              <li key={p.titulo} className="min-w-0">
+              <li key={p.titulo} className="min-w-0 max-lg:w-48 max-lg:shrink-0">
                 <Link href={p.href} scroll={false} className="flex min-w-0 items-center gap-2.5 px-3.5 py-2.5 transition hover:bg-tinta/[0.04]" title={`${p.titulo} · ${p.ayuda}`}>
                   <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums ${p.alerta && pendiente ? "bg-naranjo text-white" : pendiente ? "bg-naranjo/12 text-naranjo" : "bg-tinta/[0.06] text-gris"}`}>{i + 1}</span>
                   <span className="min-w-0 flex-1 leading-tight">
@@ -75,7 +76,7 @@ export default function EncabezadoFacturacion({
           {prueba && (
             <p className="flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/[0.06] px-3 py-1.5 text-[12px] leading-snug text-violet-800 dark:text-violet-200">
               <IconFlask size={15} className="mt-px shrink-0" />
-              <span><strong>Ambiente de pruebas.</strong> Lo emitido no tiene valor tributario ni toca hitos, saldos, flujo ni contabilidad. Para producción, el administrador cambia el ambiente en Administración › Integraciones.</span>
+              <span><strong>Ambiente de pruebas.</strong> Lo emitido no tiene valor tributario<span className="max-lg:hidden"> ni toca hitos, saldos, flujo ni contabilidad. Para producción, el administrador cambia el ambiente en Administración › Integraciones</span>.</span>
             </p>
           )}
           {bloqueo && (

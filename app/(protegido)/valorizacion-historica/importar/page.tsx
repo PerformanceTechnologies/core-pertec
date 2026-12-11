@@ -41,7 +41,7 @@ export default async function ImportarPage() {
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${c.estado === "activa" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-tinta/[0.05] text-gris"}`}>
                   {c.estado === "activa" ? "En uso" : "Anterior"}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 max-sm:basis-full max-sm:order-first">
                   <span className="block truncate text-sm font-semibold text-tinta">{c.archivo}</span>
                   <span className="block text-[11px] text-gris">
                     {hora(c.creadoEn)}{c.creadoPor && ` · ${c.creadoPor}`} · {fechaCorta(c.desde)} al {fechaCorta(c.hasta)} · {c.lineas.toLocaleString("es-CL")} líneas · {c.documentos.toLocaleString("es-CL")} documentos · {monto(c.montoTotal)}

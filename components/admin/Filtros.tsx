@@ -19,13 +19,14 @@ export interface CifraDeFiltro {
 export function CifrasQueFiltran({ cifras, etiqueta }: { cifras: CifraDeFiltro[]; etiqueta: string }) {
   return (
     <nav aria-label={etiqueta}>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* En celular, las cifras en una fila que se desliza de lado. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 max-lg:-mx-1 max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]">
         {cifras.map((c) => (
-          <li key={c.clave}>
+          <li key={c.clave} className="max-lg:w-32 max-lg:shrink-0">
             <Link
               href={c.href}
               aria-current={c.activa ? "true" : undefined}
-              className={`block h-full min-h-[84px] rounded-xl border p-3.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo ${
+              className={`block h-full min-h-[84px] max-lg:min-h-[64px] max-lg:p-3 rounded-xl border p-3.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo ${
                 c.activa
                   ? "border-naranjo bg-naranjo/[0.07]"
                   : "border-borde bg-superficie hover:border-naranjo/40 hover:bg-naranjo/[0.03]"

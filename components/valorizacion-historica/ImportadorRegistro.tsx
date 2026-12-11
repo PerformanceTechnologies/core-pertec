@@ -50,7 +50,7 @@ export function SubirRegistro() {
           setSobre(false);
           void subir(e.dataTransfer.files[0]);
         }}
-        className={`grid cursor-pointer place-items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition ${
+        className={`grid cursor-pointer place-items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition max-lg:py-8 ${
           sobre ? "border-naranjo bg-naranjo/[0.06]" : "border-borde bg-superficie hover:border-naranjo/50"
         } ${subiendo ? "pointer-events-none opacity-70" : ""}`}
       >
@@ -59,7 +59,7 @@ export function SubirRegistro() {
         <p className="text-sm font-semibold text-tinta">{subiendo ? "Leyendo y guardando el registro… (toma unos segundos)" : "Suelta aquí el Excel o haz clic para elegirlo"}</p>
         <p className="text-xs text-gris">Registro_Maestro_Compras_PERTEC.xlsx · hasta 4 MB</p>
         {!subiendo && (
-          <span className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2 text-xs font-bold uppercase tracking-wide text-white">
+          <span className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2 text-xs max-lg:min-h-11 font-bold uppercase tracking-wide text-white">
             <IconUpload size={15} /> Elegir archivo
           </span>
         )}
@@ -93,7 +93,7 @@ export function VolverAnterior({ id }: { id: string }) {
             else setError(r.error);
           });
         }}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50 max-lg:min-h-11"
       >
         {pendiente ? <IconLoader2 size={14} className="animate-spin" /> : <IconRestore size={14} />} Volver a esta
       </button>

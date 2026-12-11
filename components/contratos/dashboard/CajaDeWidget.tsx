@@ -50,7 +50,7 @@ export default function CajaDeWidget({
           {href && (
             <Link
               href={href}
-              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
             >
               {enlace}
               <IconArrowRight size={13} />

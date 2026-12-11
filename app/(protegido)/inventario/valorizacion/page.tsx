@@ -20,7 +20,7 @@ import {
   type GrupoValor,
   type ProductoValor,
 } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { HOJA, IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +88,7 @@ export default async function ValorizacionPage({
   return (
     <div className="space-y-4">
       {/* ── Filtro: la bodega. La categoría se elige tocándola en «Por categoría». ── */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
         <Filtros
           icono={<IconBuildingWarehouse size={15} />}
           etiqueta="Bodega"
@@ -99,7 +99,7 @@ export default async function ValorizacionPage({
         {nombreCategoria && (
           <Link
             href={enlace({ categoria: null })}
-            className="inline-flex items-center gap-1.5 rounded-full bg-tinta px-3 py-1.5 text-xs font-semibold text-superficie transition hover:opacity-90"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tinta px-3 py-1.5 text-xs font-semibold text-superficie max-lg:min-h-11 transition hover:opacity-90"
             title="Quitar el filtro de categoría"
           >
             {nombreCategoria} <IconX size={13} />
@@ -144,7 +144,7 @@ export default async function ValorizacionPage({
                 <li key={c.id}>
                   <Link
                     href={enlace({ categoria: categoria === c.id ? null : c.id })}
-                    className="group flex items-center gap-2.5 py-1.5 text-[13px]"
+                    className="group flex items-center gap-2.5 py-1.5 text-[13px] max-lg:min-h-11"
                     title={categoria === c.id ? "Quitar el filtro" : `Ver solo ${c.nombre}`}
                   >
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorCategoria.get(c.id) }} />
@@ -162,7 +162,7 @@ export default async function ValorizacionPage({
           <Seccion titulo="Los que más valen" icono={<IconTrophy size={15} />}>
             <ol className={`${HOJA} divide-y divide-borde/60 px-4 py-0.5`}>
               {top.map((p, i) => (
-                <li key={p.productoId} className="flex items-center gap-3 py-2 text-[13px]">
+                <li key={p.productoId} className="flex items-center gap-3 py-2 text-[13px] max-lg:min-h-11">
                   <span className="w-4 text-right font-condensed font-bold tabular-nums text-gris-suave">{i + 1}</span>
                   <Link href={`/inventario/productos/${p.productoId}`} className="min-w-0 flex-1 truncate font-medium text-tinta hover:text-naranjo" title={p.nombre}>
                     {p.nombre}
@@ -176,7 +176,7 @@ export default async function ValorizacionPage({
 
           <Seccion titulo="Concentración ABC" icono={<IconStack2 size={15} />}>
             <div className={`${HOJA} p-4`}>
-              <p className="text-[13px] text-gris">
+              <p className="text-[13px] text-gris max-lg:hidden">
                 Los <strong className="text-tinta">A</strong> juntan el 80% del valor: conviene contarlos más seguido.
               </p>
               <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-tinta/[0.06]">
@@ -209,13 +209,36 @@ export default async function ValorizacionPage({
           <a
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv(r.productos, bodegasVisibles))}`}
             download="valorizacion-inventario.csv"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
           >
             <IconDownload size={14} /> Exportar CSV
           </a>
         }
       >
-        <div className={`${TARJETA} overflow-hidden`}>
+        {/* Celular: una tarjeta por producto con su valor; el reparto por bodega queda para el escritorio y el CSV. */}
+        <ul className={LISTA_MOVIL}>
+          {r.productos.map((p) => (
+            <li key={p.productoId}>
+              <Link href={`/inventario/productos/${p.productoId}`} className={TARJETA_MOVIL}>
+                <span className="flex items-start justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold text-white" style={{ background: COLOR_ABC[p.clase] }}>{p.clase}</span>
+                    <span className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</span>
+                  </span>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(p.valor)}</span>
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-gris">
+                  {p.categoria} · {formatearCantidad(p.cantidad)} × <span className={p.costo <= 0 ? "font-semibold text-amber-600" : ""}>{formatearMonto(p.costo)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+          <li className="flex items-center justify-between gap-3 px-3.5 pt-1 text-sm font-bold text-tinta">
+            <span>Total · {formatearCantidad(r.unidades)} un.</span>
+            <span className="tabular-nums">{formatearMonto(r.total)}</span>
+          </li>
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 bg-superficie">
@@ -270,7 +293,7 @@ export default async function ValorizacionPage({
             </table>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-gris-suave">Valor = cantidad a mano × costo del producto (promedio o estándar, según el producto).</p>
+        <p className="mt-2 text-[11px] text-gris-suave max-lg:hidden">Valor = cantidad a mano × costo del producto (promedio o estándar, según el producto).</p>
       </Seccion>
     </div>
   );
@@ -292,11 +315,11 @@ function Filtros({
   enlace: (id: string | null) => string;
 }) {
   const chip = (on: boolean) =>
-    `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+    `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition max-lg:min-h-11 max-lg:px-3.5 ${
       on ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"
     }`;
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+    <div className="flex items-center gap-2 overflow-x-auto pb-0.5 max-lg:[scrollbar-width:none]">
       <span className="inline-flex shrink-0 items-center gap-1.5 pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-gris">
         {icono} {etiqueta}
       </span>

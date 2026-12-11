@@ -29,11 +29,11 @@ export default async function MiPerfilPage() {
         </div>
       </header>
 
-      <section className={`${HOJA} p-5 sm:p-6`}>
+      <section className={`${HOJA} p-5 max-lg:p-4 sm:p-6`}>
         <h2 className="flex items-center gap-2 text-sm font-bold text-tinta">
           <IconSignature size={18} className="text-naranjo" /> Firma de correo
         </h2>
-        <p className="mt-1 text-xs text-gris">
+        <p className="mt-1 text-xs text-gris max-lg:hidden">
           Se agrega al final de las cotizaciones, órdenes de compra, solicitudes de cotización y ofertas que envías desde el Core.
         </p>
         <div className="mt-4">

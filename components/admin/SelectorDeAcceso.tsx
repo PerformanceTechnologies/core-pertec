@@ -43,8 +43,8 @@ export interface RolInterno {
 
 /** Una opción que se marca con un clic: igual a las de aplicaciones, pero sin estado (defaultChecked). */
 const PASTILLA =
-  "group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 py-1 text-[13px] text-tinta/70 transition hover:border-naranjo/40 hover:text-tinta has-[:checked]:border-naranjo has-[:checked]:bg-naranjo has-[:checked]:font-semibold has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-naranjo";
-const BOTON_TEXTO = "rounded-md px-2 py-1 text-xs font-semibold text-naranjo transition hover:bg-naranjo/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo";
+  "group inline-flex min-h-9 max-lg:min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 py-1 text-[13px] text-tinta/70 transition hover:border-naranjo/40 hover:text-tinta has-[:checked]:border-naranjo has-[:checked]:bg-naranjo has-[:checked]:font-semibold has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-naranjo";
+const BOTON_TEXTO = "rounded-md px-2 py-1 max-lg:min-h-11 max-lg:px-3 text-xs font-semibold text-naranjo transition hover:bg-naranjo/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo";
 
 export default function SelectorDeAcceso({
   grupos,
@@ -178,7 +178,7 @@ export default function SelectorDeAcceso({
                       type="button"
                       onClick={() => poner(ids, !completo)}
                       title={completo ? `Quitar todas las de ${grupo.titulo}` : `Marcar todas las de ${grupo.titulo}`}
-                      className="justify-self-start pt-1.5 text-left text-[11px] font-bold uppercase tracking-[0.1em] text-gris transition hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo"
+                      className="justify-self-start pt-1.5 text-left max-lg:min-h-11 max-lg:pt-0 text-[11px] font-bold uppercase tracking-[0.1em] text-gris transition hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo"
                     >
                       {grupo.titulo}
                     </button>
@@ -190,7 +190,7 @@ export default function SelectorDeAcceso({
                           <label
                             key={app.id}
                             title={app.descripcion ?? undefined}
-                            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-3 text-[13px] transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-naranjo ${
+                            className={`inline-flex min-h-9 max-lg:min-h-11 cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-3 text-[13px] transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-naranjo ${
                               marcada
                                 ? "border-naranjo bg-naranjo font-semibold text-white shadow-sm hover:bg-naranjo-suave"
                                 : "border-borde bg-superficie text-tinta/70 hover:border-naranjo/40 hover:text-tinta"
@@ -230,7 +230,7 @@ export default function SelectorDeAcceso({
                           id={`rol-extra-${app.id}`}
                           name={`rol_extra_${app.id}`}
                           defaultValue={rolesExtra[app.id] ?? interno.porOmision}
-                          className="min-h-10 w-full shrink-0 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-sm text-tinta focus:border-naranjo/50 focus:outline-none focus:ring-2 focus:ring-naranjo/20 sm:w-48"
+                          className="min-h-10 max-lg:min-h-11 w-full shrink-0 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-sm text-tinta focus:border-naranjo/50 focus:outline-none focus:ring-2 focus:ring-naranjo/20 sm:w-48"
                         >
                           {interno.opciones.map((o) => (
                             <option key={o.valor} value={o.valor}>{o.etiqueta}</option>

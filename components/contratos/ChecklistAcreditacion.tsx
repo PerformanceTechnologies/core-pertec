@@ -115,7 +115,7 @@ export default function ChecklistAcreditacion({
 
       {opcionales.length > 0 && !soloPendientes && (
         <details className="group rounded-xl border border-dashed border-borde">
-          <summary className="cursor-pointer list-none px-4 py-3 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul">
+          <summary className="cursor-pointer list-none px-4 py-3 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11">
             {terminos.otrosQueNoPide} ({opcionales.length})
             <span className="ml-1 font-normal normal-case tracking-normal text-gris-suave">
               — no cuentan para el avance

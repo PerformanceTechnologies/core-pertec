@@ -144,7 +144,8 @@ export default function CostosTab({
 
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap gap-1.5">
+      {/* Celular: chips en una fila con scroll lateral. */}
+      <div className="flex flex-wrap gap-1.5 max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none]">
         {CHIPS.map((c) => {
           const activo = c.key === tab;
           return (
@@ -152,7 +153,7 @@ export default function CostosTab({
               key={c.key}
               type="button"
               onClick={() => setTab(c.key)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition max-lg:min-h-11 max-lg:shrink-0 max-lg:whitespace-nowrap ${
                 activo
                   ? "border-tinta bg-tinta text-white"
                   : "border-borde bg-white text-tinta/70 hover:border-naranjo/40"
@@ -180,7 +181,7 @@ export default function CostosTab({
             <button
               type="button"
               onClick={addLinea}
-              className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+              className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
             >
               + Agregar línea
             </button>

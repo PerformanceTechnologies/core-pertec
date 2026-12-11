@@ -4,7 +4,7 @@ import { IconArrowLeft, IconBuildingStore, IconCalendarStats, IconCategory, Icon
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, anioDe, armarCatalogo, fechaCorta, monto, montoCorto, pct } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { Barra, COLORES, ChipCategoria, ChipTipoDoc, Cifra, EnlacePdf, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
 
   return (
     <div className="space-y-6">
-      <Link href={`${RUTA_VH}/proveedores`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo">
+      <Link href={`${RUTA_VH}/proveedores`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Proveedores
       </Link>
 
@@ -44,11 +44,11 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
             <IconBuildingStore size={24} stroke={1.75} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-extrabold leading-snug tracking-tight text-tinta">{p.razonSocial}</h2>
+            <h2 className="text-lg font-extrabold leading-snug max-lg:text-base tracking-tight text-tinta">{p.razonSocial}</h2>
             <p className="text-sm tabular-nums text-gris">RUT {p.rut}{p.giro && <span className="ml-1 normal-case"> · {p.giro}</span>}</p>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gris">
               {(p.direccion || p.comuna) && <span className="inline-flex items-center gap-1"><IconMapPin size={13} /> {[p.direccion, p.comuna].filter(Boolean).join(", ")}</span>}
-              {p.email && <a href={`mailto:${p.email}`} className="inline-flex items-center gap-1 hover:text-naranjo"><IconMail size={13} /> {p.email}</a>}
+              {p.email && <a href={`mailto:${p.email}`} className="inline-flex items-center gap-1 hover:text-naranjo max-lg:min-h-11 max-lg:break-all"><IconMail size={13} className="shrink-0" /> {p.email}</a>}
               {p.contactoPertec && <span className="inline-flex items-center gap-1"><IconUser size={13} /> Recibe en PERTEC: {p.contactoPertec}</span>}
             </div>
           </div>
@@ -99,7 +99,23 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
         icono={<IconPackages size={15} />}
         accion={<Link href={`${RUTA_VH}/buscador?proveedor=${encodeURIComponent(p.rut)}&ver=items`} className="text-xs font-semibold text-naranjo hover:underline">Ver los {items.length}</Link>}
       >
-        <div className={`${TARJETA} overflow-hidden`}>
+        {/* Celular: una tarjeta por ítem que lleva a su ficha. */}
+        <ul className={LISTA_MOVIL}>
+          {items.slice(0, 12).map((i) => (
+            <li key={i.clave}>
+              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(i.clave)}`} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta">{i.clave}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{monto(i.monto)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {i.compras} {i.compras === 1 ? "compra" : "compras"} · último {i.ultimoCosto === null ? "—" : monto(i.ultimoCosto)}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-sm">
               <thead>
@@ -128,7 +144,21 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
       </Seccion>
 
       <Seccion titulo={`Documentos (${documentos.length})`} icono={<IconFileInvoice size={15} />}>
-        <ul className={`${TARJETA} divide-y divide-borde`}>
+        {/* Celular: una tarjeta por documento que lleva a su ficha (ahí está el PDF). */}
+        <ul className={LISTA_MOVIL}>
+          {documentos.map((d) => (
+            <li key={d.n}>
+              <Link href={`${RUTA_VH}/documentos/${d.n}`} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="inline-flex min-w-0 items-center gap-1.5 font-semibold tabular-nums text-tinta"><ChipTipoDoc tipo={d.tipo} /> N° {d.folio}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{monto(d.montoAlcance)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">{fechaCorta(d.fecha)} · en alcance de {monto(d.total)}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className={`${TABLA_ESCRITORIO} ${TARJETA} divide-y divide-borde`}>
           {documentos.map((d) => (
             <li key={d.n} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <span className="w-24 text-xs tabular-nums text-gris">{fechaCorta(d.fecha)}</span>

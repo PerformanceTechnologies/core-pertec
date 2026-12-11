@@ -24,15 +24,15 @@ export default function MinimoGeneral({ minimo, maximo }: { minimo: number; maxi
   return (
     <form action={guardar} className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="w-36">
+        <label className="w-36 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Avisar con menos de</span>
           <input name="minimo" type="number" min="0" step="1" defaultValue={minimo} className={CAMPO} />
         </label>
-        <label className="w-36">
+        <label className="w-36 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Comprar hasta</span>
           <input name="maximo" type="number" min="0" step="1" defaultValue={maximo} className={CAMPO} />
         </label>
-        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60">
+        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 max-lg:w-full max-lg:justify-center text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60">
           {pendiente ? "Guardando…" : <><IconBell size={16} /> Guardar aviso</>}
         </button>
       </div>

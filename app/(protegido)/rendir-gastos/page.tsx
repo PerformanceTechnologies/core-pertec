@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   IconBuildingBank,
+  IconCamera,
   IconChecklist,
   IconClipboardCheck,
   IconFileInvoice,
@@ -132,7 +133,7 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
         </span>
         <div className="min-w-[13rem] flex-1">
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Rendir gastos</h1>
-          <p className="text-sm text-gris">Fondos por rendir, informes, revisión y cierre</p>
+          <p className="text-sm text-gris max-lg:hidden">Fondos por rendir, informes, revisión y cierre</p>
         </div>
       </header>
 
@@ -148,7 +149,7 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
                 href={hrefPestana(p.id)}
                 scroll={false}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:text-tinta"}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition max-lg:min-h-11 ${on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:text-tinta"}`}
               >
                 <p.Icono size={16} stroke={1.75} /> {p.texto}
                 {!!p.cuenta && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? "bg-white/25" : "bg-naranjo/15 text-naranjo"}`}>{p.cuenta}</span>}
@@ -160,8 +161,12 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
 
       {actual === "inicio" && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Link href="/rendir-gastos/gastos" className="flex items-center gap-3 rounded-2xl border border-borde bg-superficie p-3.5 transition hover:border-naranjo/40">
+          {/* Celular: subir la boleta es lo más usado en terreno, va primero y grande. */}
+          <Link href="/rendir-gastos/gastos?escanear=1" className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-naranjo px-4 text-base font-bold text-white shadow-sm lg:hidden">
+            <IconCamera size={24} stroke={1.9} /> Escanear o subir boleta
+          </Link>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 max-lg:sm:grid-cols-2">
+            <Link href="/rendir-gastos/gastos" className="max-lg:hidden flex items-center gap-3 rounded-2xl border border-borde bg-superficie p-3.5 transition hover:border-naranjo/40">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-600"><IconReceipt size={20} /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-tinta">Subir gastos</span>
@@ -242,9 +247,9 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
             const lista = verArchivados ? base : base.filter((f) => !estadoFiltro || f.estado === estadoFiltro);
             return (
               <>
-                <div className="mb-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+                <div className="mb-3 flex flex-wrap gap-1.5 text-xs font-semibold max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
                   {chips.map(([e, t, n]) => (
-                    <Link key={e || "todos"} href={e ? `/rendir-gastos?ver=todos-fondos&estado=${e}` : "/rendir-gastos?ver=todos-fondos"} scroll={false} className={`rounded-lg border px-2.5 py-1 transition ${(estadoFiltro ?? "") === e ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris hover:text-tinta"}`}>
+                    <Link key={e || "todos"} href={e ? `/rendir-gastos?ver=todos-fondos&estado=${e}` : "/rendir-gastos?ver=todos-fondos"} scroll={false} className={`shrink-0 rounded-lg border px-2.5 py-1 transition max-lg:inline-flex max-lg:min-h-10 max-lg:items-center ${(estadoFiltro ?? "") === e ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris hover:text-tinta"}`}>
                       {t} {n}
                     </Link>
                   ))}
@@ -292,7 +297,7 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
           <Seccion titulo="Fondos con saldo a favor" Icono={IconWallet}>
             {conSaldoAFavor.length === 0 ? <Vacio texto="Nadie tiene saldo a favor sin usar." /> : (
               <>
-                <p className="mb-2 text-xs text-gris">Para que no se acumulen fondos: cárgales el nuevo monto a estos mismos (se transfiere solo la diferencia) o pide que devuelvan el saldo.</p>
+                <p className="mb-2 text-xs text-gris max-lg:hidden">Para que no se acumulen fondos: cárgales el nuevo monto a estos mismos (se transfiere solo la diferencia) o pide que devuelvan el saldo.</p>
                 <ul className="space-y-2.5">
                   {conSaldoAFavor.map((f) => (
                     <FilaFondo key={f.id} f={f} hoy={hoy} umbral={parametros.umbralAvisoLimite}>
@@ -407,7 +412,7 @@ async function Libro({ empresaId, fondos }: { empresaId: string; fondos: Fondo[]
   return (
     <Seccion titulo="Libro de movimientos" Icono={IconNotebook}>
       <p className="-mt-1 mb-3 text-xs text-gris">
-        Todo lo que pasó con el dinero. No se edita ni se borra: las correcciones son ajustes. {pendientes} movimiento{pendientes === 1 ? "" : "s"} con banco sin conciliar.
+        <span className="max-lg:hidden">Todo lo que pasó con el dinero. No se edita ni se borra: las correcciones son ajustes. </span>{pendientes} movimiento{pendientes === 1 ? "" : "s"} con banco sin conciliar.
       </p>
       {movimientos.length === 0 ? <Vacio texto="Todavía no hay movimientos." /> : (
         <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie">

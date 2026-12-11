@@ -62,23 +62,24 @@ export default function PanelCotizador({
         {/* Los enlaces de administración en fila y no apilados en una columna
             angosta: apilados a la derecha del título formaban una segunda columna
             de texto que competía con él. */}
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium lg:shrink-0">
+        {/* Celular: chips en una fila con scroll lateral. */}
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium max-lg:-mx-4 max-lg:flex-nowrap max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none] lg:shrink-0">
           <Link
             href="/cotizador/catalogos"
-            className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:shrink-0 max-lg:items-center max-lg:rounded-full max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:px-4"
           >
             Catálogos →
           </Link>
           <Link
             href="/cotizador/empresas"
-            className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:shrink-0 max-lg:items-center max-lg:rounded-full max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:px-4"
           >
             Empresas →
           </Link>
           {puedeAdministrarParametros && (
             <Link
               href="/cotizador/parametros"
-              className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+              className="text-tinta/55 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:shrink-0 max-lg:items-center max-lg:rounded-full max-lg:border max-lg:border-borde max-lg:bg-superficie max-lg:px-4"
             >
               Parámetros legales →
             </Link>
@@ -90,8 +91,8 @@ export default function PanelCotizador({
           y Mi Día: mismos tintes, menos alto, y la tabla queda más arriba. Los
           rótulos salen de la caja alta — competían con el título y con los
           encabezados de la tabla. */}
-      <dl className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-borde sm:grid-cols-3">
-        <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 sm:border-b-0 sm:border-r">
+      <dl className="mt-8 grid grid-cols-1 max-lg:mt-4 overflow-hidden rounded-2xl border border-borde sm:grid-cols-3">
+        <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 max-lg:px-4 max-lg:py-3 sm:border-b-0 sm:border-r">
           <dt className="text-xs font-medium text-tinta/55">Monto cotizado · neto/mes</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-tinta sm:text-3xl">
             {money(totalNeto)}
@@ -101,7 +102,7 @@ export default function PanelCotizador({
             {notaDemo}
           </dd>
         </div>
-        <div className="border-b border-borde bg-gris/[0.08] px-5 py-4 sm:border-b-0 sm:border-r">
+        <div className="border-b border-borde bg-gris/[0.08] px-5 py-4 max-lg:px-4 max-lg:py-3 sm:border-b-0 sm:border-r">
           <dt className="text-xs font-medium text-tinta/55">Tasa de adjudicación</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-naranjo sm:text-3xl">
             {cotizaciones.length ? pct(adjudicadas / cotizaciones.length, 0) : "—"}
@@ -110,7 +111,7 @@ export default function PanelCotizador({
             {adjudicadas} de {cotizaciones.length} adjudicadas o emitidas
           </dd>
         </div>
-        <div className="bg-teal/[0.06] px-5 py-4">
+        <div className="bg-teal/[0.06] px-5 py-4 max-lg:px-4 max-lg:py-3">
           <dt className="text-xs font-medium text-tinta/55">Margen efectivo promedio</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-teal sm:text-3xl">
             {pct(margenProm)}
@@ -125,10 +126,10 @@ export default function PanelCotizador({
       <DetalleCotizaciones cotizaciones={cotizaciones} />
 
       {puedeCrear && (
-        <details className="group mt-6">
+        <details className="group mt-6 max-lg:mt-4">
           {/* El cuadrado naranjo gira 45 grados al abrirse, así que la cruz pasa a
               ser una equis y el mismo elemento sirve de abrir y de cerrar. */}
-          <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl border border-borde bg-crema/60 px-4 py-3.5 transition-colors hover:border-naranjo/50 hover:bg-naranjo/[0.06] group-open:rounded-b-none group-open:border-b-transparent group-open:bg-superficie">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-borde bg-crema/60 px-4 py-3.5 transition-colors hover:border-naranjo/50 hover:bg-naranjo/[0.06] group-open:rounded-b-none group-open:border-b-transparent group-open:bg-superficie">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-naranjo text-base font-bold leading-none text-white transition-transform duration-200 group-open:rotate-45">
               +
             </span>

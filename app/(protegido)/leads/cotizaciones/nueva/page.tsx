@@ -15,7 +15,7 @@ export default async function NuevaCotizacionPage({ searchParams }: { searchPara
   const perfil = op?.clienteId ? v.perfiles.get(op.clienteId) : undefined;
   return (
     <div className="space-y-4">
-      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Cotizaciones</Link>
+      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"><IconArrowLeft size={14} /> Cotizaciones</Link>
       <h2 className="text-lg font-extrabold text-tinta">Nueva cotización</h2>
       <EditorCotizacion
         inicial={{

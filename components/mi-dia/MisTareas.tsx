@@ -84,7 +84,7 @@ export default function MisTareas({ resumen: r, hoyIso, nombres }: { resumen: Re
       <div className="flex items-center gap-4">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-tinta/50">Mis tareas</h2>
         <span className="h-px flex-1 bg-borde" />
-        <Link href="/tareas" className="inline-flex items-center gap-1 text-[11px] font-semibold text-tinta/50 transition hover:text-naranjo">
+        <Link href="/tareas" className="inline-flex items-center gap-1 text-[11px] font-semibold text-tinta/50 transition hover:text-naranjo max-lg:min-h-11 max-lg:text-xs">
           <IconLayoutKanban size={14} /> Ver tablero
         </Link>
       </div>
@@ -115,7 +115,7 @@ export default function MisTareas({ resumen: r, hoyIso, nombres }: { resumen: Re
               <GrupoTareas titulo="En curso" tareas={r.enCurso} tono="normal" hoyIso={hoyIso} detalle={pidio} />
               <GrupoTareas titulo="Por hacer" tareas={r.porHacer.slice(0, 5)} tono="normal" hoyIso={hoyIso} detalle={pidio} />
               {r.porHacer.length > 5 && (
-                <Link href="/tareas" className="text-xs font-semibold text-tinta/50 hover:text-naranjo">
+                <Link href="/tareas" className="text-xs font-semibold text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
                   y {r.porHacer.length - 5} más por hacer →
                 </Link>
               )}

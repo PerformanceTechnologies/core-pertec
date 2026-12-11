@@ -91,10 +91,10 @@ function ContenidoEnvio({ id, alCerrar, alEnviar }: { id: string; alCerrar: () =
             <Campo etiqueta="Con copia"><input value={copias} onChange={(e) => setCopias(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="opcional" /></Campo>
           </div>
           <Campo etiqueta="Asunto *"><input value={asunto} onChange={(e) => setAsunto(e.target.value)} className={CAMPO} maxLength={200} /></Campo>
-          <Campo etiqueta="Mensaje *"><textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={12} className={`${CAMPO} leading-relaxed`} /></Campo>
+          <Campo etiqueta="Mensaje *"><textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={12} className={`${CAMPO} leading-relaxed max-lg:min-h-48`} /></Campo>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borde bg-tinta/[0.02] px-3 py-2.5 text-xs text-gris">
             <span className="inline-flex items-center gap-1.5"><IconPaperclip size={14} /> Se adjunta el PDF de la cotización {prep.numero} · {prep.total}</span>
-            <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-semibold text-naranjo hover:underline">Ver vista previa <IconExternalLink size={12} /></a>
+            <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-semibold text-naranjo hover:underline max-lg:min-h-11">Ver vista previa <IconExternalLink size={12} /></a>
           </div>
           <RemitenteCorreo quien="el cliente" alCambiar={setRemitenteListo} />
           {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/[0.08] px-3 py-2.5 text-[13px] font-medium text-alerta"><IconAlertTriangle size={16} className="mt-px shrink-0" /> {error}</p>}

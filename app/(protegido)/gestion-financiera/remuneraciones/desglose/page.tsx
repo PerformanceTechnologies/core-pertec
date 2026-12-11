@@ -59,20 +59,21 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <Link href={volver} className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-tinta"><IconArrowLeft size={13} /> Volver a Remuneraciones</Link>
+          <Link href={volver} className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11"><IconArrowLeft size={13} /> Volver a Remuneraciones</Link>
           <h2 className="text-lg font-bold capitalize tracking-tight text-tinta">Desglose por persona · {nombreMes}</h2>
           <p className="text-xs text-gris">
             {libro.empresaBuk} · {ps.length} {ps.length === 1 ? "persona" : "personas"} · pago de sueldos {fechaCl(libro.fechaPago)} ·{" "}
             <Chip texto={libro.cerrado ? "Libro cerrado en BUK" : "Abierto en BUK (provisorio)"} tono={libro.cerrado ? "bg-slate-500/10 text-slate-500 dark:text-slate-300" : "bg-amber-500/12 text-aviso dark:text-amber-300"} />
           </p>
         </div>
-        <a href={excel} className={BOTON}><IconFileSpreadsheet size={15} /> Libro en Excel</a>
+        <a href={excel} className={`${BOTON} max-lg:min-h-11 max-lg:w-full`}><IconFileSpreadsheet size={15} /> Libro en Excel</a>
       </div>
 
-      <nav aria-label="Mes" className="flex flex-wrap items-center gap-1.5">
+      {/* Celular: los meses en una sola fila que se desliza de lado. */}
+      <nav aria-label="Mes" className="flex flex-wrap items-center gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
         {meses.map((m) => (
           <Link key={m} href={`${RUTA_FIN}/remuneraciones/desglose?mes=${m}`} prefetch={false} aria-current={m === periodo ? "page" : undefined}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${m === periodo ? "bg-tinta text-superficie" : "border border-borde bg-superficie text-gris hover:text-tinta"}`}>
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition max-lg:inline-flex max-lg:min-h-11 max-lg:items-center ${m === periodo ? "bg-tinta text-superficie" : "border border-borde bg-superficie text-gris hover:text-tinta"}`}>
             {mesLargo(`${m}-01`)}
           </Link>
         ))}
@@ -104,16 +105,18 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
           {ps.map((p) => (
             <li key={p.rut}>
               <details className="group">
-                <summary className="grid cursor-pointer list-none grid-cols-2 gap-x-3 gap-y-1 px-3 py-2 text-[13px] hover:bg-tinta/[0.03] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_repeat(4,minmax(0,1fr))] md:items-center [&::-webkit-details-marker]:hidden">
-                  <span className="col-span-2 min-w-0 md:col-span-1">
+                <summary className="grid cursor-pointer list-none grid-cols-2 gap-x-3 gap-y-1 px-3 py-2 text-[13px] max-md:py-3 hover:bg-tinta/[0.03] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_repeat(4,minmax(0,1fr))] md:items-center [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 md:col-span-1">
                     <span className="block truncate font-semibold text-tinta">{p.nombre ?? "(sin nombre en BUK)"}</span>
                     <span className="block truncate text-[11px] text-gris">{p.rut}{p.cargo ? ` · ${p.cargo}` : ""}</span>
                   </span>
-                  <span className="truncate text-xs text-gris">{p.centros.join(" / ") || "—"}</span>
-                  <span className="text-right tabular-nums">{clp(p.totalHaberes)}</span>
-                  <span className="text-right tabular-nums">{clp(p.totalDescuentos)}</span>
+                  <span className="truncate text-xs text-gris max-md:hidden">{p.centros.join(" / ") || "—"}</span>
+                  <span className="text-right tabular-nums max-md:hidden">{clp(p.totalHaberes)}</span>
+                  <span className="text-right tabular-nums max-md:hidden">{clp(p.totalDescuentos)}</span>
                   <span className="text-right font-semibold tabular-nums text-tinta">{clp(p.liquido)}</span>
-                  <span className="text-right tabular-nums">{clp(p.costoEmpresa)}</span>
+                  <span className="text-right tabular-nums max-md:hidden">{clp(p.costoEmpresa)}</span>
+                  {/* Celular: el resto de las cifras en una línea, con su nombre. */}
+                  <span className="col-span-2 text-xs text-gris md:hidden">{p.centros.join(" / ") || "—"} · haberes {clp(p.totalHaberes)} · desc. {clp(p.totalDescuentos)} · costo {clp(p.costoEmpresa)}</span>
                 </summary>
                 <div className="grid gap-4 border-t border-borde/70 bg-tinta/[0.02] px-3 py-3 text-xs sm:grid-cols-3">
                   <Lista titulo="Haberes" total={p.totalHaberes} filas={Object.entries(p.haberes).sort((a, b) => b[1] - a[1])} />
@@ -126,12 +129,13 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
           ))}
         </ul>
         <div className="grid grid-cols-2 gap-x-3 border-t border-borde bg-tinta/[0.04] px-3 py-2 text-[13px] font-bold md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_repeat(4,minmax(0,1fr))]">
-          <span className="col-span-2 md:col-span-1">Total ({ps.length})</span>
+          <span className="md:col-span-1">Total ({ps.length})</span>
           <span className="hidden md:block" />
-          <span className="text-right tabular-nums">{clp(suma((p) => p.totalHaberes))}</span>
-          <span className="text-right tabular-nums">{clp(suma((p) => p.totalDescuentos))}</span>
+          <span className="text-right tabular-nums max-md:hidden">{clp(suma((p) => p.totalHaberes))}</span>
+          <span className="text-right tabular-nums max-md:hidden">{clp(suma((p) => p.totalDescuentos))}</span>
           <span className="text-right tabular-nums">{clp(suma((p) => p.liquido))}</span>
-          <span className="text-right tabular-nums">{clp(suma((p) => p.costoEmpresa))}</span>
+          <span className="text-right tabular-nums max-md:hidden">{clp(suma((p) => p.costoEmpresa))}</span>
+          <span className="col-span-2 text-xs font-normal text-gris md:hidden">haberes {clp(suma((p) => p.totalHaberes))} · desc. {clp(suma((p) => p.totalDescuentos))} · costo {clp(suma((p) => p.costoEmpresa))}</span>
         </div>
       </div>
 

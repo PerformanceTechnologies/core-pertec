@@ -51,13 +51,13 @@ export default function ListaRendiciones({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {FILTROS.filter((f) => f.k === "todas" || cuenta(f.k) > 0 || f.k === filtro).map((f) => (
             <button
               key={f.k}
               type="button"
               onClick={() => setFiltro(f.k)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition max-lg:min-h-10 ${
                 filtro === f.k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"
               }`}
             >
@@ -74,7 +74,7 @@ export default function ListaRendiciones({
           )}
           <div className="relative w-full sm:w-56">
             <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris" />
-            <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por título o persona" className={`${CAMPO} !h-9 pl-9`} />
+            <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por título o persona" className={`${CAMPO} !h-9 pl-9 max-lg:!h-11`} />
           </div>
         </div>
       </div>
@@ -85,11 +85,12 @@ export default function ListaRendiciones({
           <p className="text-sm text-gris">{rendiciones.length === 0 ? "Todavía no hay rendiciones. Crea la primera con «Nueva rendición»." : "Ninguna rendición en este filtro."}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-borde bg-superficie">
-          <div className="hidden md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem] items-center gap-2.5 border-b border-borde bg-tinta/[0.03] py-1 pl-4 pr-3 text-[10px] font-semibold uppercase tracking-wide text-gris md:grid">
+        // Celular: cada informe es una tarjeta (mismo componente, otra presentación).
+        <div className="overflow-hidden rounded-lg border border-borde bg-superficie max-lg:overflow-visible max-lg:border-0 max-lg:bg-transparent">
+          <div className="hidden lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem] items-center gap-2.5 border-b border-borde bg-tinta/[0.03] py-1 pl-4 pr-3 text-[10px] font-semibold uppercase tracking-wide text-gris lg:grid">
             <span>Informe</span><span>Persona</span><span>Gastos</span><span>Fecha</span><span className="text-right">Total</span><span>Saldo</span><span>Estado</span><span />
           </div>
-          <ul className="divide-y divide-borde">
+          <ul className="divide-y divide-borde max-lg:space-y-2.5 max-lg:divide-y-0">
             {visibles.map((r) => (
               <Fila key={r.id} r={r} revisa={revisa} borrar={borrar} />
             ))}
@@ -124,28 +125,28 @@ function Fila({ r, revisa, borrar }: { r: ResumenRendicion; revisa: boolean; bor
   const salgoTexto = r.montoAsignado > 0 && !r.fondoId ? (saldo > 0 ? `Reembolsar ${money(saldo)}` : saldo < 0 ? `Reintegrar ${money(-saldo)}` : "Cuadra con el fondo") : "";
   const salgoTono = saldo > 0 ? "text-emerald-600" : saldo < 0 ? "text-amber-700" : "text-gris";
   return (
-    <li className={`group relative transition hover:bg-tinta/[0.02] ${pendiente ? "opacity-50" : ""}`}>
+    <li className={`group relative transition hover:bg-tinta/[0.02] max-lg:overflow-hidden max-lg:rounded-xl max-lg:border max-lg:border-borde max-lg:bg-superficie ${pendiente ? "opacity-50" : ""}`}>
       <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: ESTILO_ESTADO_RENDICION[r.estado].barra }} />
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-1.5 pl-4 pr-3 text-[13px] leading-tight md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-1.5 pl-4 pr-3 text-[13px] leading-tight max-lg:gap-y-2 max-lg:py-3 max-lg:pr-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem]">
         <Link href={`/rendir-gastos/${r.id}`} className="min-w-0">
           <span className="block truncate font-bold text-tinta group-hover:text-naranjo">{r.tituloRendicion}</span>
-          <span className="block truncate text-[11px] text-gris md:hidden">{r.nombreQuienRinde} · {r.cantidadGastos} {r.cantidadGastos === 1 ? "comprobante" : "comprobantes"} · {queFecha} {fechaCorta(fecha)}</span>
+          <span className="block truncate text-[11px] text-gris lg:hidden">{r.nombreQuienRinde} · {r.cantidadGastos} {r.cantidadGastos === 1 ? "comprobante" : "comprobantes"} · {queFecha} {fechaCorta(fecha)}</span>
           {r.estado === "rechazada" && r.motivoRechazo && <span className="block truncate text-[11px] text-rose-600">Motivo: {r.motivoRechazo}</span>}
         </Link>
-        <span className="hidden truncate text-xs text-tinta md:block">{r.nombreQuienRinde}</span>
-        <span className="hidden text-xs tabular-nums text-gris md:block">{r.cantidadGastos} {r.cantidadGastos === 1 ? "gasto" : "gastos"}</span>
-        <span className="hidden whitespace-nowrap text-xs text-gris md:block">{queFecha} {fechaCorta(fecha)}</span>
+        <span className="hidden truncate text-xs text-tinta lg:block">{r.nombreQuienRinde}</span>
+        <span className="hidden text-xs tabular-nums text-gris lg:block">{r.cantidadGastos} {r.cantidadGastos === 1 ? "gasto" : "gastos"}</span>
+        <span className="hidden whitespace-nowrap text-xs text-gris lg:block">{queFecha} {fechaCorta(fecha)}</span>
         <span className="text-right font-semibold tabular-nums text-tinta">{money(r.totalGastos)}</span>
-        <span className={`hidden truncate text-[11px] tabular-nums md:block ${salgoTono}`}>{salgoTexto || "—"}</span>
-        <span className="hidden md:block"><ChipEstadoRendicion estado={r.estado} /></span>
-        <span className="col-span-2 flex items-center justify-end gap-1 md:col-span-1">
-          <span className="md:hidden"><ChipEstadoRendicion estado={r.estado} /></span>
+        <span className={`hidden truncate text-[11px] tabular-nums lg:block ${salgoTono}`}>{salgoTexto || "—"}</span>
+        <span className="hidden lg:block"><ChipEstadoRendicion estado={r.estado} /></span>
+        <span className="col-span-2 flex items-center justify-end gap-1 lg:col-span-1">
+          <span className="mr-auto lg:hidden"><ChipEstadoRendicion estado={r.estado} /></span>
           {puedeBorrar && (
-            <button type="button" onClick={() => { setErrorBorrado(null); setConfirmando(true); }} disabled={pendiente} title="Borrar" className="grid h-6 w-6 place-items-center rounded text-gris-suave opacity-0 transition max-lg:opacity-100 hover:bg-rose-500/10 hover:text-rose-500 focus:opacity-100 group-hover:opacity-100">
+            <button type="button" onClick={() => { setErrorBorrado(null); setConfirmando(true); }} disabled={pendiente} title="Borrar" aria-label="Borrar informe" className="grid h-6 w-6 max-lg:size-10 place-items-center rounded text-gris-suave opacity-0 transition max-lg:opacity-100 hover:bg-rose-500/10 hover:text-rose-500 focus:opacity-100 group-hover:opacity-100">
               <IconTrash size={14} />
             </button>
           )}
-          <Link href={`/rendir-gastos/${r.id}`} aria-label="Abrir" className="text-gris-suave group-hover:text-naranjo">
+          <Link href={`/rendir-gastos/${r.id}`} aria-label="Abrir" className="text-gris-suave group-hover:text-naranjo max-lg:grid max-lg:size-10 max-lg:place-items-center">
             <IconChevronRight size={15} />
           </Link>
         </span>

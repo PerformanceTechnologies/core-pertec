@@ -3,7 +3,7 @@ import { IconArrowsExchange, IconPlus } from "@tabler/icons-react";
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import { listarTransferencias } from "@/lib/inventario";
 import { ETIQUETA_CLASE, type ClaseOperacion } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { ChipEstado, IconoClase } from "@/components/inventario/Visual";
 
 export const dynamic = "force-dynamic";
@@ -32,14 +32,14 @@ export default async function OperacionesPage({ searchParams }: { searchParams: 
         <Pistas items={["Crea la operación", "Revisa los productos", "Valida para mover el stock"]} />
       </IntroSeccion>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {FILTROS.map((f) => {
             const on = (clase ?? "") === f.clave;
             return (
               <Link
                 key={f.clave}
                 href={f.clave ? `/inventario/operaciones?clase=${f.clave}` : "/inventario/operaciones"}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${on ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition max-lg:inline-flex max-lg:min-h-11 max-lg:items-center ${on ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
               >
                 {f.etiqueta}
               </Link>
@@ -56,7 +56,27 @@ export default async function OperacionesPage({ searchParams }: { searchParams: 
           </Link>
         </div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por operación; toca para abrirla. */}
+        <ul className={LISTA_MOVIL}>
+          {transferencias.map((t) => (
+            <li key={t.id}>
+              <Link href={`/inventario/operaciones/${t.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3`}>
+                <IconoClase clase={t.clase} chico />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 truncate font-mono font-bold text-tinta">{t.referencia}</span>
+                    <ChipEstado estado={t.estado} />
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-gris">
+                    {ETIQUETA_CLASE[t.clase]}{t.contraparte ? ` · ${t.contraparte}` : ""} · {new Date(t.creadoEn).toLocaleDateString("es-CL")}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -88,6 +108,7 @@ export default async function OperacionesPage({ searchParams }: { searchParams: 
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

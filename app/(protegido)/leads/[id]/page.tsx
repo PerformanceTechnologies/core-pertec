@@ -35,24 +35,24 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-5">
-      <Link href={`${RUTA_LEADS}?ver=tabla`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Leads</Link>
-      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+      <Link href={`${RUTA_LEADS}?ver=tabla`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"><IconArrowLeft size={14} /> Leads</Link>
+      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{o.codigo}</p>
           <h2 className="text-lg font-extrabold text-tinta [overflow-wrap:break-word]">{o.nombre}</h2>
           <p className="text-sm text-gris">{cliente ?? "Sin cliente"}</p>
           <div className="mt-2"><Chip texto={etapa} tono="bg-slate-500/10 text-gris" /></div>
         </div>
-        <div className="flex flex-col items-end gap-2">
-          <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(o.montoEstimado)}</p>
+        <div className="flex flex-col items-end gap-2 max-lg:w-full max-lg:flex-row max-lg:items-center max-lg:justify-between">
+          <p className="font-condensed text-3xl max-lg:text-2xl font-bold tabular-nums text-tinta">{clp(o.montoEstimado)}</p>
           <SubirDocumentacion entidadTipo="oportunidad" entidadId={id} destino={`Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`} />
         </div>
       </header>
 
-      <section className={`${TARJETA} space-y-3 p-5`}>
+      <section className={`${TARJETA} space-y-3 p-5 max-lg:p-4`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="flex-1 text-sm font-bold text-tinta">Cotizaciones de este lead</h3>
-          <ConVentana boton={<><IconLink size={14} /> Asignar cotización</>} titulo={`Asignar una cotización a ${o.codigo}`} descripcion="Elige una cotización que ya existe. No cambia sus hitos ni sus montos." ancho="max-w-xl" className={BOTON_SEC}>
+          <h3 className="flex-1 text-sm font-bold text-tinta max-lg:w-full max-lg:flex-none">Cotizaciones de este lead</h3>
+          <ConVentana boton={<><IconLink size={14} /> Asignar cotización</>} titulo={`Asignar una cotización a ${o.codigo}`} descripcion="Elige una cotización que ya existe. No cambia sus hitos ni sus montos." ancho="max-w-xl" className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}>
             {candidatas.length === 0 ? <p className="text-sm text-gris">No hay otras cotizaciones vigentes.</p> : (
               <FormAccion accion={asignarCotizacionALeadAction.bind(null, id)} textoBoton="Asignar">
                 <Campo etiqueta="Cotización">
@@ -64,7 +64,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               </FormAccion>
             )}
           </ConVentana>
-          {!cerradaSinCotizar(o.etapa) && <Link href={`/leads/cotizaciones/nueva?oportunidad=${id}`} className={BOTON_SEC}>Crear cotización</Link>}
+          {!cerradaSinCotizar(o.etapa) && <Link href={`/leads/cotizaciones/nueva?oportunidad=${id}`} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}>Crear cotización</Link>}
         </div>
         {delLead.length === 0 ? <p className="text-sm text-gris">Todavía no tiene cotizaciones.</p> : (
           <ul className="divide-y divide-borde text-sm">
@@ -74,7 +74,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <span className="min-w-0 flex-1 truncate text-tinta">{x.titulo}</span>
                 <Chip texto={ETIQUETA_ESTADO_COTIZACION[x.estado]} tono={x.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />
                 <span className="tabular-nums text-gris">{clp(x.total)} · {fechaCl(x.fecha)}</span>
-                <BotonAccion accion={quitarCotizacionDeLeadAction.bind(null, x.id)} confirmar={`¿Sacar ${x.numero} de este lead? La cotización no se borra: queda sin lead.`} titulo="Sacar de este lead" className="grid h-7 w-7 place-items-center rounded-lg text-gris transition hover:bg-slate-500/10 hover:text-alerta"><IconX size={14} /></BotonAccion>
+                <BotonAccion accion={quitarCotizacionDeLeadAction.bind(null, x.id)} confirmar={`¿Sacar ${x.numero} de este lead? La cotización no se borra: queda sin lead.`} titulo="Sacar de este lead" className="grid h-7 w-7 place-items-center rounded-lg text-gris transition hover:bg-slate-500/10 hover:text-alerta max-lg:size-11"><IconX size={14} /></BotonAccion>
               </li>
             ))}
           </ul>
@@ -82,7 +82,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className={`${TARJETA} p-5`}>
+        <section className={`${TARJETA} p-5 max-lg:p-4`}>
           <FormLead o={o} clientes={clientes} esAdmin={ctx.usuario.rol === "admin"} />
         </section>
         <ListaDocumentacion adjuntos={adjuntos} />

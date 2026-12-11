@@ -6,6 +6,8 @@ import BotonEnviar from "@/components/BotonEnviar";
 
 const ETIQUETA = "block text-xs font-semibold text-tinta/80";
 const AYUDA = "mt-1 text-xs leading-snug text-tinta/60";
+/** En celular, las ayudas largas se esconden; queda solo la de la URL. */
+const AYUDA_LARGA = `${AYUDA} max-lg:hidden`;
 
 /**
  * El formulario de una aplicación del catálogo, en tres bloques que siguen el orden en que se
@@ -40,7 +42,7 @@ export default function FormularioAplicacion({
             placeholder="Licitaciones"
             className={`mt-1 ${CAMPO}`}
           />
-          <p className={AYUDA}>Como se ve en el menú, en el buscador y en la página de su módulo.</p>
+          <p className={AYUDA_LARGA}>Como se ve en el menú, en el buscador y en la página de su módulo.</p>
         </div>
 
         <div className="sm:col-span-2">
@@ -54,7 +56,7 @@ export default function FormularioAplicacion({
             placeholder="Seguimiento diario de licitaciones"
             className={`mt-1 ${CAMPO}`}
           />
-          <p className={AYUDA}>Una línea que diga para qué sirve: aparece en la cartilla de su módulo.</p>
+          <p className={AYUDA_LARGA}>Una línea que diga para qué sirve: aparece en la cartilla de su módulo.</p>
         </div>
 
         <div>
@@ -125,7 +127,7 @@ export default function FormularioAplicacion({
               </option>
             ))}
           </select>
-          <p className={AYUDA}>«Mantención» la deja a la vista pero sin poder abrirse.</p>
+          <p className={AYUDA_LARGA}>«Mantención» la deja a la vista pero sin poder abrirse.</p>
         </div>
 
         <div>
@@ -139,7 +141,7 @@ export default function FormularioAplicacion({
             defaultValue={valoresPorDefecto?.orden ?? 0}
             className={`mt-1 ${CAMPO}`}
           />
-          <p className={AYUDA}>
+          <p className={AYUDA_LARGA}>
             Fija su lugar en «Otras» y en el buscador. Dentro de un módulo manda el orden del menú.
           </p>
         </div>
@@ -148,7 +150,7 @@ export default function FormularioAplicacion({
       <div className="flex flex-wrap items-center gap-3 border-t border-borde pt-5">
         <BotonEnviar
           cargando="Guardando..."
-          className="min-h-11 rounded-lg bg-naranjo px-5 py-2.5 font-condensed text-sm font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+          className="min-h-11 rounded-lg bg-naranjo px-5 py-2.5 max-lg:flex-1 font-condensed text-sm font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
         >
           {textoBoton}
         </BotonEnviar>

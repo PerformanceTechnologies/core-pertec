@@ -49,7 +49,7 @@ export default function PendientesRendirGastos({ pendientes, titulo = "Pendiente
             <ul className="flex flex-col divide-y divide-borde">
               {p.items.map((i) => (
                 <li key={i.clave}>
-                  <button type="button" disabled={pendiente} onClick={() => abrir(p, i.href, i.clave)} className="group flex w-full items-center gap-3 py-2 text-left">
+                  <button type="button" disabled={pendiente} onClick={() => abrir(p, i.href, i.clave)} className="group flex w-full items-center gap-3 py-2 text-left max-lg:min-h-12">
                     <span className="grid h-7 min-w-7 place-items-center rounded-md bg-naranjo/10 px-1.5 text-sm font-bold tabular-nums text-naranjo">{i.etiqueta ?? i.cantidad}</span>
                     <span className="min-w-0 flex-1 truncate text-sm text-tinta group-hover:text-naranjo">{i.texto}</span>
                     {abriendo === `${p.empresaSlug}:${i.clave}` ? <IconLoader2 size={15} className="animate-spin text-gris" /> : <IconArrowRight size={15} className="text-tinta/25 transition group-hover:translate-x-0.5 group-hover:text-naranjo" />}

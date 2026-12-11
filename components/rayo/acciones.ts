@@ -8,6 +8,11 @@
 import {
   IconArrowsExchange,
   IconCamera,
+  IconCar,
+  IconCoin,
+  IconContract,
+  IconId,
+  IconTruckDelivery,
   IconFileInvoice,
   IconFilePlus,
   IconMessagePlus,
@@ -43,6 +48,7 @@ export const ACCIONES_RAYO: AccionRayo[] = [
   { id: "cotizacion", nombre: "Nueva cotización", detalle: "Cotización en PDF", href: "/leads/cotizaciones/nueva", icono: IconFilePlus, tono: "bg-naranjo/12 text-naranjo", grupo: "CRM", requiere: "/leads" },
   { id: "operacion", nombre: "Mover stock", detalle: "Nueva operación de inventario", href: "/inventario/operaciones/nueva", icono: IconArrowsExchange, tono: "bg-ok/12 text-ok", grupo: "Inventario", requiere: "/inventario" },
   { id: "muro", nombre: "Publicar en el Muro", detalle: "Para todo el equipo", href: "/muro", icono: IconMessagePlus, tono: "bg-naranjo/12 text-naranjo", grupo: "Equipo", sinInvitados: true },
+  { id: "contrato", nombre: "Nuevo contrato", detalle: "Con su carpeta de arranque", href: "/contratos/nuevo", icono: IconContract, tono: "bg-info/12 text-info", grupo: "Contratos", requiere: "/contratos", soloAdmin: true },
   { id: "usuario", nombre: "Nuevo usuario", detalle: "Dar acceso al Core", href: "/usuarios/nuevo", icono: IconUsers, tono: "bg-gris/15 text-gris", grupo: "Administración", soloAdmin: true },
 ];
 
@@ -60,13 +66,33 @@ const CONTEXTOS: { prefijos: string[]; donde: string; ids: string[] }[] = [
   { prefijos: ["/finanzas", "/gestion-financiera"], donde: "Finanzas", ids: ["factura", "compra", "escanear"] },
   { prefijos: ["/leads", "/cotizador", "/ofertas"], donde: "CRM", ids: ["cotizacion", "lead"] },
   { prefijos: ["/inventario", "/flota", "/valorizacion-historica"], donde: "Inventario", ids: ["operacion", "compra"] },
+  { prefijos: ["/contratos"], donde: "Contratos", ids: ["contrato"] },
   { prefijos: ["/muro"], donde: "el Muro", ids: ["muro"] },
   { prefijos: ["/usuarios", "/aplicaciones"], donde: "Administración", ids: ["usuario"] },
 ];
 
-export function contextoDeRuta(ruta: string): { donde: string; ids: string[] } | null {
+/**
+ * Las acciones de ADENTRO de un contrato: dependen de cuál está abierto, así que no van en la lista
+ * fija (ni se pueden fijar). La página de destino revisa el permiso de la persona en ese contrato.
+ */
+function accionesDelContrato(slug: string): AccionRayo[] {
+  const base = `/contratos/${slug}`;
+  return [
+    { id: "acreditar", nombre: "Acreditar persona", detalle: "Nueva acreditación en este contrato", href: `${base}/acreditacion/nueva`, icono: IconId, tono: "bg-info/12 text-info", grupo: "Contrato" },
+    { id: "acreditar-vehiculo", nombre: "Acreditar vehículo", detalle: "Nuevo vehículo en este contrato", href: `${base}/acreditacion-vehiculos/nueva`, icono: IconCar, tono: "bg-teal/12 text-teal", grupo: "Contrato" },
+    { id: "logistica", nombre: "Registrar logística", detalle: "Pasajes, alojamiento, traslados", href: `${base}/logistica/nueva`, icono: IconTruckDelivery, tono: "bg-ok/12 text-ok", grupo: "Contrato" },
+    { id: "gasto-arranque", nombre: "Gasto de arranque", detalle: "Anotar un gasto del contrato", href: `${base}/gastos-arranque/nueva`, icono: IconCoin, tono: "bg-aviso/12 text-aviso", grupo: "Contrato" },
+  ];
+}
+
+/** Lo de la pantalla: `ids` de la lista fija y `propias` (las que dependen de la ruta, como las del contrato). */
+export function contextoDeRuta(ruta: string): { donde: string; ids: string[]; propias: AccionRayo[] } | null {
+  const partes = decodeURIComponent(ruta).split("/");
+  if (partes[1] === "contratos" && partes[2] && partes[2] !== "nuevo") {
+    return { donde: "este contrato", ids: [], propias: accionesDelContrato(partes[2]) };
+  }
   const c = CONTEXTOS.find((x) => x.prefijos.some((p) => ruta === p || ruta.startsWith(`${p}/`)));
-  return c ? { donde: c.donde, ids: c.ids } : null;
+  return c ? { donde: c.donde, ids: c.ids, propias: [] } : null;
 }
 
 /** Las fijadas por omisión: los tres atajos de siempre. */

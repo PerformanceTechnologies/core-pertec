@@ -204,7 +204,7 @@ export default function SubirDocumento({
 
         <div className="flex items-center justify-end gap-3">
           {avance !== null && <span className="text-sm text-gris">Subiendo… {avance}%</span>}
-          <button type="button" className={BOTON_PRIMARIO} disabled={avance !== null} onClick={subir}>
+          <button type="button" className={`${BOTON_PRIMARIO} max-lg:min-h-11 max-lg:flex-1 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-2`} disabled={avance !== null} onClick={subir}>
             {reemplaza ? <IconRefresh size={17} stroke={1.75} /> : <IconFileUpload size={17} stroke={1.75} />}
             {reemplaza ? "Renovar" : "Subir"}
           </button>

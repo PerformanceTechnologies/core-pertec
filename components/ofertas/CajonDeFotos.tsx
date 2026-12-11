@@ -125,7 +125,7 @@ export default function CajonDeFotos({
                 : "todas ubicadas")}
         </span>
       </div>
-      <p className="mt-0.5 text-[11px] text-pretty text-tinta/45">
+      <p className="mt-0.5 text-[11px] text-pretty text-tinta/45 max-lg:hidden">
         {imagenes.length === 0
           ? "Agrega las fotos del trabajo y después arrastra cada una hasta la sección del documento donde va."
           : "Arrastra una hasta la sección del documento donde va —o hasta la línea de firma o el hueco de logo del encabezado, según qué sea— y sacala con la × de cada foto. Podés soltar archivos acá o sobre el documento."}
@@ -133,7 +133,7 @@ export default function CajonDeFotos({
       {/* Arrastrar es de mouse: en una pantalla táctil no hay gesto equivalente en la
           web sin reescribir el arrastre a mano. En vez de dejar un cajón que no
           responde, se dice dónde está el camino que sí funciona. */}
-      <p className="mt-1.5 text-[11px] text-pretty text-tinta/45 sm:hidden">
+      <p className="mt-1.5 text-[11px] text-pretty text-tinta/45 lg:hidden">
         Desde un teléfono el arrastre no funciona: ubicalas con el desplegable de cada foto, en{" "}
         <span className="font-medium text-tinta/65">Imágenes del documento</span>.
       </p>
@@ -174,7 +174,7 @@ export default function CajonDeFotos({
                 disabled={subiendo !== null}
                 title="Quitar esta foto de la oferta"
                 aria-label="Quitar esta foto de la oferta"
-                className="absolute right-1 top-1 z-10 flex h-4 w-4 items-center justify-center rounded-full border border-borde bg-superficie/95 text-[10px] font-bold leading-none text-tinta/50 opacity-100 transition hover:border-red-500/60 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 sm:opacity-0 sm:group-hover/foto:opacity-100 sm:focus-visible:opacity-100"
+                className="absolute right-1 top-1 z-10 flex h-4 w-4 max-lg:size-8 max-lg:text-sm items-center justify-center rounded-full border border-borde bg-superficie/95 text-[10px] font-bold leading-none text-tinta/50 opacity-100 transition hover:border-red-500/60 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 sm:opacity-0 sm:group-hover/foto:opacity-100 sm:focus-visible:opacity-100"
               >
                 ×
               </button>
@@ -223,7 +223,7 @@ export default function CajonDeFotos({
         type="button"
         onClick={() => entrada.current?.click()}
         disabled={subiendo !== null}
-        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-borde bg-crema/40 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-tinta/55 transition hover:border-naranjo/60 hover:bg-naranjo/[0.04] hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
+        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 max-lg:min-h-11 rounded-lg border border-dashed border-borde bg-crema/40 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-tinta/55 transition hover:border-naranjo/60 hover:bg-naranjo/[0.04] hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
       >
         {subiendo ? (
           <RuedaCarga />

@@ -192,7 +192,7 @@ export default function BotonEnviarDte({ fuente, variante = "secundario", abrirA
           <IconSend size={14} /> Enviar
         </button>
       ) : (
-        <button type="button" onClick={() => setAbierta(true)} className={variante === "primario" ? BOTON_PRIMARIO : BOTON_SEC}>
+        <button type="button" onClick={() => setAbierta(true)} className={variante === "primario" ? `${BOTON_PRIMARIO} max-lg:min-h-11 max-lg:flex-1` : BOTON_SEC}>
           <IconSend size={15} /> Enviar al cliente
         </button>
       )}

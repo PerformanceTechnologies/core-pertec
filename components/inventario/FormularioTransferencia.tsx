@@ -141,7 +141,7 @@ export default function FormularioTransferencia({
           <button
             type="button"
             onClick={() => setPaso(1)}
-            className="rounded-lg border border-borde px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+            className="rounded-lg border border-borde px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
           >
             Cambiar tipo
           </button>
@@ -154,7 +154,7 @@ export default function FormularioTransferencia({
           {grupos.map((g) => (
             <section key={g.clase}>
               <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gris">
-                {ETIQUETA_CLASE[g.clase]} <span className="font-normal normal-case tracking-normal text-gris-suave">· {AYUDA_CLASE[g.clase]}</span>
+                {ETIQUETA_CLASE[g.clase]} <span className="font-normal normal-case tracking-normal text-gris-suave max-lg:hidden">· {AYUDA_CLASE[g.clase]}</span>
               </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {g.tipos.map((t) => (
@@ -184,7 +184,7 @@ export default function FormularioTransferencia({
 
       {/* ── Paso 2: productos ── */}
       {paso === 2 && tipo && (
-        <section className={`${TARJETA} space-y-5 p-5`}>
+        <section className={`${TARJETA} space-y-5 p-5 max-lg:p-4`}>
           <label className="block max-w-md">
             <span className="mb-1 block text-xs font-semibold text-gris">{etiquetaContraparte} <span className="font-normal text-gris-suave">(opcional)</span></span>
             <input value={contraparte} onChange={(e) => setContraparte(e.target.value)} className={CAMPO} placeholder={esRecepcion ? "Ej: Proveedor SpA" : "Ej: Faena Calama"} />
@@ -200,12 +200,12 @@ export default function FormularioTransferencia({
                 <div key={i} className="rounded-xl border border-borde p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-borde/60 text-xs font-bold text-gris">{i + 1}</span>
-                    <select value={l.productoId} onChange={(e) => cambiarLinea(i, "productoId", e.target.value)} className={`${CAMPO} min-w-48 flex-1`}>
+                    <select value={l.productoId} onChange={(e) => cambiarLinea(i, "productoId", e.target.value)} className={`${CAMPO} min-w-48 flex-1 max-lg:min-w-0`}>
                       <option value="">— Elige un producto —</option>
                       {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                     </select>
                     {lotes.length > 0 && (
-                      <select value={l.loteId} onChange={(e) => cambiarLinea(i, "loteId", e.target.value)} className={`${CAMPO} w-40`}>
+                      <select value={l.loteId} onChange={(e) => cambiarLinea(i, "loteId", e.target.value)} className={`${CAMPO} w-40 max-lg:basis-full`}>
                         <option value="">— Lote —</option>
                         {lotes.map((lo) => <option key={lo.id} value={lo.id}>{lo.nombre}</option>)}
                       </select>
@@ -214,7 +214,7 @@ export default function FormularioTransferencia({
                       value={l.cantidad}
                       onChange={(e) => cambiarLinea(i, "cantidad", e.target.value)}
                       type="number" min="0" step="0.001" placeholder="Cantidad"
-                      className={`${CAMPO} w-32 ${excede ? "border-amber-400" : ""}`}
+                      className={`${CAMPO} w-32 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1 ${excede ? "border-amber-400" : ""}`}
                     />
                     {esRecepcion && (
                       <input
@@ -222,7 +222,7 @@ export default function FormularioTransferencia({
                         onChange={(e) => cambiarLinea(i, "costo", e.target.value)}
                         type="number" min="0" step="1" placeholder="Costo unit. $"
                         title="Costo de compra por unidad: actualiza el costo promedio del producto"
-                        className={`${CAMPO} w-36`}
+                        className={`${CAMPO} w-36 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1`}
                       />
                     )}
                     <button type="button" onClick={() => quitar(i)} className="grid h-11 w-10 place-items-center rounded-lg text-gris-suave transition hover:text-rose-500" title="Quitar">
@@ -230,7 +230,7 @@ export default function FormularioTransferencia({
                     </button>
                   </div>
                   {disp !== null && (
-                    <p className={`mt-2 pl-9 text-xs ${excede ? "font-semibold text-amber-600" : "text-gris"}`}>
+                    <p className={`mt-2 pl-9 max-lg:pl-0 text-xs ${excede ? "font-semibold text-amber-600" : "text-gris"}`}>
                       Disponible en {nombreUbi.get(tipo.ubicacionOrigenId ?? "")}: {formatearCantidad(disp)} {producto.get(l.productoId)?.unidadAbrev}
                       {excede && " · no alcanza, quedará esperando stock"}
                     </p>
@@ -238,7 +238,7 @@ export default function FormularioTransferencia({
                 </div>
               );
             })}
-            <button type="button" onClick={agregar} className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-cian hover:underline">
+            <button type="button" onClick={agregar} className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-cian hover:underline max-lg:min-h-11">
               <IconPlus size={16} /> Agregar otro producto
             </button>
           </div>
@@ -250,11 +250,11 @@ export default function FormularioTransferencia({
 
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-          <div className="flex flex-wrap justify-between gap-2 border-t border-borde pt-4">
-            <button type="button" onClick={() => setPaso(1)} className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50">
+          <div className="flex flex-wrap justify-between gap-2 border-t border-borde pt-4 max-lg:[&>*]:flex-1">
+            <button type="button" onClick={() => setPaso(1)} className="inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50">
               <IconArrowLeft size={15} /> Atrás
             </button>
-            <button type="button" onClick={aRevisar} className="inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave">
+            <button type="button" onClick={aRevisar} className="inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave">
               Revisar <IconArrowRight size={15} />
             </button>
           </div>
@@ -263,14 +263,32 @@ export default function FormularioTransferencia({
 
       {/* ── Paso 3: revisar ── */}
       {paso === 3 && tipo && (
-        <form action={crear} className={`${TARJETA} space-y-5 p-5`}>
+        <form action={crear} className={`${TARJETA} space-y-5 p-5 max-lg:p-4`}>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div><dt className="text-xs text-gris">Tipo</dt><dd className="font-semibold text-tinta">{tipo.nombre}</dd></div>
             <div><dt className="text-xs text-gris">{etiquetaContraparte}</dt><dd className="font-semibold text-tinta">{contraparte || "—"}</dd></div>
             <div><dt className="text-xs text-gris">Nota</dt><dd className="text-tinta">{nota || "—"}</dd></div>
           </dl>
 
-          <div className="overflow-hidden rounded-xl border border-borde">
+          {/* Celular: un producto por fila, cantidad a la derecha. */}
+          <ul className="divide-y divide-borde rounded-xl border border-borde lg:hidden">
+            {validas.map((l, i) => (
+              <li key={i} className="flex items-start justify-between gap-3 px-3.5 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate text-tinta">{producto.get(l.productoId)?.nombre}</span>
+                  {(l.loteId || (esRecepcion && l.costo)) && (
+                    <span className="block text-xs text-gris">
+                      {l.loteId ? `Lote ${lotesPorProducto[l.productoId]?.find((x) => x.id === l.loteId)?.nombre ?? ""}` : ""}
+                      {l.loteId && esRecepcion && l.costo ? " · " : ""}
+                      {esRecepcion && l.costo ? `$${Number(l.costo).toLocaleString("es-CL")} c/u` : ""}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums text-tinta">{formatearCantidad(Number(l.cantidad))} {producto.get(l.productoId)?.unidadAbrev}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="overflow-hidden rounded-xl border border-borde max-lg:hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-borde bg-borde/30 text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
@@ -309,8 +327,8 @@ export default function FormularioTransferencia({
 
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-          <div className="flex flex-wrap justify-between gap-2 border-t border-borde pt-4">
-            <button type="button" onClick={() => setPaso(2)} className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50">
+          <div className="flex flex-wrap justify-between gap-2 border-t border-borde pt-4 max-lg:[&>*]:flex-1">
+            <button type="button" onClick={() => setPaso(2)} className="inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50">
               <IconArrowLeft size={15} /> Editar productos
             </button>
             <BotonGuardar pendiente={pendiente} cargando="Creando…">Crear operación</BotonGuardar>
