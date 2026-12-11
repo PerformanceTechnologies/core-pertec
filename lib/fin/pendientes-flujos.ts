@@ -58,8 +58,8 @@ export async function pendientesDeFinanzas(usuario: UsuarioConAcceso): Promise<P
           sumar("compras_recepcion", "recepcion", "Compras por recibir conforme", compras(["Esperar recepción conforme"]), RUTA_COMPRAS);
           sumar("compras_recepcion", "diferencia", "Facturas con diferencia contra la OC", compras(["Revisar diferencia con la OC"]), RUTA_COMPRAS);
           sumar("compras_pagador", "pagos", "Facturas por programar o pagar", compras(["Programar pago", "Vencida: programar pago ya"]), RUTA_COMPRAS);
-          sumar("ventas_facturador", "facturar", "Hitos listos para facturar", hitos("Lista para facturar"), RUTA_VENTAS);
-          sumar("ventas_cobrador", "cobranza", "Facturas vencidas por cobrar", hitos("Vencida"), RUTA_VENTAS);
+          sumar("ventas_facturador", "facturar", "Hitos listos para facturar", hitos("Lista para facturar"), `${RUTA_VENTAS}?etapa=${encodeURIComponent("Lista para facturar")}`);
+          sumar("ventas_cobrador", "cobranza", "Facturas vencidas por cobrar", hitos("Vencida"), `${RUTA_VENTAS}?etapa=Vencida`);
           sumar("tesoreria_conciliador", "banco", "Movimientos del banco por aclarar", v.movimientos.filter((m) => m.estado === "Por aclarar").length, `${RUTA_FIN}/tesoreria`);
           return items.length ? { empresa: empresa.nombre, empresaSlug: empresa.slug, esActiva: empresa.id === activa?.id, items } : null;
         }),

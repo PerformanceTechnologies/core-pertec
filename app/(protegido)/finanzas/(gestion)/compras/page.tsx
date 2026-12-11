@@ -9,7 +9,9 @@ import { DTE_CORTO } from "@/lib/fin/modelo";
 import { anularPagoAction, registrarFacturaCompraAction, registrarPagoAction } from "@/app/(protegido)/gestion-financiera/acciones-compras";
 import { Banda, Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ComboContacto, ConVentana, FormAccion, SubirAdjunto } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import MasAcciones from "@/components/fin/MasAcciones";
 import TablaCompras, { type HolguraCompra } from "@/components/fin/TablaCompras";
 import ListaRecepcion from "@/components/fin/ListaRecepcion";
 import RegistrarFacturaCompra from "@/components/fin/RegistrarFacturaCompra";
@@ -77,20 +79,40 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   );
   const pagosOrdenados = [...v.pagos].sort((a, b) => (a.estado === "programado" ? -1 : 1) - (b.estado === "programado" ? -1 : 1) || (a.fechaProgramada ?? "").localeCompare(b.fechaProgramada ?? ""));
   const facturasDelPago = (p: (typeof v.pagos)[number]) => p.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"}`).join(", ");
+  const marcarPagado = (p: (typeof v.pagos)[number]) => (
+    <ConVentana boton="Marcar pagado" titulo={`Pago ${p.numero}`} className={BOTON_SEC}>
+      {(
+        <FormAccion accion={registrarPagoAction.bind(null, p.id)} textoBoton="Marcar pagado">
+          <Campo etiqueta="Fecha real del pago"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
+          <Campo etiqueta="Referencia"><input name="referencia" className={CAMPO} /></Campo>
+        </FormAccion>
+      )}
+    </ConVentana>
+  );
   const accionesPago = (p: (typeof v.pagos)[number]) => (
     <>
-      {p.estado === "programado" && puede.compras_pagador && (
-        <ConVentana boton="Marcar pagado" titulo={`Pago ${p.numero}`} className={BOTON_SEC}>
+      {p.estado === "programado" && puede.compras_pagador && marcarPagado(p)}{" "}
+      {p.estado !== "anulado" && puede.compras_pagador && <BotonAccion accion={anularPagoAction.bind(null, p.id)} motivo={`¿Por qué se anula el pago ${p.numero}?`}>Anular</BotonAccion>}
+    </>
+  );
+  const facturaSinOc = (clase: string) => (
+        <ConVentana boton={<><IconFileInvoice size={15} /> Factura sin OC</>} titulo="Registrar factura de proveedor sin OC" descripcion="Queda como «Factura sin OC: regularizar» para que pase por aprobación y visado (o se reclame en el SII dentro del plazo)." className={clase}>
           {(
-            <FormAccion accion={registrarPagoAction.bind(null, p.id)} textoBoton="Marcar pagado">
-              <Campo etiqueta="Fecha real del pago"><input name="fecha" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
-              <Campo etiqueta="Referencia"><input name="referencia" className={CAMPO} /></Campo>
+            <FormAccion accion={registrarFacturaCompraAction} textoBoton="Registrar">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Campo etiqueta="Proveedor *"><ComboContacto name="proveedorId" opciones={proveedores} requerido /></Campo>
+                <Campo etiqueta="Proyecto"><select name="proyectoId" className={CAMPO}><option value="">General</option>{v.proyectos.filter((p) => !p.esGeneral && p.estado === "activo").map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
+                <Campo etiqueta="Folio *"><input name="folio" required className={CAMPO} /></Campo>
+                <Campo etiqueta="Tipo"><select name="tipoDte" className={CAMPO}><option value="33">33 · Factura</option><option value="34">34 · Exenta</option></select></Campo>
+                <Campo etiqueta="Emisión *"><input name="fechaEmision" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
+                <Campo etiqueta="Recepción en el SII" ayuda={`Plazo de reclamo: ${v.p.plazoReclamoFacturaDias} días`}><input name="fechaRecepcion" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
+                <Campo etiqueta="Neto"><input name="neto" className={CAMPO} /></Campo>
+                <Campo etiqueta="IVA" ayuda="Vacío = se calcula"><input name="iva" className={CAMPO} /></Campo>
+                <Campo etiqueta="Qué se compró" className="sm:col-span-2"><input name="descripcion" className={CAMPO} /></Campo>
+              </div>
             </FormAccion>
           )}
         </ConVentana>
-      )}{" "}
-      {p.estado !== "anulado" && puede.compras_pagador && <BotonAccion accion={anularPagoAction.bind(null, p.id)} motivo={`¿Por qué se anula el pago ${p.numero}?`}>Anular</BotonAccion>}
-    </>
   );
   const FILTROS_PAGO: [FiltroPago, string][] = [["todas", "Todas"], ...(puedeConciliar ? ([["sugerencia", "Con sugerencia"]] as [FiltroPago, string][]) : []), ["abiertas", "Sin pagar"], ["por_ligar", "Por ligar al banco"], ["pagadas", "Pagadas"]];
 
@@ -192,25 +214,16 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
           <form className="min-w-[12rem] flex-1 basis-full sm:max-w-xs sm:basis-auto"><input name="q" defaultValue={sp.q} placeholder="Buscar compra, proveedor, OC o folio…" title="Busca por código, proveedor, proyecto, OC o folio" className={`${CAMPO} min-h-9! py-1! text-[13px]`} /></form>
         ) : null}
         <span className="flex-1" />
-        <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={BOTON_SEC}><IconFileSearch size={15} /> Solicitar cotización</Link>
-        <ConVentana boton={<><IconFileInvoice size={15} /> Factura sin OC</>} titulo="Registrar factura de proveedor sin OC" descripcion="Queda como «Factura sin OC: regularizar» para que pase por aprobación y visado (o se reclame en el SII dentro del plazo)." className={BOTON_SEC}>
-          {(
-            <FormAccion accion={registrarFacturaCompraAction} textoBoton="Registrar">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Campo etiqueta="Proveedor *"><ComboContacto name="proveedorId" opciones={proveedores} requerido /></Campo>
-                <Campo etiqueta="Proyecto"><select name="proyectoId" className={CAMPO}><option value="">General</option>{v.proyectos.filter((p) => !p.esGeneral && p.estado === "activo").map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
-                <Campo etiqueta="Folio *"><input name="folio" required className={CAMPO} /></Campo>
-                <Campo etiqueta="Tipo"><select name="tipoDte" className={CAMPO}><option value="33">33 · Factura</option><option value="34">34 · Exenta</option></select></Campo>
-                <Campo etiqueta="Emisión *"><input name="fechaEmision" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
-                <Campo etiqueta="Recepción en el SII" ayuda={`Plazo de reclamo: ${v.p.plazoReclamoFacturaDias} días`}><input name="fechaRecepcion" type="date" defaultValue={v.hoy} className={CAMPO} /></Campo>
-                <Campo etiqueta="Neto"><input name="neto" className={CAMPO} /></Campo>
-                <Campo etiqueta="IVA" ayuda="Vacío = se calcula"><input name="iva" className={CAMPO} /></Campo>
-                <Campo etiqueta="Qué se compró" className="sm:col-span-2"><input name="descripcion" className={CAMPO} /></Campo>
-              </div>
-            </FormAccion>
-          )}
-        </ConVentana>
-        <Link href={`${RUTA_COMPRAS}/nueva`} className={BOTON}><IconPlus size={15} /> Nueva solicitud</Link>
+        {/* Pantalla grande: los secundarios a la vista. Celular: en «Opciones», y a la vista solo «Nueva solicitud». */}
+        <span className="flex flex-wrap items-center gap-2 max-lg:hidden">
+          <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={BOTON_SEC}><IconFileSearch size={15} /> Solicitar cotización</Link>
+          {facturaSinOc(BOTON_SEC)}
+        </span>
+        <MenuOpciones className="shrink-0 lg:hidden">
+          <Link href={`${RUTA_VENTAS}/solicitar-cotizacion`} className={ITEM_MENU}><IconFileSearch size={15} className="text-gris" /> Solicitar cotización</Link>
+          {facturaSinOc(ITEM_MENU)}
+        </MenuOpciones>
+        <Link href={`${RUTA_COMPRAS}/nueva`} className={`${BOTON} max-lg:flex-1 max-lg:justify-center`}><IconPlus size={15} /> Nueva solicitud</Link>
       </div>
 
       {["todas", "aprobar", "visar", "mias"].includes(ver) && (
@@ -221,7 +234,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
             <TablaCompras compras={lista} cuentas={cuentas} hoy={v.hoy} holguras={holguras} modo={ver === "mias" ? "todas" : (ver as "todas" | "aprobar" | "visar")} puede={puede} esAdmin={ctx.usuario.rol === "admin"} resumenes={resumenes} />
           )}
           {ver === "todas" && lista.length > 0 && (
-            <p className="text-[11px] text-gris">Para adjuntar la cotización del proveedor o la guía, ábrela en «Facturas recibidas» o usa el botón de la fila. Imprimir la OC: formato en diseño.</p>
+            <p className="text-[11px] text-gris max-lg:hidden">Para adjuntar la cotización del proveedor o la guía, ábrela en «Facturas recibidas» o usa el botón de la fila. Imprimir la OC: formato en diseño.</p>
           )}
         </>
       )}
@@ -264,7 +277,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
               </Link>
             ))}
           </div>
-          {/* Celular: una tarjeta por factura, con su pago y sus adjuntos. */}
+          {/* Celular: una tarjeta por factura. Quién, cuánto, cuándo vence y cómo va el pago; adjuntos en «⋯». */}
           <ul className="space-y-2.5 lg:hidden">
             {recibidasVista.map((d) => {
               const compra = v.compras.find((c) => d.compraIds.includes(c.id));
@@ -273,24 +286,22 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
               const reclamo = reclamoSii(d, sinOc);
               return (
                 <li key={d.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${d.estado === "anulado" ? "opacity-50" : ""}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 font-semibold text-tinta">
-                      <span className="rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold">{DTE_CORTO[d.tipoDte] ?? d.tipoDte}</span> {d.folio} · <span className="font-normal">{d.razonSocial}</span>
-                    </p>
-                    <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={d.total} /></span>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-semibold text-tinta">{d.razonSocial}</p>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={d.total} /></span>
                   </div>
-                  <p className="text-[11px] text-gris">{fechaCl(d.fechaEmision)} · vence {fechaCl(d.fechaVencimiento)}{compra && <> · {compra.codigo}</>}</p>
+                  <p className="mt-0.5 text-xs text-gris">{DTE_CORTO[d.tipoDte] ?? d.tipoDte} N° {d.folio} · vence {fechaCl(d.fechaVencimiento)}</p>
                   {(sinOc || reclamo) && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                       {sinOc && <Chip texto="Sin OC" tono="bg-rose-500/12 text-alerta" />}
                       {reclamo}
-                    </div>
+                    </p>
                   )}
-                  <div className="mt-2.5 border-t border-borde pt-2.5 text-xs">
-                    <p className="flex min-h-8 items-center text-gris">{d.saldo > 0 ? <>Saldo <strong className="ml-1 text-tinta">{clp(d.saldo)}</strong></> : <span className="text-ok">Pagada</span>}</p>
-                    {fila && <div className="mt-1"><PagoDeFactura fila={fila} puedeConciliar={puedeConciliar} /></div>}
-                    <div className="mt-2 flex flex-wrap justify-end gap-2">{adjuntosRecibida(d, compra)}</div>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="min-w-0 flex-1 text-xs">{d.saldo > 0 ? <span className="font-semibold text-tinta">Falta {clp(d.saldo)}</span> : <span className="font-semibold text-ok">Pagada ✓</span>}</span>
+                    <MasAcciones>{adjuntosRecibida(d, compra)}</MasAcciones>
                   </div>
+                  {fila && <div className="mt-2.5 border-t border-borde pt-2.5 text-xs"><PagoDeFactura fila={fila} puedeConciliar={puedeConciliar} /></div>}
                 </li>
               );
             })}
@@ -328,20 +339,21 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
 
       {ver === "pagos" && (
         <>
-          {/* Celular: una tarjeta por pago. */}
+          {/* Celular: una tarjeta por pago. Quién, cuánto, cuándo; «Marcar pagado» a la vista y anular en «⋯». */}
           <ul className="space-y-2.5 lg:hidden">
             {pagosOrdenados.map((p) => (
               <li key={p.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${p.estado === "anulado" ? "opacity-50" : ""}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 font-semibold text-tinta">{p.numero} · <span className="font-normal">{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</span></p>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={p.monto} /></span>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={p.monto} /></span>
                 </div>
-                <p className="text-[11px] text-gris">{p.medio}{facturasDelPago(p) && <> · {facturasDelPago(p)}</>}</p>
-                <div className="mt-2.5 flex min-h-8 flex-wrap items-center justify-between gap-2 border-t border-borde pt-2.5 text-xs">
-                  <span>
-                    {p.estado === "pagado" ? <span className="text-ok">Pagado el {fechaCl(p.fechaPago)}</span> : <><Chip texto={p.estado === "anulado" ? "Anulado" : "Programado"} tono={p.estado === "anulado" ? "bg-slate-500/10 text-slate-500" : "bg-sky-500/10 text-info"} /> <span className="text-gris">para el {fechaCl(p.fechaProgramada)}</span></>}
+                <p className="mt-0.5 text-xs text-gris">{facturasDelPago(p) || p.numero} · {p.medio}</p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="min-w-0 flex-1 text-xs">
+                    {p.estado === "pagado" ? <span className="font-semibold text-ok">Pagado el {fechaCl(p.fechaPago)} ✓</span> : p.estado === "anulado" ? <span className="text-gris">Anulado</span> : <span className="font-semibold text-info">Programado para el {fechaCl(p.fechaProgramada)}</span>}
                   </span>
-                  <span className="flex flex-wrap justify-end gap-2 empty:hidden">{accionesPago(p)}</span>
+                  {p.estado === "programado" && puede.compras_pagador && marcarPagado(p)}
+                  {p.estado !== "anulado" && puede.compras_pagador && <MasAcciones><BotonAccion accion={anularPagoAction.bind(null, p.id)} motivo={`¿Por qué se anula el pago ${p.numero}?`}>Anular pago</BotonAccion></MasAcciones>}
                 </div>
               </li>
             ))}

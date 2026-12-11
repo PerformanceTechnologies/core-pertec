@@ -9,6 +9,7 @@ import { Banda, Chip, Monto, Pestanas, TD, TH, TONO_ETAPA, Vacio } from "@/compo
 import { BotonAccion, Campo, ComboContacto, ConVentana, FormAccion, SubirAdjunto } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
+import MasAcciones from "@/components/fin/MasAcciones";
 import TablaHitos from "@/components/fin/TablaHitos";
 import FormCobro from "@/components/fin/FormCobro";
 
@@ -25,10 +26,20 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
   const activos = v.hitos.filter((h) => !h.anulado);
   const enEtapa = (e: EtapaHito) => activos.filter((h) => h.etapa === e).length;
   const emitidos = v.documentos.filter((d) => d.direccion === "emitido").sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
-  // Lo mismo en la tabla (pantallas grandes) y en las tarjetas (celular): una sola definición.
+  // Lo mismo en la tabla (pantallas grandes) y en las tarjetas (celular): una sola definición. En la tarjeta queda a la
+  // vista la principal (el DTE o su PDF) y el resto va en «⋯»; la tabla las muestra todas, como siempre.
+  const principalEmitido = (d: (typeof emitidos)[number]) =>
+    emisionDe.has(d.id) ? <Link href={`/finanzas/facturacion/${emisionDe.get(d.id)}`} className={BOTON_SEC}>Ver DTE</Link> : <SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />;
+  const secundariasEmitido = (d: (typeof emitidos)[number]) =>
+    d.estado !== "vigente" ? null : (
+      <>
+        {[33, 34].includes(d.tipoDte) && <Link href={`/finanzas/facturacion/nuevo?tipo=61&ref=${d.id}`} className={BOTON_SEC} title="Emitir nota de crédito electrónica">Nota de crédito</Link>}{" "}
+        <BotonAccion accion={anularDocumentoAction.bind(null, d.id)} motivo={`¿Por qué se anula el documento ${d.folio}?`}>Anular</BotonAccion>
+      </>
+    );
   const accionesEmitido = (d: (typeof emitidos)[number]) => (
     <>
-      {emisionDe.has(d.id) ? <Link href={`/finanzas/facturacion/${emisionDe.get(d.id)}`} className={BOTON_SEC}>Ver DTE</Link> : <SubirAdjunto entidadTipo="documento" entidadId={d.id} tipo="factura_pdf" texto="PDF/XML" />}{" "}
+      {principalEmitido(d)}{" "}
       {d.estado === "vigente" && [33, 34].includes(d.tipoDte) && <Link href={`/finanzas/facturacion/nuevo?tipo=61&ref=${d.id}`} className={BOTON_SEC} title="Emitir nota de crédito electrónica">NC</Link>}{" "}
       {d.estado === "vigente" && <BotonAccion accion={anularDocumentoAction.bind(null, d.id)} motivo={`¿Por qué se anula el documento ${d.folio}?`}>Anular</BotonAccion>}
     </>
@@ -110,8 +121,8 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
 
       {ver === "hitos" && (
         <>
-          {/* Barra de etapas: clic = filtro */}
-          <div className="flex flex-wrap gap-1.5">
+          {/* Barra de etapas: clic = filtro. En el celular, una sola fila que se desliza. */}
+          <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:[scrollbar-width:none] max-lg:[&>*]:shrink-0">
             <Link href={`${RUTA_VENTAS}`} scroll={false} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${!sp.etapa && !sp.sinFecha ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:text-tinta"}`}>Todas · {activos.length}</Link>
             {ETAPAS_HITO.map((e) => {
               const xs = activos.filter((h) => h.etapa === e);
@@ -166,32 +177,25 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
             <Vacio titulo="No hay facturas emitidas" texto="Se registran desde los hitos «Lista para facturar»: márcalos y usa «Registrar factura»." icono={<IconReceipt2 size={24} stroke={1.6} />}><Link href={`${RUTA_VENTAS}?etapa=Lista para facturar`} className={BOTON_SEC}>Ver lo listo para facturar</Link></Vacio>
           ) : (
             <>
-            {/* Celular: una tarjeta por documento (la tabla de abajo queda para pantallas grandes). */}
+            {/* Celular: una tarjeta por documento. Quién, cuánto, cuándo vence y cuánto falta; una acción a la vista. */}
             <ul className="space-y-2.5 lg:hidden">
               {emitidos.map((d) => {
-                const hitos = v.hitos.filter((h) => d.hitoIds.includes(h.id)).map((h) => h.codigo).join(", ");
                 const sinSaldo = [61, 52].includes(d.tipoDte) || (d.tipoDte === 56 && d.documentoReferenciadoId);
                 return (
                   <li key={d.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${d.estado === "anulado" ? "opacity-50" : ""}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 font-semibold text-tinta">
-                        <span className="rounded bg-tinta/[0.06] px-1.5 py-0.5 text-[10px] font-bold" title={TIPOS_DTE[d.tipoDte]}>{DTE_CORTO[d.tipoDte] ?? d.tipoDte}</span> {d.folio} · <span className="font-normal">{d.razonSocial ?? "—"}</span>
-                      </p>
-                      <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={d.tipoDte === 61 ? -d.total : d.total} /></span>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 truncate font-semibold text-tinta">{d.razonSocial ?? "—"}</p>
+                      <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={d.tipoDte === 61 ? -d.total : d.total} /></span>
                     </div>
-                    <p className="text-[11px] text-gris">{fechaCl(d.fechaEmision)}{d.fechaVencimiento && <> · vence {fechaCl(d.fechaVencimiento)}</>}{hitos && <> · {hitos}</>}</p>
-                    {(d.cedido || d.estado === "anulado" || d.referencias) && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {d.cedido && <Chip texto="Cedida" tono="bg-violet-500/10 text-violet-700" />}
-                        {d.estado === "anulado" && <Chip texto="Anulada" tono="bg-slate-500/10 text-slate-500" />}
-                        {d.referencias && <span className="text-[11px] text-gris">{d.referencias}</span>}
-                      </div>
-                    )}
-                    <div className="mt-2.5 border-t border-borde pt-2.5 text-xs">
-                      <p className="flex min-h-8 items-center text-gris">
-                        {sinSaldo ? "Sin saldo" : d.saldo > 0 ? <>Saldo <strong className="ml-1 text-tinta">{clp(d.saldo)}</strong></> : <span className="text-ok">Pagada</span>}
-                      </p>
-                      <div className="mt-1 flex flex-wrap justify-end gap-2 empty:hidden">{accionesEmitido(d)}</div>
+                    <p className="mt-0.5 text-xs text-gris">
+                      {DTE_CORTO[d.tipoDte] ?? d.tipoDte} N° {d.folio} · {d.fechaVencimiento ? <>vence {fechaCl(d.fechaVencimiento)}</> : fechaCl(d.fechaEmision)}
+                    </p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <span className="min-w-0 flex-1 text-xs">
+                        {d.estado === "anulado" ? <Chip texto="Anulada" tono="bg-slate-500/10 text-slate-500" /> : d.cedido ? <Chip texto="Cedida" tono="bg-violet-500/10 text-violet-700" /> : sinSaldo ? <span className="text-gris">Sin saldo</span> : d.saldo > 0 ? <span className="font-semibold text-tinta">Falta {clp(d.saldo)}</span> : <span className="font-semibold text-ok">Pagada ✓</span>}
+                      </span>
+                      {principalEmitido(d)}
+                      {d.estado === "vigente" && <MasAcciones>{secundariasEmitido(d)}</MasAcciones>}
                     </div>
                   </li>
                 );
@@ -229,18 +233,19 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
           <ul className="space-y-2.5 lg:hidden">
             {cobros.map((c) => (
               <li key={c.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${c.estado === "anulado" ? "opacity-50" : ""}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 font-semibold text-tinta">{c.numero} · <span className="font-normal">{c.clienteId ? v.nombreDe.get(c.clienteId) : "—"}</span></p>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={c.monto} /></span>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{c.clienteId ? v.nombreDe.get(c.clienteId) : "—"}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-ok"><Monto valor={c.monto} /></span>
                 </div>
-                <p className="text-[11px] text-gris">{fechaCl(c.fecha)} · {c.medio}{c.referencia ? ` · ${c.referencia}` : ""}</p>
-                {c.estado === "anulado" && <div className="mt-1.5"><Chip texto="Anulado" tono="bg-slate-500/10 text-slate-500" /></div>}
-                {(c.aplicaciones.length > 0 || c.estado !== "anulado") && (
-                  <div className="mt-2.5 flex min-h-8 items-center justify-between gap-2 border-t border-borde pt-2.5 text-xs">
-                    <span className="min-w-0 text-gris">{c.aplicaciones.length > 0 ? <>Facturas {aplicacionesCobro(c)}</> : "Sin facturas aplicadas"}</span>
-                    {c.estado !== "anulado" && <BotonAccion accion={anularCobroAction.bind(null, c.id)} motivo={`¿Por qué se anula el cobro ${c.numero}?`}>Anular</BotonAccion>}
-                  </div>
-                )}
+                <div className="mt-0.5 flex items-center gap-2">
+                  <p className="min-w-0 flex-1 text-xs text-gris">{fechaCl(c.fecha)} · {c.medio}{c.estado === "anulado" ? " · anulado" : ""}</p>
+                  {c.estado !== "anulado" && (
+                    <MasAcciones>
+                      {c.aplicaciones.length > 0 && <p className="px-1 text-xs text-gris">Facturas: {aplicacionesCobro(c)}</p>}
+                      <BotonAccion accion={anularCobroAction.bind(null, c.id)} motivo={`¿Por qué se anula el cobro ${c.numero}?`}>Anular cobro</BotonAccion>
+                    </MasAcciones>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -264,7 +269,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
           </>
         )
       )}
-      <p className="text-[11px] text-gris-suave">
+      <p className="text-[11px] text-gris-suave max-lg:hidden">
         Para facturar: marca los hitos «Lista para facturar» y usa <span className="font-semibold">Emitir factura electrónica</span>. Notas, guías, recibidos y cesión: <Link href="/finanzas/facturacion" className="font-semibold text-naranjo">Facturación electrónica</Link>.
       </p>
     </div>

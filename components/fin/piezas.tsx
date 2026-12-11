@@ -168,12 +168,19 @@ const ICONO_BANDA: [RegExp, Icon, TonoIcono][] = [
   [/remuner|sueldo/i, IconUserDollar, "verde"],
 ];
 
+/**
+ * En el celular la banda se queda con lo esencial: la etiqueta, la cifra grande y las de apoyo en UNA fila que se
+ * desliza (no una grilla de 2×2). La descripción y el proceso paso a paso se ocultan: repiten lo que ya dicen las
+ * pestañas y los filtros de la pantalla, y empujaban la lista hacia abajo. En pantallas grandes no cambia nada.
+ */
+const CIFRAS_EN_FILA = "max-lg:-mx-1 max-lg:flex max-lg:w-auto max-lg:flex-nowrap max-lg:snap-x max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-0.5 max-lg:[scrollbar-width:none] max-lg:basis-full";
+
 /** La banda de arriba de cada pantalla: una cifra grande, las de apoyo y (opcional) el proceso paso a paso. */
 export function Banda({ etiqueta, valor, bajada, detalle, cifras, pasos, children, compacta = false, densa = false }: { etiqueta: string; valor: string; bajada?: React.ReactNode; /** Líneas chicas bajo el valor (por ejemplo, el saldo de cada cuenta): así no hace falta otra tarjeta. */ detalle?: React.ReactNode; cifras?: { etiqueta: string; valor: string; detalle?: string; alerta?: boolean }[]; pasos?: PasoRecorrido[]; children?: React.ReactNode; compacta?: boolean; densa?: boolean }) {
   const [, Icono, tono] = ICONO_BANDA.find(([re]) => re.test(etiqueta)) ?? [/./, IconLayoutDashboard, "marca" as TonoIcono];
   if (compacta) return <BandaCompacta etiqueta={etiqueta} valor={valor} bajada={bajada} detalle={detalle} cifras={cifras} pasos={pasos} Icono={Icono} tono={tono} densa={densa}>{children}</BandaCompacta>;
   return (
-    <section className="relative overflow-hidden rounded-[22px] border border-borde/60 bg-superficie px-6 py-6 shadow-[0_1px_2px_rgba(23,20,17,0.04),0_14px_36px_-20px_rgba(23,20,17,0.18)] sm:px-7">
+    <section className="relative overflow-hidden rounded-[22px] border border-borde/60 bg-superficie px-6 py-6 max-lg:px-4 max-lg:py-4 shadow-[0_1px_2px_rgba(23,20,17,0.04),0_14px_36px_-20px_rgba(23,20,17,0.18)] sm:px-7">
       <span aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-naranjo/[0.07] blur-3xl" />
       <span aria-hidden className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-cian/[0.06] blur-3xl" />
       <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
@@ -182,14 +189,14 @@ export function Banda({ etiqueta, valor, bajada, detalle, cifras, pasos, childre
             <IconoTile Icono={Icono} tono={tono} />
             <p className="text-sm font-semibold text-tinta/80">{etiqueta}</p>
           </div>
-          <p className="animar-cifra mt-4 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums text-tinta">{valor}</p>
-          {bajada && <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-gris">{bajada}</p>}
+          <p className="animar-cifra mt-4 font-condensed text-5xl font-bold leading-none tracking-tight tabular-nums text-tinta max-lg:mt-2 max-lg:text-4xl">{valor}</p>
+          {bajada && <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-gris max-lg:hidden">{bajada}</p>}
           {detalle && <div className="mt-2">{detalle}</div>}
         </div>
         {cifras && cifras.length > 0 && (
-          <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <dl className={`grid grid-cols-2 gap-2.5 sm:grid-cols-4 ${CIFRAS_EN_FILA}`}>
             {cifras.map((c) => (
-              <div key={c.etiqueta} className={`min-w-[8.5rem] rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
+              <div key={c.etiqueta} className={`min-w-[8.5rem] rounded-2xl px-4 py-3 max-lg:shrink-0 transition duration-200 hover:-translate-y-0.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
                 <dt className={`text-xs font-semibold ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
                 <dd className="mt-1 font-condensed text-2xl font-bold tabular-nums text-tinta">{c.valor}</dd>
                 {c.detalle && <dd className="truncate text-[11px] text-gris">{c.detalle}</dd>}
@@ -198,7 +205,7 @@ export function Banda({ etiqueta, valor, bajada, detalle, cifras, pasos, childre
           </dl>
         )}
       </div>
-      {pasos && pasos.length > 0 && <div className="relative"><Recorrido pasos={pasos} /></div>}
+      {pasos && pasos.length > 0 && <div className="relative max-lg:hidden"><Recorrido pasos={pasos} /></div>}
       {children}
     </section>
   );
@@ -291,9 +298,9 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
             </div>
           </div>
           {cifras && cifras.length > 0 && (
-            <dl className="flex min-w-0 flex-1 flex-wrap gap-2">
+            <dl className={`flex min-w-0 flex-1 flex-wrap gap-2 ${CIFRAS_EN_FILA}`}>
               {cifras.map((c) => (
-                <div key={c.etiqueta} className={`min-w-[7.5rem] flex-1 rounded-xl px-3 py-1.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
+                <div key={c.etiqueta} className={`min-w-[7.5rem] flex-1 rounded-xl px-3 py-1.5 max-lg:shrink-0 max-lg:flex-none ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
                   <dt className={`text-[11px] font-semibold leading-snug xl:truncate ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
                   <dd className="flex flex-wrap items-baseline gap-x-1.5">
                     <span className="whitespace-nowrap font-condensed text-lg font-bold leading-tight tabular-nums text-tinta">{c.valor}</span>
@@ -304,7 +311,7 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
             </dl>
           )}
         </div>
-        {pasos && pasos.length > 0 && <Recorrido pasos={pasos} denso />}
+        {pasos && pasos.length > 0 && <div className="max-lg:hidden"><Recorrido pasos={pasos} denso /></div>}
         {children}
       </section>
     );
@@ -322,9 +329,9 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
           </div>
         </div>
         {cifras && cifras.length > 0 && (
-          <dl className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto sm:flex-1 sm:grid-cols-4">
+          <dl className={`grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto sm:flex-1 sm:grid-cols-4 ${CIFRAS_EN_FILA}`}>
             {cifras.map((c) => (
-              <div key={c.etiqueta} className={`min-w-0 rounded-xl px-3 py-1.5 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
+              <div key={c.etiqueta} className={`min-w-0 rounded-xl px-3 py-1.5 max-lg:min-w-[8.5rem] max-lg:shrink-0 ${c.alerta ? "bg-naranjo/[0.09] ring-1 ring-naranjo/25" : "bg-tinta/[0.035]"}`}>
                 <dt className={`text-[11px] font-semibold leading-snug xl:truncate ${c.alerta ? "text-naranjo" : "text-gris"}`}>{c.etiqueta}</dt>
                 {/* El valor nunca se parte; un detalle largo baja a su propia línea en vez de cortarse con «…». */}
                 <dd className="flex flex-wrap items-baseline gap-x-1.5">
@@ -336,8 +343,8 @@ function BandaCompacta({ etiqueta, valor, bajada, detalle, cifras, pasos, Icono,
           </dl>
         )}
       </div>
-      {bajada && <p className="relative mt-2 text-[11.5px] leading-snug text-gris">{bajada}</p>}
-      {pasos && pasos.length > 0 && <Recorrido pasos={pasos} compacto />}
+      {bajada && <p className="relative mt-2 text-[11.5px] leading-snug text-gris max-lg:hidden">{bajada}</p>}
+      {pasos && pasos.length > 0 && <div className="max-lg:hidden"><Recorrido pasos={pasos} compacto /></div>}
       {children}
     </section>
   );
