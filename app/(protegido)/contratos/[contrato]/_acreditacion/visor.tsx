@@ -135,7 +135,7 @@ function AvisoDeSoloLectura({
       </p>
       <Link
         href={href}
-        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-azul px-3.5 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave"
+        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-azul px-3.5 max-lg:min-h-11 max-lg:w-full max-lg:justify-center text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave"
       >
         <IconId size={15} />
         {etiqueta}
@@ -219,11 +219,11 @@ function FilaDeUnidad({
 
       <div className="flex items-center justify-end gap-3 text-xs font-bold uppercase tracking-wide">
         {unidad && (
-          <Link href={`${TEXTOS[tipo].ruta}/${unidad.id}`} className="text-azul transition hover:underline">
+          <Link href={`${TEXTOS[tipo].ruta}/${unidad.id}`} className="text-azul transition hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-1">
             Ficha
           </Link>
         )}
-        <Link href={href} prefetch={false} className="inline-flex items-center gap-0.5 text-gris transition hover:text-azul">
+        <Link href={href} prefetch={false} className="inline-flex items-center gap-0.5 text-gris transition hover:text-azul max-lg:min-h-11 max-lg:px-1">
           Archivos
           <IconChevronRight size={15} />
         </Link>
@@ -340,7 +340,7 @@ export function VistaDeAcreditacion({ tipo, esRaiz, datos, unidad, carpetas, fil
             href={urlCarpeta}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
           >
             Abrir en SharePoint
             <IconExternalLink size={14} />

@@ -161,7 +161,7 @@ export default function SelectorProyectos({
             Proyectos
             <span className="block text-tinta/40">Objetivos y avance</span>
           </h1>
-          <p className="mt-3 max-w-[52ch] text-sm font-light leading-relaxed text-pretty text-tinta/55">
+          <p className="mt-3 max-w-[52ch] text-sm font-light leading-relaxed text-pretty text-tinta/55 max-lg:hidden">
             Elige un proyecto para gestionar sus objetivos, su presupuesto y revisar su avance.
           </p>
         </div>
@@ -170,7 +170,7 @@ export default function SelectorProyectos({
           <button
             type="button"
             onClick={() => setEditando("nuevo")}
-            className="shrink-0 self-start rounded-lg bg-naranjo px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo lg:self-auto"
+            className="shrink-0 self-start rounded-lg bg-naranjo px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo lg:self-auto max-lg:min-h-11 max-lg:w-full max-lg:text-sm"
           >
             + Nuevo proyecto
           </button>
@@ -180,8 +180,8 @@ export default function SelectorProyectos({
       {/* Cinta de cifras, igual que en los otros módulos. Reemplaza al
           "N proyectos activos" que era un h2 solo, y además llena el ancho que
           quedaba vacío arriba de las tarjetas cuando hay pocos proyectos. */}
-      <dl className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-borde sm:grid-cols-3">
-        <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 sm:border-b-0 sm:border-r">
+      <dl className="mt-8 grid grid-cols-1 overflow-hidden max-lg:mt-5 max-sm:grid-cols-3 rounded-2xl border border-borde sm:grid-cols-3">
+        <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 sm:border-b-0 sm:border-r max-sm:border-b-0 max-sm:border-r max-sm:px-3 max-sm:py-3">
           <dt className="text-xs font-medium text-tinta/55">Proyectos</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-tinta sm:text-3xl">
             {proyectos ? totales.proyectos : "—"}
@@ -190,7 +190,7 @@ export default function SelectorProyectos({
             {proyectos ? `${totales.enCurso} en curso` : "Cargando…"}
           </dd>
         </div>
-        <div className="border-b border-borde bg-gris/[0.08] px-5 py-4 sm:border-b-0 sm:border-r">
+        <div className="border-b border-borde bg-gris/[0.08] px-5 py-4 sm:border-b-0 sm:border-r max-sm:border-b-0 max-sm:border-r max-sm:px-3 max-sm:py-3">
           <dt className="text-xs font-medium text-tinta/55">Objetivos cumplidos</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-teal sm:text-3xl">
             {proyectos && totales.objetivos > 0
@@ -201,7 +201,7 @@ export default function SelectorProyectos({
             {totales.hechos} de {totales.objetivos}
           </dd>
         </div>
-        <div className="bg-teal/[0.06] px-5 py-4">
+        <div className="bg-teal/[0.06] px-5 py-4 max-sm:px-3 max-sm:py-3">
           <dt className="text-xs font-medium text-tinta/55">Vencen esta semana</dt>
           <dd
             className={`mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-3xl ${
@@ -210,7 +210,7 @@ export default function SelectorProyectos({
           >
             {proyectos ? totales.vencen : "—"}
           </dd>
-          <dd className="mt-1.5 text-[11px] text-tinta/45">objetivos con plazo a 7 días</dd>
+          <dd className="mt-1.5 text-[11px] text-tinta/45 max-sm:hidden">objetivos con plazo a 7 días</dd>
         </div>
       </dl>
 
@@ -234,7 +234,7 @@ export default function SelectorProyectos({
           tarjeta quedaba con más aire que contenido. Ahora crecen hasta un ancho
           de tarjeta y se alinean a la izquierda. */}
       <div
-        className="mt-6 grid gap-4"
+        className="mt-6 grid gap-4 max-sm:[grid-template-columns:minmax(0,1fr)]!"
         style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 340px))" }}
       >
         {(proyectos ?? []).map((p, i) => {
@@ -279,7 +279,7 @@ export default function SelectorProyectos({
                       e.stopPropagation();
                       setEditando(p);
                     }}
-                    className="rounded-md p-1 text-tinta/40 opacity-0 transition hover:bg-crema hover:text-naranjo group-hover:opacity-100"
+                    className="rounded-md p-1 text-tinta/40 opacity-0 transition hover:bg-crema hover:text-naranjo group-hover:opacity-100 max-lg:-m-2 max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:opacity-100"
                     aria-label="Editar proyecto"
                   >
                     ✎

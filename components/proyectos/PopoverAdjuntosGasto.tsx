@@ -17,17 +17,17 @@ export default function PopoverAdjuntosGasto({
   const totalAdjuntos = gastos.reduce((s, g) => s + (g.archivos?.length ?? 0), 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
+        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between border-b border-borde px-5 py-3.5">
           <div>
             <span className="etiqueta-seccion">Adjuntos</span>
             <h3 className="mt-1 font-condensed text-lg font-bold text-tinta">{titulo}</h3>
           </div>
-          <button onClick={onClose} className="text-tinta/40 hover:text-tinta" aria-label="Cerrar">
+          <button onClick={onClose} className="text-tinta/40 hover:text-tinta max-lg:-my-2 max-lg:-mr-3 max-lg:grid max-lg:size-11 max-lg:place-items-center" aria-label="Cerrar">
             ×
           </button>
         </div>

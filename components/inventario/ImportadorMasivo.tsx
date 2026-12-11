@@ -20,7 +20,7 @@ import {
   IconRefresh,
   IconUpload,
 } from "@tabler/icons-react";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { leerRespuesta } from "@/lib/subidas";
 import {
   COLUMNAS_IMPORTACION,
@@ -154,7 +154,7 @@ export default function ImportadorMasivo() {
   return (
     <div className="space-y-4">
       {/* ── Los pasos, en una franja clara: solo el número y el nombre ── */}
-      <ol className={`${TARJETA} flex flex-wrap items-center gap-1 p-1.5`}>
+      <ol className={`${TARJETA} flex flex-wrap items-center gap-1 p-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]`}>
         {[
           { n: 1, t: "Plantilla" },
           { n: 2, t: "Archivo" },
@@ -165,12 +165,12 @@ export default function ImportadorMasivo() {
           const actual = pasoActual === p.n && !resultado;
           const volver = hecho && (p.n <= 2 || (p.n === 3 && Boolean(previa)));
           return (
-            <li key={p.n} className="flex items-center gap-1">
+            <li key={p.n} className="flex shrink-0 items-center gap-1">
               {i > 0 && <IconChevronRight size={14} className="text-gris-suave" />}
               <span
                 onClick={volver ? () => irAPaso(p.n) : undefined}
                 title={volver ? "Volver a este paso" : undefined}
-                className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition max-lg:min-h-11 ${
                   actual ? "bg-naranjo/10 text-naranjo" : hecho ? "text-tinta" : "text-gris"
                 } ${volver ? "cursor-pointer hover:bg-tinta/[0.04]" : ""}`}
               >
@@ -204,7 +204,7 @@ export default function ImportadorMasivo() {
           <button
             type="button"
             onClick={() => irAPaso(2)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
           >
             <IconRefresh size={14} /> Cambiar archivo
           </button>
@@ -216,7 +216,7 @@ export default function ImportadorMasivo() {
         <div className="grid gap-3 lg:grid-cols-2">
           <section className={`${TARJETA} flex flex-col p-3.5`}>
             <Paso n={1} titulo="Plantilla (opcional)" />
-            <p className="mt-1 text-xs text-gris">Con las columnas explicadas y tus bodegas en una lista.</p>
+            <p className="mt-1 text-xs text-gris max-lg:hidden">Con las columnas explicadas y tus bodegas en una lista.</p>
             <a
               href="/api/inventario/plantilla"
               className="group mt-3 flex items-center gap-2.5 rounded-xl border border-borde bg-tinta/[0.02] px-3 py-2 transition hover:border-naranjo/50 hover:bg-naranjo/[0.04]"
@@ -232,13 +232,13 @@ export default function ImportadorMasivo() {
             </a>
 
             <details className="group mt-3 rounded-xl border border-borde">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-gris">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 max-lg:min-h-11 text-xs font-semibold text-gris">
                 Qué va en cada columna
                 <IconChevronDown size={15} className="transition group-open:rotate-180" />
               </summary>
               <ul className="space-y-2 border-t border-borde px-3 py-3 text-xs">
                 {COLUMNAS_IMPORTACION.map((c) => (
-                  <li key={c.clave} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2">
+                  <li key={c.clave} className="grid gap-2 max-sm:gap-0.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
                     <span className={`font-semibold ${c.obligatoria ? "text-naranjo" : "text-tinta"}`}>
                       {c.titulo}
                       {c.obligatoria && " *"}
@@ -285,7 +285,7 @@ export default function ImportadorMasivo() {
                 </span>
               ) : (
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-tinta">Arrastra tu Excel o haz clic para elegirlo</span>
+                  <span className="block text-[13px] font-semibold text-tinta"><span className="max-lg:hidden">Arrastra tu Excel o haz clic para elegirlo</span><span className="lg:hidden">Toca para elegir tu Excel</span></span>
                   <span className="block text-xs text-gris">.xlsx o .csv · hasta 4 MB · {MAX_FILAS_IMPORTACION} filas</span>
                 </span>
               )}
@@ -317,8 +317,8 @@ export default function ImportadorMasivo() {
 
           <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_280px]">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
+              <table className="w-full text-sm max-lg:block max-lg:[&_tbody]:block max-lg:[&_tr]:block max-lg:[&_tr]:py-2 max-lg:[&_td]:block max-lg:[&_td]:px-4 max-lg:[&_td]:py-1">
+                <thead className="max-lg:hidden">
                   <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
                     <th className="px-5 py-2.5">Columna del archivo</th>
                     <th className="w-8"></th>
@@ -337,7 +337,7 @@ export default function ImportadorMasivo() {
                             {columnas.ejemplos[i]?.length ? columnas.ejemplos[i].join(" · ") : "sin datos"}
                           </p>
                         </td>
-                        <td className="align-middle text-gris-suave">
+                        <td className="align-middle text-gris-suave max-lg:!hidden">
                           <IconArrowRight size={16} />
                         </td>
                         <td className="px-5 py-3">
@@ -366,16 +366,16 @@ export default function ImportadorMasivo() {
               </table>
             </div>
 
-            <aside className="space-y-4 border-t border-borde bg-tinta/[0.02] p-5 lg:border-l lg:border-t-0">
+            <aside className="space-y-4 border-t border-borde bg-tinta/[0.02] p-5 max-lg:p-4 lg:border-l lg:border-t-0">
               <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-gris">Opciones</p>
               <label className="flex items-start gap-2.5 text-sm">
                 <input type="checkbox" checked={crearFaltantes} onChange={(e) => { setCrearFaltantes(e.target.checked); setPrevia(null); }} className="mt-1" />
                 <span>
                   <span className="font-semibold text-tinta">Crear categorías y unidades que no existan</span>
-                  <span className="block text-xs text-gris">Si lo desactivas, una categoría o unidad desconocida deja la fila con error.</span>
+                  <span className="block text-xs text-gris max-lg:hidden">Si lo desactivas, una categoría o unidad desconocida deja la fila con error.</span>
                 </span>
               </label>
-              <div className="rounded-lg border border-borde bg-superficie p-3 text-xs leading-relaxed text-gris">
+              <div className="rounded-lg border border-borde bg-superficie p-3 text-xs leading-relaxed text-gris max-lg:hidden">
                 Productos: se busca por <strong className="text-tinta">SKU</strong> y, si no hay, por <strong className="text-tinta">nombre</strong>. Los que existen se
                 actualizan; el resto se crea. Bodegas, categorías y unidades se buscan por nombre (o código/abreviación).
               </div>
@@ -389,7 +389,7 @@ export default function ImportadorMasivo() {
                   type="button"
                   onClick={probar}
                   disabled={problemasMapeo.length > 0 || cargando !== null}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+                  className="inline-flex max-lg:min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
                 >
                   <IconFlask size={16} /> {cargando === "probando" ? "Probando…" : "Probar"}
                 </button>
@@ -397,11 +397,11 @@ export default function ImportadorMasivo() {
                   type="button"
                   onClick={() => confirm(`¿Importar ${columnas.totalFilas} filas sin probar antes? Las filas con error se saltan.`) && confirmar()}
                   disabled={problemasMapeo.length > 0 || cargando !== null}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50"
+                  className="inline-flex max-lg:min-h-11 items-center justify-center gap-2 rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50"
                 >
                   <IconUpload size={16} /> {cargando === "importando" ? "Importando…" : "Importar"}
                 </button>
-                <button type="button" onClick={reiniciar} className="py-1 text-xs font-semibold text-gris hover:text-tinta">
+                <button type="button" onClick={reiniciar} className="py-1 text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11">
                   Cancelar
                 </button>
               </div>
@@ -438,12 +438,29 @@ export default function ImportadorMasivo() {
                 </p>
               )}
               <div className="flex items-center justify-between px-5 py-2.5 text-xs">
-                <label className="inline-flex items-center gap-2 text-gris">
+                <label className="inline-flex items-center gap-2 text-gris max-lg:min-h-11">
                   <input type="checkbox" checked={soloErrores} onChange={(e) => setSoloErrores(e.target.checked)} /> Ver solo filas con error
                 </label>
                 <span className="text-gris">{previa.filas.length} filas</span>
               </div>
-              <div className="max-h-[28rem] overflow-auto border-t border-borde">
+              {/* Celular: una tarjeta por fila del archivo (solo lectura). */}
+              <ul className={`${LISTA_MOVIL} max-h-[28rem] overflow-auto border-t border-borde p-3`}>
+                {visibles.map((f) => (
+                  <li key={f.numero} className={`${TARJETA_MOVIL} ${f.errores.length ? "!border-rose-500/30 bg-rose-500/[0.04]" : ""}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 truncate font-semibold text-tinta">{f.nombre || "—"}</p>
+                      <span className="shrink-0 font-bold tabular-nums text-tinta">{f.cantidad !== null ? formatearCantidad(f.cantidad) : "—"}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-gris">
+                      Fila {f.numero} · {f.errores.length ? <span className="font-semibold text-rose-600">Error</span> : f.accion === "crear" ? <span className="font-semibold text-emerald-700">Nuevo</span> : <span className="font-semibold text-sky-700">Actualiza</span>}
+                      {f.sku ? ` · ${f.sku}` : ""}{f.bodega ? ` · ${f.bodega}` : ""}{f.costo !== null ? ` · ${formatearMonto(f.costo)}` : ""}
+                    </p>
+                    {f.errores.length > 0 && <p className="mt-1 text-xs text-rose-600">{f.errores.join(" ")}</p>}
+                    {f.errores.length === 0 && f.nuevas.length > 0 && <p className="mt-1 text-xs text-emerald-700">Se crea: {f.nuevas.join(", ")}</p>}
+                  </li>
+                ))}
+              </ul>
+              <div className={`${TABLA_ESCRITORIO} max-h-[28rem] overflow-auto border-t border-borde`}>
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-superficie">
                     <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
@@ -496,15 +513,15 @@ export default function ImportadorMasivo() {
                     ? `Las ${conError.length} filas con error no se importan. Puedes corregirlas en el Excel y volver a subirlo.`
                     : "Todo listo. Las cantidades entran como ajustes de inventario, con su documento."}
                 </p>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setPrevia(null)} className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta hover:border-naranjo/50">
+                <div className="flex gap-2 max-lg:w-full max-lg:[&>*]:flex-1">
+                  <button type="button" onClick={() => setPrevia(null)} className="inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta hover:border-naranjo/50">
                     <IconArrowLeft size={15} /> Volver a columnas
                   </button>
                   <button
                     type="button"
                     onClick={confirmar}
                     disabled={validas.length === 0 || cargando !== null}
-                    className="inline-flex items-center gap-2 rounded-lg bg-naranjo px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50"
+                    className="inline-flex max-lg:min-h-11 items-center justify-center gap-2 rounded-lg bg-naranjo px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave disabled:opacity-50"
                   >
                     <IconUpload size={16} />
                     {cargando === "importando" ? "Importando…" : `Importar ${validas.length} ${validas.length === 1 ? "fila" : "filas"}`}
@@ -518,7 +535,7 @@ export default function ImportadorMasivo() {
 
       {/* Resultado */}
       {resultado && (
-        <section className={`${TARJETA} p-6`}>
+        <section className={`${TARJETA} p-6 max-lg:p-4`}>
           <div className="flex items-center gap-4">
             <span className={`grid h-14 w-14 place-items-center rounded-2xl ${resultado.fallidas.length ? "bg-amber-500/10 text-amber-600" : "bg-emerald-500/10 text-emerald-600"}`}>
               {resultado.fallidas.length ? <IconAlertTriangle size={28} /> : <IconCircleCheck size={28} />}
@@ -551,10 +568,10 @@ export default function ImportadorMasivo() {
             </div>
           )}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/inventario/productos" className="rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave">
+            <Link href="/inventario/productos" className="rounded-lg bg-naranjo px-4 py-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:flex-1 max-lg:items-center max-lg:justify-center text-xs font-bold uppercase tracking-wide text-white hover:bg-naranjo-suave">
               Ver productos
             </Link>
-            <button type="button" onClick={reiniciar} className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-tinta hover:border-naranjo/50">
+            <button type="button" onClick={reiniciar} className="inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde px-4 py-2.5 max-lg:flex-1 text-xs font-bold uppercase tracking-wide text-tinta hover:border-naranjo/50">
               <IconRefresh size={15} /> Otra carga
             </button>
           </div>

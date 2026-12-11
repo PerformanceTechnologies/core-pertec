@@ -98,7 +98,7 @@ Saludos cordiales.`,
       onClick={() => !emitiendo && onCerrar()}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-borde bg-white p-5 shadow-xl"
+        className="w-full max-w-lg rounded-xl border border-borde bg-white p-5 shadow-xl max-lg:p-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -114,7 +114,7 @@ Saludos cordiales.`,
           <button
             onClick={onCerrar}
             disabled={emitiendo}
-            className="rounded-full p-1 text-tinta/50 hover:bg-crema hover:text-tinta disabled:opacity-30"
+            className="rounded-full p-1 text-tinta/50 max-lg:grid max-lg:size-11 max-lg:place-items-center hover:bg-crema hover:text-tinta disabled:opacity-30"
             aria-label="Cerrar"
           >
             ✕
@@ -174,14 +174,14 @@ Saludos cordiales.`,
             <div className="mt-1 flex flex-wrap gap-2">
               <a
                 href={`/api/ofertas/${id}/pdf?descargar=1`}
-                className={`${BOTON_PRIMARIO} inline-flex items-center justify-center`}
+                className={`${BOTON_PRIMARIO} inline-flex items-center justify-center max-lg:min-h-11 max-lg:flex-1`}
               >
                 Descargar el PDF
               </a>
               <button
                 type="button"
                 onClick={onCerrar}
-                className="rounded-lg border border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo"
+                className="rounded-lg border border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-tinta transition max-lg:min-h-11 max-lg:flex-1 hover:border-naranjo/50 hover:text-naranjo"
               >
                 Cerrar
               </button>
@@ -198,7 +198,7 @@ Saludos cordiales.`,
                 type="checkbox"
                 checked={guardarEnWorkspace}
                 onChange={(e) => setGuardarEnWorkspace(e.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 accent-naranjo"
+                className="mt-0.5 h-3.5 w-3.5 accent-naranjo max-lg:size-5"
               />
               <span className="text-xs text-tinta/70">
                 <span className="font-semibold text-tinta">Guardar en el workspace</span>
@@ -246,7 +246,7 @@ Saludos cordiales.`,
                 type="button"
                 onClick={emitir}
                 disabled={emitiendo}
-                className={`${BOTON_PRIMARIO} inline-flex items-center justify-center gap-2 disabled:opacity-40`}
+                className={`${BOTON_PRIMARIO} inline-flex items-center justify-center gap-2 disabled:opacity-40 max-lg:min-h-11 max-lg:flex-1`}
               >
                 {emitiendo && <RuedaCarga />}
                 {emitiendo ? "Emitiendo…" : "Emitir"}
@@ -255,7 +255,7 @@ Saludos cordiales.`,
                 type="button"
                 onClick={onCerrar}
                 disabled={emitiendo}
-                className="rounded-lg border border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo disabled:opacity-40"
+                className="rounded-lg border border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-tinta transition max-lg:min-h-11 max-lg:flex-1 hover:border-naranjo/50 hover:text-naranjo disabled:opacity-40"
               >
                 Cancelar
               </button>
@@ -297,7 +297,7 @@ function Campo({
         value={valor}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none placeholder:text-tinta/30 focus:border-naranjo/50"
+        className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none max-lg:min-h-11 placeholder:text-tinta/30 focus:border-naranjo/50"
       />
     </label>
   );

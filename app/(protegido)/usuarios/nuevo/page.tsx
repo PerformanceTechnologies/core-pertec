@@ -25,7 +25,7 @@ export default async function NuevoUsuarioPage({ searchParams }: { searchParams:
         <IconoTile Icono={IconUserPlus} tono="marca" tamano="grande" />
         <div className="min-w-0">
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-tinta">Nuevo usuario</h2>
-          <p className="mt-0.5 text-sm text-gris">Quién es, su rol y a qué entra. Lo puedes cambiar cuando quieras.</p>
+          <p className="mt-0.5 text-sm text-gris max-lg:hidden">Quién es, su rol y a qué entra. Lo puedes cambiar cuando quieras.</p>
         </div>
       </header>
 

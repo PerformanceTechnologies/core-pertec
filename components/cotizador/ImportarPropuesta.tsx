@@ -67,14 +67,14 @@ export default function ImportarPropuesta() {
 
   return (
     <details className="group mt-4">
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl border border-borde bg-crema/60 px-4 py-3.5 transition-colors hover:border-teal/50 hover:bg-teal/[0.06] group-open:rounded-b-none group-open:border-b-transparent group-open:bg-superficie">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-borde bg-crema/60 px-4 py-3.5 transition-colors hover:border-teal/50 hover:bg-teal/[0.06] group-open:rounded-b-none group-open:border-b-transparent group-open:bg-superficie">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-teal text-base font-bold leading-none text-white transition-transform duration-200 group-open:rotate-45">
           +
         </span>
         <span className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
           Importar propuesta
         </span>
-        <span className="text-xs text-tinta/45">
+        <span className="text-xs text-tinta/45 max-lg:hidden">
           PDF, Excel o Word · se carga como obra, cuadrada al total de la oferta
         </span>
       </summary>
@@ -107,7 +107,7 @@ export default function ImportarPropuesta() {
                 value={empresa}
                 disabled={cargando}
                 onChange={(e) => setEmpresa(e.target.value as Empresa)}
-                className="mt-1 h-[38px] w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+                className="mt-1 h-[38px] w-full rounded-lg max-lg:h-11 border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
               >
                 {EMPRESAS.map((e) => (
                   <option key={e} value={e}>
@@ -122,7 +122,7 @@ export default function ImportarPropuesta() {
                 type="button"
                 onClick={importar}
                 disabled={!archivo || cargando}
-                className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-teal px-4 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-teal-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-40"
+                className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-teal px-4 max-lg:h-11 max-lg:w-full max-lg:justify-center text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-teal-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-40"
               >
                 {cargando && <RuedaCarga />}
                 {cargando ? "Leyendo…" : "Importar"}
@@ -130,7 +130,7 @@ export default function ImportarPropuesta() {
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-pretty text-tinta/50">
+          <p className="mt-3 text-xs text-pretty text-tinta/50 max-lg:hidden">
             El modelo transcribe lo que está escrito —turnos, cuadrilla y el cuadro de precios— y el servidor
             calcula: las horas-hombre, los márgenes y el divisor que hace cuadrar el total con el de la
             oferta. Ningún monto lo calcula el modelo. Un Excel o un Word cuestan mucho menos de leer que un
@@ -187,7 +187,7 @@ export default function ImportarPropuesta() {
               <button
                 type="button"
                 onClick={() => router.push(`/cotizador/${resultado.id}`)}
-                className="mt-4 rounded-lg bg-naranjo px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave"
+                className="mt-4 rounded-lg bg-naranjo px-4 py-2 text-xs font-semibold max-lg:min-h-11 max-lg:w-full uppercase tracking-wide text-white transition hover:bg-naranjo-suave"
               >
                 Abrir la cotización →
               </button>

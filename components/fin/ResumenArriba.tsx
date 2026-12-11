@@ -39,7 +39,7 @@ export function PrimerosPasos({ empresa, pasos }: { empresa: string; pasos: Paso
         <Anillo hechos={hechos} total={pasos.length} />
         <div className="min-w-0">
           <p className="text-lg font-bold leading-tight tracking-tight text-tinta">Dejemos andando las finanzas de {empresa}</p>
-          <p className="mt-0.5 text-sm text-gris">Son {pasos.length} pasos y cada uno se marca solo cuando está hecho.</p>
+          <p className="mt-0.5 text-sm text-gris max-lg:hidden">Son {pasos.length} pasos y cada uno se marca solo cuando está hecho.</p>
         </div>
       </div>
 
@@ -62,7 +62,7 @@ export function PrimerosPasos({ empresa, pasos }: { empresa: string; pasos: Paso
                 <p className="mt-0.5 text-[13px] leading-snug text-gris">{p.texto}</p>
                 {!p.listo &&
                   (esActual ? (
-                    <Link href={p.href} className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-naranjo px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave active:scale-[0.98]">
+                    <Link href={p.href} className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-naranjo max-lg:min-h-11 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave active:scale-[0.98]">
                       {p.boton} <IconArrowRight size={15} />
                     </Link>
                   ) : (
@@ -99,7 +99,7 @@ export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, ho
   const enRojo = holguraMinima !== null && holguraMinima < 0;
   return (
     <section className={`${HOJA} grid overflow-hidden lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]`}>
-      <div className="relative p-6 sm:p-7">
+      <div className="relative p-5 sm:p-7">
         <span aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-cian/[0.08] blur-2xl" />
         <div className="relative flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br from-cian to-cian-suave text-white shadow-[0_4px_10px_-3px_rgba(0,160,128,0.5)]">
@@ -107,7 +107,7 @@ export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, ho
           </span>
           <p className="text-sm font-semibold text-tinta/80">Caja en bancos hoy</p>
         </div>
-        <p className="animar-cifra relative mt-4 font-condensed text-6xl font-bold leading-none tracking-tight tabular-nums text-tinta">{clp(caja)}</p>
+        <p className="animar-cifra relative mt-4 font-condensed text-6xl font-bold leading-none max-sm:text-5xl tracking-tight tabular-nums text-tinta">{clp(caja)}</p>
         <div className="relative mt-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-tinta/[0.05] px-2.5 py-1 text-gris">
             Tarjeta <strong className="font-semibold text-tinta">{deudaTarjeta > 0 ? `−${clp(deudaTarjeta)}` : clp(0)}</strong>
@@ -193,7 +193,7 @@ function Grupo({ titulo, Icono, tono, principal, nota, href, lineas }: { titulo:
           return (
             <li key={l.etiqueta}>
               {l.href ? (
-                <Link href={l.href} className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] transition hover:bg-tinta/[0.04]">{fila}</Link>
+                <Link href={l.href} className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] transition hover:bg-tinta/[0.04] max-lg:min-h-11">{fila}</Link>
               ) : (
                 <div className="-mx-2 flex items-center gap-2 px-2 py-1.5 text-[13px]">{fila}</div>
               )}
@@ -276,9 +276,9 @@ export function AtencionHoy({ items, rutinas }: { items: ItemAtencion[]; rutinas
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-tinta">Todo al día</p>
-          <p className="text-[13px] text-gris">Nada pide acción hoy. Si quieres, repasa la rutina del día.</p>
+          <p className="text-[13px] text-gris max-lg:hidden">Nada pide acción hoy. Si quieres, repasa la rutina del día.</p>
         </div>
-        <Link href={rutinas} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-tinta/[0.06] px-3.5 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1]">
+        <Link href={rutinas} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-tinta/[0.06] max-lg:min-h-11 px-3.5 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1]">
           Rutinas <IconArrowRight size={14} />
         </Link>
       </section>

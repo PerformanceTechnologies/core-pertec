@@ -34,7 +34,7 @@ import {
   nombreVehiculo,
   resumirCostos,
 } from "@/lib/flota-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -72,18 +72,18 @@ export default async function FichaVehiculoPage({
   const baja = v.estado === "baja";
 
   return (
-    <div className="space-y-5">
-      <Link href="/flota/vehiculos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+    <div className="space-y-5 max-lg:space-y-3">
+      <Link href="/flota/vehiculos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a vehículos
       </Link>
 
       {/* ── Cabecera ── */}
-      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 sm:px-8">
-        <div className="flex flex-wrap items-start gap-5">
-          <IconoVehiculo categoria={v.categoria} estado={v.estado} grande />
+      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-4 max-sm:py-4 sm:px-8">
+        <div className="flex flex-wrap items-start gap-5 max-lg:gap-3">
+          <span className="max-sm:hidden"><IconoVehiculo categoria={v.categoria} estado={v.estado} grande /></span>
           <div className="min-w-0 flex-1">
             <Patente patente={v.patente} />
-            <h2 className="texto-banda mt-2 font-condensed text-3xl font-bold uppercase leading-tight tracking-tight">{nombreVehiculo(v)}</h2>
+            <h2 className="texto-banda mt-2 font-condensed text-3xl max-sm:text-2xl font-bold uppercase leading-tight tracking-tight">{nombreVehiculo(v)}</h2>
             <p className="texto-banda-65 mt-1 text-sm">
               {[v.categoria ? ETIQUETA_CATEGORIA[v.categoria] : null, v.anio, v.color, ETIQUETA_COMBUSTIBLE[v.combustible], ETIQUETA_PROPIEDAD[v.propiedad]]
                 .filter(Boolean)
@@ -95,7 +95,7 @@ export default async function FichaVehiculoPage({
             {!baja && <FormularioVehiculo marcas={marcas} modelos={modelos} vehiculo={v} />}
           </div>
         </div>
-        <dl className="borde-banda mt-6 grid grid-cols-2 gap-x-8 gap-y-4 rounded-xl border px-5 py-4 sm:grid-cols-4">
+        <dl className="borde-banda mt-6 grid grid-cols-2 gap-x-8 gap-y-4 rounded-xl border px-5 py-4 max-lg:mt-4 max-lg:gap-x-4 max-lg:gap-y-3 max-lg:px-4 max-lg:py-3 sm:grid-cols-4">
           <Dato etiqueta="Odómetro" valor={v.odometro !== null ? `${formatearNumero(v.odometro)} ${v.unidadOdometro}` : "—"} />
           <Dato etiqueta="Conductor" valor={v.conductor ?? "Sin asignar"} />
           <Dato etiqueta={`Costo ${anio}`} valor={formatearMonto(costoAnio.total)} />
@@ -116,7 +116,7 @@ export default async function FichaVehiculoPage({
             key={t.texto}
             href={t.href}
             scroll={false}
-            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 max-lg:min-h-11 max-lg:flex-1 max-lg:justify-center text-sm font-semibold transition ${
               t.on ? "border-naranjo text-tinta" : "border-transparent text-gris hover:text-tinta"
             }`}
           >
@@ -133,15 +133,15 @@ export default async function FichaVehiculoPage({
       {!baja && (
         <div className="flex flex-wrap items-center gap-3">
           <SelectorEstado id={v.id} estado={v.estado} />
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="ml-auto flex flex-wrap gap-2 max-lg:w-full max-lg:flex-nowrap max-lg:[&>*]:flex-1 max-lg:[&_button]:w-full max-lg:[&_button]:justify-center">
             <FormularioServicio vehiculo={minimo} />
             <FormularioContrato vehiculo={minimo} />
           </div>
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
+      <div className="grid gap-5 max-lg:gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="space-y-5 max-lg:space-y-3">
           {/* ── Documentos, en corto: el detalle va en su pestaña ── */}
           <Link href={`/flota/vehiculos/${v.id}?tab=documentos`} scroll={false} className={`${TARJETA} group flex flex-wrap items-center gap-4 p-4 transition hover:border-naranjo/40`}>
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-naranjo/10 text-naranjo"><IconFiles size={22} stroke={1.75} /></span>
@@ -151,10 +151,10 @@ export default async function FichaVehiculoPage({
                 {avanceDoc.listos} de {avanceDoc.total} al día{alertasDoc > 0 ? ` · ${alertasDoc} vencido${alertasDoc > 1 ? "s" : ""} o por vencer` : ""}
               </p>
             </div>
-            <div className="h-2 w-32 overflow-hidden rounded-full bg-tinta/[0.06]">
+            <div className="h-2 w-32 overflow-hidden rounded-full bg-tinta/[0.06] max-sm:w-full">
               <div className={`h-full rounded-full ${avanceDoc.listos === avanceDoc.total ? "bg-emerald-500" : "bg-naranjo"}`} style={{ width: `${avanceDoc.total ? (avanceDoc.listos / avanceDoc.total) * 100 : 0}%` }} />
             </div>
-            <span className="text-xs font-semibold text-gris group-hover:text-naranjo">Ver documentos →</span>
+            <span className="text-xs font-semibold text-gris group-hover:text-naranjo max-sm:hidden">Ver documentos →</span>
           </Link>
 
           {/* ── Servicios ── */}
@@ -162,7 +162,25 @@ export default async function FichaVehiculoPage({
             {servicios.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-gris">Sin servicios registrados.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Celular: un servicio por fila, sin columnas; las acciones a la derecha. */}
+              <ul className="divide-y divide-borde lg:hidden">
+                {servicios.map((s) => (
+                  <li key={s.id} className={`flex items-center gap-2 px-4 py-2.5 ${s.estado === "cancelado" ? "opacity-50" : ""}`}>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 truncate text-sm font-semibold text-tinta">{ETIQUETA_TIPO_SERVICIO[s.tipo]}{s.descripcion ? ` · ${s.descripcion}` : ""}</span>
+                        <span className="shrink-0 text-sm font-bold tabular-nums text-tinta">{formatearMonto(s.costo)}</span>
+                      </p>
+                      <p className="truncate text-xs text-gris">
+                        {fechaCl(s.fecha)}{s.estado !== "hecho" ? ` · ${ETIQUETA_ESTADO_SERVICIO[s.estado]}` : ""}{s.proveedor ? ` · ${s.proveedor}` : ""}
+                      </p>
+                    </div>
+                    <AccionesServicio id={s.id} vehiculoId={v.id} estado={s.estado} />
+                  </li>
+                ))}
+              </ul>
+              <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-borde">
                     {servicios.map((s) => (
@@ -180,6 +198,7 @@ export default async function FichaVehiculoPage({
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </Bloque>
 
@@ -190,7 +209,7 @@ export default async function FichaVehiculoPage({
             ) : (
               <ul className="divide-y divide-borde">
                 {contratos.map((c) => (
-                  <li key={c.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${c.cerrado ? "opacity-50" : ""}`}>
+                  <li key={c.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 max-lg:gap-2 ${c.cerrado ? "opacity-50" : ""}`}>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-tinta">
                         {ETIQUETA_TIPO_CONTRATO[c.tipo]}{c.proveedor ? ` · ${c.proveedor}` : ""}
@@ -209,7 +228,7 @@ export default async function FichaVehiculoPage({
           </Bloque>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-5 max-lg:space-y-3">
           {/* ── Conductor ── */}
           <Bloque titulo="Conductor" Icono={IconSteeringWheel}>
             <div className="space-y-3 p-4">

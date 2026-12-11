@@ -21,7 +21,7 @@ export default async function LayoutUsuarios({ children }: { children: React.Rea
         </span>
         <div>
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Usuarios</h1>
-          <p className="text-sm text-gris">Quién entra al Core, a qué aplicaciones y en qué empresas</p>
+          <p className="text-sm text-gris max-lg:hidden">Quién entra al Core, a qué aplicaciones y en qué empresas</p>
         </div>
       </header>
       {children}

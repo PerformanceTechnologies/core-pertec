@@ -102,7 +102,7 @@ export default async function FondoPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="animar-entrada space-y-5">
-      <Link href="/rendir-gastos?ver=fondos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/rendir-gastos?ver=fondos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a fondos
       </Link>
 
@@ -119,14 +119,14 @@ export default async function FondoPage({ params }: { params: Promise<{ id: stri
             {vencido && <span className="rounded-full bg-rose-500/25 px-2.5 py-1 text-[11px] font-bold text-rose-200">Vencido</span>}
           </div>
         </div>
-        <dl className="borde-banda mt-5 grid grid-cols-2 gap-x-8 gap-y-4 rounded-xl border px-5 py-4 sm:grid-cols-4">
+        <dl className="borde-banda mt-5 grid grid-cols-2 gap-x-8 gap-y-4 rounded-xl border px-5 py-4 max-lg:gap-x-4 max-lg:px-4 sm:grid-cols-4">
           <Dato etiqueta="Saldo" valor={pesos(f.saldo)} />
           <Dato etiqueta="Transferido" valor={pesos(f.transferido)} />
           <Dato etiqueta="Gastado" valor={pesos(f.gastado)} />
           <Dato etiqueta={f.estado === "activo" ? "Vence" : "Autorizado"} valor={f.estado === "activo" ? fecha(f.venceEn) : pesos(f.montoAutorizado ?? f.montoSolicitado ?? 0)} />
         </dl>
         {f.estado === "activo" && <div className="texto-banda mt-3"><BarraUso f={f} umbral={parametros.umbralAvisoLimite} /></div>}
-        {acciones.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{acciones}</div>}
+        {acciones.length > 0 && <div className="mt-5 flex flex-wrap gap-2 max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">{acciones}</div>}
       </header>
 
       {f.estado === "rechazado" && f.motivoRechazo && <Nota tono="rose">Rechazado: {f.motivoRechazo}</Nota>}

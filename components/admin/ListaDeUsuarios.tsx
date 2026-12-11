@@ -8,6 +8,7 @@ import type { Empresa } from "@/lib/empresas-modelo";
 import { BOTON_C, CAMPO_C, HOJA, IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 import { AvatarUsuario, CHIP } from "@/components/admin/VisualUsuarios";
 import DistintivoEmpresa from "@/components/DistintivoEmpresa";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 
 export type EmpresaDeFila = Pick<Empresa, "id" | "slug" | "logo" | "nombre" | "color">;
 
@@ -110,20 +111,21 @@ export default function ListaDeUsuarios({
             </button>
           )}
         </label>
-        <div className="flex flex-wrap gap-1.5">
+        {/* En celular, las pastillas en una sola fila que se desliza de lado. */}
+        <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-full max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {pastillas.map((p) => (
             <button
               key={p.clave}
               type="button"
               onClick={() => setFiltro(p.clave)}
               aria-pressed={filtro === p.clave}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 max-lg:min-h-11 max-lg:px-4 ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
             >
               {p.etiqueta} <span className="opacity-60">{p.n}</span>
             </button>
           ))}
         </div>
-        <Link href="/usuarios/nuevo" className={`${BOTON_C} ml-auto`}>
+        <Link href="/usuarios/nuevo" className={`${BOTON_C} ml-auto max-lg:min-h-11 max-lg:w-full max-lg:justify-center`}>
           <IconPlus size={17} stroke={2.2} /> Nuevo usuario
         </Link>
       </div>
@@ -138,7 +140,16 @@ export default function ListaDeUsuarios({
           )}
         </div>
       ) : (
-        <div className={`${HOJA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por persona; toda la tarjeta abre su ficha. */}
+        <ul className={LISTA_MOVIL}>
+          {visibles.map((f) => (
+            <li key={f.id}>
+              <TarjetaUsuario f={f} />
+            </li>
+          ))}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${HOJA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -158,8 +169,35 @@ export default function ListaDeUsuarios({
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
+  );
+}
+
+function TarjetaUsuario({ f }: { f: FilaUsuario }) {
+  const nombre = f.nombre || f.correo;
+  const estado = !f.activo ? "Sin acceso" : f.esAdmin ? "Admin" : sinApps(f) ? "Sin apps" : `${f.apps} ${f.apps === 1 ? "app" : "apps"}`;
+  const tono = !f.activo ? "text-gris" : sinApps(f) ? "text-aviso" : f.esAdmin ? "text-naranjo" : "text-ok";
+  return (
+    <Link href={`/usuarios/${f.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3 ${f.activo ? "" : "opacity-60"}`}>
+      <AvatarUsuario nombre={f.nombre} correo={f.correo} tipo={f.esAdmin ? "admin" : f.invitado ? "invitado" : "usuario"} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0 truncate font-semibold text-tinta">
+            {nombre}
+            {f.esYo && <span className="ml-1.5 rounded-full bg-tinta/[0.07] px-1.5 py-px text-[10px] font-semibold text-gris">Tú</span>}
+          </span>
+          <span className={`shrink-0 text-xs font-semibold ${tono}`}>{estado}</span>
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-gris">
+          {f.nombre ? `${f.correo} · ` : ""}
+          {f.invitado ? "Invitado · " : ""}
+          {f.ultimoIngreso}
+        </span>
+      </span>
+      <IconChevronRight size={18} className="shrink-0 text-gris-suave" />
+    </Link>
   );
 }
 

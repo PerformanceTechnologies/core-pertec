@@ -38,7 +38,7 @@ export default async function LogosPage() {
     <div className="animar-entrada max-w-[900px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
@@ -51,12 +51,12 @@ export default async function LogosPage() {
         </h1>
       </div>
 
-      <div className={`mt-6 ${TARJETA} p-5`}>
-        <p className="max-w-[70ch] text-sm text-pretty text-tinta/60">
+      <div className={`mt-6 ${TARJETA} p-5 max-lg:mt-4 max-lg:p-4`}>
+        <p className="max-w-[70ch] text-sm text-pretty text-tinta/60 max-lg:text-xs">
           El logo va en la celda izquierda del encabezado, en todas las páginas, y grande en la portada. Sin
           logo sale el nombre de la empresa en texto, que es como salía hasta ahora.
         </p>
-        <p className="mt-2 max-w-[70ch] text-xs text-pretty text-tinta/45">
+        <p className="mt-2 max-w-[70ch] text-xs text-pretty text-tinta/45 max-lg:hidden">
           Esto es aparte del maestro de formato: el maestro aporta la paleta y las tipografías, el logo aporta
           la identidad. Sirve un PNG, JPG, WEBP o SVG de hasta 4 MB; el servidor lo deja en un PNG chico, así
           que no importa que el archivo original venga en grande.{" "}
@@ -68,7 +68,7 @@ export default async function LogosPage() {
           tipografías del diseño y puede perder las letras.
         </p>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 max-lg:mt-4 max-lg:gap-3 lg:grid-cols-2">
           {filas.map(({ nombre, empresa, url }) => (
             <SubirLogo
               key={nombre}
@@ -89,7 +89,7 @@ export default async function LogosPage() {
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-pretty text-tinta/45">
+      <p className="mt-4 text-xs text-pretty text-tinta/45 max-lg:hidden">
         El logo del <strong className="font-semibold text-tinta/60">cliente</strong> no va acá: cambia en cada
         oferta, así que se sube en la oferta misma.
       </p>

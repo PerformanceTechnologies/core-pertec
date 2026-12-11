@@ -9,7 +9,8 @@ import { agregarActividadAction } from "@/app/(protegido)/gestion-financiera/acc
 import { anularHitoAction, guardarHitoAction } from "@/app/(protegido)/gestion-financiera/acciones-ventas";
 import { Chip, Monto, Seccion, TONO_ETAPA } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ComboContacto, ConVentana, FormAccion, SubirAdjunto } from "@/components/fin/ui";
-import { BOTON, CAMPO, BOTON_SEC } from "@/components/fin/estilos";
+import { BOTON, CAMPO, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import EnlaceAdjunto from "@/components/fin/EnlaceAdjunto";
 import EntregaDevolucion from "@/components/fin/EntregaDevolucion";
 import { panelDeHito } from "@/lib/fin/arriendo-registros";
@@ -36,12 +37,36 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
     { ok: h.etapa === "Cobrada", texto: "Cobrada", detalle: h.factura?.fechaPagoReal ? fechaCl(h.factura.fechaPagoReal) : "—" },
   ];
   const clientes = v.contrapartes.map((c) => ({ id: c.id, nombre: c.nombre, rut: c.rut }));
+  // Editar hito: el mismo formulario en la columna (escritorio) y en «Opciones» (celular).
+  const formEditar = (
+    <FormAccion accion={guardarHitoAction.bind(null, h.id)} textoBoton="Guardar">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo etiqueta="Cliente"><ComboContacto name="clienteId" opciones={clientes} inicial={h.clienteId} /></Campo>
+        <Campo etiqueta="Proyecto"><select name="proyectoId" defaultValue={h.proyectoId ?? ""} className={CAMPO}><option value="">—</option>{v.proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
+        <Campo etiqueta="Descripción" className="sm:col-span-2"><input name="descripcion" defaultValue={h.descripcion} className={CAMPO} /></Campo>
+        <Campo etiqueta="Período"><input name="periodo" defaultValue={h.periodo ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="Neto"><input name="neto" defaultValue={h.neto} className={CAMPO} /></Campo>
+        <Campo etiqueta="Tipo"><select name="tipo" defaultValue={h.tipo} className={CAMPO}><option value="servicio">Servicio</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
+        <Campo etiqueta="Aceptado el"><input name="fechaAceptacion" type="date" defaultValue={h.fechaAceptacion ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="N° OC cliente"><input name="ocClienteNumero" defaultValue={h.ocClienteNumero ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="Trabajo"><select name="estadoTrabajo" defaultValue={h.estadoTrabajo ?? ""} className={CAMPO}><option value="">—</option><option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="terminado">Terminado</option></select></Campo>
+        <Campo etiqueta="EDP aprobado"><input name="edpFechaAprobacion" type="date" defaultValue={h.edpFechaAprobacion ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="N° HES"><input name="hesNumero" defaultValue={h.hesNumero ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="Guía de despacho"><input name="guiaDespacho" defaultValue={h.guiaDespacho ?? ""} className={CAMPO} /></Campo>
+        <Campo etiqueta="Fecha estimada de pago"><input name="fechaEstimadaPago" type="date" defaultValue={h.fechaEstimadaPago ?? ""} className={CAMPO} /></Campo>
+      </div>
+      <div className="flex gap-4 text-sm"><label className="inline-flex items-center gap-2"><input type="checkbox" name="requiereEdp" defaultChecked={h.requiereEdp} /> Requiere EDP</label><label className="inline-flex items-center gap-2"><input type="checkbox" name="requiereHes" defaultChecked={h.requiereHes} /> Requiere HES</label></div>
+      <Campo etiqueta="Motivo (obligatorio si cambias el monto)"><input name="motivo" className={CAMPO} /></Campo>
+    </FormAccion>
+  );
+  const emitirFactura = !h.anulado && !h.factura && h.etapa === "Lista para facturar";
+  const emitirGuia = !h.anulado && !h.guiaDespacho && (h.tipo === "arriendo" || h.tipo === "venta");
 
   return (
     <div className="space-y-6">
       <Link href={`${RUTA_VENTAS}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Ventas y cobranza</Link>
 
-      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-2 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{h.codigo} · {h.tipo}</p>
           <h2 className="text-lg font-extrabold text-tinta">{h.descripcion}{h.periodo ? ` · ${h.periodo}` : ""}</h2>
@@ -51,19 +76,35 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
             {!h.anulado && <span className="text-xs font-semibold text-naranjo">→ {ACCION_ETAPA[h.etapa]}</span>}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-right max-lg:text-left">
           <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(h.neto)}</p>
           <p className="text-xs text-gris">neto · {clp(h.totalConIva)} con IVA</p>
           {h.saldo !== null && <p className="mt-1 text-sm font-semibold">Saldo <Monto valor={h.saldo} /></p>}
         </div>
       </header>
 
+      {/* Celular: las acciones arriba (en escritorio van en la columna derecha). Una a la vista, el resto en «Opciones». */}
+      <div className="flex items-center gap-2 lg:hidden">
+        {emitirFactura ? (
+          <Link href={`/finanzas/facturacion/nuevo?hitos=${h.id}`} className={`${BOTON} min-h-11 flex-1`}>Emitir factura electrónica</Link>
+        ) : (
+          <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={`${BOTON_SEC} min-h-11 flex-1`}>{formEditar}</ConVentana>
+        )}
+        {(emitirFactura || emitirGuia || (!h.anulado && !h.factura)) && (
+          <MenuOpciones className="shrink-0">
+            {emitirGuia && <Link href={`/finanzas/facturacion/nuevo?tipo=52&hitos=${h.id}`} className={ITEM_MENU}>Emitir guía de despacho</Link>}
+            {emitirFactura && <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={ITEM_MENU}>{formEditar}</ConVentana>}
+            {!h.anulado && !h.factura && <BotonAccion accion={anularHitoAction.bind(null, h.id)} motivo={`¿Por qué se anula ${h.codigo}?`} className={ITEM_MENU}>Anular hito</BotonAccion>}
+          </MenuOpciones>
+        )}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Seccion titulo="Requisitos para facturar y cobrar">
             <ol className={`${TARJETA} divide-y divide-borde`}>
               {req.map((r) => (
-                <li key={r.texto} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <li key={r.texto} className="flex items-center gap-3 px-4 py-2.5 text-sm max-lg:min-h-11">
                   {r.ok ? <IconCheck size={17} className="text-ok" /> : <IconCircleDashed size={17} className="text-gris-suave" />}
                   <span className={`flex-1 ${r.ok ? "text-tinta" : "text-gris"}`}>{r.texto}</span>
                   <span className="text-xs text-gris">{r.detalle}</span>
@@ -92,7 +133,7 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
                   <select name="tipo" className={CAMPO} defaultValue="llamada"><option value="llamada">Llamada</option><option value="correo">Correo</option><option value="reunion">Reunión</option><option value="nota">Nota</option></select>
                   <input name="texto" required placeholder="Con quién hablaste y qué dijo…" className={CAMPO} />
                 </div>
-                <Campo etiqueta="Fecha prometida de pago (opcional)" ayuda="Actualiza la fecha estimada del hito y entra así al flujo de caja"><input name="fechaPrometida" type="date" className={`${CAMPO} max-w-xs`} /></Campo>
+                <Campo etiqueta="Fecha prometida de pago (opcional)" ayuda="Actualiza la fecha estimada del hito y entra así al flujo de caja"><input name="fechaPrometida" type="date" className={`${CAMPO} max-w-xs max-lg:max-w-none`} /></Campo>
               </FormAccion>
               <ul className="mt-4 space-y-2 border-t border-borde pt-3">
                 {actividades.map((a) => (
@@ -111,31 +152,11 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
               {adjuntos.length === 0 && <li className="px-4 py-3 text-xs text-gris">OC del cliente, EDP, HES, guía… súbelos aquí.</li>}
             </ul>
           </Seccion>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-lg:hidden">
             {!h.anulado && !h.factura && h.etapa === "Lista para facturar" && <Link href={`/finanzas/facturacion/nuevo?hitos=${h.id}`} className={BOTON}>Emitir factura electrónica</Link>}
             {!h.anulado && !h.guiaDespacho && (h.tipo === "arriendo" || h.tipo === "venta") && <Link href={`/finanzas/facturacion/nuevo?tipo=52&hitos=${h.id}`} className={BOTON_SEC}>Emitir guía de despacho</Link>}
             <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={BOTON_SEC}>
-              {(
-                <FormAccion accion={guardarHitoAction.bind(null, h.id)} textoBoton="Guardar">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo etiqueta="Cliente"><ComboContacto name="clienteId" opciones={clientes} inicial={h.clienteId} /></Campo>
-                    <Campo etiqueta="Proyecto"><select name="proyectoId" defaultValue={h.proyectoId ?? ""} className={CAMPO}><option value="">—</option>{v.proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
-                    <Campo etiqueta="Descripción" className="sm:col-span-2"><input name="descripcion" defaultValue={h.descripcion} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Período"><input name="periodo" defaultValue={h.periodo ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Neto"><input name="neto" defaultValue={h.neto} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Tipo"><select name="tipo" defaultValue={h.tipo} className={CAMPO}><option value="servicio">Servicio</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
-                    <Campo etiqueta="Aceptado el"><input name="fechaAceptacion" type="date" defaultValue={h.fechaAceptacion ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="N° OC cliente"><input name="ocClienteNumero" defaultValue={h.ocClienteNumero ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Trabajo"><select name="estadoTrabajo" defaultValue={h.estadoTrabajo ?? ""} className={CAMPO}><option value="">—</option><option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="terminado">Terminado</option></select></Campo>
-                    <Campo etiqueta="EDP aprobado"><input name="edpFechaAprobacion" type="date" defaultValue={h.edpFechaAprobacion ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="N° HES"><input name="hesNumero" defaultValue={h.hesNumero ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Guía de despacho"><input name="guiaDespacho" defaultValue={h.guiaDespacho ?? ""} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Fecha estimada de pago"><input name="fechaEstimadaPago" type="date" defaultValue={h.fechaEstimadaPago ?? ""} className={CAMPO} /></Campo>
-                  </div>
-                  <div className="flex gap-4 text-sm"><label className="inline-flex items-center gap-2"><input type="checkbox" name="requiereEdp" defaultChecked={h.requiereEdp} /> Requiere EDP</label><label className="inline-flex items-center gap-2"><input type="checkbox" name="requiereHes" defaultChecked={h.requiereHes} /> Requiere HES</label></div>
-                  <Campo etiqueta="Motivo (obligatorio si cambias el monto)"><input name="motivo" className={CAMPO} /></Campo>
-                </FormAccion>
-              )}
+              {formEditar}
             </ConVentana>
             {!h.anulado && !h.factura && <BotonAccion accion={anularHitoAction.bind(null, h.id)} motivo={`¿Por qué se anula ${h.codigo}?`}>Anular hito</BotonAccion>}
           </div>

@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { IconCheck, IconLoader2, IconPencil } from "@tabler/icons-react";
 import { responderOcAction, type EstadoRespuestaOc } from "@/app/oc/[token]/acciones";
 
-const CAMPO = "w-full rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
+const CAMPO = "w-full min-h-11 rounded-xl border border-transparent bg-tinta/[0.05] px-3 py-2 text-sm max-lg:text-base text-tinta placeholder:text-gris-suave transition focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
 
 /**
  * El formulario del proveedor en la página del enlace de la OC: su nombre, un comentario y dos botones, confirmar o
@@ -61,7 +61,7 @@ export default function RespuestaOc({ token }: { token: string }) {
           value="aceptada"
           onClick={() => setModo("aceptada")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-sm:w-full text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
         >
           {enviando && modo === "aceptada" ? <IconLoader2 size={16} className="animate-spin" /> : <IconCheck size={16} />} Confirmar orden de compra
         </button>
@@ -71,7 +71,7 @@ export default function RespuestaOc({ token }: { token: string }) {
           value="modificacion"
           onClick={() => setModo("modificacion")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-sm:w-full text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
         >
           {enviando && modo === "modificacion" ? <IconLoader2 size={16} className="animate-spin" /> : <IconPencil size={16} />} Pedir modificación
         </button>

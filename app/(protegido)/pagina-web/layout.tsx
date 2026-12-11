@@ -22,7 +22,7 @@ export default async function LayoutPaginaWeb({ children }: { children: React.Re
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-extrabold tracking-tight text-tinta">Página web</h1>
-          <p className="text-sm text-gris">Lo que se guarda acá se ve en pertec.cl al recargar, sin publicar nada.</p>
+          <p className="text-sm text-gris max-lg:hidden">Lo que se guarda acá se ve en pertec.cl al recargar, sin publicar nada.</p>
         </div>
         <a
           href="https://pertec.cl"

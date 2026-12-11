@@ -6,7 +6,7 @@ import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA, lineaNeta } from "@/lib/fin/modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 const RELACION = "inline-flex max-w-full items-center gap-1 rounded-md bg-tinta/[0.04] px-2 py-1 text-tinta/85 transition hover:bg-naranjo/10";
 import { aceptarCotizacionAction, cambiarEstadoCotizacionAction, nuevaVersionCotizacionAction } from "../../../gestion-financiera/acciones-ventas";
@@ -45,7 +45,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-5">
-      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Cotizaciones</Link>
+      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"><IconArrowLeft size={14} /> Cotizaciones</Link>
       <section className={TARJETA}>
       <header className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
         <div className="min-w-[min(100%,16rem)] flex-1">
@@ -65,7 +65,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           )}
         </div>
         <div className="sm:text-right">
-          <p className="font-condensed text-3xl font-bold tabular-nums text-tinta">{clp(c.total)}</p>
+          <p className="font-condensed text-3xl font-bold tabular-nums text-tinta max-lg:text-2xl">{clp(c.total)}</p>
           <p className="text-xs text-gris">neto {clp(c.neto)} · IVA {clp(c.iva)}</p>
         </div>
       </header>
@@ -81,7 +81,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         {/* Acciones: a la vista solo lo principal (naranjo); lo demás, en «Opciones». */}
         <div className="flex items-center gap-2 border-t border-borde px-4 py-3 sm:px-5">
         {editable && c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> extensión</span></>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={`${BOTON} max-sm:flex-1`}>
+          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> extensión</span></>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`}>
             {(
               <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar extensión">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -93,7 +93,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           </ConVentana>
         )}
         {editable && !c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> cotización</span></>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={`${BOTON} max-sm:flex-1`}>
+          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> cotización</span></>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`}>
             {(
               <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar y generar hitos">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -121,8 +121,8 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             )}
           </ConVentana>
         )}
-        {editable && <BotonEnviarCotizacion id={id} texto={<>{c.enviadaEn ? "Reenviar" : "Enviar"}<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-sm:flex-1`} />}
-        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-sm:flex-1`} />}
+        {editable && <BotonEnviarCotizacion id={id} texto={<>{c.enviadaEn ? "Reenviar" : "Enviar"}<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
+        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
         <MenuOpciones className="ml-auto shrink-0">
           <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> Ver PDF</a>
           <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
@@ -195,12 +195,26 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           yo={{ correo: ctx.usuario.correo, admin: ctx.usuario.rol === "admin" }}
         />
       ) : (
-        <div className={`${TARJETA} overflow-x-auto`}>
+        <>
+        {/* Celular: una tarjeta por línea (solo lectura). */}
+        <ul className={LISTA_MOVIL}>
+          {lineas.map((l, i) => (
+            <li key={i} className={TARJETA_MOVIL}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 break-words font-semibold text-tinta">{l.descripcion}{l.exento ? " (exento)" : ""}</p>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(lineaNeta(l))}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">{l.cantidad} {l.unidad}{l.meses ? ` × ${l.meses} ${c.arriendoUnidad === "dia" ? (l.meses === 1 ? "día" : "días") : l.meses === 1 ? "mes" : "meses"}` : ""} · {clp(l.precioUnitario)} c/u</p>
+            </li>
+          ))}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-x-auto`}>
           <table className="w-full min-w-[40rem] text-sm">
             <thead><tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris"><th className="px-4 py-2.5">Descripción</th><th className="px-3 py-2.5 text-right">Cantidad</th><th className="px-3 py-2.5 text-right">Precio</th><th className="px-4 py-2.5 text-right">Neto</th></tr></thead>
             <tbody className="divide-y divide-borde">{lineas.map((l, i) => <tr key={i}><td className="px-4 py-2">{l.descripcion}{l.exento ? " (exento)" : ""}</td><td className="px-3 py-2 text-right tabular-nums">{l.cantidad} {l.unidad}{l.meses ? ` × ${l.meses} ${c.arriendoUnidad === "dia" ? (l.meses === 1 ? "día" : "días") : l.meses === 1 ? "mes" : "meses"}` : ""}</td><td className="px-3 py-2 text-right tabular-nums">{clp(l.precioUnitario)}</td><td className="px-4 py-2 text-right font-semibold tabular-nums">{clp(lineaNeta(l))}</td></tr>)}</tbody>
           </table>
         </div>
+        </>
       )}
 
       {paneles.map((x) => (

@@ -33,7 +33,7 @@ export default function FormularioParametrosLegales({
           required
           defaultValue={valoresPorDefecto?.nombre}
           placeholder="2027 vigente"
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -44,7 +44,7 @@ export default function FormularioParametrosLegales({
           name="vigenteDesde"
           required
           defaultValue={valoresPorDefecto?.vigenteDesde?.slice(0, 10)}
-          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -56,7 +56,7 @@ export default function FormularioParametrosLegales({
           name="uf"
           required
           defaultValue={v?.uf}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -68,7 +68,7 @@ export default function FormularioParametrosLegales({
           name="utm"
           required
           defaultValue={v?.utm}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -80,7 +80,7 @@ export default function FormularioParametrosLegales({
           name="ingresoMinimo"
           required
           defaultValue={v?.ingresoMinimo}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -92,7 +92,7 @@ export default function FormularioParametrosLegales({
           name="topeImponibleAfpUF"
           required
           defaultValue={v?.topeImponibleAfpUF}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -104,7 +104,7 @@ export default function FormularioParametrosLegales({
           name="topeImponibleCesantiaUF"
           required
           defaultValue={v?.topeImponibleCesantiaUF}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -119,7 +119,7 @@ export default function FormularioParametrosLegales({
           name="topeGratificacionImmAnual"
           required
           defaultValue={v?.topeGratificacionImmAnual}
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
         />
       </div>
 
@@ -135,7 +135,7 @@ export default function FormularioParametrosLegales({
             name={c.campo}
             required
             defaultValue={v ? (v as unknown as Record<string, number>)[c.campo] : undefined}
-            className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+            className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none max-lg:min-h-11 focus:border-naranjo/50"
           />
         </div>
       ))}
@@ -159,7 +159,7 @@ export default function FormularioParametrosLegales({
       <div className="sm:col-span-2 lg:col-span-3">
         <BotonEnviar
           cargando="Guardando..."
-          className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave"
+          className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave max-lg:min-h-11 max-lg:w-full"
         >
           {textoBoton}
         </BotonEnviar>

@@ -522,7 +522,7 @@ async function HerramientasDeCarpeta({
             href={urlCarpeta}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
           >
             Abrir en SharePoint
             <IconExternalLink size={14} />
@@ -665,18 +665,18 @@ async function Carpeta({
       {!esRequisito && <BarraDeAvance avance={avance} etapas={etapasDeLaCarpeta} />}
 
       {esRequisito && (
-        <div className={`${TARJETA} mt-6 flex flex-wrap items-center justify-between gap-4 p-5`}>
-          <div>
+        <div className={`${TARJETA} mt-6 flex flex-wrap items-center justify-between gap-4 p-5 max-lg:p-4`}>
+          <div className="max-lg:w-full">
             <p className="text-xs font-bold uppercase tracking-wide text-gris">
               Estado de este requisito
             </p>
-            <p className="mt-0.5 text-xs text-gris-suave">
+            <p className="mt-0.5 text-xs text-gris-suave max-lg:hidden">
               Es lo que mueve la barra de la tarjeta de arriba. «No aplica» lo saca de la cuenta.
             </p>
             {archivos.length > 0 && <ResumenDeRevision filas={filas} />}
           </div>
           {propia ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 max-lg:w-full">
               {/* El botón compacto que reemplaza a la zona grande de arrastrar
                   archivos: abre el mismo cuadro de subida que el «Subir» de la lista. */}
               <span className="inline-flex items-center text-xs font-bold uppercase tracking-wide text-azul">
@@ -819,7 +819,7 @@ async function Carpeta({
               <IconFolder size={24} />
             </span>
             <p className="mt-4 text-sm font-semibold text-tinta">Esta carpeta está vacía</p>
-            <p className="mt-1 text-xs text-gris">Sube el primer archivo con la zona de abajo.</p>
+            <p className="mt-1 text-xs text-gris max-lg:hidden">Sube el primer archivo con la zona de abajo.</p>
           </div>
         )
       )}
@@ -864,8 +864,9 @@ function Migas({ partes }: { partes: string[] }) {
   // porque ahí es el camino de vuelta.
   if (partes.length === 0) return null;
 
+  // Celular: las migas en una sola fila que se desliza de lado.
   return (
-    <nav className="flex flex-wrap items-center gap-1 text-xs" aria-label="Ruta">
+    <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:whitespace-nowrap [scrollbar-width:none]" aria-label="Ruta">
       <Miga href="/contratos" activo={partes.length === 0}>
         {TITULO}
       </Miga>
@@ -875,7 +876,7 @@ function Migas({ partes }: { partes: string[] }) {
           .map(encodeURIComponent)
           .join("/")}`;
         return (
-          <span key={href} className="flex items-center gap-1">
+          <span key={href} className="flex shrink-0 items-center gap-1">
             <IconChevronRight size={13} className="text-gris-suave" />
             <Miga href={href} activo={i === partes.length - 1}>
               {parte}
@@ -902,7 +903,7 @@ function Miga({
   return (
     <Link
       href={href}
-      className="font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+      className="shrink-0 font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
     >
       {children}
     </Link>

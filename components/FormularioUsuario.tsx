@@ -153,7 +153,7 @@ export default function FormularioUsuario({
               ]}
             />
           </div>
-          <p className="mt-1.5 text-xs leading-snug text-gris">Invitado: cualquier correo. Entra con un código que le llega por mail y nunca es administrador.</p>
+          <p className="mt-1.5 text-xs leading-snug text-gris max-lg:hidden">Invitado: cualquier correo. Entra con un código que le llega por mail y nunca es administrador.</p>
         </div>
         {valoresPorDefecto?.id && (
           <Interruptor
@@ -187,7 +187,7 @@ export default function FormularioUsuario({
       {/* Flotando abajo: en una ficha larga, guardar no obliga a bajar hasta el final. En celular va
           sobre la barra de navegación de abajo (h-16, ver NavInferior) y deja aire a la derecha para
           el botón flotante de «Volver arriba» (BotonSubir). */}
-      <div className={`${HOJA} sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-5 flex items-center justify-end gap-2 bg-superficie/95 py-2.5 pl-4 pr-[4.25rem] backdrop-blur lg:bottom-4 lg:pr-2.5`}>
+      <div className={`${HOJA} sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-5 flex items-center justify-end gap-2 bg-superficie/95 py-2.5 pl-4 pr-[4.25rem] backdrop-blur lg:bottom-4 lg:pr-2.5 max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1`}>
         {cancelar}
         <BotonEnviar cargando="Guardando…" className={BOTON_C}>
           {textoBoton}

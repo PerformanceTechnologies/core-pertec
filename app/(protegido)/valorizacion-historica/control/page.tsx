@@ -15,7 +15,7 @@ import {
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, fechaCorta, monto, montoCorto, pct, type FilaUniverso } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import { COLORES, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
@@ -85,13 +85,13 @@ export default async function ControlPage() {
   return (
     <div className="space-y-7">
       {/* ── Banda: cómo se armó el registro ── */}
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 sm:px-8">
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Cómo se armó el registro
             </span>
-            <p className="texto-banda mt-3 font-condensed text-3xl font-bold leading-tight sm:text-4xl">
+            <p className="texto-banda mt-3 font-condensed text-3xl font-bold leading-tight max-sm:text-2xl sm:text-4xl">
               {pasos[0]?.documentos ? `${n(pasos[0].documentos)} PDF revisados` : "Registro de compras"}
               {enAlcanceDoc?.documentos != null && <span className="texto-banda-65"> → {n(enAlcanceDoc.documentos)} con materiales, herramientas o EPP</span>}
             </p>
@@ -108,7 +108,7 @@ export default async function ControlPage() {
         </div>
 
         {pasos.length > 0 && (
-          <ol className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(var(--pasos),minmax(0,1fr))]" style={{ ["--pasos" as string]: pasos.length }}>
+          <ol className="mt-6 grid gap-2 max-sm:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[repeat(var(--pasos),minmax(0,1fr))]" style={{ ["--pasos" as string]: pasos.length }}>
             {pasos.map((u, i) => (
               <PasoEmbudo key={i} fila={u} ultimo={i === pasos.length - 1} />
             ))}
@@ -195,7 +195,7 @@ export default async function ControlPage() {
                   <div key={g.nombre} style={{ width: `${Math.max(g.participacion * 100, 0.4)}%`, background: colorCat.get(g.nombre) }} title={`${g.nombre}: ${monto(g.monto)} (${pct(g.participacion)})`} />
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-gris">Toca una categoría para ver sus subcategorías y el criterio con que se clasificó.</p>
+              <p className="mt-2 text-[11px] text-gris max-lg:hidden">Toca una categoría para ver sus subcategorías y el criterio con que se clasificó.</p>
             </div>
             <ul className="divide-y divide-borde">
               {grupos.map((g) => (
@@ -210,9 +210,9 @@ export default async function ControlPage() {
                         </span>
                       </span>
                       <span className="hidden w-20 text-right text-[11px] tabular-nums text-gris sm:block">{g.subs.length} subcat.</span>
-                      <span className="w-16 text-right text-[11px] tabular-nums text-gris">{n(g.lineas)} lín.</span>
+                      <span className="w-16 text-right text-[11px] tabular-nums text-gris max-lg:hidden">{n(g.lineas)} lín.</span>
                       <span className="w-20 text-right text-sm font-bold tabular-nums text-tinta">{montoCorto(g.monto)}</span>
-                      <span className="w-12 text-right text-xs tabular-nums text-gris">{pct(g.participacion)}</span>
+                      <span className="w-12 text-right text-xs tabular-nums text-gris max-sm:hidden">{pct(g.participacion)}</span>
                       <IconChevronDown size={16} className="shrink-0 text-gris transition group-open:rotate-180" />
                     </summary>
                     <div className="border-t border-borde bg-tinta/[0.015] px-4 pb-3 pt-2">
@@ -222,13 +222,13 @@ export default async function ControlPage() {
                           <li key={s.orden}>
                             <Link
                               href={`${RUTA_VH}/buscador?categoria=${encodeURIComponent(g.nombre)}&q=${encodeURIComponent(s.subcategoria)}`}
-                              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-superficie"
+                              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-superficie max-lg:min-h-11 max-sm:grid-cols-[minmax(0,1fr)_auto]"
                             >
                               <span className="min-w-0">
                                 <span className="block truncate text-tinta">{s.subcategoria}</span>
                                 <span className="block text-[10px] text-gris">{s.tipoItem}</span>
                               </span>
-                              <span className="text-right text-[11px] tabular-nums text-gris">{n(s.lineas)} lín.</span>
+                              <span className="text-right text-[11px] tabular-nums text-gris max-sm:hidden">{n(s.lineas)} lín.</span>
                               <span className="w-24 text-right">
                                 <span className="block text-xs font-semibold tabular-nums text-tinta">{montoCorto(s.monto)}</span>
                                 <span className="block text-[10px] tabular-nums text-gris">{pct(g.monto ? s.monto / g.monto : 0, 0)} de la categoría</span>
@@ -330,10 +330,22 @@ export default async function ControlPage() {
                   </div>
                 </div>
                 <details className="group border-t border-borde">
-                  <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-tinta hover:text-naranjo [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-tinta hover:text-naranjo max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
                     <IconChevronDown size={14} className="transition group-open:rotate-180" /> Ver el listado (se conservó una sola copia de cada uno)
                   </summary>
-                  <div className="max-h-[22rem] overflow-auto border-t border-borde">
+                  {/* Celular: una fila por archivo duplicado, sin tabla ancha. */}
+                  <ul className="max-h-[22rem] divide-y divide-borde overflow-auto border-t border-borde lg:hidden">
+                    {control.duplicados.map((d, i) => (
+                      <li key={i} className="px-4 py-2.5">
+                        <div className="flex items-start justify-between gap-3 text-sm">
+                          <p className="min-w-0 truncate font-semibold text-tinta">{d.proveedor ?? "—"}</p>
+                          <span className="shrink-0 tabular-nums text-tinta">{d.folio ?? "—"}</span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-gris">{fechaCorta(d.fecha)} · {d.tipo} · <span className="font-mono text-[10px]">{d.archivo}</span></p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={`${TABLA_ESCRITORIO} max-h-[22rem] overflow-auto border-t border-borde`}>
                     <table className="w-full min-w-[40rem] text-xs">
                       <thead className="sticky top-0 bg-superficie">
                         <tr className="border-b border-borde text-left text-[10px] font-semibold uppercase tracking-wide text-gris">

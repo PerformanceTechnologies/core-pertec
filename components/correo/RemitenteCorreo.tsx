@@ -59,13 +59,13 @@ function LineaDeFirma() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-tinta">{firma.conFirma ? "Va con tu firma de correo" : "Sin firma de correo"}</p>
-          {!firma.conFirma && <p className="text-xs text-gris">Agrega un texto o una imagen con tu nombre, cargo y datos: se pone sola al final de cada correo.</p>}
+          {!firma.conFirma && <p className="text-xs text-gris max-lg:hidden">Agrega un texto o una imagen con tu nombre, cargo y datos: se pone sola al final de cada correo.</p>}
         </div>
         <a
           href="/mi-perfil"
           target="_blank"
           rel="noopener"
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-3.5 text-xs font-semibold text-tinta transition hover:bg-naranjo/10 hover:text-naranjo"
+          className="inline-flex min-h-9 max-lg:min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-3.5 text-xs font-semibold text-tinta transition hover:bg-naranjo/10 hover:text-naranjo"
         >
           {firma.conFirma ? "Cambiar" : "Agregar firma"}
         </a>
@@ -141,7 +141,7 @@ function Remitente({ quien = "el destinatario", alCambiar }: { quien?: string; a
         <span className="min-w-0 flex-1">
           Sale desde <b className="font-semibold text-tinta">{estado.cuenta}</b>, tu correo de {estado.empresa}. Queda en sus enviados y, si {quien} responde, te llega ahí.
         </span>
-        <button type="button" onClick={conectar} className="font-semibold text-naranjo hover:underline">
+        <button type="button" onClick={conectar} className="font-semibold text-naranjo hover:underline max-lg:min-h-11 max-lg:px-2">
           Cambiar
         </button>
       </div>
@@ -162,7 +162,7 @@ function Remitente({ quien = "el destinatario", alCambiar }: { quien?: string; a
         <button
           type="button"
           onClick={conectar}
-          className="inline-flex items-center gap-1.5 rounded-full bg-naranjo px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-naranjo-suave"
+          className="inline-flex items-center gap-1.5 rounded-full bg-naranjo px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-naranjo-suave max-lg:min-h-11"
         >
           <IconPlugConnected size={14} /> {estado.error ? "Volver a conectar" : `Conectar correo de ${estado.empresa}`}
         </button>

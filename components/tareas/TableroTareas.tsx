@@ -187,7 +187,7 @@ export default function TableroTareas({
               <button
                 key={o.t}
                 onClick={() => setSoloMias(o.v)}
-                className={`rounded-md px-3 py-2 transition ${soloMias === o.v ? "bg-naranjo text-white" : "text-gris hover:text-tinta"}`}
+                className={`rounded-md px-3 py-2 transition max-lg:min-h-10 ${soloMias === o.v ? "bg-naranjo text-white" : "text-gris hover:text-tinta"}`}
               >
                 {o.t}
               </button>
@@ -403,7 +403,7 @@ function SelectorResponsables({
               <button
                 type="button"
                 onClick={() => setElegidos(elegidos.filter((e) => e !== c))}
-                className="grid h-4 w-4 place-items-center rounded-full text-gris transition hover:bg-rose-500/10 hover:text-rose-600"
+                className="grid h-4 w-4 max-lg:-my-2 max-lg:h-8 max-lg:w-8 place-items-center rounded-full text-gris transition hover:bg-rose-500/10 hover:text-rose-600"
                 aria-label={`Quitar a ${nombre(c)}`}
               >
                 <IconX size={12} />

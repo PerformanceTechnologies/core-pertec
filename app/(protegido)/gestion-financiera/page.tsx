@@ -3,7 +3,7 @@ import { IconCalendarStats, IconChartBar, IconClock, IconFolders, IconTargetArro
 import { RUTA_FIN, cargarComercial, cargarVista, RUTA_VENTAS, RUTA_COMPRAS } from "@/lib/fin/datos";
 import { clp, clpCorto, diaChile, diasEntre, fechaCl, mesLargo, sumarDias } from "@/lib/fin/reglas";
 import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { COLOR_ETAPA, Monto, Seccion } from "@/components/fin/piezas";
 import { AtencionHoy, CajaHoy, Cifras, PrimerosPasos } from "@/components/fin/ResumenArriba";
 
@@ -38,6 +38,7 @@ export default async function ResumenFinanzasPage() {
   const activos = v.proyectos.filter((p) => p.estado === "activo" && !p.esGeneral);
   const vendidoActivos = activos.reduce((s, p) => s + p.cifras.vendido, 0);
   const margenActivos = vendidoActivos ? activos.reduce((s, p) => s + p.cifras.margen, 0) / vendidoActivos : null;
+  const mandantes = d.porMandante.filter((m) => m.terminadoSinFacturar || m.porCobrar).sort((a, b) => b.porCobrar + b.terminadoSinFacturar - a.porCobrar - a.terminadoSinFacturar).slice(0, 10);
   const nombre = (id: string | null) => (id ? v.nombreDe.get(id) ?? "—" : "Sin cliente");
 
   const agingCxc = aging(v.hitos.filter((h) => h.factura && !h.anulado).map((h) => ({ vence: h.vence, monto: h.saldo ?? 0 })), v.hoy);
@@ -103,8 +104,8 @@ export default async function ResumenFinanzasPage() {
       {/* ── Proyección y embudo ── */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Seccion titulo={`Proyección de caja · ${v.flujo.meses.length} meses`} icono={<IconCalendarStats size={15} />} accion={<Link href={`${RUTA_FIN}/tesoreria?ver=flujo`} className="text-xs font-semibold text-naranjo hover:underline">Ver flujo</Link>}>
-          <div className={`${TARJETA} p-5`}>
-            <div className="grid grid-cols-3 gap-4">
+          <div className={`${TARJETA} p-5 max-sm:p-4`}>
+            <div className="grid grid-cols-3 gap-4 max-sm:gap-2">
               {v.flujo.meses.map((m) => (
                 <div key={m.mes} className="flex flex-col items-center gap-2">
                   <div className="relative flex h-44 w-full items-end justify-center gap-1.5">
@@ -155,7 +156,7 @@ export default async function ResumenFinanzasPage() {
                 <div className="animar-llenar flex h-4 overflow-hidden rounded-full bg-tinta/[0.06]">
                   {a.map((x, i) => (x > 0 ? <div key={i} style={{ width: `${(x / (total || 1)) * 100}%`, background: COLOR_TRAMO[i] }} title={`${TRAMOS[i]}: ${clp(x)}`} /> : null))}
                 </div>
-                <div className="mt-3 grid grid-cols-5 gap-2 text-center">
+                <div className="mt-3 grid grid-cols-5 gap-2 text-center max-sm:gap-1">
                   {a.map((x, i) => (
                     <div key={i}>
                       <p className="text-[10px] text-gris">{TRAMOS[i]}</p>
@@ -172,11 +173,26 @@ export default async function ResumenFinanzasPage() {
       {/* ── Mandantes y proyectos ── */}
       <div className="grid gap-6 xl:grid-cols-2">
         <Seccion titulo="Saldos por mandante" icono={<IconUsers size={15} />}>
-          <div className={`${TARJETA} overflow-x-auto`}>
+          {/* Celular: una tarjeta por mandante con lo por cobrar a la vista. */}
+          <ul className={LISTA_MOVIL}>
+            {mandantes.map((m) => (
+              <li key={m.clienteId ?? "-"} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{nombre(m.clienteId)}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={m.porCobrar} corto /></span>
+                </div>
+                <p className="mt-0.5 text-xs text-gris">
+                  Sin facturar {clpCorto(m.terminadoSinFacturar)} · {m.vencido ? <span className="font-semibold text-alerta">vencido {clpCorto(m.vencido)}</span> : "nada vencido"}
+                </p>
+              </li>
+            ))}
+            {d.porMandante.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-xs text-gris`}>Sin hitos todavía.</li>}
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-x-auto`}>
             <table className="w-full text-sm">
               <thead><tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris"><th className="px-4 py-2.5">Mandante</th><th className="px-3 py-2.5 text-right">Terminado sin facturar</th><th className="px-3 py-2.5 text-right">Por cobrar</th><th className="px-4 py-2.5 text-right">Vencido</th></tr></thead>
               <tbody className="divide-y divide-borde">
-                {d.porMandante.filter((m) => m.terminadoSinFacturar || m.porCobrar).sort((a, b) => b.porCobrar + b.terminadoSinFacturar - a.porCobrar - a.terminadoSinFacturar).slice(0, 10).map((m) => (
+                {mandantes.map((m) => (
                   <tr key={m.clienteId ?? "-"}>
                     <td className="max-w-[14rem] truncate px-4 py-2 font-semibold text-tinta">{nombre(m.clienteId)}</td>
                     <td className="px-3 py-2 text-right"><Monto valor={m.terminadoSinFacturar} corto /></td>

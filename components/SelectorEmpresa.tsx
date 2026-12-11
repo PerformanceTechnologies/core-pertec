@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { IconCheck, IconSelector } from "@tabler/icons-react";
 import { cambiarEmpresaAction } from "@/app/(protegido)/cambiar-empresa";
-import { pendientesOtrasEmpresasAction } from "@/app/(protegido)/buzon/acciones";
+import { usePendientesOtrasEmpresas } from "@/components/movil/pendientes-empresas";
 import { mostrarSelector, type Empresa } from "@/lib/empresas-modelo";
 import Distintivo from "@/components/DistintivoEmpresa";
 
@@ -27,21 +27,7 @@ export default function SelectorEmpresa({
   const [pendiente, iniciar] = useTransition();
   const caja = useRef<HTMLDivElement>(null);
   // Notificaciones sin ver de OTRAS empresas: el selector late hasta que se abren.
-  const [pendientes, setPendientes] = useState<Record<string, number>>({});
-  useEffect(() => {
-    let vigente = true;
-    const traer = () => pendientesOtrasEmpresasAction().then((p) => vigente && setPendientes(p)).catch(() => {});
-    void traer();
-    const t = setInterval(traer, 30_000);
-    const alVolver = () => document.visibilityState === "visible" && void traer();
-    document.addEventListener("visibilitychange", alVolver);
-    return () => {
-      vigente = false;
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", alVolver);
-    };
-  }, [activa?.id]);
-  const totalOtras = Object.values(pendientes).reduce((a, b) => a + b, 0);
+  const { porEmpresa: pendientes, total: totalOtras } = usePendientesOtrasEmpresas(activa?.id);
 
   // Cerrar al hacer clic afuera o con Escape: un panel que se queda abierto
   // tapando el menú es peor que no tenerlo.

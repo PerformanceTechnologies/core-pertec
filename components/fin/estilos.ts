@@ -7,9 +7,9 @@
 import { CAMPO_FIN } from "@/lib/estilos";
 
 export const BOTON =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-50";
+  "inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-50";
 export const BOTON_SEC =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50";
+  "inline-flex max-lg:min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50";
 export const CAMPO = CAMPO_FIN;
 /** Una opción dentro de un menú «Opciones» (MenuOpciones): fila a lo ancho, sin borde. */
 export const ITEM_MENU =

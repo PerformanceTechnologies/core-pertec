@@ -4,11 +4,12 @@ import { RUTA_FIN, asientosGuardados, cargarVista, cuentasContables, entradaCont
 import { clp, fechaCl, finDeMes, inicioDeMes, mesLargo } from "@/lib/fin/reglas";
 import { balanceComprobacion, estadoResultados, generarAsientos } from "@/lib/fin/contabilidad";
 import { DTE_CORTO } from "@/lib/fin/modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { cerrarPeriodoAction, contabilizarPeriodoAction } from "../acciones-tesoreria";
 import { Banda, Pestanas, Seccion, TD, TH } from "@/components/fin/piezas";
 import { BotonAccion } from "@/components/fin/ui";
-import { BOTON } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,15 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
   const descuadrados = [...libro("emitido"), ...libro("recibido")].filter((d) => !conAsiento.has(d.id));
   const url = (k: string) => `${RUTA_FIN}/contabilidad?ver=${k}&mes=${desde.slice(0, 7)}`;
   const nombre = (c: string) => nombres.get(c) ?? c;
+  // Las acciones del período, con la clase según dónde van (barra de escritorio, botón grande o «Opciones» en el celular).
+  const puedeContabilizar = periodo.estado !== "cerrado" && activa;
+  const botonContabilizar = (clase: string) => <BotonAccion accion={contabilizarPeriodoAction.bind(null, anio, mes)} className={clase} confirmar={`Contabilizar ${mesLargo(desde)}: se guardan los asientos propuestos que falten.`}>Contabilizar mes{pendientes > 0 ? ` (${pendientes})` : ""}</BotonAccion>;
+  const botonPeriodo = (clase: string) =>
+    periodo.estado !== "cerrado" ? (
+      <BotonAccion accion={cerrarPeriodoAction.bind(null, anio, mes, true)} className={clase} confirmar={`Cerrar ${mesLargo(desde)}: no se podrán registrar documentos con fecha en ese mes.`}><IconLock size={14} /> Cerrar período</BotonAccion>
+    ) : (
+      <BotonAccion accion={cerrarPeriodoAction.bind(null, anio, mes, false)} className={clase} motivo="¿Por qué se reabre el período?"><IconLockOpen size={14} /> Reabrir</BotonAccion>
+    );
 
   return (
     <div className="space-y-3">
@@ -52,15 +62,24 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
         ]}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <form className="flex items-center gap-2"><input type="hidden" name="ver" value={ver} /><select name="mes" defaultValue={desde.slice(0, 7)} className="rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs">{meses.map((m) => <option key={m} value={m.slice(0, 7)}>{mesLargo(m)}</option>)}</select><button className="rounded-lg border border-borde px-3 py-2 text-xs font-semibold">Ver</button></form>
+        <form className="flex items-center gap-2 max-lg:w-full"><input type="hidden" name="ver" value={ver} /><select name="mes" defaultValue={desde.slice(0, 7)} className="rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs max-lg:min-h-11 max-lg:min-w-0 max-lg:flex-1">{meses.map((m) => <option key={m} value={m.slice(0, 7)}>{mesLargo(m)}</option>)}</select><button className="rounded-lg border border-borde px-3 py-2 text-xs font-semibold max-lg:min-h-11 max-lg:px-5">Ver</button></form>
         <Pestanas base={url("diario")} actual={ver} opciones={[{ clave: "diario", etiqueta: "Libro diario" }, { clave: "mayor", etiqueta: "Mayor" }, { clave: "balance", etiqueta: "Balance y EERR" }, { clave: "libros", etiqueta: "Libros compra/venta" }]} />
-        <span className="flex-1" />
-        {periodo.estado !== "cerrado" && activa && <BotonAccion accion={contabilizarPeriodoAction.bind(null, anio, mes)} className={BOTON} confirmar={`Contabilizar ${mesLargo(desde)}: se guardan los asientos propuestos que falten.`}>Contabilizar mes{pendientes > 0 ? ` (${pendientes})` : ""}</BotonAccion>}
-        {periodo.estado !== "cerrado" ? (
-          <BotonAccion accion={cerrarPeriodoAction.bind(null, anio, mes, true)} confirmar={`Cerrar ${mesLargo(desde)}: no se podrán registrar documentos con fecha en ese mes.`}><IconLock size={14} /> Cerrar período</BotonAccion>
-        ) : (
-          <BotonAccion accion={cerrarPeriodoAction.bind(null, anio, mes, false)} motivo="¿Por qué se reabre el período?"><IconLockOpen size={14} /> Reabrir</BotonAccion>
-        )}
+        <span className="flex-1 max-lg:hidden" />
+        <span className="contents max-lg:hidden">
+          {puedeContabilizar && botonContabilizar(BOTON)}
+          {botonPeriodo(BOTON_SEC)}
+        </span>
+        {/* Celular: una acción grande; si hay dos, la del período va en «Opciones». */}
+        <div className="flex w-full items-center gap-2 lg:hidden">
+          {puedeContabilizar ? (
+            <>
+              {botonContabilizar(`${BOTON} min-h-11 flex-1`)}
+              <MenuOpciones className="shrink-0">{botonPeriodo(ITEM_MENU)}</MenuOpciones>
+            </>
+          ) : (
+            botonPeriodo(`${BOTON_SEC} min-h-11 flex-1`)
+          )}
+        </div>
       </div>
 
       {descuadrados.length > 0 && (
@@ -100,7 +119,7 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
         <div className="space-y-3">
           {saldos.map((s) => (
             <details key={s.cuenta} className={`${TARJETA} overflow-hidden`}>
-              <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-2.5 text-sm sm:px-4"><span className="font-mono text-xs text-gris">{s.cuenta}</span><span className="min-w-0 flex-1 font-semibold leading-snug text-tinta">{nombre(s.cuenta)}</span><span className="tabular-nums max-sm:hidden">D {clp(s.debe)}</span><span className="tabular-nums max-sm:hidden">H {clp(s.haber)}</span><span className="text-right font-bold tabular-nums sm:w-32">{clp(s.deudor - s.acreedor)}</span></summary>
+              <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-2.5 text-sm sm:px-4 max-lg:py-3"><span className="font-mono text-xs text-gris">{s.cuenta}</span><span className="min-w-0 flex-1 font-semibold leading-snug text-tinta">{nombre(s.cuenta)}</span><span className="tabular-nums max-sm:hidden">D {clp(s.debe)}</span><span className="tabular-nums max-sm:hidden">H {clp(s.haber)}</span><span className="text-right font-bold tabular-nums sm:w-32">{clp(s.deudor - s.acreedor)}</span></summary>
               <ul className="border-t border-borde text-xs">{base.flatMap((a) => a.lineas.filter((l) => l.cuenta === s.cuenta).map((l, k) => <li key={`${a.glosa}${k}${a.fecha}`} className="flex flex-wrap gap-x-3 px-3 py-1.5 sm:flex-nowrap sm:px-4 sm:py-1"><span className="w-20 tabular-nums text-gris">{fechaCl(a.fecha)}</span><span className="min-w-0 flex-1 truncate max-sm:order-last max-sm:basis-full">{a.glosa}</span><span className="text-right tabular-nums max-sm:ml-auto sm:w-28">{l.debe ? `D ${clp(l.debe)}` : ""}</span><span className="text-right tabular-nums sm:w-28">{l.haber ? `H ${clp(l.haber)}` : ""}</span></li>))}</ul>
             </details>
           ))}
@@ -108,14 +127,29 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
       )}
       {ver === "balance" && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por cuenta con su saldo; debe y haber abajo. */}
+          <ul className={LISTA_MOVIL}>
+            {saldos.map((s) => (
+              <li key={s.cuenta} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{nombre(s.cuenta)}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(s.deudor - s.acreedor)}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-gris"><span className="font-mono">{s.cuenta}</span> · D {clp(s.debe)} · H {clp(s.haber)}</p>
+              </li>
+            ))}
+            <li className={`${TARJETA_MOVIL} text-xs font-semibold text-tinta`}>
+              Totales {saldos.reduce((t, s) => t + s.debe - s.haber, 0) === 0 ? "✓ cuadra" : "⚠ no cuadra"} · D {clp(saldos.reduce((t, s) => t + s.debe, 0))} · H {clp(saldos.reduce((t, s) => t + s.haber, 0))}
+            </li>
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[40rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Cuenta</th><th className={`${TH} text-right`}>Debe</th><th className={`${TH} text-right`}>Haber</th><th className={`${TH} text-right`}>Deudor</th><th className={`${TH} text-right`}>Acreedor</th></tr></thead>
               <tbody className="divide-y divide-borde">{saldos.map((s) => <tr key={s.cuenta}><td className={TD}><span className="font-mono text-xs text-gris">{s.cuenta}</span> {nombre(s.cuenta)}</td><td className={`${TD} text-right tabular-nums`}>{clp(s.debe)}</td><td className={`${TD} text-right tabular-nums`}>{clp(s.haber)}</td><td className={`${TD} text-right tabular-nums`}>{s.deudor ? clp(s.deudor) : ""}</td><td className={`${TD} text-right tabular-nums`}>{s.acreedor ? clp(s.acreedor) : ""}</td></tr>)}</tbody>
               <tfoot><tr className="border-t-2 border-borde font-bold"><td className={TD}>Totales {saldos.reduce((t, s) => t + s.debe - s.haber, 0) === 0 ? "✓ cuadra" : "⚠ no cuadra"}</td><td className={`${TD} text-right tabular-nums`}>{clp(saldos.reduce((t, s) => t + s.debe, 0))}</td><td className={`${TD} text-right tabular-nums`}>{clp(saldos.reduce((t, s) => t + s.haber, 0))}</td><td className={`${TD} text-right tabular-nums`}>{clp(saldos.reduce((t, s) => t + s.deudor, 0))}</td><td className={`${TD} text-right tabular-nums`}>{clp(saldos.reduce((t, s) => t + s.acreedor, 0))}</td></tr></tfoot>
             </table>
           </div>
-          <div className={`${TARJETA} space-y-2 p-5 text-sm`}>
+          <div className={`${TARJETA} space-y-2 p-5 text-sm max-lg:p-4`}>
             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-gris">Estado de resultados</p>
             <p className="flex justify-between"><span>Ingresos</span><span className="tabular-nums">{clp(er.ingresos)}</span></p>
             <p className="flex justify-between"><span>Costos y gastos</span><span className="tabular-nums">− {clp(er.gastos)}</span></p>
@@ -127,7 +161,20 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
         <div className="grid gap-5 xl:grid-cols-2">
           {(["emitido", "recibido"] as const).map((dir) => (
             <Seccion key={dir} titulo={dir === "emitido" ? `Libro de ventas · IVA débito ${clp(iva("emitido"))}` : `Libro de compras · IVA crédito ${clp(iva("recibido"))}`}>
-              <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+              {/* Celular: una tarjeta por documento: contraparte y total arriba; documento, fecha, neto e IVA abajo. */}
+              <ul className={LISTA_MOVIL}>
+                {libro(dir).map((d) => (
+                  <li key={d.id} className={TARJETA_MOVIL}>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 truncate font-semibold text-tinta">{d.razonSocial ?? "—"}</p>
+                      <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(signo(d) * d.total)}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-gris">{DTE_CORTO[d.tipoDte] ?? d.tipoDte} {d.folio} · {fechaCl(d.fechaEmision)} · neto {clp(signo(d) * (d.neto + d.exento))} · IVA {clp(signo(d) * d.iva)}</p>
+                  </li>
+                ))}
+                {libro(dir).length === 0 && <li className={`${TARJETA_MOVIL} text-center text-xs text-gris`}>Sin documentos en el mes.</li>}
+              </ul>
+              <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
                 <table className="w-full min-w-[34rem] text-xs">
                   <thead><tr className="border-b border-borde"><th className={TH}>Doc.</th><th className={TH}>Fecha</th><th className={TH}>Contraparte</th><th className={`${TH} text-right`}>Neto</th><th className={`${TH} text-right`}>IVA</th><th className={`${TH} text-right`}>Total</th></tr></thead>
                   <tbody className="divide-y divide-borde">{libro(dir).map((d) => <tr key={d.id}><td className={TD}>{DTE_CORTO[d.tipoDte] ?? d.tipoDte} {d.folio}</td><td className={TD}>{fechaCl(d.fechaEmision)}</td><td className={`${TD} max-w-[12rem] truncate`}>{d.razonSocial} <span className="text-gris">{d.rutContraparte}</span></td><td className={`${TD} text-right tabular-nums`}>{clp(signo(d) * (d.neto + d.exento))}</td><td className={`${TD} text-right tabular-nums`}>{clp(signo(d) * d.iva)}</td><td className={`${TD} text-right tabular-nums`}>{clp(signo(d) * d.total)}</td></tr>)}</tbody>
@@ -136,7 +183,7 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
               </div>
             </Seccion>
           ))}
-          <p className="text-[11px] text-gris xl:col-span-2">Cuadratura con el Registro de Compras y Ventas del SII: compara estos libros con la pantalla <Link href="/finanzas/facturacion?ver=archivo" className="font-semibold text-naranjo">Facturación › Archivo</Link> del Core.</p>
+          <p className="text-[11px] text-gris max-lg:hidden xl:col-span-2">Cuadratura con el Registro de Compras y Ventas del SII: compara estos libros con la pantalla <Link href="/finanzas/facturacion?ver=archivo" className="font-semibold text-naranjo">Facturación › Archivo</Link> del Core.</p>
         </div>
       )}
     </div>

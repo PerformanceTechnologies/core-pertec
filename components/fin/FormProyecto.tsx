@@ -51,7 +51,7 @@ export default function FormProyecto({ p, clientes, tipos = [], alOk }: { p?: Pr
           ) : (
             <div className="flex gap-2">
               <input value={nuevoTipo} onChange={(e) => setNuevoTipo(e.target.value)} placeholder="Ej: Obra civil" maxLength={30} autoFocus className={CAMPO} />
-              <button type="button" onClick={() => setNuevoTipo(null)} className="shrink-0 text-xs font-semibold text-gris hover:text-tinta">Cancelar</button>
+              <button type="button" onClick={() => setNuevoTipo(null)} className="shrink-0 text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11 max-lg:px-2">Cancelar</button>
             </div>
           )}
         </Campo>

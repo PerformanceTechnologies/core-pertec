@@ -75,7 +75,7 @@ export default function FotosProducto({ productoId, fotos }: { productoId: strin
   const [principal, ...resto] = fotos;
 
   return (
-    <div className="w-full sm:w-36" {...soltar}>
+    <div className="w-32 sm:w-36" {...soltar}>
       {principal ? (
         <button
           type="button"
@@ -154,7 +154,7 @@ export default function FotosProducto({ productoId, fotos }: { productoId: strin
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-gris">{posicion + 1} de {fotos.length}</span>
-              <button type="button" onClick={() => quitar(actual.indice)} disabled={quitando} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gris transition hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-60">
+              <button type="button" onClick={() => quitar(actual.indice)} disabled={quitando} className="inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gris transition hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-60">
                 <IconTrash size={14} /> {quitando ? "Quitando…" : "Quitar foto"}
               </button>
             </div>

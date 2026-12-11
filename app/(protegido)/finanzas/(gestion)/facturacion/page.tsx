@@ -12,7 +12,7 @@ import {
 import { Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
 import { Campo, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
 import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/ArchivoDocumentos";
 import RecibidosDocumentos from "@/components/fin/dte/RecibidosDocumentos";
@@ -146,7 +146,25 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             return (
               <div className="space-y-2">
               {ver !== "borradores" && <p className="pt-2 text-sm font-bold text-tinta">Emitidos desde el Core en pruebas (sin valor tributario)</p>}
-              <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+              {/* Celular: una tarjeta por documento; toda la tarjeta abre el documento. */}
+              <ul className={LISTA_MOVIL}>
+                {paginaE.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`${RUTA}/${e.id}`} className={`${TARJETA_MOVIL} active:bg-tinta/[0.03]`}>
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 truncate font-semibold text-tinta">{e.receptorNombre ?? e.receptorRut}</span>
+                        <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={e.tipoDte === 61 ? -e.total : e.total} /></span>
+                      </span>
+                      <span className="mt-0.5 block text-xs text-gris">{DTE_CORTO[e.tipoDte] ?? e.tipoDte} {e.folio ? `N° ${e.folio}` : "sin folio"} · {fechaCl(e.fechaEmision)}{e.ambiente === "certificacion" ? " · prueba" : ""}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                        {e.estado === "emitido" ? <Chip texto={ETIQUETA_ESTADO_SII[e.estadoSii ?? "pendiente"]} tono={TONO_SII[e.estadoSii ?? "pendiente"]} /> : <Chip texto={e.estado === "enviando" ? "En duda: revisar" : e.estado === "error" ? "Con error" : "Borrador"} tono={TONO_EMISION[e.estado]} />}
+                        {e.error && <span className="min-w-0 flex-1 truncate text-[11px] text-alerta">{e.error}</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
                 <table className="w-full min-w-[60rem] text-sm">
                   <thead><tr className="border-b border-borde">
                     <ThOrden base={aquiE} columna="folio" e={eE}>Documento</ThOrden>
@@ -197,11 +215,11 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       {ver === "cesiones" && (
         <div className="space-y-3">
           <div className={`${TARJETA} flex flex-wrap items-center gap-3 p-4`}>
-            <div className="min-w-[16rem] flex-1">
+            <div className="min-w-[16rem] flex-1 max-lg:min-w-0">
               <p className="text-sm font-bold text-tinta">Ceder una factura (factoring electrónico)</p>
-              <p className="text-[12px] text-gris">La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). Se cede la factura electrónica (33) a crédito, por su <strong>total</strong>, y el SII exige que tenga acuse de recibo del cliente o los 8 días sin reclamo cumplidos. La firma {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">la persona autorizada (falta configurarla)</span>}. Después de ceder, registra el anticipo y el costo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
+              <p className="text-[12px] text-gris max-lg:hidden">La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). Se cede la factura electrónica (33) a crédito, por su <strong>total</strong>, y el SII exige que tenga acuse de recibo del cliente o los 8 días sin reclamo cumplidos. La firma {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">la persona autorizada (falta configurarla)</span>}. Después de ceder, registra el anticipo y el costo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
-            <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl">
+            <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-11 max-lg:w-full`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
               ) : (
@@ -251,7 +269,23 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             }, eC);
             return (
             <div className="space-y-2">
-            <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+            {/* Celular: una tarjeta por cesión. */}
+            <ul className={LISTA_MOVIL}>
+              {paginaC.map((c) => (
+                <li key={c.id} className={TARJETA_MOVIL}>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-semibold text-tinta">{c.cesionarioNombre}</p>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={c.monto} /></span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-gris">{DTE_CORTO[c.tipoDte]} N° {c.folio} · {fechaCl(c.creadoEn.slice(0, 10))}{c.ambiente === "certificacion" ? " · prueba" : ""}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                    <Chip texto={c.estado === "cedida" ? "Cedida" : c.estado === "enviando" ? "En duda: revisar" : c.estado === "rechazada" ? "Rechazada" : "Con error"} tono={c.estado === "cedida" ? "bg-emerald-500/12 text-ok" : c.estado === "enviando" ? "bg-amber-500/12 text-aviso" : "bg-rose-500/12 text-alerta"} />
+                    {c.error && <span className="min-w-0 flex-1 truncate text-[11px] text-alerta">{c.error}</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
               <table className="w-full min-w-[56rem] text-sm">
                 <thead><tr className="border-b border-borde">
                   <ThOrden base={aquiC} columna="folio" e={eC}>Factura</ThOrden>
@@ -296,9 +330,9 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
 
       {ver === "configuracion" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <section className={`${TARJETA} p-5`}>
+          <section className={`${TARJETA} p-5 max-lg:p-4`}>
             <h2 className="mb-1 flex items-center gap-2 text-[15px] font-bold text-tinta"><IconSettings size={17} /> Datos del emisor · {ctx.empresa.nombre}</h2>
-            <p className="mb-4 text-[12px] text-gris">Son los datos que salen como «Emisor» en cada documento. Deben ser iguales a los registrados en el SII y en SimpleFactura.</p>
+            <p className="mb-4 text-[12px] text-gris max-lg:hidden">Son los datos que salen como «Emisor» en cada documento. Deben ser iguales a los registrados en el SII y en SimpleFactura.</p>
             {esAdmin ? (
               <FormAccion accion={guardarConfigDteAction} textoBoton="Guardar configuración">
                 <label className="flex items-center gap-2 rounded-xl bg-tinta/[0.04] px-3 py-2.5 text-sm font-semibold"><input type="checkbox" name="activo" defaultChecked={cfg.activo} /> Facturación electrónica encendida para {ctx.empresa.nombre}</label>
@@ -343,7 +377,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                 </div>
               )}
             </section>
-            <section className={`${TARJETA} p-5 text-[12px] leading-relaxed text-gris`}>
+            <section className={`${TARJETA} p-5 text-[12px] leading-relaxed text-gris max-lg:hidden`}>
               <h3 className="mb-2 text-sm font-bold text-tinta">Pasar a producción</h3>
               <ol className="list-decimal space-y-1 pl-4">
                 <li>En SimpleFactura: empresa creada con certificado digital, folios (CAF) cargados por tipo y la sucursal.</li>
@@ -357,7 +391,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       )}
 
       {ver !== "configuracion" && (
-        <p className="flex items-center gap-1.5 text-[11px] text-gris-suave"><IconRefresh size={12} /> El estado en el SII se actualiza al abrir cada documento («Consultar estado»).</p>
+        <p className="flex items-center gap-1.5 text-[11px] text-gris-suave max-lg:hidden"><IconRefresh size={12} /> El estado en el SII se actualiza al abrir cada documento («Consultar estado»).</p>
       )}
     </div>
   );

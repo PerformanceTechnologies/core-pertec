@@ -126,7 +126,7 @@ export default function PanelCatalogos({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
         ← Cotizaciones
       </Link>
 
@@ -134,7 +134,7 @@ export default function PanelCatalogos({
         <span className="etiqueta-seccion">Cotizador</span>
       </div>
       <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Catálogos de precios</h1>
-      <p className="mt-1 max-w-2xl text-sm text-tinta/60">
+      <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         Biblioteca de referencia — los cargos se pueden agregar, editar y ocultar aquí, y sirven como punto de
         partida al agregar dotación en una cotización nueva (siempre editable por proyecto después).
       </p>
@@ -162,7 +162,7 @@ export default function PanelCatalogos({
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_.85fr] lg:items-start">
         <div className="overflow-x-auto rounded-xl border border-borde bg-white">
-          <div className="flex items-center justify-between border-b border-borde px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-borde px-4 py-3">
             <span className="text-xs font-semibold uppercase tracking-wide text-tinta/50">
               Cargos — sueldos referenciales
             </span>
@@ -171,13 +171,13 @@ export default function PanelCatalogos({
                 type="button"
                 onClick={agregarCargo}
                 disabled={guardando !== null}
-                className="rounded-md border border-borde bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+                className="rounded-md border border-borde bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50 max-lg:min-h-11 max-lg:shrink-0"
               >
                 + Agregar cargo
               </button>
             )}
           </div>
-          <div className="grid grid-cols-[minmax(150px,1.5fr)_100px_120px_90px_88px_28px] gap-x-2 border-b-2 border-tinta px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/40">
+          <div className="grid grid-cols-[minmax(150px,1.5fr)_100px_120px_90px_88px_28px] gap-x-2 border-b-2 border-tinta px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/40 max-lg:hidden">
             <span>Cargo</span>
             <span>Clasificación</span>
             <span className="text-right">Base referencial</span>
@@ -190,7 +190,8 @@ export default function PanelCatalogos({
             return (
               <div
                 key={c.id}
-                className="grid grid-cols-[minmax(150px,1.5fr)_100px_120px_90px_88px_28px] items-center gap-x-2 border-b border-borde px-4 py-2 text-sm"
+                /* Celular: la fila se apila (cargo arriba a lo ancho) en vez de desbordar. */
+                className="grid grid-cols-[minmax(150px,1.5fr)_100px_120px_90px_88px_28px] items-center gap-x-2 border-b border-borde px-4 py-2 text-sm max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-lg:gap-y-2 max-lg:py-3 max-lg:[&>:first-child]:col-span-3"
               >
                 {puedeEditar ? (
                   <TextInput value={c.cargo} onChange={(v) => actualizarLocal(c.id, { cargo: v })} />
@@ -225,13 +226,13 @@ export default function PanelCatalogos({
                 ) : (
                   <span className="text-right tabular-nums text-tinta">{money(c.baseReferencial ?? 0)}</span>
                 )}
-                <span className="text-right tabular-nums text-tinta/60">{money(bonos)}</span>
+                <span className="text-right tabular-nums text-tinta/60 max-lg:col-span-1 max-lg:text-left"><span className="text-xs lg:hidden">Bonos </span>{money(bonos)}</span>
                 {puedeEditar ? (
                   <button
                     type="button"
                     onClick={() => guardarCargo(c)}
                     disabled={guardando === c.id}
-                    className="rounded-md border border-borde bg-white px-2 py-1 text-[10px] font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+                    className="rounded-md border border-borde bg-white px-2 py-1 text-[10px] font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50 max-lg:min-h-11"
                   >
                     {guardando === c.id ? "Guardando…" : "Guardar"}
                   </button>
@@ -254,7 +255,7 @@ export default function PanelCatalogos({
         <div className="flex flex-col gap-3.5">
           {LOCACIONES.map((l) => (
             <div key={l.nombre} className="rounded-xl border border-borde bg-white p-4">
-              <div className="flex items-baseline gap-2.5">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="text-sm font-semibold uppercase tracking-wide text-tinta">{l.nombre}</span>
                 <span className="text-xs text-tinta/50">{l.cliente}</span>
                 <div className="flex-1" />

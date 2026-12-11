@@ -11,6 +11,7 @@ import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
 import type { Oportunidad } from "@/lib/fin/datos";
 import { CAMPO, type OpcionContacto } from "@/components/fin/ui";
 import { avisar, pedirTexto } from "@/components/fin/dialogos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO } from "@/lib/estilos";
 
 /** Color de cada etapa: la franja de la columna y la pastilla de la tabla. */
 const TONO: Record<string, { franja: string; chip: string }> = {
@@ -95,8 +96,18 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
       {visibles.length === 0 && <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">Ningún lead coincide con la búsqueda.</p>}
 
       {vista === "tablero" ? (
-        <div className="-mx-4 overflow-x-auto px-4 pb-3 sm:-mx-1 sm:px-1">
-          <div className="flex snap-x snap-mandatory gap-3 md:grid md:min-w-[72rem] md:snap-none md:grid-cols-6">
+        <>
+        {/* Celular: chips de etapa que llevan a su columna; las columnas se deslizan de lado, una a la vez. */}
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
+          {ETAPAS_OPORTUNIDAD.map((e) => (
+            <button key={e.clave} type="button" onClick={() => document.getElementById(`etapa-${e.clave}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold ${TONO[e.clave].chip}`}>
+              {e.etiqueta} <span className="tabular-nums opacity-70">{visibles.filter((o) => o.etapa === e.clave).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="-mx-4 overflow-x-auto px-4 pb-3 max-lg:scroll-px-4 max-lg:[scrollbar-width:none] sm:-mx-1 sm:px-1">
+          <div className="flex snap-x snap-mandatory gap-3 lg:grid lg:min-w-[72rem] lg:snap-none lg:grid-cols-6">
             {ETAPAS_OPORTUNIDAD.map((e) => {
               const xs = visibles.filter((o) => o.etapa === e.clave);
               const total = xs.reduce((s, o) => s + o.montoEstimado, 0);
@@ -104,6 +115,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
               return (
                 <section
                   key={e.clave}
+                  id={`etapa-${e.clave}`}
                   aria-label={`Etapa ${e.etiqueta}`}
                   onDragOver={(ev) => (ev.preventDefault(), setSobre(e.clave))}
                   onDragLeave={() => setSobre(null)}
@@ -116,7 +128,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
                     setArrastrada(null);
                     if (id) void mover(id, e.clave);
                   }}
-                  className={`flex min-h-[18rem] w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-2xl border border-t-4 p-2 transition md:w-auto md:max-w-none md:shrink ${TONO[e.clave].franja} ${sobre === e.clave ? "border-naranjo bg-naranjo/[0.05]" : "border-borde bg-tinta/[0.02]"}`}
+                  className={`flex min-h-[18rem] w-[85%] max-w-[24rem] shrink-0 snap-start flex-col rounded-2xl border border-t-4 p-2 transition lg:w-auto lg:max-w-none lg:shrink ${TONO[e.clave].franja} ${sobre === e.clave ? "border-naranjo bg-naranjo/[0.05]" : "border-borde bg-tinta/[0.02]"}`}
                 >
                   <header className="flex items-start justify-between gap-2 px-2 pb-2 pt-1">
                     <div className="min-w-0">
@@ -124,7 +136,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
                       <p className="truncate text-[11px] tabular-nums text-gris">{clpCorto(total)}{!cerrada(e.clave) && <> · pond. {clpCorto(pond)}</>}</p>
                     </div>
                     {!cerrada(e.clave) && (
-                      <Link href={`/leads/nuevo?etapa=${e.clave}`} title={`Nuevo lead · ${e.etiqueta}`} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris transition hover:bg-naranjo/10 hover:text-naranjo"><IconPlus size={15} /></Link>
+                      <Link href={`/leads/nuevo?etapa=${e.clave}`} title={`Nuevo lead · ${e.etiqueta}`} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris transition hover:bg-naranjo/10 hover:text-naranjo max-lg:-my-1 max-lg:size-11"><IconPlus size={15} /></Link>
                     )}
                   </header>
                   <div className="flex flex-1 flex-col gap-2">
@@ -136,11 +148,12 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
             })}
           </div>
         </div>
+        </>
       ) : (
         <>
           {/* Celular: tarjetas apiladas; la tabla de 9 columnas no se lee en una pantalla angosta. */}
-          <div className="grid gap-2 md:hidden">{visibles.map((o) => tarjeta(o, false))}</div>
-          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie md:block">
+          <div className={LISTA_MOVIL}>{visibles.map((o) => tarjeta(o, false))}</div>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[60rem] text-sm">
               <thead>
                 <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
@@ -280,10 +293,10 @@ function TarjetaLead({ o, cliente, hoy, clientes, esAdmin, arrastrable, arrastra
       onPointerEnter={mostrar}
       onPointerLeave={ocultar}
       onPointerDown={ocultar}
-      className={`rounded-xl border bg-superficie p-2.5 shadow-sm transition-shadow hover:shadow-md ${arrastrable ? "cursor-grab active:cursor-grabbing" : ""} ${arrastrando ? "opacity-40" : ""} ${aviso ? "border-amber-400/60" : "border-borde"}`}
+      className={`rounded-xl border bg-superficie p-2.5 shadow-sm max-lg:p-3 transition-shadow hover:shadow-md ${arrastrable ? "cursor-grab active:cursor-grabbing" : ""} ${arrastrando ? "opacity-40" : ""} ${aviso ? "border-amber-400/60" : "border-borde"}`}
     >
       <div className="flex items-start gap-1.5">
-        <Link href={`/leads/${o.id}`} draggable={false} className="line-clamp-2 min-w-0 flex-1 text-left text-[13px] font-semibold leading-snug text-tinta hover:text-naranjo">{o.nombre}</Link>
+        <Link href={`/leads/${o.id}`} draggable={false} className="line-clamp-2 min-w-0 flex-1 text-left text-[13px] font-semibold max-lg:text-sm leading-snug text-tinta hover:text-naranjo">{o.nombre}</Link>
         {aviso && <span title={aviso} aria-label={aviso} className={`mt-0.5 shrink-0 ${vencido ? "text-alerta" : "text-aviso"}`}><IconAlertTriangle size={14} /></span>}
       </div>
       <p className="mt-0.5 truncate text-[11px] text-gris">{cliente}</p>
@@ -292,11 +305,11 @@ function TarjetaLead({ o, cliente, hoy, clientes, esAdmin, arrastrable, arrastra
         <span className="rounded-full bg-tinta/[0.06] px-1.5 py-px font-semibold tabular-nums text-gris">{o.probabilidad}%</span>
       </div>
       <div className="mt-2 flex items-center gap-1.5 border-t border-borde/60 pt-2">
-        <div className="min-w-0 flex-1"><SelectorEtapa o={o} alMover={alMover} className="w-full" /></div>
-        <button type="button" onClick={() => setMasAbierto((v) => !v)} aria-expanded={masAbierto} aria-label={masAbierto ? "Ver menos" : "Ver más del lead"} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris transition hover:bg-tinta/[0.06] md:hidden"><IconChevronDown size={15} className={`transition ${masAbierto ? "rotate-180" : ""}`} /></button>
-        {!cerrada(o.etapa) && <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} title="Crear cotización" aria-label="Crear cotización para este lead" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-naranjo transition hover:bg-naranjo/10"><IconFileText size={15} /></Link>}
+        <div className="min-w-0 flex-1"><SelectorEtapa o={o} alMover={alMover} className="w-full max-lg:min-h-11 max-lg:text-xs" /></div>
+        <button type="button" onClick={() => setMasAbierto((v) => !v)} aria-expanded={masAbierto} aria-label={masAbierto ? "Ver menos" : "Ver más del lead"} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-gris transition hover:bg-tinta/[0.06] max-lg:size-11 lg:hidden"><IconChevronDown size={15} className={`transition ${masAbierto ? "rotate-180" : ""}`} /></button>
+        {!cerrada(o.etapa) && <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} title="Crear cotización" aria-label="Crear cotización para este lead" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-naranjo transition hover:bg-naranjo/10 max-lg:size-11"><IconFileText size={15} /></Link>}
       </div>
-      {masAbierto && <div className="mt-2 border-t border-borde/60 pt-2 md:hidden"><DetalleLead o={o} hoy={hoy} conLlamar /></div>}
+      {masAbierto && <div className="mt-2 border-t border-borde/60 pt-2 lg:hidden"><DetalleLead o={o} hoy={hoy} conLlamar /></div>}
       {flotante && typeof document !== "undefined" && createPortal(
         <div role="tooltip" style={{ position: "fixed", left: flotante.x, top: flotante.y, width: 296 }} className="pointer-events-none z-[60] rounded-xl border border-borde bg-superficie p-3 shadow-[0_18px_40px_-14px_rgba(23,20,17,0.35)]">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-gris">{o.codigo} · {cliente}</p>

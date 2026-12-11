@@ -8,6 +8,7 @@ import { HUECO_DE_BARRA } from "@/lib/estilos";
 import BotonSubir from "@/components/BotonSubir";
 import DetectorTeclado from "@/components/DetectorTeclado";
 import NavInferior from "@/components/NavInferior";
+import ShellMovil from "@/components/movil/ShellMovil";
 import PanelIndicadores from "@/components/finanzas/PanelIndicadores";
 import { listarContratosDelMenu } from "@/lib/contratos/contratos";
 import { contextoDeEmpresa } from "@/lib/empresas";
@@ -49,6 +50,8 @@ export default async function LayoutProtegido({ children }: { children: React.Re
   ]);
   // Los contratos del menú ya vienen solo de la empresa activa.
   const contratos = contratosDelMenu;
+  const invitado = usuario.tipo === "invitado";
+  const veMiDia = !invitado && apps.some((app) => app.url === "/mi-dia");
 
   return (
     <div className="min-h-screen" data-empresa={empresa.activa?.slug ?? "pertec"}>
@@ -59,6 +62,18 @@ export default async function LayoutProtegido({ children }: { children: React.Re
         contratos={contratos}
         empresaActiva={empresa.activa}
         subpanelesFinanzas={subpanelesFinanzas}
+      />
+      {/* Celular: encabezado con el nombre de la pantalla, menú y cuenta en hojas (diseño «A · Dock + Rayo»). */}
+      <ShellMovil
+        correo={usuario.correo}
+        rol={usuario.rol}
+        apps={apps}
+        subpanelesFinanzas={subpanelesFinanzas}
+        contratos={contratos}
+        empresaActiva={empresa.activa}
+        empresasPermitidas={empresa.permitidas}
+        veMiDia={veMiDia}
+        invitado={invitado}
       />
       {/* La barra es FIJA (sale del flujo), así que el hueco se lo deja el
           contenido con un padding: ver BARRA_FIJA / HUECO_DE_BARRA en
@@ -72,8 +87,8 @@ export default async function LayoutProtegido({ children }: { children: React.Re
           viewport. */}
       <main className={`min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:py-8 ${HUECO_DE_BARRA}`}>
         <BarraSuperior
-          invitado={usuario.tipo === "invitado"}
-          veMiDia={usuario.tipo !== "invitado" && apps.some((app) => app.url === "/mi-dia")}
+          invitado={invitado}
+          veMiDia={veMiDia}
           mostrarBuzon
           empresaActiva={empresa.activa}
           empresasPermitidas={empresa.permitidas}
@@ -84,7 +99,13 @@ export default async function LayoutProtegido({ children }: { children: React.Re
       </main>
       <BotonSubir />
       <DetectorTeclado />
-      <NavInferior invitado={usuario.tipo === "invitado"} esAdmin={usuario.rol === "admin"} appUrls={apps.map((app) => app.url)} />
+      <NavInferior
+        invitado={invitado}
+        esAdmin={usuario.rol === "admin"}
+        appUrls={apps.map((app) => app.url)}
+        empresaActiva={empresa.activa}
+        empresasPermitidas={empresa.permitidas}
+      />
     </div>
   );
 }

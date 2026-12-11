@@ -143,7 +143,7 @@ export default function SubidorDeArchivos({
           setArrastrando(false);
           void subir(e.dataTransfer.files);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-6 py-12 text-center max-lg:py-8 transition ${
           arrastrando
             ? "border-cian bg-cian-lavado"
             : "border-borde bg-superficie hover:border-cian hover:bg-cian-lavado/40"

@@ -23,7 +23,7 @@ export default function Casos({ casos }: { casos: Caso[] }) {
         <p className="text-sm text-gris">
           {casos.length} {casos.length === 1 ? "caso" : "casos"} · {enHome} marcados para la home
         </p>
-        <button type="button" className={`${BOTON_PRIMARIO} inline-flex items-center gap-1.5`} onClick={() => setEditando({ id: null, datos: casoVacio() })}>
+        <button type="button" className={`${BOTON_PRIMARIO} inline-flex items-center gap-1.5 max-lg:min-h-11`} onClick={() => setEditando({ id: null, datos: casoVacio() })}>
           <IconPlus size={15} stroke={2.25} aria-hidden /> Nuevo caso
         </button>
       </div>
@@ -37,7 +37,7 @@ export default function Casos({ casos }: { casos: Caso[] }) {
               key={c.id}
               type="button"
               onClick={() => setEditando({ id: c.id, datos: { ...c } })}
-              className="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl p-4 text-left text-white shadow-sm transition hover:-translate-y-0.5"
+              className="group relative flex aspect-[4/3] flex-col max-lg:aspect-[16/9] justify-end overflow-hidden rounded-xl p-4 text-left text-white shadow-sm transition hover:-translate-y-0.5"
               style={{ background: degradadoDe(c.color) }}
             >
               {c.imagen_url && (
@@ -156,7 +156,7 @@ function FormularioCaso({ id, inicial, alCerrar }: { id: string | null; inicial:
         <div className="border-t border-borde pt-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-tinta/70">Imagen</p>
           {f.imagen_url ? (
-            <button type="button" className="text-xs font-semibold text-red-700 hover:underline dark:text-red-400" onClick={() => set("imagen_url", "")}>
+            <button type="button" className="text-xs font-semibold text-red-700 hover:underline dark:text-red-400 max-lg:min-h-11" onClick={() => set("imagen_url", "")}>
               Quitar imagen
             </button>
           ) : (

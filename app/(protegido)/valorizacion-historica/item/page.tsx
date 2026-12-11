@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconArrowLeft, IconBuildingStore, IconCalculator, IconChartLine, IconListDetails, IconPackages, IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
+import { IconArrowLeft, IconBuildingStore, IconCalculator, IconChartLine, IconFileInvoice, IconFileTypePdf, IconListDetails, IconPackages, IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import {
@@ -17,9 +17,10 @@ import {
   variacionDeCosto,
   type LineaCompra,
 } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import MasAcciones from "@/components/fin/MasAcciones";
 import GraficoCostos from "@/components/valorizacion-historica/GraficoCostos";
-import { ChipCategoria, ChipTipoDoc, Cifra, EnlacePdf, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
+import { ChipCategoria, ChipTipoDoc, Cifra, EnlacePdf, OPCION_MOVIL, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <Link href={`${RUTA_VH}/catalogo`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo">
+      <Link href={`${RUTA_VH}/catalogo`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Catálogo
       </Link>
 
@@ -58,7 +59,7 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
             <IconPackages size={24} stroke={1.75} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-extrabold leading-snug tracking-tight text-tinta">{item.clave}</h2>
+            <h2 className="text-lg font-extrabold leading-snug max-lg:text-base tracking-tight text-tinta">{item.clave}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
               <ChipCategoria nombre={item.categoria} />
               <ChipCategoria nombre={item.subcategoria} />
@@ -71,7 +72,7 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
           </div>
           <Link
             href={`${RUTA_VH}/conteo?agregar=${encodeURIComponent(item.clave)}`}
-            className="inline-flex items-center gap-1.5 self-center rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+            className="inline-flex items-center gap-1.5 self-center rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold max-lg:min-h-11 max-lg:w-full max-lg:justify-center uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
           >
             <IconCalculator size={16} /> Valorizar en un conteo
           </Link>
@@ -114,7 +115,7 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
             {proveedores.map((p) => (
               <li key={p.rut} className="px-4 py-3">
                 <div className="flex items-baseline gap-2">
-                  <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`} className="min-w-0 flex-1 truncate text-sm font-semibold text-tinta hover:text-naranjo">
+                  <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`} className="min-w-0 flex-1 truncate text-sm font-semibold text-tinta hover:text-naranjo max-lg:py-2">
                     {p.nombre}
                   </Link>
                   <span className="text-sm font-bold tabular-nums text-tinta">{monto(p.r.monto)}</span>
@@ -130,7 +131,31 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
       </div>
 
       <Seccion titulo={`Todas las compras (${lineas.length})`} icono={<IconListDetails size={15} />}>
-        <div className={`${TARJETA} overflow-hidden`}>
+        {/* Celular: una tarjeta por compra; documento, proveedor y PDF en «⋯». */}
+        <ul className={LISTA_MOVIL}>
+          {lineas.map((l) => {
+            const doc = vista.numeroDeDocumento.get(claveDocumento(l));
+            return (
+              <li key={l.n} className={`${TARJETA_MOVIL} ${(l.cantidad ?? 0) < 0 ? "bg-rose-500/[0.03]" : ""}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{l.proveedor}</p>
+                  <span className={`shrink-0 font-bold tabular-nums ${l.valorAjustado < 0 ? "text-rose-600" : "text-tinta"}`}>{monto(l.valorAjustado)}</span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate text-xs text-gris">
+                    {fechaCorta(l.fecha)} · {cantidad(l.cantidad)} {unidadLegible(l.unidad)} · {l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}
+                  </p>
+                  <MasAcciones>
+                    <Link href={doc ? `${RUTA_VH}/documentos/${doc}` : `${RUTA_VH}/documentos?q=${l.folio}`} className={OPCION_MOVIL}><IconFileInvoice size={16} /> Documento {l.folio}</Link>
+                    <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(l.rut)}`} className={OPCION_MOVIL}><IconBuildingStore size={16} /> Ver proveedor</Link>
+                    {l.pdf && <a href={`/api/valorizacion-historica/pdf?linea=${l.n}`} target="_blank" rel="noopener" className={OPCION_MOVIL}><IconFileTypePdf size={16} className="text-rose-500" /> Abrir PDF</a>}
+                  </MasAcciones>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
               <thead>

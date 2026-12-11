@@ -96,7 +96,7 @@ export default function ImagenesDeLaOferta({
       <form action={accion}>
         <input type="hidden" name="id" value={ofertaId} />
 
-        <p className="max-w-[85ch] text-[11px] text-pretty text-tinta/45">
+        <p className="max-w-[85ch] text-[11px] text-pretty text-tinta/45 max-lg:hidden">
           <b className="font-semibold text-tinta/65">
             La forma corta es arrastrarlas: en la pestaña Documento, cada foto se lleva hasta la sección
             donde va —o hasta la línea de firma, si es una rúbrica— y se ve ahí mismo.
@@ -134,7 +134,7 @@ export default function ImagenesDeLaOferta({
                   name={`seccion-${imagen.indice}`}
                   defaultValue={destino}
                   disabled={!editable}
-                  className="mt-2 h-[30px] w-full rounded-lg border border-borde bg-superficie px-2 text-[11px] text-tinta outline-none focus:border-naranjo/50 disabled:opacity-60"
+                  className="mt-2 h-[30px] w-full max-lg:h-11 rounded-lg border border-borde bg-superficie px-2 text-[11px] text-tinta outline-none focus:border-naranjo/50 disabled:opacity-60"
                 >
                   <option value="">No usar</option>
                   {SECCIONES_CON_IMAGENES.map((clave) => (
@@ -180,7 +180,7 @@ export default function ImagenesDeLaOferta({
           // en los que sin esto el botón parecía no haber hecho nada.
           <BotonEnviar
             cargando="Aplicando…"
-            className="mt-3 rounded-lg border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="mt-3 rounded-lg border border-borde px-4 py-2 max-lg:min-h-11 max-lg:w-full text-xs font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
           >
             Aplicar al documento
           </BotonEnviar>

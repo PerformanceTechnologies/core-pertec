@@ -16,7 +16,7 @@ export function ListaDocumentacion({ adjuntos }: { adjuntos: { id: string; nombr
     <Seccion titulo="Documentación">
       <ul className={`${TARJETA} divide-y divide-borde text-sm`}>
         {adjuntos.map((a) => (
-          <li key={a.id} className="flex items-center gap-2 px-4 py-2">
+          <li key={a.id} className="flex items-center gap-2 px-4 py-2 max-lg:min-h-11">
             <span className={`shrink-0 rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide ${a.tipo === "oc_cliente" ? "bg-naranjo/12 text-naranjo" : "bg-slate-500/10 text-gris"}`}>{ETIQUETA[a.tipo] ?? "Respaldo"}</span>
             <span className="min-w-0 truncate"><VerDocumento id={a.id} nombre={a.nombre} /></span>
             <QuitarDocumento id={a.id} nombre={a.nombre} />

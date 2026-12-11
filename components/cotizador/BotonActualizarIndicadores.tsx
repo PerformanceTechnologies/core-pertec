@@ -9,7 +9,7 @@ export default function BotonActualizarIndicadores() {
   const [mensaje, setMensaje] = useState<{ texto: string; error?: boolean } | null>(null);
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         disabled={pendiente}
@@ -33,7 +33,7 @@ export default function BotonActualizarIndicadores() {
             }
           })
         }
-        className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50"
+        className="rounded-md border border-borde bg-white px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 disabled:opacity-50 max-lg:min-h-11"
       >
         {pendiente ? "Consultando mindicador.cl…" : "↻ Actualizar UF/UTM ahora"}
       </button>

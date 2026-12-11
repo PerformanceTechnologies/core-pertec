@@ -49,12 +49,12 @@ export default async function CorreoEmpresaPage({ searchParams }: { searchParams
   const restantes = permitidas.filter((e) => !e.correoPropio).map((e) => e.nombre);
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-2xl px-4 py-6 max-lg:px-0 max-lg:py-2 sm:px-6 sm:py-10">
       <header className="mb-6 flex items-start gap-3">
         <IconoTile Icono={IconMail} tono="marca" />
         <div>
           <h1 className="text-xl font-bold tracking-tight text-tinta sm:text-2xl">Correo por empresa</h1>
-          <p className="mt-1 text-sm text-gris">
+          <p className="mt-1 text-sm text-gris max-lg:hidden">
             En las empresas que lo exigen, los correos a clientes y proveedores salen desde tu cuenta de esa empresa, no desde {usuario.correo}. La conectas una sola vez.
           </p>
         </div>
@@ -106,13 +106,13 @@ export default async function CorreoEmpresaPage({ searchParams }: { searchParams
                     )}
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap gap-2 max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1 max-lg:[&_button]:min-h-11 max-lg:[&_button]:w-full">
                   {/* <a> y no <Link>: es una ruta de API que redirige a Microsoft, no una página. */}
                   <a href={rutaParaConectar(empresa.id)} className={c ? BOTON_SUAVE_C : BOTON_C}>
                     {c ? <IconRefresh size={16} /> : <IconPlugConnected size={16} />} {c ? (c.error ? "Volver a conectar" : "Cambiar cuenta") : `Conectar correo de ${empresa.nombre}`}
                   </a>
                   {c && (
-                    <form action={desconectarCorreoAction}>
+                    <form action={desconectarCorreoAction} className="max-lg:flex">
                       <input type="hidden" name="empresa" value={empresa.id} />
                       <button type="submit" className={BOTON_SUAVE_C}>
                         <IconUnlink size={16} /> Desconectar

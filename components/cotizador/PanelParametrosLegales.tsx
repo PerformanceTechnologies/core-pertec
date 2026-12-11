@@ -1,4 +1,6 @@
 import Link from "next/link";
+import MasAcciones from "@/components/fin/MasAcciones";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 import type { ParametrosLegalesSet } from "@/lib/parametros-legales";
 import { fechaCl } from "@/lib/cotizador/formato";
 import BotonEliminar from "@/components/BotonEliminar";
@@ -20,7 +22,7 @@ export default function PanelParametrosLegales({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
         ← Cotizaciones
       </Link>
 
@@ -30,28 +32,28 @@ export default function PanelParametrosLegales({
       <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">
         Parámetros legales y tributarios
       </h1>
-      <p className="mt-1 max-w-2xl text-sm text-tinta/60">
+      <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         UF, UTM, tasas AFP/salud/cesantía y tramos de impuesto único que usa el motor de cálculo del
         Cotizador. Editables libremente y se pueden crear otros sets — cada cotización congela su propia copia
         al crearse, así una edición nunca cambia retroactivamente una cotización ya calculada.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-crema/40 p-4">
-        <div className="text-xs text-tinta/60">
+        <div className="text-xs text-tinta/60 max-lg:hidden">
           UF y UTM del set vigente se actualizan solas todos los días a las 6:00 AM (Chile) desde
           mindicador.cl.
         </div>
-        <div className="flex-1" />
+        <div className="flex-1 max-lg:hidden" />
         <BotonActualizarIndicadores />
       </div>
 
       <details className="mt-4 rounded-xl border border-borde bg-white p-4">
-        <summary className="cursor-pointer font-condensed text-sm font-bold uppercase text-tinta">
+        <summary className="cursor-pointer font-condensed text-sm font-bold uppercase text-tinta max-lg:flex max-lg:min-h-11 max-lg:items-center">
           + Nuevo set
         </summary>
         <div className="mt-4">
           {plantilla && (
-            <p className="mb-4 text-xs text-tinta/50">
+            <p className="mb-4 text-xs text-tinta/50 max-lg:hidden">
               Prellenado con los valores del set vigente («{plantilla.nombre}») — ajuste lo que cambió.
             </p>
           )}
@@ -63,7 +65,34 @@ export default function PanelParametrosLegales({
         </div>
       </details>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-borde bg-white">
+      {/* Celular: una tarjeta por set; tocarla abre la edición y «Eliminar» queda en «⋯». */}
+      <ul className={`mt-6 ${LISTA_MOVIL}`}>
+        {sets.map((s) => (
+          <li key={s.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
+            <Link href={`/cotizador/parametros/${s.id}`} className="block min-w-0 flex-1">
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold text-tinta">{s.nombre}</span>
+                {s.vigenteDesde <= hoy && (!plantilla || plantilla.id === s.id) && (
+                  <span className="shrink-0 rounded-full bg-teal/10 px-2 py-0.5 text-[11px] font-semibold text-teal">Vigente</span>
+                )}
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-gris">
+                Desde {fechaCl(s.vigenteDesde)} · UF {s.valores.uf.toLocaleString("es-CL")} · UTM {s.valores.utm.toLocaleString("es-CL")}
+              </span>
+            </Link>
+            <MasAcciones>
+              <BotonEliminar
+                accion={eliminarSetParametrosAction}
+                id={s.id}
+                nombre={s.nombre}
+                mensajeConfirmacion={`¿Eliminar el set "${s.nombre}"? Las cotizaciones que ya lo usaron no se ven afectadas.`}
+              />
+            </MasAcciones>
+          </li>
+        ))}
+        {sets.length === 0 && <li className="px-4 py-6 text-center text-sm text-tinta/50">No hay sets de parámetros configurados.</li>}
+      </ul>
+      <div className={`mt-6 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
             <tr>

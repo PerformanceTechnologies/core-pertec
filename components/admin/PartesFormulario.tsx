@@ -22,11 +22,11 @@ export function Segmentado({
   alCambiar?: (valor: string) => void;
 }) {
   return (
-    <div role="radiogroup" className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-tinta/[0.06] p-1">
+    <div role="radiogroup" className="inline-flex max-w-full flex-wrap gap-1 rounded-xl max-lg:flex max-lg:w-full bg-tinta/[0.06] p-1">
       {opciones.map(({ valor: v, etiqueta, Icono }) => (
         <label
           key={v}
-          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium text-tinta/60 transition hover:text-tinta has-[:checked]:bg-superficie has-[:checked]:font-semibold has-[:checked]:text-tinta has-[:checked]:shadow-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-naranjo"
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 max-lg:min-h-11 max-lg:flex-1 max-lg:justify-center text-sm font-medium text-tinta/60 transition hover:text-tinta has-[:checked]:bg-superficie has-[:checked]:font-semibold has-[:checked]:text-tinta has-[:checked]:shadow-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-naranjo"
         >
           <input
             type="radio"

@@ -35,7 +35,7 @@ export default function NavHistorica({ esAdmin }: { esAdmin: boolean }) {
     exacto ? ruta === href : ruta === href || ruta.startsWith(href + "/") || (href.endsWith("/catalogo") && ruta.startsWith(`${RUTA_VH}/item`));
 
   return (
-    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1">
+    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1 max-lg:mb-4 [scrollbar-width:none]">
       <div className="inline-flex min-w-full gap-1 rounded-2xl border border-borde bg-superficie p-1 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
         {PESTANAS.filter((p) => !p.soloAdmin || esAdmin).map(({ href, etiqueta, Icono, exacto, soloAdmin }) => {
           const on = activa(href, exacto);
@@ -44,7 +44,7 @@ export default function NavHistorica({ esAdmin }: { esAdmin: boolean }) {
               key={href}
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${soloAdmin ? "ml-auto" : ""} ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] max-lg:min-h-11 font-semibold transition ${soloAdmin ? "ml-auto" : ""} ${
                 on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:bg-tinta/[0.04] hover:text-tinta"
               }`}
             >

@@ -33,7 +33,7 @@ export default async function EditarSolicitudPage({ params }: { params: Promise<
       <Link href={detalle} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> {c.codigo}</Link>
       <header>
         <h2 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Editar {c.codigo}</h2>
-        <p className="text-sm text-gris">Corrige lo que haga falta y vuelve a enviarla a aprobación.</p>
+        <p className="text-sm text-gris max-lg:hidden">Corrige lo que haga falta y vuelve a enviarla a aprobación.</p>
       </header>
       <EditorSolicitud inicial={inicial} {...apoyo} />
     </div>

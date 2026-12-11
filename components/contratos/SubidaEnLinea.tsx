@@ -70,7 +70,7 @@ export default function SubidaEnLinea({
       <button
         onClick={() => setAbierto(true)}
         title={`Subir a ${nombre}`}
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris-suave transition hover:text-azul"
+        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris-suave transition hover:text-azul max-lg:min-h-11 max-lg:px-1"
       >
         <IconUpload size={14} />
         Subir
@@ -100,14 +100,14 @@ export default function SubidaEnLinea({
                 <button
                   ref={cerrarRef}
                   onClick={() => setAbierto(false)}
-                  className="rounded-lg p-1.5 text-gris transition hover:bg-borde/60 hover:text-tinta"
+                  className="rounded-lg p-1.5 text-gris transition hover:bg-borde/60 hover:text-tinta max-lg:p-3"
                   aria-label="Cerrar"
                 >
                   <IconX size={18} />
                 </button>
               </div>
 
-              <div className="p-5">
+              <div className="p-5 max-lg:p-4">
                 <SubidorDeArchivos
                   seccion={seccion}
                   rutaCarpeta={ruta}

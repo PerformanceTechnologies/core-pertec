@@ -71,11 +71,12 @@ export default function Gantt({
   });
 
   const colHoy = diasEntre(inicio, hoy);
-  const gridTemplateColumns = `${ANCHO_LABEL}px repeat(${totalDias}, ${ANCHO_DIA}px)`;
+  // La columna de nombres se angosta en el celular (variable CSS) para que se vean más días.
+  const gridTemplateColumns = `var(--ancho-label, ${ANCHO_LABEL}px) repeat(${totalDias}, ${ANCHO_DIA}px)`;
 
   return (
     <div className={`animar-revelar overflow-x-auto ${TARJETA}`}>
-      <div className="grid" style={{ gridTemplateColumns }}>
+      <div className="grid max-lg:[--ancho-label:136px]" style={{ gridTemplateColumns }}>
         <div className="sticky left-0 z-10 border-b border-r border-borde bg-crema" />
         {gruposMes.map((g, i) => (
           <div
@@ -132,7 +133,7 @@ export default function Gantt({
                   checked={o.hecho}
                   disabled={!puedeAlternar}
                   onChange={() => onAlternar(o)}
-                  className="h-3.5 w-3.5 accent-naranjo"
+                  className="h-3.5 w-3.5 shrink-0 accent-naranjo max-lg:h-5 max-lg:w-5"
                 />
                 <button
                   type="button"

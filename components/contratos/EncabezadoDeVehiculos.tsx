@@ -4,6 +4,7 @@ import { IconChevronDown, IconFileSpreadsheet, IconPlus, IconSettings } from "@t
 import NavegacionAcreditacion, { type VistaDeAcreditacion } from "./NavegacionAcreditacion";
 import PlazoDeCabecera from "./PlazoDeCabecera";
 import { SoloSi } from "./PermisosDelUsuario";
+import MenuOpciones from "@/components/MenuOpciones";
 
 const ITEM =
   "flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-tinta transition hover:bg-cian-lavado";
@@ -18,6 +19,23 @@ export const RAIZ_DE_VEHICULOS = "/contratos/acreditacion-vehiculos";
  * debajo del pliegue las dos acciones que se usan todos los días: buscar y dar de alta.
  */
 export default function EncabezadoDeVehiculos({ actual }: { actual: VistaDeAcreditacion }) {
+  // Las acciones secundarias: en «Más» en escritorio y en «Opciones» en el celular.
+  const opciones = (
+    <>
+      {/* <a> y no <Link>: es una descarga, no una página. */}
+      <AnclaDeContrato href={`${RAIZ_DE_VEHICULOS}/exportar`} className={ITEM}>
+        <IconFileSpreadsheet size={17} className="shrink-0 text-gris" />
+        Exportar la flota a Excel
+      </AnclaDeContrato>
+      <SoloSi capacidad="configurar">
+        <Link href={`${RAIZ_DE_VEHICULOS}/configuracion`} className={`${ITEM} border-t border-borde`}>
+          <IconSettings size={17} className="shrink-0 text-gris" />
+          Configuración de tipos de vehículo
+        </Link>
+      </SoloSi>
+    </>
+  );
+
   return (
     <>
       <span className="etiqueta-seccion">Contratos</span>
@@ -33,26 +51,18 @@ export default function EncabezadoDeVehiculos({ actual }: { actual: VistaDeAcred
             Nuevo vehículo
           </Link>
 
-          <details className="group relative">
+          <details className="group relative max-lg:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-azul transition hover:border-cian [&::-webkit-details-marker]:hidden">
               Más
               <IconChevronDown size={14} className="transition group-open:rotate-180" />
             </summary>
 
             <div className="absolute right-0 z-30 mt-1.5 w-72 overflow-hidden rounded-xl border border-borde bg-superficie py-1 shadow-[0_10px_28px_-10px_rgba(15,28,51,0.25)]">
-              {/* <a> y no <Link>: es una descarga, no una página. */}
-              <AnclaDeContrato href={`${RAIZ_DE_VEHICULOS}/exportar`} className={ITEM}>
-                <IconFileSpreadsheet size={17} className="shrink-0 text-gris" />
-                Exportar la flota a Excel
-              </AnclaDeContrato>
-              <SoloSi capacidad="configurar">
-                <Link href={`${RAIZ_DE_VEHICULOS}/configuracion`} className={`${ITEM} border-t border-borde`}>
-                  <IconSettings size={17} className="shrink-0 text-gris" />
-                  Configuración de tipos de vehículo
-                </Link>
-              </SoloSi>
+              {opciones}
             </div>
           </details>
+          {/* Celular: lo mismo en «Opciones», que se abre como hoja inferior. */}
+          <MenuOpciones className="shrink-0 lg:hidden [&>button]:min-h-11">{opciones}</MenuOpciones>
         </div>
       </div>
 

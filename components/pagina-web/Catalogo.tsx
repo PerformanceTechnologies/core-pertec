@@ -29,8 +29,9 @@ export default function Catalogo({ equipos }: { equipos: Equipo[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Celular: filtros en una fila deslizable y el botón «Nuevo» a todo el ancho debajo. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:flex-col max-lg:items-stretch">
+        <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
           {(
             [
               ["producto", `Productos (${cuenta("producto")})`],
@@ -42,7 +43,7 @@ export default function Catalogo({ equipos }: { equipos: Equipo[] }) {
               key={valor}
               type="button"
               onClick={() => setFiltro(valor)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition max-lg:min-h-11 max-lg:px-4 ${
                 filtro === valor ? "border-azul bg-azul/10 text-azul" : "border-borde text-gris hover:text-tinta"
               }`}
             >
@@ -52,7 +53,7 @@ export default function Catalogo({ equipos }: { equipos: Equipo[] }) {
         </div>
         <button
           type="button"
-          className={`${BOTON_PRIMARIO} inline-flex items-center gap-1.5`}
+          className={`${BOTON_PRIMARIO} inline-flex items-center gap-1.5 max-lg:min-h-11 max-lg:justify-center`}
           onClick={() => setEditando({ id: null, datos: equipoVacio(filtro === "servicio" ? "servicio" : "producto") })}
         >
           <IconPlus size={15} stroke={2.25} aria-hidden />
@@ -212,7 +213,7 @@ function FormularioEquipo({ id, inicial, alCerrar }: { id: string | null; inicia
           </Campo>
         </div>
 
-        <div className="flex flex-wrap gap-5">
+        <div className="flex flex-wrap gap-5 max-lg:gap-x-5 max-lg:gap-y-0">
           <Casilla etiqueta="Destacado en la home" valor={f.destacado} alCambiar={(v) => set("destacado", v)} />
           <Casilla etiqueta="Visible en el sitio" valor={f.disponible} alCambiar={(v) => set("disponible", v)} />
         </div>
@@ -221,8 +222,8 @@ function FormularioEquipo({ id, inicial, alCerrar }: { id: string | null; inicia
           {f.imagen_url ? (
             <div className="flex items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- imagen del storage del sitio */}
-              <img src={f.imagen_url} alt="" className="h-28 w-44 rounded-lg border border-borde object-cover" />
-              <button type="button" className="text-xs font-semibold text-red-700 hover:underline" onClick={() => set("imagen_url", "")}>
+              <img src={f.imagen_url} alt="" className="h-28 w-44 rounded-lg max-lg:w-36 border border-borde object-cover" />
+              <button type="button" className="text-xs font-semibold text-red-700 hover:underline max-lg:min-h-11" onClick={() => set("imagen_url", "")}>
                 Quitar imagen
               </button>
             </div>
@@ -326,7 +327,7 @@ export function Campo({ etiqueta, ayuda, ancho, children }: { etiqueta: string; 
 
 export function Casilla({ etiqueta, valor, alCambiar }: { etiqueta: string; valor: boolean; alCambiar: (v: boolean) => void }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-tinta">
+    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-tinta max-lg:min-h-11">
       <input type="checkbox" className="h-4 w-4 accent-[var(--color-naranjo)]" checked={valor} onChange={(e) => alCambiar(e.target.checked)} />
       {etiqueta}
     </label>
@@ -351,7 +352,7 @@ function BotonIcono({ titulo, onClick, claro, children }: { titulo: string; onCl
       aria-label={titulo}
       onClick={onClick}
       className={`grid shrink-0 place-items-center rounded-md transition ${
-        claro ? "h-11 w-9 text-gris hover:bg-borde/60 hover:text-tinta" : "h-6 w-6 text-white hover:bg-white/20"
+        claro ? "h-11 w-9 text-gris hover:bg-borde/60 hover:text-tinta" : "h-6 w-6 text-white hover:bg-white/20 max-lg:h-9 max-lg:w-9"
       }`}
     >
       {children}
@@ -361,7 +362,7 @@ function BotonIcono({ titulo, onClick, claro, children }: { titulo: string; onCl
 
 function AgregarFila({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-azul hover:underline">
+    <button type="button" onClick={onClick} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-azul hover:underline max-lg:min-h-11">
       <IconPlus size={14} stroke={2.25} aria-hidden /> {children}
     </button>
   );
@@ -369,7 +370,7 @@ function AgregarFila({ onClick, children }: { onClick: () => void; children: Rea
 
 export function ElegirImagenes({ multiple, disabled, alElegir }: { multiple: boolean; disabled: boolean; alElegir: (a: File[]) => void }) {
   return (
-    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-borde px-3 py-2.5 text-xs font-semibold text-gris transition hover:border-azul hover:text-azul ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-borde px-3 py-2.5 text-xs font-semibold max-lg:min-h-11 text-gris transition hover:border-azul hover:text-azul ${disabled ? "pointer-events-none opacity-50" : ""}`}>
       <IconPhoto size={16} aria-hidden />
       {disabled ? "Subiendo…" : multiple ? "Agregar imágenes" : "Elegir imagen"}
       <input
@@ -404,15 +405,15 @@ export function PieFormulario({
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-borde px-5 py-3">
       {eliminar && (
-        <button type="button" onClick={eliminar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
+        <button type="button" onClick={eliminar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition max-lg:min-h-11 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
           Eliminar
         </button>
       )}
       <span className="flex-1" />
-      <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-gris transition hover:bg-borde/60 hover:text-tinta disabled:opacity-50">
+      <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-gris transition max-lg:min-h-11 hover:bg-borde/60 hover:text-tinta disabled:opacity-50">
         Cancelar
       </button>
-      <button type="button" onClick={guardar} disabled={ocupado} className={`${BOTON_PRIMARIO} disabled:opacity-60`}>
+      <button type="button" onClick={guardar} disabled={ocupado} className={`${BOTON_PRIMARIO} disabled:opacity-60 max-lg:min-h-11`}>
         {ocupado ? textoOcupado : "Guardar"}
       </button>
     </div>

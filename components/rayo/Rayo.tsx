@@ -46,7 +46,10 @@ export default function Rayo({ appUrls, esAdmin, invitado }: { appUrls: string[]
     return ids.map((id) => porId.get(id)).filter((a): a is AccionRayo => Boolean(a));
   }, [crudo, porId]);
   const contexto = contextoDeRuta(ruta);
-  const delContexto = (contexto?.ids ?? []).map((id) => porId.get(id)).filter((a): a is AccionRayo => Boolean(a));
+  const delContexto = [
+    ...(contexto?.propias ?? []),
+    ...(contexto?.ids ?? []).map((id) => porId.get(id)).filter((a): a is AccionRayo => Boolean(a)),
+  ];
   const grupos = useMemo(() => {
     const g = new Map<string, AccionRayo[]>();
     for (const a of disponibles) g.set(a.grupo, [...(g.get(a.grupo) ?? []), a]);

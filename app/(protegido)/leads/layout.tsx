@@ -12,12 +12,12 @@ export default async function LayoutLeads({ children }: { children: React.ReactN
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-naranjo text-white shadow-sm">
           <IconTargetArrow size={21} stroke={1.75} />
         </span>
-        <div className="min-w-[13rem] flex-1">
+        <div className="min-w-0 flex-1 lg:min-w-[13rem]">
           <h1 className="font-condensed text-xl font-bold uppercase leading-tight tracking-tight text-tinta">Leads</h1>
-          <p className="text-sm text-gris">Del primer contacto a la cotización aceptada: cada paso queda en Gestión financiera</p>
+          <p className="text-sm text-gris max-lg:hidden">Del primer contacto a la cotización aceptada: cada paso queda en Gestión financiera</p>
         </div>
         {/* Siempre a la vista: evita registrar algo en la empresa equivocada. */}
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo" title="Todo lo que ves y registras aquí es de esta empresa">
+        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo" title="Todo lo que ves y registras aquí es de esta empresa">
           <IconBuilding size={14} /> {empresa.nombre}
         </span>
       </header>

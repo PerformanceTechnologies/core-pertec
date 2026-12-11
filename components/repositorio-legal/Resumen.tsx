@@ -33,7 +33,7 @@ export type Linea = { etiqueta: string; valor: string; href?: string; destacar?:
 /** Una tarjeta de cifras: ícono, cifra grande con su nota, y líneas de apoyo que llevan al detalle. */
 export function TarjetaGrupo({ titulo, Icono, tono, principal, nota, href, lineas }: { titulo: string; Icono: Icon; tono: TonoTarjeta; principal: string; nota: string; href: string; lineas: Linea[] }) {
   return (
-    <div className={`${HOJA} flex flex-col p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_1px_2px_rgba(23,20,17,0.04),0_22px_44px_-20px_rgba(23,20,17,0.28)]`}>
+    <div className={`${HOJA} flex flex-col p-5 max-lg:p-4 transition duration-300 hover:-translate-y-1 hover:shadow-[0_1px_2px_rgba(23,20,17,0.04),0_22px_44px_-20px_rgba(23,20,17,0.28)]`}>
       <Link href={href} className="group">
         <div className="flex items-center gap-2.5">
           <IconoEnTile Icono={Icono} tono={tono} chico />
@@ -126,14 +126,14 @@ export function SaludDelGrupo({ ok, total, actualizado, sociedades, rutaSociedad
   const pct = total ? Math.round((ok / total) * 100) : 0;
   return (
     <section className={`${HOJA} grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]`}>
-      <div className="flex flex-col justify-center gap-3 p-6">
+      <div className="flex flex-col justify-center gap-3 p-6 max-lg:p-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-cian/12 text-cian">
             <IconCircleCheck size={19} stroke={1.9} />
           </span>
           <p className="text-sm font-semibold text-tinta/80">Documentos clave al día</p>
         </div>
-        <p className="animar-cifra font-condensed text-6xl font-bold leading-none tracking-tight tabular-nums text-tinta">
+        <p className="animar-cifra font-condensed text-6xl font-bold leading-none max-lg:text-5xl tracking-tight tabular-nums text-tinta">
           {pct}%
         </p>
         <div className="flex flex-wrap gap-2 text-xs">
@@ -146,9 +146,9 @@ export function SaludDelGrupo({ ok, total, actualizado, sociedades, rutaSociedad
             </span>
           )}
         </div>
-        <p className="text-xs text-gris">Constitución, extracto en el Diario Oficial, inscripción, certificado de vigencia, e-RUT e inicio de actividades de cada sociedad.</p>
+        <p className="text-xs text-gris max-lg:hidden">Constitución, extracto en el Diario Oficial, inscripción, certificado de vigencia, e-RUT e inicio de actividades de cada sociedad.</p>
       </div>
-      <div className="border-t border-borde/60 bg-tinta/[0.015] p-6 lg:border-l lg:border-t-0">
+      <div className="border-t border-borde/60 bg-tinta/[0.015] p-6 max-lg:p-4 lg:border-l lg:border-t-0">
         <p className="mb-4 text-sm font-semibold text-tinta/80">Así vienen las sociedades</p>
         <ul className="space-y-2.5">
           {sociedades.map((s) => {
@@ -156,7 +156,7 @@ export function SaludDelGrupo({ ok, total, actualizado, sociedades, rutaSociedad
             const color = s.vencidos > 0 ? "bg-rose-500/80" : s.porVencer > 0 ? "bg-amber-500/80" : p >= 100 ? "bg-emerald-500/80" : "bg-naranjo/80";
             return (
               <li key={s.slug}>
-                <Link href={rutaSociedad(s.slug)} className="group block">
+                <Link href={rutaSociedad(s.slug)} className="group block max-lg:py-1">
                   <div className="flex items-baseline gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate font-semibold text-tinta group-hover:text-naranjo">{s.nombre}</span>
                     <span className="tabular-nums text-gris">

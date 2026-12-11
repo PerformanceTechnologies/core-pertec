@@ -4,7 +4,9 @@ import { RUTA_LEADS, cargarComercial, cargarVistaLeads, contextoLeads } from "@/
 import { clp, clpCorto, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA } from "@/lib/fin/modelo";
 import { Banda, Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
-import { BOTON } from "@/components/fin/estilos";
+import { BOTON, ITEM_MENU } from "@/components/fin/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import TableroLeads from "@/components/leads/TableroLeads";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +51,20 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       />
       <div className="flex flex-wrap items-center gap-2">
         <Pestanas base={RUTA_LEADS} actual={ver} opciones={[{ clave: "tablero", etiqueta: "Tablero", n: com.oportunidades.length }, { clave: "tabla", etiqueta: "Leads" }, { clave: "cotizaciones", etiqueta: "Cotizaciones", n: com.cotizaciones.length }]} />
-        <span className="flex-1" />
-        <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={BOTON}><IconFilePlus size={15} /> Nueva cotización</Link>
-        <Link href="/leads/nuevo" className={BOTON}><IconPlus size={15} /> Nuevo lead</Link>
+        <span className="flex-1 max-lg:hidden" />
+        <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={`${BOTON} max-lg:hidden`}><IconFilePlus size={15} /> Nueva cotización</Link>
+        <Link href="/leads/nuevo" className={`${BOTON} max-lg:hidden`}><IconPlus size={15} /> Nuevo lead</Link>
+        {/* Celular: una acción principal según la pestaña; la otra va en «Opciones». */}
+        <div className="flex w-full items-center gap-2 lg:hidden">
+          <MenuOpciones className="shrink-0">
+            {ver === "cotizaciones"
+              ? <Link href="/leads/nuevo" className={ITEM_MENU}><IconPlus size={15} className="text-gris" /> Nuevo lead</Link>
+              : <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={ITEM_MENU}><IconFilePlus size={15} className="text-gris" /> Nueva cotización</Link>}
+          </MenuOpciones>
+          {ver === "cotizaciones"
+            ? <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={`${BOTON} min-h-11 flex-1`}><IconFilePlus size={15} /> Nueva cotización</Link>
+            : <Link href="/leads/nuevo" className={`${BOTON} min-h-11 flex-1`}><IconPlus size={15} /> Nuevo lead</Link>}
+        </div>
       </div>
 
       {ver !== "cotizaciones" ? (
@@ -64,26 +77,28 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <Vacio titulo="Todavía no hay cotizaciones" texto="Crea una con «Nueva cotización». Al aceptarla nacen el proyecto y los hitos que se facturan." icono={<IconFilePlus size={24} stroke={1.6} />} />
       ) : (
         <>
-          {/* Celular: una tarjeta por cotización. */}
-          <ul className="grid gap-2 md:hidden">
+          {/* Celular: una tarjeta por cotización; la tarjeta entera abre el detalle. */}
+          <ul className={LISTA_MOVIL}>
             {com.cotizaciones.map((c) => {
               const vencida = c.estado === "enviada" && vence(c) < v.hoy;
               return (
                 <li key={c.id}>
-                  <Link href={`${RUTA_LEADS}/cotizaciones/${c.id}`} className="block rounded-xl border border-borde bg-superficie p-3 shadow-sm">
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold text-tinta">{c.numero}{c.version > 1 ? ` V${c.version}` : ""}</span>
+                  <Link href={`${RUTA_LEADS}/cotizaciones/${c.id}`} className={TARJETA_MOVIL}>
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 truncate font-semibold text-tinta">{c.clienteId ? v.nombreDe.get(c.clienteId) : "Sin cliente"}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(c.total)}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-gris">{c.numero}{c.version > 1 ? ` V${c.version}` : ""} · {c.titulo}</span>
+                    <span className="mt-2 flex items-center justify-between gap-2">
+                      <span className="text-xs text-gris">{fechaCl(c.fecha)} · vence {fechaCl(vence(c))}</span>
                       <Chip texto={vencida ? "Vencida" : ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={vencida ? TONO_COT.vencida : TONO_COT[c.estado]} />
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-gris">{c.titulo}</span>
-                    <span className="mt-0.5 block truncate text-xs text-gris">{c.clienteId ? v.nombreDe.get(c.clienteId) : "Sin cliente"}</span>
-                    <span className="mt-2 flex items-end justify-between"><span className="text-[11px] text-gris">{fechaCl(c.fecha)} · vence {fechaCl(vence(c))}</span><span className="font-bold tabular-nums text-tinta">{clp(c.total)}</span></span>
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie md:block">
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[56rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Cotización</th><th className={TH}>Cliente</th><th className={TH}>Tipo</th><th className={TH}>Fecha / validez</th><th className={TH}>Estado</th><th className={`${TH} text-right`}>Total</th></tr></thead>
               <tbody className="divide-y divide-borde">

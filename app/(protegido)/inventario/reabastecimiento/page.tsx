@@ -8,7 +8,7 @@ import {
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import { reporteReabastecimiento } from "@/lib/inventario";
 import { formatearCantidad } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +52,7 @@ export default async function ReabastecimientoPage() {
           <p className="text-sm font-semibold text-tinta">
             Todo con stock suficiente
           </p>
-          <p className="text-sm text-gris">
+          <p className="text-sm text-gris max-lg:hidden">
             Ningún producto está bajo su mínimo. El mínimo general se define en
             Configuración; un producto puede tener uno propio en su ficha.
           </p>
@@ -69,7 +69,23 @@ export default async function ReabastecimientoPage() {
         {filas.length === 1 ? "producto necesita" : "productos necesitan"}{" "}
         reposición.
       </p>
-      <div className={`${TARJETA} overflow-hidden`}>
+      {/* Celular: una tarjeta por producto; a la derecha cuánto reponer. */}
+      <ul className={LISTA_MOVIL}>
+        {filas.map((f) => (
+          <li key={`${f.producto.id}-${f.ubicacion?.id ?? "general"}`}>
+            <Link href={`/inventario/productos/${f.producto.id}`} className={TARJETA_MOVIL}>
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold text-tinta">{f.producto.nombre}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">+{formatearCantidad(f.sugerido)}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-gris">
+                {f.ubicacion ? f.ubicacion.nombre : "Todas las bodegas"} · hay <b className="font-semibold text-amber-600">{formatearCantidad(f.disponible)}</b> · mín. {formatearCantidad(f.minimo)} · máx. {formatearCantidad(f.maximo)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

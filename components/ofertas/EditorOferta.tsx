@@ -243,7 +243,7 @@ export default function EditorOferta({
               un documento nuevo no hay nada que llenar ahí: se trabaja sobre el papel,
               con los + de agregar secciones y subtítulos. */}
           <div
-            className={`flex w-fit items-center gap-1 rounded-lg border border-borde bg-crema/40 p-1 ${
+            className={`flex w-fit items-center gap-1 rounded-lg border border-borde bg-crema/40 p-1 max-lg:w-full ${
               esOferta ? "" : "hidden"
             }`}
           >
@@ -258,7 +258,7 @@ export default function EditorOferta({
                 type="button"
                 onClick={() => setVista(clave)}
                 aria-pressed={vista === clave}
-                className={`rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo ${
+                className={`rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition max-lg:min-h-11 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo ${
                   vista === clave ? "bg-superficie text-tinta shadow-sm" : "text-tinta/50 hover:text-naranjo"
                 }`}
               >
@@ -278,7 +278,7 @@ export default function EditorOferta({
           ) : (
             <>
               {/* ── Identificación ─────────────────────────────────────────── */}
-              <section className={`${TARJETA} p-5`}>
+              <section className={`${TARJETA} p-5 max-lg:p-4`}>
                 <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                   Identificación
                 </h2>
@@ -334,7 +334,7 @@ export default function EditorOferta({
 
               {/* ── Precio ─────────────────────────────────────────────────── */}
               {oferta.precio && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                       Precio del servicio
@@ -457,7 +457,7 @@ export default function EditorOferta({
 
               {/* ── Dotación ───────────────────────────────────────────────── */}
               {oferta.organizacion && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                       Cuadro de personal
@@ -533,7 +533,7 @@ export default function EditorOferta({
 
               {/* ── Programa ───────────────────────────────────────────────── */}
               {oferta.programa && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                       Programa y plazos
@@ -612,7 +612,7 @@ export default function EditorOferta({
 
               {/* ── Especificaciones técnicas ───────────────────────────────── */}
               {oferta.especificaciones && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                     Especificaciones técnicas
                   </h2>
@@ -670,7 +670,7 @@ export default function EditorOferta({
 
               {/* ── Responsabilidades por cargo ─────────────────────────────── */}
               {oferta.organizacion && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                     Organización del servicio
                   </h2>
@@ -732,7 +732,7 @@ export default function EditorOferta({
 
               {/* ── Firmantes ──────────────────────────────────────────────── */}
               {oferta.cierre && (
-                <section className={`${TARJETA} p-5`}>
+                <section className={`${TARJETA} p-5 max-lg:p-4`}>
                   <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                     Cierre y firma
                   </h2>
@@ -833,7 +833,7 @@ export default function EditorOferta({
                   <p className="font-condensed text-sm font-bold uppercase tracking-wide text-tinta">
                     Agregar una sección que no está
                   </p>
-                  <p className="mt-0.5 text-[11px] text-pretty text-tinta/45">
+                  <p className="mt-0.5 text-[11px] text-pretty text-tinta/45 max-lg:hidden">
                     El borrador no las traía, así que el documento no las imprime. Se pueden agregar y
                     completar a mano.
                   </p>
@@ -843,7 +843,7 @@ export default function EditorOferta({
                         key={falta.titulo}
                         type="button"
                         onClick={() => cambiar(falta.crear)}
-                        className="rounded-lg border border-borde px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                        className="rounded-lg border border-borde px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition max-lg:min-h-11 hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
                       >
                         + {falta.titulo}
                       </button>
@@ -1156,7 +1156,7 @@ export default function EditorOferta({
                         {p.detalle}
                       </span>
                       {!emitida && (
-                        <label className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-tinta/40 transition-colors hover:text-naranjo">
+                        <label className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-tinta/40 transition-colors hover:text-naranjo max-lg:min-h-11 max-lg:text-xs">
                           <input
                             type="checkbox"
                             checked={p.revisada}
@@ -1239,7 +1239,7 @@ function Campo({
   repetido?: boolean;
 }) {
   const clases =
-    "mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none focus:border-naranjo/50 disabled:bg-crema/60 disabled:text-tinta/60";
+    "mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none max-lg:min-h-11 focus:border-naranjo/50 disabled:bg-crema/60 disabled:text-tinta/60";
   return (
     <label className={`block ${className}`}>
       {rotulo && (
@@ -1311,7 +1311,7 @@ function ControlesDeFila({
     });
 
   const clases =
-    "rounded-md px-1.5 py-1.5 text-tinta/30 transition-colors hover:bg-crema hover:text-naranjo disabled:pointer-events-none disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo";
+    "rounded-md px-1.5 py-1.5 text-tinta/30 transition-colors max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:p-0 hover:bg-crema hover:text-naranjo disabled:pointer-events-none disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo";
 
   return (
     <span className="flex shrink-0 items-center justify-self-end self-end">
@@ -1373,7 +1373,7 @@ function BotonAgregar({
     <button
       type="button"
       onClick={onClick}
-      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-1.5 max-lg:min-h-11 max-lg:w-full max-lg:justify-center text-[11px] font-semibold uppercase tracking-wide text-tinta/70 transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
     >
       <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M8 3.5v9M3.5 8h9" strokeLinecap="round" />
@@ -1403,9 +1403,9 @@ function ListaEditable({
 }) {
   if (!items) return null;
   return (
-    <section className={`${TARJETA} p-5`}>
+    <section className={`${TARJETA} p-5 max-lg:p-4`}>
       <h2 className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">{titulo}</h2>
-      <p className="mt-0.5 text-[11px] text-tinta/45">Un ítem por línea. La numeración la pone el PDF.</p>
+      <p className="mt-0.5 text-[11px] text-tinta/45 max-lg:hidden">Un ítem por línea. La numeración la pone el PDF.</p>
       <textarea
         rows={Math.min(Math.max(items.length + 1, 3), 14)}
         value={items.join("\n")}

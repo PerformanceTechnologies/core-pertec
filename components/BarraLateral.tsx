@@ -6,8 +6,6 @@ import Link from "next/link";
 import { InsigniaMuro } from "@/components/muro/aviso-muro";
 import { usePathname } from "next/navigation";
 import {
-  IconX,
-  IconArrowLeft,
   IconChevronLeft,
   IconChevronRight,
   IconChevronDown,
@@ -30,7 +28,7 @@ import { logoCompletoDe, logoDe, type Empresa } from "@/lib/empresas-modelo";
 import { CLAVE_TEMA, EVENTO_TEMA } from "@/lib/tema";
 import { cerrarSesionAction } from "@/app/(protegido)/cerrar-sesion";
 import BuscadorGlobal from "@/components/BuscadorGlobal";
-import { BARRA_FIJA, EVENTO_ABRIR_BUSCADOR, EVENTO_ABRIR_MENU } from "@/lib/estilos";
+import { BARRA_FIJA, EVENTO_ABRIR_BUSCADOR } from "@/lib/estilos";
 import type { Aplicacion, Rol } from "@/lib/tipos";
 import type { ContratoDelMenu } from "@/lib/contratos/contratos";
 
@@ -157,22 +155,11 @@ export function BarraLateralVista({
   // se cierran solos apenas cambia la ruta (por cualquier vía: un link del
   // nav, una tarjeta del dashboard, un resultado del buscador, atrás/adelante
   // del navegador) sin necesitar un useEffect que llame setState.
-  const [abiertaDesde, setAbiertaDesde] = useState<string | null>(null);
   const [buscadorAbiertoDesde, setBuscadorAbiertoDesde] = useState<string | null>(null);
   const esAdmin = rol === "admin";
   const grupos = armarMenu(apps, subpanelesFinanzas, { admin: esAdmin });
-  const abierta = abiertaDesde === pathname;
   const buscadorAbierto = buscadorAbiertoDesde === pathname;
 
-  function cerrarMenu() {
-    setAbiertaDesde(null);
-  }
-  // La barra de abajo del celular (NavInferior) pide abrir el menú con este evento.
-  useEffect(() => {
-    const abrir = () => setAbiertaDesde(pathname);
-    window.addEventListener(EVENTO_ABRIR_MENU, abrir);
-    return () => window.removeEventListener(EVENTO_ABRIR_MENU, abrir);
-  }, [pathname]);
   // useCallback (no una función plana) porque el atajo Ctrl+K la usa dentro
   // de un efecto: así su referencia solo cambia junto con "pathname" y ese
   // efecto no tiene que re-registrar el listener en cada render.
@@ -398,38 +385,17 @@ export function BarraLateralVista({
 
   return (
     <>
-      {/* Celular: UNA barra fija arriba. A la izquierda volver (fuera del inicio); la empresa y la
-          campana las acomoda BarraSuperior encima (fijas). El menú vive en la barra de abajo. */}
-      <div className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center border-b border-borde bg-crema/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
-        {pathname !== "/" && (
-          <Link href="/" aria-label="Volver al inicio" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-tinta/70 transition hover:bg-tinta/[0.05] hover:text-tinta">
-            <IconArrowLeft size={19} stroke={2} />
-          </Link>
-        )}
-      </div>
-
-      {abierta && <div className="fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={cerrarMenu} />}
-
+      {/* En el celular no hay barra lateral: el encabezado, el menú (hoja a pantalla completa) y la
+          cuenta los dibuja components/movil/ShellMovil, y la barra de abajo NavInferior. */}
       <aside
         style={colapsado ? { width: ANCHO_COLAPSADO } : undefined}
-        className={`${BARRA_FIJA} border-r border-borde bg-crema shadow-[4px_0_24px_-12px_rgba(23,20,17,0.18)] ${
-          abierta ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`${BARRA_FIJA} border-r border-borde bg-crema shadow-[4px_0_24px_-12px_rgba(23,20,17,0.18)] max-lg:hidden`}
       >
         {/* El resplandor de la marca de la empresa activa, arriba: es lo que hace que se lea como
             una barra con carácter y no como una lista pegada al borde. Va detrás de todo. */}
         <div aria-hidden className="barra-brillo pointer-events-none absolute inset-x-0 top-0 -z-10 h-72" />
         {/* Y el contrapeso, abajo, con el otro color del logo (ver .barra-pie en globals.css). */}
         <div aria-hidden className="barra-pie pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[26rem]" />
-
-        <button
-          type="button"
-          onClick={cerrarMenu}
-          aria-label="Cerrar menú"
-          className="absolute right-3 top-3 rounded-lg p-1.5 text-tinta/50 lg:hidden"
-        >
-          <IconX size={18} stroke={1.75} />
-        </button>
 
         <button
           type="button"

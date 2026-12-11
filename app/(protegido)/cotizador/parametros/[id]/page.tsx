@@ -15,16 +15,16 @@ export default async function EditarSetParametrosPage({ params }: { params: Prom
 
   return (
     <div>
-      <Link href="/cotizador/parametros" className="text-xs font-medium text-tinta/60 hover:text-naranjo">
+      <Link href="/cotizador/parametros" className="text-xs font-medium text-tinta/60 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
         ← Volver a parámetros legales
       </Link>
       <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Editar «{set.nombre}»</h1>
-      <p className="mt-1 max-w-2xl text-sm text-tinta/60">
+      <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         Los cambios NO afectan cotizaciones ya creadas: cada una guarda su propia copia congelada de los
         parámetros vigentes al momento de crearse.
       </p>
 
-      <div className="mt-6 max-w-4xl rounded-xl border border-borde bg-white p-6">
+      <div className="mt-6 max-w-4xl rounded-xl border border-borde bg-white p-6 max-lg:mt-4 max-lg:p-4">
         <FormularioParametrosLegales
           accion={accionConId}
           valoresPorDefecto={set}

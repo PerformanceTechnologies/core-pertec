@@ -16,13 +16,13 @@ export default function MenuNuevo({ ruta }: { ruta: string }) {
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", fuera); document.removeEventListener("keydown", esc); };
   }, [abierto]);
-  const item = "flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold text-tinta hover:bg-tinta/[0.05]";
+  const item = "flex items-center gap-2 rounded-lg px-3 py-2 max-lg:py-3 text-[13px] font-semibold text-tinta hover:bg-tinta/[0.05]";
   return (
-    <div ref={caja} className="relative inline-flex">
-      <Link href={`${ruta}/nuevo?tipo=33`} className="inline-flex h-9 items-center gap-1.5 rounded-l-lg bg-naranjo px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave">
+    <div ref={caja} className="relative inline-flex max-lg:w-full">
+      <Link href={`${ruta}/nuevo?tipo=33`} className="inline-flex h-9 items-center gap-1.5 rounded-l-lg max-lg:h-11 max-lg:flex-1 max-lg:justify-center bg-naranjo px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave">
         <IconFileInvoice size={15} /> Nueva factura
       </Link>
-      <button type="button" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto} aria-label="Otros documentos" className="inline-flex h-9 items-center rounded-r-lg border-l border-white/30 bg-naranjo px-2 text-white transition hover:bg-naranjo-suave">
+      <button type="button" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto} aria-label="Otros documentos" className="inline-flex h-9 items-center rounded-r-lg max-lg:h-11 max-lg:px-3.5 border-l border-white/30 bg-naranjo px-2 text-white transition hover:bg-naranjo-suave">
         <IconChevronDown size={14} className={abierto ? "rotate-180" : ""} />
       </button>
       {abierto && (

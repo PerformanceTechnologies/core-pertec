@@ -29,9 +29,9 @@ export default function FormularioCotizacion({
           maxLength={LARGO_MAXIMO_NOMBRE}
           defaultValue={valoresPorDefecto?.nombre}
           placeholder="VULCANIZACIÓN CV-01 CHANCADO PRIMARIO"
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm uppercase outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm max-lg:min-h-11 uppercase outline-none focus:border-naranjo/50"
         />
-        <p className="mt-1 text-[10px] text-tinta/40">
+        <p className="mt-1 text-[10px] text-tinta/40 max-lg:hidden">
           En mayúsculas y hasta {LARGO_MAXIMO_NOMBRE} caracteres, para que el listado se lea de un barrido.
         </p>
       </div>
@@ -41,7 +41,7 @@ export default function FormularioCotizacion({
         <select
           name="empresa"
           defaultValue={valoresPorDefecto?.empresa ?? EMPRESAS[0]}
-          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm max-lg:min-h-11 outline-none focus:border-naranjo/50"
         >
           {EMPRESAS.map((e) => (
             <option key={e} value={e}>
@@ -66,7 +66,7 @@ export default function FormularioCotizacion({
           name="faena"
           defaultValue={valoresPorDefecto?.faena ?? ""}
           placeholder="Minera Antucoya"
-          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde px-3 py-2 text-sm max-lg:min-h-11 outline-none focus:border-naranjo/50"
         />
       </div>
 
@@ -75,7 +75,7 @@ export default function FormularioCotizacion({
         <select
           name="tipoServicio"
           defaultValue={valoresPorDefecto?.tipoServicio ?? "spot"}
-          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm outline-none focus:border-naranjo/50"
+          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm max-lg:min-h-11 outline-none focus:border-naranjo/50"
         >
           <option value="spot">SPOT (mensual)</option>
           <option value="contrato_permanente">Contrato permanente</option>
@@ -88,7 +88,7 @@ export default function FormularioCotizacion({
       <div className="sm:col-span-2">
         <BotonEnviar
           cargando="Guardando..."
-          className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave"
+          className="rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave max-lg:min-h-11 max-lg:w-full"
         >
           {textoBoton}
         </BotonEnviar>

@@ -57,7 +57,7 @@ export default function ResumenTab({
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_.65fr] lg:items-start">
       <div className="flex flex-col gap-4">
         <div className="overflow-hidden rounded-xl border border-borde bg-white">
-          <div className="grid grid-cols-[minmax(190px,1.7fr)_130px_76px_110px] gap-x-3 border-b-2 border-tinta px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/40">
+          <div className="grid grid-cols-[minmax(190px,1.7fr)_130px_76px_110px] gap-x-3 border-b-2 border-tinta px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-tinta/40 max-lg:hidden">
             <span>Categoría de costo</span>
             <span className="text-right">Costo mensual</span>
             <span className="text-right">% total</span>
@@ -66,11 +66,11 @@ export default function ResumenTab({
           {result.categorias.map((c) => (
             <div
               key={c.categoria}
-              className="grid grid-cols-[minmax(190px,1.7fr)_130px_76px_110px] items-center gap-x-3 border-b border-borde px-4 py-2 text-sm"
+              className="grid grid-cols-[minmax(190px,1.7fr)_130px_76px_110px] items-center gap-x-3 border-b border-borde px-4 py-2 text-sm max-lg:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
               <span className="text-tinta">{c.nombre}</span>
               <span className="text-right font-medium tabular-nums text-tinta">{money(c.monto)}</span>
-              <span className="text-right text-xs tabular-nums text-tinta/40">
+              <span className="text-right text-xs tabular-nums text-tinta/40 max-lg:hidden">
                 {result.costoMensualTotal > 0 ? pct(c.monto / result.costoMensualTotal) : "0%"}
               </span>
               <span>
@@ -82,12 +82,12 @@ export default function ResumenTab({
               </span>
             </div>
           ))}
-          <div className="grid grid-cols-[minmax(190px,1.7fr)_130px_186px] items-center gap-x-3 border-t-2 border-tinta bg-crema/50 px-4 py-3">
+          <div className="grid grid-cols-[minmax(190px,1.7fr)_130px_186px] items-center gap-x-3 border-t-2 border-tinta bg-crema/50 px-4 py-3 max-lg:grid-cols-[minmax(0,1fr)_auto]">
             <span className="text-xs font-bold uppercase tracking-wide text-tinta">Costo mensual total</span>
             <span className="text-right text-base font-bold tabular-nums text-tinta">
               {money(result.costoMensualTotal)}
             </span>
-            <span className="text-right text-xs text-tinta/40">
+            <span className="text-right text-xs text-tinta/40 max-lg:col-span-2">
               directo {pctDir} · indirecto {pctInd}
             </span>
           </div>
@@ -97,7 +97,7 @@ export default function ResumenTab({
           {escalera.map((e) => (
             <div
               key={e.k}
-              className={`grid grid-cols-[minmax(190px,1.7fr)_130px_1fr] items-center gap-x-3 border-b border-borde px-4 py-2 ${e.fondo ? "bg-crema/50" : ""}`}
+              className={`grid grid-cols-[minmax(190px,1.7fr)_130px_1fr] items-center gap-x-3 border-b border-borde px-4 py-2 max-lg:grid-cols-[minmax(0,1fr)_auto_2.5rem] ${e.fondo ? "bg-crema/50" : ""}`}
             >
               <span className={`text-sm ${e.fuerte ?? ""} text-tinta`}>{e.k}</span>
               <span className={`text-right text-sm tabular-nums ${e.fuerte ?? ""} text-tinta`}>{e.v}</span>
@@ -114,7 +114,7 @@ export default function ResumenTab({
           </div>
           {margenesA.map((mm) => (
             <div key={mm.k} className="flex items-center gap-2 py-1.5">
-              <span className="flex-1 text-sm text-tinta/70">{mm.k}</span>
+              <span className="min-w-0 flex-1 text-sm text-tinta/70">{mm.k}</span>
               <input
                 type="number"
                 step="0.1"
@@ -122,7 +122,7 @@ export default function ResumenTab({
                 defaultValue={mm.v}
                 disabled={disabled}
                 onChange={(e) => setMargen(mm.campo, Number(e.target.value))}
-                className="h-8 w-20 rounded-md border border-borde bg-superficie px-2 text-right text-sm tabular-nums text-tinta outline-none focus:border-naranjo/50 disabled:bg-crema disabled:text-tinta/50"
+                className="h-8 w-20 rounded-md border border-borde bg-superficie px-2 text-right text-sm tabular-nums text-tinta outline-none focus:border-naranjo/50 disabled:bg-crema disabled:text-tinta/50 max-lg:h-11"
               />
               <span className="w-3 text-xs text-tinta/40">%</span>
               <span className="w-24 text-right text-xs tabular-nums text-tinta/60">{money(mm.monto)}</span>
@@ -146,7 +146,7 @@ export default function ResumenTab({
                     },
                   }))
                 }
-                className="normal-case tracking-normal text-naranjo underline decoration-dotted"
+                className="normal-case tracking-normal text-naranjo underline decoration-dotted max-lg:min-h-11"
               >
                 {m.baseCalculoEco === "costo_puro" ? "costo puro" : "costo cargado"}
               </button>
@@ -154,7 +154,7 @@ export default function ResumenTab({
           </div>
           {margenesB.map((mm) => (
             <div key={mm.k} className="flex items-center gap-2 py-1.5">
-              <span className="flex-1 text-sm text-tinta/70">{mm.k}</span>
+              <span className="min-w-0 flex-1 text-sm text-tinta/70">{mm.k}</span>
               <input
                 type="number"
                 step="0.1"
@@ -162,7 +162,7 @@ export default function ResumenTab({
                 defaultValue={mm.v}
                 disabled={disabled}
                 onChange={(e) => setMargen(mm.campo, Number(e.target.value))}
-                className="h-8 w-20 rounded-md border border-borde bg-superficie px-2 text-right text-sm tabular-nums text-tinta outline-none focus:border-naranjo/50 disabled:bg-crema disabled:text-tinta/50"
+                className="h-8 w-20 rounded-md border border-borde bg-superficie px-2 text-right text-sm tabular-nums text-tinta outline-none focus:border-naranjo/50 disabled:bg-crema disabled:text-tinta/50 max-lg:h-11"
               />
               <span className="w-3 text-xs text-tinta/40">%</span>
               <span className="w-24 text-right text-xs tabular-nums text-tinta/60">{money(mm.monto)}</span>
@@ -201,7 +201,7 @@ export default function ResumenTab({
               >
                 {pct(result.margenEfectivoTotal)}
               </span>
-              <span className="text-xs text-white/55">
+              <span className="text-xs text-white/55 max-lg:hidden">
                 recargo compuesto {pct(result.recargoCompuesto)} sobre costo
               </span>
             </div>

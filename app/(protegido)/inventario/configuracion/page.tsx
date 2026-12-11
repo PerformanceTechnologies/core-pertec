@@ -14,7 +14,7 @@ export default async function ConfiguracionInventarioPage() {
   const [categorias, unidades, tipos, enUso, general] = await Promise.all([listarCategorias(), listarUnidades(), listarTiposOperacion(), productosPorCategoria(), leerMinimoGeneral()]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 max-lg:gap-3 lg:grid-cols-2">
       <div className="lg:col-span-2">
         <IntroSeccion compacto
           Icono={IconSettings}
@@ -24,14 +24,14 @@ export default async function ConfiguracionInventarioPage() {
         />
       </div>
       {/* Aviso de stock bajo, para todos */}
-      <section className={`${TARJETA} p-5 lg:col-span-2`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4 lg:col-span-2`}>
         <h2 className="mb-1 text-sm font-bold text-tinta">Avisar cuando quede poco (para todos los productos)</h2>
-        <p className="mb-4 text-xs text-gris">Si de un producto quedan menos de esto (sumando todas las bodegas), aparece en «Reabastecimiento» y en el tablero.</p>
+        <p className="mb-4 text-xs text-gris max-lg:hidden">Si de un producto quedan menos de esto (sumando todas las bodegas), aparece en «Reabastecimiento» y en el tablero.</p>
         <MinimoGeneral minimo={general.minimo} maximo={general.maximo} />
       </section>
 
       {/* Categorías */}
-      <section className={`${TARJETA} p-5`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4`}>
         <h2 className="mb-3 text-sm font-bold text-tinta">Categorías de producto</h2>
         <div className="mb-4 flex flex-wrap gap-2">
           {categorias.map((c) => <ChipCategoriaBorrable key={c.id} id={c.id} nombre={c.nombre} productos={enUso.get(c.id) ?? 0} />)}
@@ -41,7 +41,7 @@ export default async function ConfiguracionInventarioPage() {
       </section>
 
       {/* Unidades */}
-      <section className={`${TARJETA} p-5`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4`}>
         <h2 className="mb-3 text-sm font-bold text-tinta">Unidades de medida</h2>
         <ul className="mb-4 flex flex-wrap gap-2">
           {unidades.map((u) => (
@@ -58,10 +58,22 @@ export default async function ConfiguracionInventarioPage() {
       </section>
 
       {/* Tipos de operación (solo lectura) */}
-      <section className={`${TARJETA} p-5 lg:col-span-2`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4 lg:col-span-2`}>
         <h2 className="mb-1 text-sm font-bold text-tinta">Tipos de operación</h2>
-        <p className="mb-3 text-xs text-gris">Plantillas de transferencia con sus ubicaciones y numeración por defecto.</p>
-        <div className="overflow-hidden rounded-lg border border-borde">
+        <p className="mb-3 text-xs text-gris max-lg:hidden">Plantillas de transferencia con sus ubicaciones y numeración por defecto.</p>
+        {/* Celular: nombre y prefijo arriba, clase debajo. */}
+        <ul className="divide-y divide-borde rounded-lg border border-borde lg:hidden">
+          {tipos.map((t) => (
+            <li key={t.id} className="px-3.5 py-2.5 text-sm">
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate text-tinta">{t.nombre}</span>
+                <span className="shrink-0 font-mono text-xs text-gris">{t.prefijo}</span>
+              </span>
+              <span className="block text-xs text-gris">{ETIQUETA_CLASE[t.clase]}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="overflow-hidden rounded-lg border border-borde max-lg:hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-borde bg-borde/30 text-left text-xs font-semibold uppercase tracking-wide text-gris">

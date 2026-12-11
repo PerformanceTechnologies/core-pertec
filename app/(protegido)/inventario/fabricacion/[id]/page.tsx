@@ -30,8 +30,8 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
   const abrev = unidades.find((u) => u.id === ficha.unidadId)?.abreviacion ?? "";
 
   return (
-    <div className="space-y-5">
-      <Link href="/inventario/fabricacion" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+    <div className="space-y-5 max-lg:space-y-3">
+      <Link href="/inventario/fabricacion" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a Fabricación
       </Link>
 
@@ -66,12 +66,12 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <EditorCostos fabricacionId={ficha.id} items={items} catalogo={catalogo} editable={!archivada} />
 
         {/* El resultado: el costo (lo que se muestra afuera) y, aparte, lo interno. En el celular va primero. */}
         <aside className="order-first space-y-4 lg:sticky lg:top-4 lg:order-last">
-          <section className={`${TARJETA} p-5`}>
+          <section className={`${TARJETA} p-5 max-lg:p-4`}>
             <div className="flex items-center gap-2.5">
               <IconoTile Icono={IconTools} tono="marca" tamano="chico" />
               <h3 className="text-sm font-bold text-tinta">Costo de fabricación</h3>
@@ -93,10 +93,10 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
                 <IconFileTypePdf size={17} /> PDF para proveedor
               </a>
             )}
-            {items.length > 0 && <p className="mt-1.5 text-center text-[11px] text-gris-suave">Una hoja con el costo. No incluye el margen.</p>}
+            {items.length > 0 && <p className="mt-1.5 text-center text-[11px] text-gris-suave max-lg:hidden">Una hoja con el costo. No incluye el margen.</p>}
           </section>
 
-          <section className="rounded-xl border border-dashed border-borde bg-tinta/[0.02] p-5">
+          <section className="rounded-xl border border-dashed border-borde bg-tinta/[0.02] p-5 max-lg:p-4">
             <div className="flex items-center gap-2">
               <IconLock size={14} className="text-gris" />
               <h3 className="text-xs font-bold uppercase tracking-wide text-gris">Interno</h3>

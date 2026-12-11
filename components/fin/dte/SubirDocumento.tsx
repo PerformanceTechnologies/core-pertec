@@ -7,9 +7,9 @@ import { BOTON, BOTON_SEC, CAMPO, Campo, ConVentana } from "@/components/fin/ui"
 import { avisar } from "@/components/fin/dialogos";
 
 /** «Subir documento»: el XML y/o el PDF de un DTE. Lo que no se pueda leer se completa a mano. */
-export default function SubirDocumento() {
+export default function SubirDocumento({ className = `${BOTON_SEC} h-9` }: { className?: string }) {
   return (
-    <ConVentana boton={<><IconUpload size={15} /> Subir documento</>} titulo="Subir un documento tributario" ancho="max-w-2xl" className={`${BOTON_SEC} h-9`}>
+    <ConVentana boton={<><IconUpload size={15} /> Subir documento</>} titulo="Subir un documento tributario" ancho="max-w-2xl" className={className}>
       {(cerrar) => <Formulario alOk={cerrar} />}
     </ConVentana>
   );
@@ -37,7 +37,7 @@ function Formulario({ alOk }: { alOk: () => void }) {
         });
       }}
     >
-      <p className="text-[12px] text-gris">
+      <p className="text-[12px] text-gris max-lg:hidden">
         Sube el <strong>XML</strong> (exacto) y/o el <strong>PDF</strong> de una factura, nota o guía, emitida o recibida. Se guarda en SharePoint y en el archivo; si es desde el 01-01-2026 y mueve dinero, también en los libros.
       </p>
       <Campo etiqueta="Archivos (XML y/o PDF del mismo documento)">
@@ -73,7 +73,7 @@ function Formulario({ alOk }: { alOk: () => void }) {
       </details>
       {error && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-alerta">{error}</p>}
       <div className="flex justify-end">
-        <button type="submit" disabled={pendiente} className={BOTON}>
+        <button type="submit" disabled={pendiente} className={`${BOTON} max-lg:min-h-11 max-lg:w-full`}>
           {pendiente && <IconLoader2 size={14} className="animate-spin" />} Subir
         </button>
       </div>

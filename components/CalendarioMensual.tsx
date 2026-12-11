@@ -55,7 +55,7 @@ export default function CalendarioMensual({
   const reunionesSeleccionadas = claveSeleccionada ? (eventosPorDia[claveSeleccionada] ?? []) : [];
 
   return (
-    <div className="w-full max-w-[264px] rounded-xl border border-borde bg-white p-3.5">
+    <div className="w-full max-w-[264px] rounded-xl border border-borde bg-white p-3.5 max-lg:max-w-none">
       <div className="flex items-center gap-1.5 text-tinta/45">
         <IconCalendarEvent size={12} stroke={1.75} />
         <span className="text-[10px] font-semibold uppercase tracking-wider">
@@ -63,7 +63,7 @@ export default function CalendarioMensual({
         </span>
       </div>
 
-      <div className="mt-3 grid grid-cols-7 text-center text-[9px] font-medium uppercase text-tinta/30">
+      <div className="mt-3 grid grid-cols-7 text-center text-[9px] font-medium uppercase text-tinta/30 max-lg:text-[11px]">
         {DIAS_SEMANA.map((letra, indice) => (
           <div key={indice}>{letra}</div>
         ))}
@@ -86,13 +86,13 @@ export default function CalendarioMensual({
               key={indice}
               type="button"
               onClick={() => setDiaSeleccionado(dia)}
-              className="relative flex items-center justify-center py-0.5"
+              className="relative flex items-center justify-center py-0.5 max-lg:min-h-11"
             >
-              <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] transition ${claseNumero}`}>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] transition max-lg:size-9 max-lg:text-sm ${claseNumero}`}>
                 {dia}
               </span>
               {cantidad > 0 && (
-                <span className="absolute right-0.5 top-0 flex h-3 w-3 items-center justify-center rounded-full bg-teal text-[7px] font-bold leading-none text-white">
+                <span className="absolute right-0.5 top-0 flex h-3 w-3 max-lg:right-1 max-lg:top-0.5 max-lg:size-4 max-lg:text-[9px] items-center justify-center rounded-full bg-teal text-[7px] font-bold leading-none text-white">
                   {cantidad > 9 ? "9+" : cantidad}
                 </span>
               )}
@@ -103,11 +103,11 @@ export default function CalendarioMensual({
 
       {diaSeleccionado !== null && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 max-lg:items-end max-lg:p-0"
           onClick={() => setDiaSeleccionado(null)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-xl border border-borde bg-white p-5 shadow-lg"
+            className="max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-xl border border-borde bg-white p-5 shadow-lg max-lg:max-w-none max-lg:rounded-b-none max-lg:rounded-t-2xl max-lg:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
             onClick={(evento) => evento.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -118,7 +118,7 @@ export default function CalendarioMensual({
                 type="button"
                 onClick={() => setDiaSeleccionado(null)}
                 aria-label="Cerrar"
-                className="shrink-0 rounded-lg p-1 text-tinta/40 transition hover:bg-tinta/5 hover:text-tinta"
+                className="shrink-0 rounded-lg p-1 text-tinta/40 transition hover:bg-tinta/5 hover:text-tinta max-lg:grid max-lg:size-11 max-lg:place-items-center"
               >
                 <IconX size={18} stroke={1.75} />
               </button>
@@ -147,7 +147,7 @@ export default function CalendarioMensual({
                         href={reunion.enlaceTeams}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex shrink-0 items-center gap-1 rounded-lg bg-teal/10 px-2 py-1 text-xs font-semibold text-teal transition hover:bg-teal/20"
+                        className="flex shrink-0 items-center gap-1 rounded-lg bg-teal/10 px-2 py-1 text-xs font-semibold text-teal max-lg:min-h-10 max-lg:px-3 transition hover:bg-teal/20"
                       >
                         <IconVideo size={13} stroke={2} />
                         Unirse

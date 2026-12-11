@@ -216,7 +216,7 @@ export default function SeccionMantencion({ rolPanel }: { rolPanel: RolPanel }) 
   }
 
   return (
-    <div className="flex max-w-[1500px] flex-col gap-7">
+    <div className="flex max-w-[1500px] flex-col gap-7 max-lg:gap-5">
       {/* Un <h2> y no un <h1>: esta sección vive dentro de la página de un
           proyecto, que ya tiene su propio encabezado. Con dos h1 el lector de
           pantalla anuncia dos títulos de página en la misma vista.
@@ -229,7 +229,7 @@ export default function SeccionMantencion({ rolPanel }: { rolPanel: RolPanel }) 
           <h2 className="mt-2 font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
             Mantención
           </h2>
-          <p className="mt-3 max-w-[52ch] text-sm font-light leading-relaxed text-pretty text-tinta/55">
+          <p className="mt-3 max-w-[52ch] text-sm font-light leading-relaxed text-pretty text-tinta/55 max-lg:hidden">
             Plantillas de checklist, equipos/herramientas e historial de inspecciones.
           </p>
           <p className="mt-2 text-xs font-medium tabular-nums text-tinta/45">

@@ -5,6 +5,7 @@ import type { PostulacionGuardada } from "@/lib/reclutamiento";
 import { exportarPostulacionesAExcel } from "@/lib/exportarCsv";
 import ModalPostulante from "./ModalPostulante";
 import CargaPertec from "@/components/CargaPertec";
+import { TABLA_ESCRITORIO } from "@/lib/estilos";
 import {
   IconBriefcase,
   IconChevronDown,
@@ -315,7 +316,7 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
           ))}
         </select>
         {hayFiltrosActivos && (
-          <button onClick={() => setFiltros(FILTROS_VACIOS)} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold text-naranjo hover:underline">
+          <button onClick={() => setFiltros(FILTROS_VACIOS)} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold text-naranjo hover:underline max-lg:min-h-11">
             <IconX size={13} /> Limpiar
           </button>
         )}
@@ -324,8 +325,12 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
       {/* ── La lista ── */}
       <div className={`${HOJA} overflow-hidden`}>
         {/* Cuántas hay, cuándo se actualizó y exportar lo marcado: todo lo de la lista en su cabecera. */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde/60 px-4 py-2.5 text-xs text-gris">
-          <span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde/60 px-4 py-2.5 text-xs text-gris max-lg:pl-0">
+          {/* Celular: no hay cabecera de tabla, la casilla «todas» va acá. */}
+          <label className="-my-1 grid size-11 shrink-0 cursor-pointer place-items-center lg:hidden">
+            <input type="checkbox" checked={todasSeleccionadas} onChange={alternarSeleccionTodos} className="h-4 w-4 accent-naranjo" aria-label="Seleccionar todas" />
+          </label>
+          <span className="max-lg:-ml-3">
             <b className="font-semibold text-tinta">{filtradas.length}</b> de {postulaciones?.length ?? 0} postulaciones
             {seleccionados.size > 0 && <span className="font-semibold text-naranjo"> · {seleccionados.size} marcadas</span>}
           </span>
@@ -337,14 +342,56 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
             onClick={exportarSeleccionadas}
             disabled={seleccionados.size === 0}
             title={seleccionados.size === 0 ? "Marca postulaciones en la lista para exportarlas" : undefined}
-            className={`ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition disabled:cursor-not-allowed ${
+            className={`ml-auto inline-flex min-h-8 items-center max-lg:min-h-11 gap-1.5 rounded-full px-3.5 text-xs font-semibold transition disabled:cursor-not-allowed ${
               seleccionados.size > 0 ? "bg-naranjo text-white hover:bg-naranjo-suave" : "bg-tinta/[0.05] text-gris-suave"
             }`}
           >
             <IconDownload size={15} /> Exportar a Excel{seleccionados.size > 0 && ` (${seleccionados.size})`}
           </button>
         </div>
-        <div className="overflow-x-auto">
+        {/* Celular: una fila-tarjeta por postulante. Casilla para exportar, tocar abre la ficha y el CV a la vista. */}
+        <ul className="divide-y divide-borde/60 lg:hidden">
+          {filtradas.map((p) => (
+            <li key={p.id} className={`flex items-center gap-1 py-1 pr-3 ${seleccionados.has(p.id) ? "bg-naranjo/[0.04]" : ""}`}>
+              <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
+                <input
+                  type="checkbox"
+                  checked={seleccionados.has(p.id)}
+                  onChange={() => alternarSeleccion(p.id)}
+                  className="h-4 w-4 accent-naranjo"
+                  aria-label={`Seleccionar ${p.nombreCompleto}`}
+                />
+              </label>
+              <button type="button" onClick={() => setPostulanteActivo(p)} className="min-w-0 flex-1 py-2 text-left">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 truncate font-semibold text-tinta">{p.nombreCompleto}</span>
+                  <span className="shrink-0 text-xs text-gris">{formatearFecha(p.creadaEn)}</span>
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-gris">
+                  {p.cargo || "Sin cargo"}{p.region ? ` · ${p.region}` : ""}{p.turno ? ` · Turno ${p.turno}` : ""}
+                </span>
+              </button>
+              {p.cvUrl ? (
+                <a
+                  href={p.cvUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-naranjo/10 px-3 text-xs font-semibold text-naranjo"
+                >
+                  <IconFileText size={14} /> CV
+                </a>
+              ) : (
+                <span className="shrink-0 px-1 text-xs text-gris-suave">Sin CV</span>
+              )}
+            </li>
+          ))}
+          {filtradas.length === 0 && (
+            <li className="px-6 py-10 text-center text-sm text-gris">
+              {postulaciones && postulaciones.length > 0 ? "Ninguna postulación coincide con los filtros." : "Aún no hay postulaciones registradas."}
+            </li>
+          )}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-borde/60 bg-tinta/[0.02] text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
@@ -534,7 +581,7 @@ function BarrasDesglose({
                       type="button"
                       onClick={() => alElegir(d.etiqueta)}
                       aria-pressed={elegido}
-                      className={`grid w-full grid-cols-[0.5rem_minmax(0,11rem)_1fr_1.75rem] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-tinta/[0.04] ${elegido ? "bg-naranjo/[0.08]" : ""}`}
+                      className={`grid w-full grid-cols-[0.5rem_minmax(0,11rem)_1fr_1.75rem] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition max-lg:py-3 hover:bg-tinta/[0.04] ${elegido ? "bg-naranjo/[0.08]" : ""}`}
                     >
                       <span className={`h-2 w-2 rounded-full ${TRAMOS[i] ?? "bg-tinta/[0.15]"}`} />
                       <span className={`truncate font-medium ${elegido ? "text-naranjo" : "text-tinta"}`} title={d.etiqueta}>

@@ -83,16 +83,16 @@ export default function FormularioProyectoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between border-b border-borde px-6 py-4">
           <h2 className="font-condensed text-xl font-bold text-tinta">
             {esNuevo ? "Nuevo proyecto" : "Editar proyecto"}
           </h2>
-          <button onClick={onClose} className="text-tinta/40 hover:text-tinta" aria-label="Cerrar">
+          <button onClick={onClose} className="text-tinta/40 hover:text-tinta max-lg:-my-2 max-lg:-mr-3 max-lg:grid max-lg:size-11 max-lg:place-items-center" aria-label="Cerrar">
             ×
           </button>
         </div>
@@ -176,7 +176,7 @@ export default function FormularioProyectoModal({
                   key={c}
                   onClick={() => setColor(c)}
                   aria-label={c}
-                  className="h-7 w-7 rounded-full border-2 transition"
+                  className="h-7 w-7 rounded-full border-2 transition max-lg:h-10 max-lg:w-10"
                   style={{
                     background: colorDe(c).bg,
                     borderColor: color === c ? colorDe(c).bg : "transparent",
@@ -189,24 +189,24 @@ export default function FormularioProyectoModal({
 
           {error && <p className="text-sm font-medium text-red-600">{error}</p>}
 
-          <div className="mt-2 flex items-center justify-between border-t border-borde pt-4">
+          <div className="mt-2 flex items-center justify-between border-t border-borde pt-4 max-lg:flex-col-reverse max-lg:items-stretch max-lg:gap-3">
             {!esNuevo ? (
               <button
                 type="button"
                 onClick={eliminar}
                 disabled={eliminando}
-                className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
+                className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50 max-lg:min-h-11"
               >
                 {eliminando ? "Eliminando…" : "Eliminar proyecto"}
               </button>
             ) : (
               <span />
             )}
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-lg:w-full">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-borde px-4 py-2 text-sm font-medium text-tinta/70 hover:border-naranjo/40"
+                className="rounded-lg border border-borde px-4 py-2 text-sm font-medium text-tinta/70 hover:border-naranjo/40 max-lg:min-h-11 max-lg:flex-1"
               >
                 Cancelar
               </button>
@@ -214,7 +214,7 @@ export default function FormularioProyectoModal({
                 type="submit"
                 disabled={guardando}
                 aria-busy={guardando}
-                className="inline-flex items-center gap-2 rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:cursor-progress disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white hover:bg-naranjo-suave disabled:cursor-progress disabled:opacity-50 max-lg:min-h-11 max-lg:flex-1 max-lg:justify-center"
               >
                 {guardando && <RuedaCarga />}
                 {guardando ? "Guardando…" : esNuevo ? "Crear proyecto" : "Guardar"}

@@ -113,7 +113,8 @@ export default function MatrizDeAcreditacion({
 
   return (
     <>
-      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-gris" aria-label="Leyenda">
+      {/* Celular: la leyenda en una fila que se desliza, para no comerse media pantalla. */}
+      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-gris max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:whitespace-nowrap [scrollbar-width:none] [&>li]:shrink-0" aria-label="Leyenda">
         <li className="flex items-center gap-2"><span className="block h-4 w-4 rounded-full bg-emerald-500" />Cargado</li>
         <li className="flex items-center gap-2"><span className="block h-4 w-4 rounded-full border-2 border-amber-400" />Pendiente</li>
         <li className="flex items-center gap-2">
@@ -213,7 +214,7 @@ export default function MatrizDeAcreditacion({
         </table>
       </div>
 
-      <p className="mt-2 text-[11px] text-gris-suave">
+      <p className="mt-2 text-[11px] text-gris-suave max-lg:hidden">
         {terminos.pieDeTabla}
       </p>
     </>

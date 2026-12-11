@@ -3,7 +3,7 @@ import { IconDownload } from "@tabler/icons-react";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, fechaCorta, filtrarProveedores, monto, montoCorto, pct, type ProveedorConCifras } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import FiltrosUrl from "@/components/valorizacion-historica/FiltrosUrl";
 import Resaltar from "@/components/valorizacion-historica/Resaltar";
 import { ChipCategoria, CifraBanda, Orden, SinRegistro, conParametros } from "@/components/valorizacion-historica/Piezas";
@@ -47,14 +47,14 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-5">
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 sm:px-8">
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Proveedores
             </span>
             <p className="texto-banda mt-3 font-condensed text-4xl font-bold leading-none tabular-nums sm:text-5xl">{n(lista.length)} proveedores</p>
-            <p className="texto-banda-65 mt-2 max-w-2xl text-sm">
+            <p className="texto-banda-65 mt-2 max-w-2xl text-sm max-lg:hidden">
               Razón social, giro y dirección tomados del DTE más reciente de cada uno. El contacto es la persona de PERTEC que suele recibir: el SII no informa un contacto del proveedor.
             </p>
           </div>
@@ -65,7 +65,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-lg:flex-nowrap max-lg:items-start">
         <div className="min-w-0 flex-1">
           <FiltrosUrl
             placeholder="Razón social, RUT, giro, comuna o quién recibe…"
@@ -74,13 +74,31 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         </div>
         <a
           href={conParametros("/api/valorizacion-historica/exportar", { q: sp.q, categoria: sp.categoria }, { que: "proveedores" })}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+          aria-label="Exportar CSV"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
         >
-          <IconDownload size={14} /> Exportar CSV
+          <IconDownload size={14} /> <span className="max-lg:hidden">Exportar CSV</span>
         </a>
       </div>
 
-      <div className={`${TARJETA} overflow-hidden`}>
+      {/* Celular: una tarjeta por proveedor que lleva a su ficha. */}
+      <ul className={LISTA_MOVIL}>
+        {ordenados.map((p) => (
+          <li key={p.rut}>
+            <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`} className={TARJETA_MOVIL}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 truncate font-semibold text-tinta"><Resaltar texto={p.razonSocial} q={sp.q} /></p>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{montoCorto(p.monto)}</span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-gris">
+                #{ranking.get(p.rut)} · <span className="tabular-nums">{p.rut}</span> · {pct(p.participacion)} · última {fechaCorta(p.ultimaCompra)}
+              </p>
+            </Link>
+          </li>
+        ))}
+        {ordenados.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>Ningún proveedor calza con esa búsqueda.</li>}
+      </ul>
+      <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[58rem] text-sm">
             <thead>

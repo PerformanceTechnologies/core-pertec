@@ -159,7 +159,7 @@ export default function Compositor({
           placeholder={placeholder}
           className={`w-full resize-none rounded-xl bg-tinta/[0.03] text-tinta placeholder:text-gris-suave transition focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-naranjo/10 ${
             compacto ? "px-3 py-2.5 text-sm" : "px-4 py-3 text-[15px] leading-relaxed"
-          }`}
+          } max-lg:text-base`}
         />
         {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
         <div className={`flex items-center justify-between gap-2 ${compacto ? "mt-2" : "mt-3"}`}>
@@ -168,13 +168,13 @@ export default function Compositor({
             // Sin robarle el foco a la caja: si no, la lista de personas se cierra apenas se abre.
             onMouseDown={(e) => e.preventDefault()}
             onClick={insertarArroba}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-gris transition hover:bg-naranjo/10 hover:text-naranjo">
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-gris transition hover:bg-naranjo/10 hover:text-naranjo max-lg:min-h-11">
             <IconAt size={compacto ? 16 : 18} /> <span className={compacto ? "max-sm:sr-only" : ""}>Etiquetar</span>
           </button>
           <div className="flex items-center gap-2">
             {!compacto && <span className="hidden text-[11px] text-gris-suave sm:inline">Ctrl + Enter para publicar</span>}
             {alCancelar && (
-              <button type="button" onClick={alCancelar} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-gris transition hover:text-tinta">
+              <button type="button" onClick={alCancelar} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
                 Cancelar
               </button>
             )}
@@ -184,7 +184,7 @@ export default function Compositor({
               disabled={!texto.trim() || enviando}
               className={`inline-flex items-center gap-2 rounded-xl bg-naranjo font-bold text-white shadow-sm transition hover:bg-naranjo-suave active:scale-[0.98] disabled:opacity-40 ${
                 compacto ? "h-9 px-4 text-sm" : "h-10 px-5 text-sm"
-              }`}
+              } max-lg:h-11`}
             >
               {enviando ? <IconLoader2 size={17} className="animate-spin" /> : <IconSend2 size={17} />} {boton}
             </button>
@@ -202,7 +202,7 @@ export default function Compositor({
                     etiquetar(p);
                   }}
                   onMouseEnter={() => setElegida(i)}
-                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-left ${i === elegida ? "bg-naranjo/10" : ""}`}
+                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-left max-lg:min-h-12 ${i === elegida ? "bg-naranjo/10" : ""}`}
                 >
                   {p.correo === TODOS ? (
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-naranjo text-white"><IconUsersGroup size={15} /></span>

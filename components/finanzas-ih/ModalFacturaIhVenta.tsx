@@ -161,7 +161,21 @@ export default function ModalFacturaIhVenta({
               </div>
             </div>
 
-            <div className="mt-5 overflow-x-auto rounded-lg border border-borde">
+            {/* Celular: una fila por ítem (monto a la derecha; cantidad × precio en gris). */}
+            <ul className="mt-5 divide-y divide-borde rounded-lg border border-borde text-sm lg:hidden">
+              {datos.detalle.map((item, i) => (
+                <li key={i} className="px-3 py-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium text-tinta">{item.nombre}</p>
+                    <span className="shrink-0 tabular-nums text-tinta">{formatearMonto(item.monto)}</span>
+                  </div>
+                  <p className="text-xs text-gris">{item.cantidad ?? "-"} × {formatearMonto(item.precioUnitario)}</p>
+                  {item.descripcion && <p className="text-xs text-tinta/50">{item.descripcion}</p>}
+                </li>
+              ))}
+              {datos.detalle.length === 0 && <li className="px-3 py-4 text-center text-tinta/50">Sin detalle de ítems.</li>}
+            </ul>
+            <div className="mt-5 overflow-x-auto rounded-lg border border-borde max-lg:hidden">
               <table className="w-full min-w-[480px] text-left text-sm">
                 <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
                   <tr>

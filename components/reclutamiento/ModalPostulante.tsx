@@ -18,7 +18,7 @@ function Campo({ etiqueta, valor }: { etiqueta: string; valor?: string }) {
   return (
     <div>
       <p className="text-xs font-medium uppercase tracking-wide text-tinta/40">{etiqueta}</p>
-      <p className="mt-0.5 text-sm text-tinta">{valor?.trim() ? valor : "—"}</p>
+      <p className="mt-0.5 break-words text-sm text-tinta">{valor?.trim() ? valor : "—"}</p>
     </div>
   );
 }
@@ -80,8 +80,8 @@ export default function ModalPostulante({
         onClick={(e) => e.stopPropagation()}
         className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
       >
-        <div className="flex items-start justify-between border-b border-borde px-6 py-4">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-borde px-6 py-4 max-lg:px-4">
+          <div className="min-w-0">
             <h2 className="font-condensed text-xl font-bold text-tinta">{postulante.nombreCompleto}</h2>
             <p className="mt-0.5 text-xs text-tinta/45">
               Postuló el {formatearFechaLarga(postulante.creadaEn)}
@@ -90,7 +90,7 @@ export default function ModalPostulante({
           <button
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-full p-1.5 text-tinta/40 transition hover:bg-crema hover:text-tinta"
+            className="shrink-0 rounded-full p-1.5 text-tinta/40 max-lg:p-3 transition hover:bg-crema hover:text-tinta"
           >
             <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5">
               <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -98,7 +98,7 @@ export default function ModalPostulante({
           </button>
         </div>
 
-        <div className="space-y-6 px-6 py-5">
+        <div className="space-y-6 px-6 py-5 max-lg:px-4">
           <section>
             <h3 className="etiqueta-seccion mb-3">Datos personales</h3>
             <div className="grid grid-cols-2 gap-4">
@@ -135,7 +135,7 @@ export default function ModalPostulante({
                   href={postulante.cvUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium text-naranjo hover:border-naranjo/40 hover:underline"
+                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium max-lg:inline-flex max-lg:min-h-11 max-lg:items-center text-naranjo hover:border-naranjo/40 hover:underline"
                 >
                   Ver CV
                 </a>
@@ -146,7 +146,7 @@ export default function ModalPostulante({
                   href={url}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium text-naranjo hover:border-naranjo/40 hover:underline"
+                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium max-lg:inline-flex max-lg:min-h-11 max-lg:items-center text-naranjo hover:border-naranjo/40 hover:underline"
                 >
                   Otro documento {i + 1}
                 </a>
@@ -156,7 +156,7 @@ export default function ModalPostulante({
                   href={postulante.linkedin}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium text-teal hover:border-teal/40 hover:underline"
+                  className="rounded-lg border border-borde px-3 py-1.5 text-sm font-medium max-lg:inline-flex max-lg:min-h-11 max-lg:items-center text-teal hover:border-teal/40 hover:underline"
                 >
                   Ver LinkedIn
                 </a>
@@ -173,7 +173,7 @@ export default function ModalPostulante({
               <button
                 onClick={eliminar}
                 disabled={eliminando}
-                className="text-sm font-medium text-red-600 transition hover:underline disabled:opacity-50"
+                className="text-sm font-medium text-red-600 transition hover:underline disabled:opacity-50 max-lg:min-h-11"
               >
                 {eliminando ? "Eliminando..." : "Eliminar esta postulación"}
               </button>

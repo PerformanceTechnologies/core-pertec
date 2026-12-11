@@ -46,7 +46,7 @@ export default async function ConfiguracionPage({
       </Link>
 
       <h1 className="titular mt-1 text-3xl text-azul">Configuración</h1>
-      <p className="mt-1 max-w-3xl text-sm text-gris">
+      <p className="mt-1 max-w-3xl text-sm text-gris max-lg:hidden">
         Los cargos y los documentos que pide cada uno. Es lo que en el Excel eran las celdas verdes: un
         cambio acá se aplica de inmediato a todas las personas con ese cargo.
       </p>
@@ -89,9 +89,9 @@ export default async function ConfiguracionPage({
             titulo: "El contrato",
             icono: <IconFileDescription size={16} />,
             contenido: (
-              <section className={`${TARJETA} max-w-3xl p-5 sm:p-6`}>
+              <section className={`${TARJETA} max-w-3xl p-5 sm:p-6 max-lg:p-4`}>
                 <h2 className="titular text-base text-azul">Datos del contrato</h2>
-                <p className="mb-4 mt-0.5 text-xs text-gris">
+                <p className="mb-4 mt-0.5 text-xs text-gris max-lg:hidden">
                   Es la cabecera de la hoja Consolidado: aparece en la nómina y en el Excel que se exporta.
                 </p>
                 <FormularioContrato valores={contrato} guardar={guardarContratoAction} />

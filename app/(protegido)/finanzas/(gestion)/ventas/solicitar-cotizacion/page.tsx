@@ -22,7 +22,7 @@ export default async function SolicitarCotizacionPage({ searchParams }: { search
       <Link href={lead ? "/leads" : RUTA_VENTAS} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> {lead ? "Leads" : "Ventas y cobranza"}</Link>
       <header>
         <h2 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Solicitar cotización</h2>
-        <p className="text-sm text-gris">Pídele a un contacto que te cotice. El correo sale desde tu Outlook y queda registrado; cuando llegue la cotización, la conviertes en solicitud de compra.</p>
+        <p className="text-sm text-gris max-lg:hidden">Pídele a un contacto que te cotice. El correo sale desde tu Outlook y queda registrado; cuando llegue la cotización, la conviertes en solicitud de compra.</p>
       </header>
       <SolicitarCotizacion
         contactos={contactos}

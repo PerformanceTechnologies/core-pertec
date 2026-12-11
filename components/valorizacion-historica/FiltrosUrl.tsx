@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconLoader2, IconSearch, IconX } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconLoader2, IconSearch, IconX } from "@tabler/icons-react";
 
 export interface FiltroSelect {
   clave: string;
@@ -74,10 +74,14 @@ export default function FiltrosUrl({
   };
 
   const hayFiltros = q || filtros.some((f) => params.get(f.clave)) || extra?.some((e) => params.get(e.clave));
+  // Celular: los filtros van plegados tras un botón «Filtros»; en escritorio se ven siempre (lg:contents).
+  const [verFiltros, setVerFiltros] = useState(false);
+  const activos = filtros.filter((f) => params.get(f.clave)).length + (extra?.filter((e) => params.get(e.clave)).length ?? 0);
+  const hayControles = filtros.length + (extra?.length ?? 0) > 0;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className={`relative min-w-[16rem] flex-1 ${grande ? "basis-full" : ""}`}>
+      <label className={`relative min-w-[16rem] flex-1 max-lg:min-w-0 ${grande ? "basis-full" : ""}`}>
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris">
           {pendiente ? <IconLoader2 size={grande ? 20 : 17} className="animate-spin text-naranjo" /> : <IconSearch size={grande ? 20 : 17} />}
         </span>
@@ -100,18 +104,29 @@ export default function FiltrosUrl({
           }`}
         />
         {q && (
-          <button type="button" onClick={() => escribir("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-gris hover:bg-tinta/[0.05] hover:text-tinta" aria-label="Borrar búsqueda">
+          <button type="button" onClick={() => escribir("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-gris max-lg:right-1 max-lg:p-3 hover:bg-tinta/[0.05] hover:text-tinta" aria-label="Borrar búsqueda">
             <IconX size={15} />
           </button>
         )}
       </label>
+      {hayControles && (
+        <button
+          type="button"
+          onClick={() => setVerFiltros((v) => !v)}
+          aria-expanded={verFiltros}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition lg:hidden ${activos ? "border-naranjo/50 text-tinta" : "border-borde bg-superficie text-gris"}`}
+        >
+          <IconAdjustmentsHorizontal size={17} /> Filtros{activos ? ` · ${activos}` : ""}
+        </button>
+      )}
+      <div className={`${verFiltros ? "grid" : "hidden"} w-full gap-2 lg:contents`}>
       {filtros.map((f) => (
         <select
           key={f.clave}
           aria-label={f.etiqueta}
           value={params.get(f.clave) ?? ""}
           onChange={(e) => ir({ [f.clave]: e.target.value || null })}
-          className={`min-w-[9rem] flex-1 rounded-xl border bg-superficie sm:max-w-[15rem] sm:flex-none px-3 py-2.5 text-sm outline-none transition focus:border-naranjo/60 ${params.get(f.clave) ? "border-naranjo/50 font-semibold text-tinta" : "border-borde text-gris"}`}
+          className={`min-w-[9rem] flex-1 rounded-xl border bg-superficie sm:max-w-[15rem] sm:flex-none px-3 py-2.5 text-sm outline-none max-lg:min-h-11 max-lg:w-full max-lg:max-w-none transition focus:border-naranjo/60 ${params.get(f.clave) ? "border-naranjo/50 font-semibold text-tinta" : "border-borde text-gris"}`}
         >
           <option value="">{f.todas}</option>
           {f.opciones.map((o) => (
@@ -128,12 +143,13 @@ export default function FiltrosUrl({
             key={e.clave}
             type="button"
             onClick={() => ir({ [e.clave]: on ? null : "1" })}
-            className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${on ? "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border-borde bg-superficie text-gris hover:text-tinta"}`}
+            className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition max-lg:min-h-11 ${on ? "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border-borde bg-superficie text-gris hover:text-tinta"}`}
           >
             {e.etiqueta}
           </button>
         );
       })}
+      </div>
       {hayFiltros && (
         <button
           type="button"
@@ -141,7 +157,7 @@ export default function FiltrosUrl({
             setQ("");
             iniciar(() => router.replace(ruta, { scroll: false }));
           }}
-          className="rounded-xl px-2.5 py-2.5 text-xs font-semibold text-gris hover:text-naranjo"
+          className="rounded-xl px-2.5 py-2.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"
         >
           Limpiar
         </button>

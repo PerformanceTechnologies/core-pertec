@@ -173,27 +173,27 @@ export default function VistaProyecto({
     // Gantt y las dos tarjetas del hero se estiran a todo el monitor.
     <div className="flex max-w-[1500px] flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={onVolver}
-            className="rounded text-sm font-medium text-tinta/60 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+            className="shrink-0 rounded text-sm max-lg:min-h-11 font-medium text-tinta/60 transition-colors hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
           >
             ← Proyectos
           </button>
           {proyecto && (
             <>
               <span className="text-tinta/30">/</span>
-              <span className="h-2 w-2 rounded-full" style={{ background: color.bg }} />
-              <span className="font-condensed font-bold uppercase text-tinta">{proyecto.nombre}</span>
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color.bg }} />
+              <span className="min-w-0 truncate font-condensed font-bold uppercase text-tinta">{proyecto.nombre}</span>
             </>
           )}
         </div>
 
-        <div className="flex gap-1 rounded-lg border border-borde bg-superficie p-1">
+        <div className="flex gap-1 rounded-lg border border-borde bg-superficie p-1 max-lg:w-full">
           <button
             onClick={() => setSeccion("objetivos")}
-            className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
+            className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition max-lg:min-h-10 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
               seccion === "objetivos" ? "bg-naranjo text-white" : "text-tinta/50 hover:text-tinta"
             }`}
           >
@@ -201,7 +201,7 @@ export default function VistaProyecto({
           </button>
           <button
             onClick={() => setSeccion("mantencion")}
-            className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
+            className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition max-lg:min-h-10 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
               seccion === "mantencion" ? "bg-naranjo text-white" : "text-tinta/50 hover:text-tinta"
             }`}
           >
@@ -210,7 +210,7 @@ export default function VistaProyecto({
           {puedeVerGastosProyecto && (
             <button
               onClick={() => setSeccion("gastos")}
-              className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
+              className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition max-lg:min-h-10 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
                 seccion === "gastos" ? "bg-naranjo text-white" : "text-tinta/50 hover:text-tinta"
               }`}
             >
@@ -331,10 +331,10 @@ export default function VistaProyecto({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1 rounded-lg border border-borde bg-superficie p-1">
+            <div className="flex gap-1 rounded-lg border border-borde bg-superficie p-1 max-lg:w-full">
               <button
                 onClick={() => setVista("gantt")}
-                className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
+                className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition max-lg:min-h-10 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
                   vista === "gantt" ? "bg-naranjo text-white" : "text-tinta/50 hover:text-tinta"
                 }`}
               >
@@ -342,7 +342,7 @@ export default function VistaProyecto({
               </button>
               <button
                 onClick={() => setVista("checklist")}
-                className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
+                className={`rounded-md px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[.08em] transition max-lg:min-h-10 max-lg:flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-naranjo ${
                   vista === "checklist" ? "bg-naranjo text-white" : "text-tinta/50 hover:text-tinta"
                 }`}
               >
@@ -350,7 +350,7 @@ export default function VistaProyecto({
               </button>
             </div>
             {puedeCrear && (
-              <button onClick={() => setEditando("nuevo")} className={BOTON_PRIMARIO}>
+              <button onClick={() => setEditando("nuevo")} className={`${BOTON_PRIMARIO} max-lg:min-h-11 max-lg:w-full max-lg:text-sm`}>
                 + Nuevo objetivo
               </button>
             )}

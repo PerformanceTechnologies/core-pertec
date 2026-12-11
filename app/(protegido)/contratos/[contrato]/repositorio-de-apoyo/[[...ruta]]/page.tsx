@@ -105,7 +105,8 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
 
   return (
     <div className="animar-entrada">
-      <nav className="flex flex-wrap items-center gap-1 text-xs" aria-label="Ruta">
+      {/* Celular: las migas en una sola fila que se desliza de lado. */}
+      <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:whitespace-nowrap [scrollbar-width:none] [&>*]:shrink-0" aria-label="Ruta">
         <Miga href="/contratos">Resumen</Miga>
         <IconChevronRight size={13} className="text-gris-suave" />
         <Miga href={`/contratos/${encodeURIComponent("DOCUMENTOS GENERALES")}`}>DOCUMENTOS GENERALES</Miga>
@@ -118,7 +119,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
         {dentro.map((nombre, i) => {
           const actual = i === dentro.length - 1;
           return (
-            <span key={dentro.slice(0, i + 1).join("/")} className="flex items-center gap-1">
+            <span key={dentro.slice(0, i + 1).join("/")} className="flex shrink-0 items-center gap-1">
               <IconChevronRight size={13} className="text-gris-suave" />
               {actual ? (
                 <span className="font-bold uppercase tracking-wide text-azul">{nombre}</span>
@@ -144,7 +145,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
         </div>
       ) : (
         <div className={`${TARJETA} mt-6 overflow-hidden`}>
-          <div className="flex items-center justify-between gap-3 border-b border-borde px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-borde px-5 py-4 max-lg:px-4 max-lg:py-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="tarjeta-icono" aria-hidden>
                 <Icono size={19} stroke={1.75} />
@@ -195,7 +196,7 @@ function enDireccion(partes: string[]): string {
 
 function Miga({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-bold uppercase tracking-wide text-gris transition hover:text-azul">
+    <Link href={href} className="font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
       {children}
     </Link>
   );

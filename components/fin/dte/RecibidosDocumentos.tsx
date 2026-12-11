@@ -8,7 +8,8 @@ import { cargarVista } from "@/lib/fin/datos";
 import { DTE_CORTO } from "@/lib/fin/modelo";
 import { fechaCl } from "@/lib/fin/reglas";
 import { Chip, Monto, TD, Vacio } from "@/components/fin/piezas";
-import { CAMPO } from "@/components/fin/estilos";
+import { CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import RespuestaSii from "./RespuestaSii";
 import SubirDocumento from "./SubirDocumento";
@@ -121,49 +122,57 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
   }, e);
   await ligarConLibros(empresaId, pagina.filter((f) => !f.soloBandeja));
   const aqui = conParametros(base, { pag: pag > 1 ? pag : null });
+  const excel = `/api/finanzas/dte/archivo/excel?clase=recibido${anio ? `&anio=${anio}` : ""}${mes ? `&mes=${mes}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const cuantos = (clave: string) => (clave === "responder" ? filas.filter(porResponder).length : null);
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <form className="flex flex-wrap items-center gap-2">
+        {/* En el celular: la búsqueda y «Filtrar» arriba, año y mes abajo. */}
+        <form className="flex flex-wrap items-center gap-2 max-lg:grid max-lg:min-w-0 max-lg:flex-1 max-lg:grid-cols-4">
           <input type="hidden" name="ver" value="recibidos" />
           {estadoFiltro && <input type="hidden" name="estado" value={estadoFiltro} />}
-          <div className="w-32">
+          <div className="w-32 max-lg:col-span-2 max-lg:w-auto">
             <select name="anio" defaultValue={anio ?? ""} className={CAMPO_MINI}>
               <option value="">Todos los años</option>
               {anios.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
-          <div className="w-24">
+          <div className="w-24 max-lg:col-span-2 max-lg:w-auto">
             <select name="mes" defaultValue={mes ?? ""} className={CAMPO_MINI}>
               <option value="">Mes</option>
               {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
             </select>
           </div>
-          <div className="w-52"><input name="q" defaultValue={q} placeholder="Folio, proveedor o RUT…" className={CAMPO_MINI} /></div>
-          <button className={BOTON_MINI}>Filtrar</button>
+          <div className="w-52 max-lg:order-first max-lg:col-span-3 max-lg:w-auto"><input name="q" defaultValue={q} placeholder="Folio, proveedor o RUT…" className={CAMPO_MINI} /></div>
+          <button className={`${BOTON_MINI} max-lg:order-first max-lg:justify-center`}>Filtrar</button>
         </form>
-        <span className="flex-1" />
-        <a href={`/api/finanzas/dte/archivo/excel?clase=recibido${anio ? `&anio=${anio}` : ""}${mes ? `&mes=${mes}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={BOTON_MINI}>
+        <span className="flex-1 max-lg:hidden" />
+        <a href={excel} className={`${BOTON_MINI} max-lg:hidden`}>
           <IconFileSpreadsheet size={15} /> Excel
         </a>
-        <SubirDocumento />
+        <span className="contents max-lg:hidden"><SubirDocumento /></span>
+        {/* Celular: Excel y Subir en «Opciones», junto a los filtros. */}
+        <MenuOpciones className="shrink-0 self-start lg:hidden">
+          <a href={excel} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
+          <SubirDocumento className={ITEM_MENU} />
+        </MenuOpciones>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
+        {/* En el celular, una sola fila que se desliza. */}
+        <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:[scrollbar-width:none]">
           {ESTADOS.map((x) => {
             const n = cuantos(x.clave);
             return (
-              <Link key={x.clave} href={conParametros(base, { estado: x.clave || null, pag: null })} className={`rounded-full px-2.5 py-0.5 ${estadoFiltro === x.clave ? "bg-tinta text-white" : "bg-tinta/[0.05] text-tinta/70 hover:bg-tinta/[0.1]"}`}>
+              <Link key={x.clave} href={conParametros(base, { estado: x.clave || null, pag: null })} className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 max-lg:px-3 max-lg:py-1.5 ${estadoFiltro === x.clave ? "bg-tinta text-white" : "bg-tinta/[0.05] text-tinta/70 hover:bg-tinta/[0.1]"}`}>
                 {x.texto}{n ? ` (${n})` : ""}
               </Link>
             );
           })}
         </div>
         <p className="min-w-0 flex-1 text-[11.5px] leading-snug text-gris sm:text-right" title="Con SimpleFactura conectado, las facturas nuevas llegan solas cada día.">
-          <strong className="text-tinta">{total.toLocaleString("es-CL")}</strong> documento(s) · plazo de <strong className="text-tinta">{plazoDias} días corridos</strong> desde la recepción en el SII para aceptar o reclamar; después queda aceptada por ley. Las nuevas llegan solas con SimpleFactura conectado.
+          <strong className="text-tinta">{total.toLocaleString("es-CL")}</strong> documento(s)<span className="max-lg:hidden"> · plazo de <strong className="text-tinta">{plazoDias} días corridos</strong> desde la recepción en el SII para aceptar o reclamar; después queda aceptada por ley. Las nuevas llegan solas con SimpleFactura conectado.</span>
         </p>
       </div>
 
@@ -174,7 +183,7 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
           <Paginador base={aqui} pag={pag} paginas={paginas} total={total} />
           {/* Celular: una tarjeta por documento. Arriba lo que identifica (toca para abrirlo); abajo el plazo, la
               respuesta al SII (con su botón si aún se puede responder) y la conciliación. */}
-          <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie md:hidden">
+          <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie lg:hidden">
             {pagina.map((f) => {
               const r = f.recibido;
               const vence = r?.diasParaResponder ?? null;
@@ -213,7 +222,7 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
               );
             })}
           </ul>
-          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie md:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
             <table className="w-full min-w-[68rem] text-sm">
               <thead>
                 <tr className="border-b border-borde">

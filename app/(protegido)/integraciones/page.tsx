@@ -40,19 +40,20 @@ export default async function IntegracionesPage() {
         descripcion={`Cuentas de servicios externos de ${empresa.nombre}. Para otra empresa, cámbiala en el selector de arriba.`}
       />
       <div className="grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className={`${TARJETA} space-y-4 p-5`}>
+        {/* En celular, todos los botones (también el de FormAccion) a 44 px. */}
+        <section className={`${TARJETA} space-y-4 p-5 max-lg:p-4 max-lg:[&_button]:min-h-11`}>
           <header className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-naranjo/10 text-naranjo"><IconFileInvoice size={20} /></span>
             <div>
               <h2 className="text-[15px] font-bold text-tinta">Facturación electrónica · SimpleFactura</h2>
-              <p className="text-[12px] text-gris">Emite facturas, guías y notas de crédito o débito, y trae los documentos que te emiten tus proveedores.</p>
+              <p className="text-[12px] text-gris max-lg:hidden">Emite facturas, guías y notas de crédito o débito, y trae los documentos que te emiten tus proveedores.</p>
             </div>
           </header>
           <FormularioCuenta e={vista} />
           <AccionesCuenta e={vista} />
         </section>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 max-lg:[&_button]:min-h-11">
           <section className={`${TARJETA} p-5 text-[13px]`}>
             <h3 className="mb-2 font-bold text-tinta">Estado</h3>
             <dl>
@@ -74,14 +75,14 @@ export default async function IntegracionesPage() {
             <div className="mt-3">
               {c.cargada ? <InterruptorEmision e={vista} /> : <p className="text-[12px] text-gris">Carga la cuenta para poder probarla y, cuando quieras, habilitar la emisión.</p>}
             </div>
-            <p className="mt-3 text-[11px] leading-snug text-gris">
+            <p className="mt-3 text-[11px] leading-snug text-gris max-lg:hidden">
               Mientras la emisión esté bloqueada, en Facturación se pueden preparar borradores, ver los documentos y traer lo recibido, pero no se emite ni se cede nada.
             </p>
           </section>
 
           <section className={`${TARJETA} p-5 text-[13px]`}>
             <h3 className="mb-2 flex items-center gap-1.5 font-bold text-tinta"><IconFolder size={15} /> Archivo de documentos</h3>
-            <p className="mb-3 text-[12px] text-gris">Los PDF y XML emitidos y recibidos se guardan en Emitidos/ y Recibidos/, por año y mes.</p>
+            <p className="mb-3 text-[12px] text-gris max-lg:hidden">Los PDF y XML emitidos y recibidos se guardan en Emitidos/ y Recibidos/, por año y mes.</p>
             <FormularioCarpeta e={vista} />
           </section>
         </aside>

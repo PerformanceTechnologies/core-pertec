@@ -46,8 +46,8 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
   const arriendo = d.tipo === "arriendo";
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 sm:py-12">
-      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 sm:p-6`}>
+    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-sm:space-y-4 max-sm:px-3 max-sm:py-4 sm:py-12">
+      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-sm:gap-3 max-sm:p-4 sm:p-6`}>
         {d.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
           <img src={d.logo} alt={d.empresa.nombre} className="h-12 w-auto max-w-[10rem] object-contain" />
@@ -57,9 +57,9 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-naranjo">Cotización</p>
           <h1 className="text-2xl font-extrabold tracking-tight text-tinta">{numero}</h1>
-          <p className="text-sm text-gris">{d.empresa.nombre}{d.empresa.rut ? ` · RUT ${d.empresa.rut}` : ""} · emitida el {fechaCl(d.fecha)} · válida hasta el {fechaCl(hasta)}</p>
+          <p className="text-sm text-gris max-sm:text-xs">{d.empresa.nombre}{d.empresa.rut ? ` · RUT ${d.empresa.rut}` : ""} · emitida el {fechaCl(d.fecha)} · válida hasta el {fechaCl(hasta)}</p>
         </div>
-        <a href={`/cotizacion/${token}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-4 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1]">
+        <a href={`/cotizacion/${token}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-4 text-sm font-semibold max-lg:min-h-11 max-sm:w-full max-sm:justify-center text-tinta transition hover:bg-tinta/[0.1]">
           <IconFileTypePdf size={17} /> Ver PDF
         </a>
       </header>
@@ -76,8 +76,8 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
       )}
       {puedeResponder && vencida && <Aviso tono="aviso" titulo="La vigencia de esta cotización ya pasó">Igual puedes aceptarla o pedir una modificación: quien te la envió confirmará los valores.</Aviso>}
 
-      <section className={`${HOJA} p-5 sm:p-6`}>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+        <div className="grid gap-4 max-sm:gap-3 sm:grid-cols-2">
           <Dato titulo="Cliente" valor={d.cliente ? `${d.cliente.nombre}${d.cliente.rut ? ` · ${d.cliente.rut}` : ""}` : "—"} />
           <Dato titulo="Atención" valor={d.atencion ?? "—"} />
           <Dato titulo="Descripción" valor={d.titulo} />
@@ -86,7 +86,23 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
           {(d.formaPago || d.condicionPagoDias !== null) && <Dato titulo="Pago" valor={d.formaPago || (d.condicionPagoDias === 0 ? "Contado" : `A ${d.condicionPagoDias} días`)} />}
         </div>
 
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-borde/60">
+        {/* Celular: una tarjeta por línea (descripción y total; abajo cantidad × precio). */}
+        <ul className="mt-4 divide-y divide-borde/60 rounded-2xl border border-borde/60 lg:hidden">
+          {d.lineas.map((l, i) => (
+            <li key={i} className="px-3.5 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words font-medium text-tinta">{l.descripcion}{l.exento && <span className="ml-1 text-xs font-normal text-gris">(exento)</span>}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-tinta">{clp(lineaNeta(l))}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">
+                {l.cantidad.toLocaleString("es-CL")}{l.unidad ? ` ${l.unidad}` : ""}
+                {arriendo && ` × ${l.meses ?? "—"} ${d.arriendoUnidad === "dia" ? "días" : "meses"}`} · {clp(l.precioUnitario)} c/u
+              </p>
+              {l.nota && <p className="mt-1 whitespace-pre-line text-xs text-gris">{l.nota}</p>}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 overflow-x-auto rounded-2xl border border-borde/60 max-lg:hidden">
           <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="bg-tinta/[0.035] text-left text-[11px] font-bold uppercase tracking-wide text-gris">
@@ -114,7 +130,7 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
             </tbody>
           </table>
         </div>
-        <dl className="ml-auto mt-3 grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-xl bg-tinta/[0.03] px-4 py-3 text-sm">
+        <dl className="ml-auto mt-3 grid max-w-xs grid-cols-[1fr_auto] max-sm:max-w-none gap-x-6 gap-y-1 rounded-xl bg-tinta/[0.03] px-4 py-3 text-sm">
           {t.descuento > 0 && <><dt className="text-gris">Descuento</dt><dd className="text-right tabular-nums">−{clp(t.descuento)}</dd></>}
           <dt className="text-gris">{t.exento > 0 ? "Neto afecto" : "Neto"}</dt><dd className="text-right tabular-nums">{clp(t.neto)}</dd>
           {t.exento > 0 && <><dt className="text-gris">Exento</dt><dd className="text-right tabular-nums">{clp(t.exento)}</dd></>}
@@ -126,7 +142,7 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
       </section>
 
       {puedeResponder && (
-        <section className={`${HOJA} p-5 sm:p-6`}>
+        <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-tinta"><IconCircleCheck size={19} className="text-naranjo" /> ¿Aceptas esta cotización?</h2>
           <p className="mt-1 text-sm text-gris">
             Al aceptarla le avisamos a quien te la envió{d.requiereOc ? "; si ya tienes tu orden de compra, escribe su número" : ""}. Si algo no calza (valores, cantidades, plazos), usa <IconPencil size={13} className="inline" /> «Pedir modificación» y cuéntanos qué cambiar.

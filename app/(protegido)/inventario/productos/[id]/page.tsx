@@ -41,7 +41,7 @@ import {
   formatearMonto,
   porVencer,
 } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -74,8 +74,8 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
   const certificado = ETIQUETA_CERTIFICADO[estadoCertificado(producto)];
 
   return (
-    <div className="space-y-5">
-      <Link href="/inventario/productos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+    <div className="space-y-5 max-lg:space-y-3">
+      <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:min-h-11 text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a productos
       </Link>
 
@@ -93,20 +93,20 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       )}
 
       {/* Cabecera: la foto, qué es y el botón para editarlo. Debajo, las cuatro cifras. */}
-      <section className={`${TARJETA} p-5`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4`}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <FotosProducto productoId={producto.id} fotos={fotos} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-2xl font-extrabold tracking-tight text-tinta">{producto.nombre}</h2>
+                <h2 className="text-2xl font-extrabold tracking-tight text-tinta max-lg:text-xl">{producto.nombre}</h2>
                 <p className="mt-1 text-sm text-gris">
                   {producto.sku ? <>Código <span className="font-mono text-tinta">{producto.sku}</span></> : "Sin código"}
                   {producto.marca ? ` · Marca ${producto.marca}` : ""}
                 </p>
               </div>
               {!archivado && (
-                <div className="flex flex-wrap items-start gap-2">
+                <div className="flex flex-wrap items-start gap-2 max-lg:w-full">
                   <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} />
                   {puedeAdministrar && <BotonArchivar productoId={producto.id} nombre={producto.nombre} />}
                 </div>
@@ -137,9 +137,9 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               </div>
             )}
             {noOperativas.length > 0 && <NoOperativas productoId={producto.id} unidad={abrevUni || "un"} filas={noOperativas.map((n) => ({ almacenId: n.almacenId, almacen: n.almacen, cantidad: n.cantidad }))} />}
-            {producto.descripcion && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris">{producto.descripcion}</p>}
+            {producto.descripcion && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris max-lg:line-clamp-3">{producto.descripcion}</p>}
 
-            <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-2 max-lg:mt-4 lg:grid-cols-4">
               <Dato Icono={IconBuildingWarehouse} etiqueta="Hay en bodega" valor={esFisico ? `${formatearCantidad(aMano)} ${abrevUni}`.trim() : "—"} destacado />
               <Dato Icono={IconReceipt} etiqueta="Nos cuesta (c/u)" valor={formatearMonto(producto.costo)} />
               <Dato Icono={IconTag} etiqueta="Lo vendemos a (c/u)" valor={formatearMonto(producto.precio)} />
@@ -150,8 +150,8 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       </section>
 
       {/* Dos columnas que crecen cada una a su ritmo: sin huecos cuando una sección es corta. */}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-5">
+      <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-5 max-lg:space-y-3">
           {/* ¿Dónde está? */}
           {esFisico && (
             <Bloque Icono={IconMapPin} tono="azul" titulo="¿Dónde está?" ayuda="Cuánto hay en cada bodega.">
@@ -183,7 +183,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
             </Bloque>
           )}
         </div>
-        <div className="space-y-5">
+        <div className="space-y-5 max-lg:space-y-3">
           {/* Corregir la cantidad */}
           {esFisico && !archivado && (
             <Bloque Icono={IconAdjustmentsHorizontal} tono="marca" titulo="Corregir la cantidad" ayuda="¿Contaste y hay otra cantidad? Escríbela aquí y el sistema ajusta la diferencia.">
@@ -226,7 +226,24 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
         {movimientos.length === 0 ? (
           <p className="rounded-xl bg-tinta/[0.03] px-4 py-6 text-center text-sm text-gris">Todavía no se ha movido.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-borde">
+          <>
+          {/* Celular: un movimiento por tarjeta; toca para abrir la operación. */}
+          <ul className={LISTA_MOVIL}>
+            {movimientos.map((m) => (
+              <li key={m.id}>
+                <Link href={`/inventario/operaciones/${m.transferenciaId}`} className={TARJETA_MOVIL}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 truncate font-mono font-semibold text-tinta">{m.referencia}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-gris">
+                    {nombreUbi.get(m.ubicacionOrigenId) ?? "—"} → {nombreUbi.get(m.ubicacionDestinoId) ?? "—"} · {m.estado === "hecho" ? "Hecho" : m.estado === "cancelado" ? "Cancelado" : "Borrador"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde`}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-borde text-left text-xs font-semibold text-gris">
@@ -252,6 +269,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Bloque>
     </div>
@@ -261,12 +279,12 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
 /** Una sección de la ficha: ícono, título en palabras simples y una línea que explica para qué sirve. */
 function Bloque({ Icono, tono, titulo, ayuda, children }: { Icono: Icon; tono: TonoIcono; titulo: string; ayuda: string; children: React.ReactNode }) {
   return (
-    <section className={`${TARJETA} p-5`}>
-      <div className="mb-4 flex items-start gap-3">
+    <section className={`${TARJETA} p-5 max-lg:p-4`}>
+      <div className="mb-4 flex items-start gap-3 max-lg:mb-3 max-lg:items-center">
         <IconoTile Icono={Icono} tono={tono} />
         <div>
           <h3 className="text-base font-bold text-tinta">{titulo}</h3>
-          <p className="text-sm text-gris">{ayuda}</p>
+          <p className="text-sm text-gris max-lg:hidden">{ayuda}</p>
         </div>
       </div>
       {children}

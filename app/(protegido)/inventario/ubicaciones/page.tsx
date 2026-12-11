@@ -19,7 +19,7 @@ export default async function UbicacionesPage() {
   const opcionesAlmacen = [{ valor: "", etiqueta: "— Sin almacén —" }, ...almacenes.map((a) => ({ valor: a.id, etiqueta: a.nombre }))];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-lg:space-y-3">
       <IntroSeccion compacto
         Icono={IconMapPin}
         tono="bg-sky-500/10 text-sky-600"
@@ -28,18 +28,33 @@ export default async function UbicacionesPage() {
       />
       {/* Bodega MERMA: solo para administradores de inventario. Lo que está aquí no cuenta en ninguna métrica. */}
       {hayMerma && (
-        <section className={`${TARJETA} p-5`}>
+        <section className={`${TARJETA} p-5 max-lg:p-4`}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-tinta"><IconTrashX size={16} className="text-rose-600" /> Bodega MERMA</h2>
-            <span className="text-xs text-gris">Solo la ven los administradores de inventario. Lo que está aquí no cuenta en el stock, la valorización ni los reportes.</span>
+            <span className="text-xs text-gris max-lg:hidden">Solo la ven los administradores de inventario. Lo que está aquí no cuenta en el stock, la valorización ni los reportes.</span>
             <span className="ml-auto flex gap-3 text-xs font-semibold">
-              <Link href="/inventario/operaciones/nueva" className="text-naranjo hover:underline">Enviar a merma o devolver</Link>
+              <Link href="/inventario/operaciones/nueva" className="text-naranjo hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">Enviar a merma o devolver</Link>
             </span>
           </div>
           {merma.length === 0 ? (
             <p className="rounded-lg border border-borde px-4 py-3 text-sm text-gris">No hay productos en merma.</p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-borde">
+            <>
+            {/* Celular: una fila por producto, sin columnas. */}
+            <ul className="divide-y divide-borde rounded-lg border border-borde lg:hidden">
+              {merma.map((m) => (
+                <li key={m.productoId}>
+                  <Link href={`/inventario/productos/${m.productoId}`} className="flex min-h-11 items-start justify-between gap-3 px-3.5 py-2.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate text-tinta">{m.nombre}</span>
+                      <span className="block text-xs text-gris">{m.sku ? `${m.sku} · ` : ""}{formatearMonto(m.valor)} al costo</span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-hidden rounded-lg border border-borde max-lg:hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-borde bg-borde/30 text-left text-xs font-semibold uppercase tracking-wide text-gris">
@@ -59,12 +74,13 @@ export default async function UbicacionesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
       )}
 
       {/* Almacenes */}
-      <section className={`${TARJETA} p-5`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4`}>
         <h2 className="mb-3 text-sm font-bold text-tinta">Almacenes (bodegas)</h2>
         <ul className="mb-4 divide-y divide-borde rounded-lg border border-borde">
           {almacenes.map((a) => (
@@ -86,12 +102,21 @@ export default async function UbicacionesPage() {
       </section>
 
       {/* Ubicaciones */}
-      <section className={`${TARJETA} p-5`}>
+      <section className={`${TARJETA} p-5 max-lg:p-4`}>
         <h2 className="mb-1 text-sm font-bold text-tinta">Ubicaciones</h2>
-        <p className="mb-3 text-xs text-gris">
+        <p className="mb-3 text-xs text-gris max-lg:hidden">
           Las internas guardan stock propio. Las virtuales (proveedores, clientes, ajuste, tránsito) son la contraparte de cada movimiento.
         </p>
-        <div className="mb-4 overflow-hidden rounded-lg border border-borde">
+        {/* Celular: nombre a la izquierda, tipo y almacén debajo. */}
+        <ul className="mb-4 divide-y divide-borde rounded-lg border border-borde lg:hidden">
+          {ubicaciones.map((u) => (
+            <li key={u.id} className="px-3.5 py-2.5 text-sm">
+              <span className="block truncate text-tinta">{u.nombre}{u.esStockPrincipal ? " ★" : ""}</span>
+              <span className="block text-xs text-gris">{ETIQUETA_TIPO_UBICACION[u.tipo]}{u.almacenId && nombreAlmacen.get(u.almacenId) ? ` · ${nombreAlmacen.get(u.almacenId)}` : ""}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mb-4 overflow-hidden rounded-lg border border-borde max-lg:hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-borde bg-borde/30 text-left text-xs font-semibold uppercase tracking-wide text-gris">

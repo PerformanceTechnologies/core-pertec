@@ -1,4 +1,5 @@
 import { contratoActual } from "@/lib/contratos/contrato-actual";
+import MenuOpciones from "@/components/MenuOpciones";
 import { AnclaDeContrato } from "@/components/contratos/Enlace";
 import Link from "@/components/contratos/Enlace";
 import { notFound } from "next/navigation";
@@ -113,7 +114,7 @@ async function Cabecera({
         ) : (
           <h1 className="titular text-3xl text-azul">{config.titulo}</h1>
         )}
-        {acciones && <div className="flex items-center gap-2">{acciones}</div>}
+        {acciones && <div className="flex items-center gap-2 max-lg:w-full">{acciones}</div>}
       </div>
     </>
   );
@@ -123,6 +124,10 @@ const BOTON_PRINCIPAL =
   "inline-flex min-h-11 items-center gap-2 rounded-lg bg-azul px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave";
 const BOTON_SECUNDARIO =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde px-3 py-2 text-xs font-bold uppercase tracking-wide text-azul transition hover:border-cian";
+
+/** Una opción del menú «Opciones» en el celular. */
+const ITEM_MENU =
+  "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-tinta transition hover:bg-cian-lavado";
 
 const NOMBRE_CORTO = { logistica: "Logística", gastos: "Gastos" } as const;
 
@@ -236,20 +241,33 @@ export async function PaginaDelModulo({ modulo }: { modulo: ModuloArranque }) {
         conDescripcion
         acciones={
           <>
-            <Link href={`${config.ruta}/nueva`} className={BOTON_PRINCIPAL}>
+            <Link href={`${config.ruta}/nueva`} className={`${BOTON_PRINCIPAL} max-lg:flex-1 max-lg:justify-center`}>
               <IconPlus size={16} />
               Nuevo {config.singular}
             </Link>
+            {/* Celular: Excel y categorías van en «Opciones» (hoja inferior). */}
+            <MenuOpciones className="shrink-0 lg:hidden [&>button]:min-h-11">
+              <AnclaDeContrato href={`${config.ruta}/exportar`} className={ITEM_MENU}>
+                <IconFileSpreadsheet size={17} className="shrink-0 text-gris" />
+                Exportar a Excel
+              </AnclaDeContrato>
+              <SoloSi capacidad="configurar">
+                <Link href={`${config.ruta}/categorias`} className={ITEM_MENU}>
+                  <IconSettings size={17} className="shrink-0 text-gris" />
+                  {modulo === "gastos" ? "Administrar ítems" : "Administrar categorías"}
+                </Link>
+              </SoloSi>
+            </MenuOpciones>
             {/* <a> y no <Link>: es una descarga, no una página (con Link el enrutador pide el archivo
                 dos veces). La regla del linter no distingue un Route Handler de una página. */}
-            <AnclaDeContrato href={`${config.ruta}/exportar`} className={BOTON_SECUNDARIO} aria-label="Exportar a Excel">
+            <AnclaDeContrato href={`${config.ruta}/exportar`} className={`${BOTON_SECUNDARIO} max-lg:hidden`} aria-label="Exportar a Excel">
               <IconFileSpreadsheet size={16} />
               <span className="hidden sm:inline">Excel</span>
             </AnclaDeContrato>
             <SoloSi capacidad="configurar">
               <Link
                 href={`${config.ruta}/categorias`}
-                className={BOTON_SECUNDARIO}
+                className={`${BOTON_SECUNDARIO} max-lg:hidden`}
                 aria-label={modulo === "gastos" ? "Administrar ítems" : "Administrar categorías"}
               >
                 <IconSettings size={16} />
@@ -650,7 +668,7 @@ export async function PaginaDeCategorias({ modulo }: { modulo: ModuloArranque })
   return (
     <div className="animar-entrada">
       <Cabecera modulo={modulo} atras={{ href: config.ruta, texto: config.titulo }} />
-      <p className="mt-3 max-w-2xl text-sm text-gris">
+      <p className="mt-3 max-w-2xl text-sm text-gris max-lg:hidden">
         {modulo === "gastos"
           ? `Los ítems ordenan los gastos —por ejemplo «Sala de activación»— y cada uno lleva su presupuesto, que se
              asigna desde la pantalla de Gastos. Puedes agregar los que falten, renombrarlos o desactivarlos; un ítem

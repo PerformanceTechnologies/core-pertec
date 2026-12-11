@@ -4,7 +4,8 @@ import { IconArrowLeft, IconDownload, IconFileTypePdf, IconHistory, IconPapercli
 import { RUTA_COMPRAS, adjuntosDe, cargarVista, contextoFin, historialDeCompra } from "@/lib/fin/datos";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { DTE_CORTO } from "@/lib/fin/modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
 import { anularCompraAction, aprobarComprasAction, devolverCompraAction, eliminarCompraAction, enviarAAprobacionAction, marcarOcEnviadaAction, reactivarCompraAction, visarComprasAction } from "@/app/(protegido)/gestion-financiera/acciones-compras";
 import { permisosDeUsuario } from "@/lib/fin/flujos";
 import { lineasDeCompra, resumenDeCompra, tasaIvaDe } from "@/lib/fin/oc-datos";
@@ -15,7 +16,7 @@ import { estadoEnlace, ultimoEnlaceDeCompra } from "@/lib/fin/oc-enlace";
 import { Chip, Monto, Seccion, TD, TH, tonoPaso } from "@/components/fin/piezas";
 import { BotonAccion, SubirAdjunto } from "@/components/fin/ui";
 import EnlaceAdjunto from "@/components/fin/EnlaceAdjunto";
-import { BOTON, BOTON_SEC } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,10 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
   const aprobando = c.paso === "Falta aprobación JP o gerente" && puede.compras_aprobador;
   const visando = c.paso === "Falta visado de Finanzas" && puede.compras_visador;
   const editable = c.formatoOc && esSuya && (c.paso === "Borrador: enviar a aprobación" || c.paso === "Devuelta: corregir y reenviar");
+  // En el celular quedan a la vista solo las acciones que hacen avanzar la compra; el resto va en «Opciones».
+  const enviarOc = c.paso === "Enviar OC al proveedor" && puede.compras_visador;
+  const hayPrincipal = editable || aprobando || visando || enviarOc;
+  const puedeAnular = !c.estadoOverride && (esSuya || puede.compras_aprobador || puede.compras_visador);
   const quien = (u: string | null) => u?.split("@")[0] ?? "—";
 
   // Quién hizo cada paso que pasa por personas: puede haber más de uno (titular y suplentes).
@@ -62,7 +67,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
     <div className="space-y-6">
       <Link href={RUTA_COMPRAS} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Compras y pagos</Link>
 
-      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+      <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.codigo} · {c.proyectoNombre ?? "General"}{c.ocNumero ? ` · ${c.ocNumero}` : ""}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.descripcion}</h2>
@@ -97,19 +102,32 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
             )}
             {aprobando && <BotonAccion accion={aprobarComprasAction.bind(null, [id])} className={BOTON}>Aprobar</BotonAccion>}
             {visando && <BotonAccion accion={visarComprasAction.bind(null, [id])} className={BOTON}>Visar y emitir OC</BotonAccion>}
-            {c.paso === "Enviar OC al proveedor" && puede.compras_visador && (
+            {enviarOc && (
               <>
                 <BotonEnviarOc id={id} />
-                <BotonAccion accion={marcarOcEnviadaAction.bind(null, id)} confirmar="¿Ya se la enviaste al proveedor por otro medio? Queda marcada como enviada, sin mandar correo.">Ya la envié</BotonAccion>
+                <BotonAccion accion={marcarOcEnviadaAction.bind(null, id)} className={`${BOTON_SEC} max-lg:hidden`} confirmar="¿Ya se la enviaste al proveedor por otro medio? Queda marcada como enviada, sin mandar correo.">Ya la envié</BotonAccion>
               </>
             )}
+            <div className="contents max-lg:hidden">
             {(aprobando || visando) && <BotonAccion accion={devolverCompraAction.bind(null, id)} motivo={`¿Por qué se devuelve ${c.codigo}? Le llega a quien la creó, para que la corrija.`}>Devolver</BotonAccion>}
             {c.ocNumero && !c.estadoOverride && !c.ocRespuesta && puede.compras_visador && <EnlaceOc id={id} />}
-            <a href={`/api/finanzas/compras/${id}/oc-pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /> {c.ocNumero ? "Ver OC" : "Ver borrador"}</a>
+            </div>
+            <a href={`/api/finanzas/compras/${id}/oc-pdf`} target="_blank" rel="noopener" className={`${BOTON_SEC} ${hayPrincipal ? "max-lg:hidden" : "max-lg:min-h-11 max-lg:flex-1"}`}><IconFileTypePdf size={14} /> {c.ocNumero ? "Ver OC" : "Ver borrador"}</a>
+            <div className="contents max-lg:hidden">
             <a href={`/api/finanzas/compras/${id}/oc-pdf?descargar=1`} className={BOTON_SEC}><IconDownload size={14} /> Descargar</a>
             <span className="flex-1" />
-            {!c.estadoOverride && (esSuya || puede.compras_aprobador || puede.compras_visador) && <BotonAccion accion={anularCompraAction.bind(null, id)} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
+            {puedeAnular && <BotonAccion accion={anularCompraAction.bind(null, id)} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
             {ctx.usuario.rol === "admin" && c.estadoOverride && <BotonAccion accion={reactivarCompraAction.bind(null, id)} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
+            </div>
+            <MenuOpciones className="shrink-0 lg:hidden">
+              {enviarOc && <BotonAccion accion={marcarOcEnviadaAction.bind(null, id)} className={ITEM_MENU} confirmar="¿Ya se la enviaste al proveedor por otro medio? Queda marcada como enviada, sin mandar correo.">Ya la envié</BotonAccion>}
+              {(aprobando || visando) && <BotonAccion accion={devolverCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se devuelve ${c.codigo}? Le llega a quien la creó, para que la corrija.`}>Devolver</BotonAccion>}
+              {c.ocNumero && !c.estadoOverride && !c.ocRespuesta && puede.compras_visador && <div data-quedar><EnlaceOc id={id} className={ITEM_MENU} /></div>}
+              {hayPrincipal && <a href={`/api/finanzas/compras/${id}/oc-pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> {c.ocNumero ? "Ver OC" : "Ver borrador"}</a>}
+              <a href={`/api/finanzas/compras/${id}/oc-pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar</a>
+              {puedeAnular && <BotonAccion accion={anularCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
+              {ctx.usuario.rol === "admin" && c.estadoOverride && <BotonAccion accion={reactivarCompraAction.bind(null, id)} className={ITEM_MENU} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
+            </MenuOpciones>
           </div>
           {/* Lo que pasó con el enlace de confirmación que recibió el proveedor (el último). */}
           {enlace && (() => {
@@ -133,7 +151,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
       )}
 
       <Seccion titulo="Quién hizo qué">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 max-lg:gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {personas.map((p) => (
             <div key={p.rotulo} className={`${TARJETA} p-3`}>
               <p className="text-[11px] font-bold uppercase tracking-wide text-gris">{p.rotulo}</p>
@@ -156,7 +174,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
         <ol className={`${TARJETA} divide-y divide-borde text-sm`}>
           {historial.map((x) => (
             <li key={x.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-2.5">
-              <span className="w-36 shrink-0 text-xs tabular-nums text-gris">{cuando(x.creadoEn)}</span>
+              <span className="w-36 shrink-0 text-xs tabular-nums text-gris max-lg:w-auto">{cuando(x.creadoEn)}</span>
               <span className="min-w-28 shrink-0"><Chip texto={ETIQUETA_ACCION[x.accion] ?? x.accion} tono="bg-tinta/[0.06] text-tinta" />{x.sobre !== "compra" && <span className="ml-1 text-[10px] text-gris">{x.sobre === "factura" ? "factura" : "pago"}</span>}</span>
               <span className="min-w-0 flex-1 text-tinta">{x.detalle ?? x.accion}{x.motivo && <span className="block text-xs text-gris">Motivo: {x.motivo}</span>}</span>
               <span className="text-xs font-semibold text-gris">{quien(x.usuario)}</span>
@@ -168,7 +186,19 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
 
       {facturas.length > 0 && (
         <Seccion titulo="Facturas">
-          <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
+          {/* Celular: una tarjeta por factura. */}
+          <ul className={LISTA_MOVIL}>
+            {facturas.map((d) => (
+              <li key={d.id} className={`${TARJETA_MOVIL} ${d.estado === "anulado" ? "opacity-50" : ""}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{DTE_CORTO[d.tipoDte] ?? d.tipoDte} N° {d.folio}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={d.total} /></span>
+                </div>
+                <p className="mt-0.5 text-xs text-gris">{fechaCl(d.fechaEmision)} · vence {fechaCl(d.fechaVencimiento)} · {d.saldo > 0 ? <>falta {clp(d.saldo)}</> : "pagada"}</p>
+              </li>
+            ))}
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Documento</th><th className={TH}>Emisión / vence</th><th className={`${TH} text-right`}>Total</th><th className={`${TH} text-right`}>Saldo</th></tr></thead>
               <tbody className="divide-y divide-borde">

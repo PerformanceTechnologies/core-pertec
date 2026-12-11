@@ -40,8 +40,8 @@ export default async function AjustesPage() {
           ]}
         />
       </IntroSeccion>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className={`${TARJETA} p-5`}>
+      <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-2">
+        <section className={`${TARJETA} p-5 max-lg:p-4`}>
           <h2 className="mb-4 text-sm font-bold text-tinta">Nuevo conteo</h2>
           {productosMin.length === 0 ? (
             <p className="text-sm text-gris">Primero crea productos.</p>
@@ -68,12 +68,12 @@ export default async function AjustesPage() {
                 <li key={t.id}>
                   <Link
                     href={`/inventario/operaciones/${t.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-borde/30"
+                    className="flex max-lg:min-h-11 items-center gap-3 px-4 py-2.5 transition hover:bg-borde/30"
                   >
                     <span className="font-mono text-sm font-bold text-tinta">
                       {t.referencia}
                     </span>
-                    <span className="flex-1 text-xs text-gris">
+                    <span className="flex-1 text-xs text-gris max-lg:min-w-0 max-lg:truncate">
                       {new Date(t.creadoEn).toLocaleString("es-CL")}
                     </span>
                     <ChipEstado estado={t.estado} />

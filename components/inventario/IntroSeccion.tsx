@@ -34,16 +34,16 @@ export default function IntroSeccion({
         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tono}`}>
           <Icono size={20} stroke={1.75} />
         </span>
-        <div className="min-w-[16rem] flex-1">
+        <div className="min-w-0 flex-1 lg:min-w-[16rem]">
           <h2 className="text-base font-extrabold leading-tight tracking-tight text-tinta">{titulo}</h2>
-          <p className="text-xs text-gris">{bajada}</p>
+          <p className="text-xs text-gris max-lg:hidden">{bajada}</p>
           {children && !hijosALaDerecha && <div className="mt-1.5">{children}</div>}
         </div>
         {children && hijosALaDerecha && children}
         {accion && (
           <Link
             href={accion.href}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2.5 max-lg:min-h-11 max-lg:w-full max-lg:justify-center text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
           >
             {accion.Icono && <accion.Icono size={16} />} {accion.texto}
           </Link>
@@ -52,19 +52,19 @@ export default function IntroSeccion({
     );
   }
   return (
-    <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5`}>
+    <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
       <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tono}`}>
         <Icono size={24} stroke={1.75} />
       </span>
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-extrabold tracking-tight text-tinta">{titulo}</h2>
-        <p className="mt-0.5 max-w-2xl text-sm text-gris">{bajada}</p>
+        <p className="mt-0.5 max-w-2xl text-sm text-gris max-lg:hidden">{bajada}</p>
         {children && <div className="mt-3">{children}</div>}
       </div>
       {accion && (
         <Link
           href={accion.href}
-          className="inline-flex items-center gap-1.5 self-center rounded-lg bg-naranjo px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+          className="inline-flex items-center gap-1.5 self-center rounded-lg bg-naranjo px-4 py-2.5 max-lg:min-h-11 max-lg:w-full max-lg:justify-center text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
         >
           {accion.Icono && <accion.Icono size={16} />} {accion.texto}
         </Link>
@@ -76,7 +76,7 @@ export default function IntroSeccion({
 /** Una pista numerada de «cómo funciona», para poner dentro de IntroSeccion. */
 export function Pistas({ items }: { items: string[] }) {
   return (
-    <ol className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-gris">
+    <ol className="max-lg:hidden flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-gris">
       {items.map((t, i) => (
         <li key={i} className="flex items-center gap-1.5">
           <span className="grid h-5 w-5 place-items-center rounded-full bg-naranjo/12 text-[10px] font-bold text-naranjo">{i + 1}</span>

@@ -121,8 +121,9 @@ export default function ListaDePartidas({
 
   return (
     <div>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
-        <label className="relative sm:col-span-2 lg:col-span-1">
+      {/* Celular: buscador arriba y los dos selectores lado a lado. */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
+        <label className="relative col-span-2 lg:col-span-1">
           <span className="sr-only">Buscar</span>
           <IconSearch
             size={16}
@@ -165,7 +166,7 @@ export default function ListaDePartidas({
           ))}
         </select>
 
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-xs font-bold uppercase tracking-wide text-gris">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-xs font-bold uppercase tracking-wide text-gris max-lg:col-span-2">
           <input
             type="checkbox"
             checked={soloAlertas}

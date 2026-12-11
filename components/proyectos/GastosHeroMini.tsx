@@ -121,7 +121,7 @@ export default function GastosHeroMini({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-borde pt-3.5">
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-borde pt-3.5">
         <p className="text-[10px] text-tinta/45">
           {vista === "categoria"
             ? `${porCategoria.length} categoría${porCategoria.length === 1 ? "" : "s"} con gasto`
@@ -133,7 +133,7 @@ export default function GastosHeroMini({
             <button
               type="button"
               onClick={() => setVista("categoria")}
-              className={`rounded px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] transition ${
+              className={`rounded px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] transition max-lg:min-h-9 max-lg:px-3 max-lg:text-[11px] ${
                 vista === "categoria" ? "bg-naranjo text-white" : "text-tinta/45 hover:text-tinta"
               }`}
             >
@@ -142,7 +142,7 @@ export default function GastosHeroMini({
             <button
               type="button"
               onClick={() => setVista("objetivo")}
-              className={`rounded px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] transition ${
+              className={`rounded px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.06em] transition max-lg:min-h-9 max-lg:px-3 max-lg:text-[11px] ${
                 vista === "objetivo" ? "bg-naranjo text-white" : "text-tinta/45 hover:text-tinta"
               }`}
             >
@@ -209,7 +209,7 @@ export default function GastosHeroMini({
       )}
 
       <div className="mt-auto pt-4">
-        <button type="button" onClick={onVerDetalle} className={BOTON_PRIMARIO_CHICO}>
+        <button type="button" onClick={onVerDetalle} className={`${BOTON_PRIMARIO_CHICO} max-lg:min-h-11 max-lg:w-full max-lg:text-xs`}>
           Ver detalle de gastos →
         </button>
       </div>

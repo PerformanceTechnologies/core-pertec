@@ -18,14 +18,14 @@ export default async function NuevoVehiculoPage() {
     <div className="animar-entrada">
       <Link
         href="/contratos/acreditacion-vehiculos"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
       >
         <IconArrowLeft size={14} />
         Flota
       </Link>
 
       <h1 className="titular mt-3 text-3xl text-azul">Nuevo vehículo</h1>
-      <p className="mt-1 max-w-2xl text-sm text-gris">
+      <p className="mt-1 max-w-2xl text-sm text-gris max-lg:hidden">
         Con la patente y el tipo alcanza para empezar: el checklist se arma solo según lo que pide ese tipo
         de vehículo, y el resto de los datos se completa después en su ficha.
       </p>

@@ -6,6 +6,7 @@ import { IconArrowLeft, IconSearch, IconChevronUp, IconChevronDown } from "@tabl
 import type { FacturaVentaFila, ResultadoBusquedaCompra } from "@/lib/facturas-historicas";
 import ModalFacturaVenta from "./ModalFacturaVenta";
 import ModalFacturaCompra from "./ModalFacturaCompra";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 
 const ETIQUETAS_DTE: Record<number, string> = {
   33: "Factura",
@@ -72,6 +73,41 @@ function EncabezadoFecha({ orden, onToggle }: { orden: OrdenFecha; onToggle: () 
   );
 }
 
+/**
+ * Celular: las facturas como tarjetas (quién y monto arriba; documento, folio y fecha en gris). Tocar una abre su
+ * detalle, como la fila de la tabla. Arriba, el orden por fecha (en la tabla va en el encabezado).
+ */
+function ListaMovil({ filas, ordenFecha, onToggleOrden, vacio, pie }: {
+  filas: { clave: string; titulo: string; monto: string; detalle: string; abrir: () => void }[];
+  ordenFecha: OrdenFecha;
+  onToggleOrden: () => void;
+  vacio: string | null;
+  pie?: React.ReactNode;
+}) {
+  return (
+    <div className="mt-4 lg:hidden">
+      <button type="button" onClick={onToggleOrden} className="mb-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold uppercase text-gris">
+        Fecha {ordenFecha === "desc" ? <>más nueva primero <IconChevronDown size={13} stroke={2.5} /></> : <>más antigua primero <IconChevronUp size={13} stroke={2.5} /></>}
+      </button>
+      <ul className={LISTA_MOVIL}>
+        {filas.map((f) => (
+          <li key={f.clave}>
+            <button type="button" onClick={f.abrir} className={`${TARJETA_MOVIL} w-full text-left active:bg-crema/40`}>
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold text-tinta">{f.titulo}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{f.monto}</span>
+              </span>
+              <span className="mt-0.5 block text-xs text-gris">{f.detalle}</span>
+            </button>
+          </li>
+        ))}
+        {vacio && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>{vacio}</li>}
+      </ul>
+      {pie}
+    </div>
+  );
+}
+
 function TablaVentas({
   ventas,
   ordenFecha,
@@ -84,7 +120,20 @@ function TablaVentas({
   onSeleccionar: (f: FacturaVentaFila) => void;
 }) {
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-borde bg-white">
+    <>
+    <ListaMovil
+      filas={ventas.map((f) => ({
+        clave: f.id,
+        titulo: f.razon_social_receptor ?? f.rut_receptor ?? "-",
+        monto: formatearMonto(f.monto_total),
+        detalle: `${f.tipo_dte ? ETIQUETAS_DTE[f.tipo_dte] ?? f.tipo_dte : "-"} N° ${f.folio ?? "-"} · ${formatearFecha(f.fecha_emision)}`,
+        abrir: () => onSeleccionar(f),
+      }))}
+      ordenFecha={ordenFecha}
+      onToggleOrden={onToggleOrden}
+      vacio={ventas.length === 0 ? "No hay facturas de venta que coincidan con el filtro." : null}
+    />
+    <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
       <table className="w-full min-w-[760px] text-left text-sm">
         <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
           <tr>
@@ -121,6 +170,7 @@ function TablaVentas({
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -142,7 +192,21 @@ function TablaCompras({
   onSeleccionar: (a: ResultadoBusquedaCompra) => void;
 }) {
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-borde bg-white">
+    <>
+    <ListaMovil
+      filas={resultados.map((a) => ({
+        clave: a.id,
+        titulo: a.razonSocialEmisor ?? a.rutEmisor ?? "-",
+        monto: formatearMonto(a.montoTotal),
+        detalle: `${a.tipoDocumentoDetectado ?? "Documento"} N° ${a.folio ?? "-"} · ${formatearFecha(a.fechaEmision)}`,
+        abrir: () => onSeleccionar(a),
+      }))}
+      ordenFecha={ordenFecha}
+      onToggleOrden={onToggleOrden}
+      vacio={!buscado ? "Cargando las facturas de compra más recientes…" : !cargando && !error && resultados.length === 0 ? "No se encontraron facturas de compra para esa búsqueda." : null}
+      pie={(cargando || error) && <p className={`mt-2 text-xs ${error ? "text-red-600" : "text-tinta/50"}`}>{error ?? "Buscando..."}</p>}
+    />
+    <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
       <table className="w-full min-w-[820px] text-left text-sm">
         <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
           <tr>
@@ -192,6 +256,7 @@ function TablaCompras({
         siempre se puede abrir igual.
       </div>
     </div>
+    </>
   );
 }
 
@@ -280,7 +345,7 @@ export default function PanelFacturasHistoricas({
 
       <span className="mt-3 block etiqueta-seccion">Herramientas Finanzas</span>
       <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Facturas Históricas</h1>
-      <p className="mt-1 text-sm text-tinta/60">
+      <p className="mt-1 text-sm text-tinta/60 max-lg:hidden">
         Busca el documento original (PDF o XML) archivado en SharePoint, desde 2022 en adelante.
       </p>
 
@@ -294,10 +359,10 @@ export default function PanelFacturasHistoricas({
         </div>
       )}
 
-      <div className="mt-6 flex gap-2">
+      <div className="mt-6 flex gap-2 max-lg:mt-4">
         <button
           onClick={() => setTipo("venta")}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold uppercase ${
+          className={`rounded-lg px-4 py-2 text-sm font-semibold uppercase max-lg:min-h-11 max-lg:flex-1 ${
             tipo === "venta" ? "bg-naranjo text-white" : "border border-borde bg-white text-tinta/60"
           }`}
         >
@@ -305,7 +370,7 @@ export default function PanelFacturasHistoricas({
         </button>
         <button
           onClick={() => setTipo("compra")}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold uppercase ${
+          className={`rounded-lg px-4 py-2 text-sm font-semibold uppercase max-lg:min-h-11 max-lg:flex-1 ${
             tipo === "compra" ? "bg-naranjo text-white" : "border border-borde bg-white text-tinta/60"
           }`}
         >
@@ -314,7 +379,7 @@ export default function PanelFacturasHistoricas({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
+        <div className="relative flex-1 min-w-[220px] max-w-md max-lg:min-w-0 max-lg:max-w-none max-lg:basis-full">
           <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta/40" />
           <input
             type="text"
@@ -333,7 +398,7 @@ export default function PanelFacturasHistoricas({
           <select
             value={grupoTipoDte}
             onChange={(e) => setGrupoTipoDte(e.target.value as ClaveGrupoTipoDte)}
-            className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+            className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:w-full"
           >
             {Object.entries(GRUPOS_TIPO_DTE).map(([clave, { etiqueta }]) => (
               <option key={clave} value={clave}>
@@ -345,7 +410,7 @@ export default function PanelFacturasHistoricas({
           <select
             value={grupoTipoCompra}
             onChange={(e) => setGrupoTipoCompra(e.target.value as ClaveGrupoTipoCompra)}
-            className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+            className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11 max-lg:w-full"
           >
             {Object.entries(GRUPOS_TIPO_COMPRA).map(([clave, { etiqueta }]) => (
               <option key={clave} value={clave}>

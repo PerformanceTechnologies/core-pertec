@@ -78,7 +78,7 @@ export default function AprobacionesPendientes({ pendientes }: { pendientes: Pen
       <div className="flex items-center gap-4">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-tinta/50">Aprobaciones de compras</h2>
         <span className="h-px flex-1 bg-borde" />
-        <Link href="/finanzas/compras" className="inline-flex items-center gap-1 text-[11px] font-semibold text-tinta/50 transition hover:text-naranjo">
+        <Link href="/finanzas/compras" className="inline-flex items-center gap-1 text-[11px] font-semibold text-tinta/50 transition hover:text-naranjo max-lg:min-h-11 max-lg:text-xs">
           <IconShoppingCart size={14} /> Ver compras
         </Link>
       </div>

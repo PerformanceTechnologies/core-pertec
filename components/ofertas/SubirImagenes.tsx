@@ -68,7 +68,7 @@ export default function SubirImagenes({ ofertaId }: { ofertaId: string }) {
         type="button"
         onClick={() => entrada.current?.click()}
         disabled={cargando}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-wide text-tinta transition hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo disabled:opacity-40"
       >
         {cargando ? <RuedaCarga /> : <span className="text-sm leading-none">+</span>}
         {cargando ? `Subiendo${progreso ? ` ${progreso}` : ""}…` : "Agregar imágenes"}

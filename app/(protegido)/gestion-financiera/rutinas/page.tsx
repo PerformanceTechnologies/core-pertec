@@ -70,7 +70,7 @@ export default async function RutinasPage() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gris">La rutina de 10–15 minutos al día para que nada se acumule. Cada tarea muestra su contador en vivo y lleva a la vista que la resuelve; márcala cuando esté hecha.</p>
+      <p className="text-sm text-gris max-lg:hidden">La rutina de 10–15 minutos al día para que nada se acumule. Cada tarea muestra su contador en vivo y lleva a la vista que la resuelve; márcala cuando esté hecha.</p>
       {grupos.map((g) => {
         const hechasG = g.tareas.filter((t) => hechas.has(`${t.id}|${g.periodo}`)).length;
         return (
@@ -79,13 +79,13 @@ export default async function RutinasPage() {
               {g.tareas.map((t) => {
                 const h = hechas.get(`${t.id}|${g.periodo}`);
                 return (
-                  <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+                  <li key={t.id} className="flex items-center gap-3 px-4 py-3 max-lg:px-3">
                     <MarcaRutina tarea={t.id} periodo={g.periodo} hecha={Boolean(h)} />
                     <div className="min-w-0 flex-1">
                       <p className={`text-sm font-semibold ${h ? "text-gris line-through" : "text-tinta"}`}>{t.t}</p>
                       <p className="text-[11px] text-gris">{t.c}{h ? ` · hecha por ${h.por?.split("@")[0]}` : ""}</p>
                     </div>
-                    <Link href={t.href} className="toque -mx-2 px-2 text-xs font-semibold text-naranjo hover:underline">Ir</Link>
+                    <Link href={t.href} className="toque -mx-2 px-2 text-xs font-semibold text-naranjo hover:underline max-lg:mx-0 max-lg:grid max-lg:min-h-11 max-lg:min-w-11 max-lg:place-items-center max-lg:rounded-lg max-lg:bg-naranjo/[0.08]">Ir</Link>
                   </li>
                 );
               })}

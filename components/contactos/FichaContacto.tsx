@@ -49,7 +49,7 @@ export default function FichaContacto({
       </Link>
 
       {/* ── Cabecera ── */}
-      <header className={`${HOJA} p-5 sm:p-6`}>
+      <header className={`${HOJA} p-5 sm:p-6 max-lg:p-4`}>
         <div className="flex flex-wrap items-start gap-4 sm:gap-5">
           <Avatar nombre={c.razonSocial} tipo={c.tipoPersona} sigla={c.sigla} grande />
           <div className="min-w-0 flex-1">
@@ -77,7 +77,7 @@ export default function FichaContacto({
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-lg:w-full">
             {c.activo && <FormularioContacto contacto={c} empresas={empresas} mandantes={mandantes} />}
             <ArchivarContacto id={c.id} activo={c.activo} />
           </div>
@@ -207,7 +207,7 @@ export default function FichaContacto({
             {c.activo && <div className="mt-3"><FormularioPersona contactoId={c.id} /></div>}
           </section>
 
-          <p className="px-1 text-[11px] leading-relaxed text-gris-suave">
+          <p className="px-1 text-[11px] leading-relaxed text-gris-suave max-lg:hidden">
             {c.creadoPor === "Importado desde Odoo"
               ? `Importado desde Odoo el ${fechaCl(c.creadoEn)} (ficha ${c.odooIds.length > 1 ? `${c.odooId}, fusionada con ${c.odooIds.filter((o) => o !== c.odooId).join(", ")}` : c.odooId}).`
               : `Creado ${c.creadoPor ? `por ${c.creadoPor} ` : ""}el ${fechaCl(c.creadoEn)}.`}

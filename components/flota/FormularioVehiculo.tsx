@@ -88,9 +88,10 @@ export default function FormularioVehiculo({
         titulo={editar ? "Editar vehículo" : "Nuevo vehículo"}
         descripcion="Solo la patente es obligatoria. Los documentos se cargan después en la ficha del vehículo."
         ancho="max-w-4xl"
+        completaEnMovil
       >
         <form action={enviar} className="grid gap-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-          <aside className="space-y-4 lg:sticky lg:top-0 lg:self-start">
+          <aside className="max-lg:hidden space-y-4 lg:sticky lg:top-0 lg:self-start">
             <div className="banda-contraste rounded-2xl p-5">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">Vista previa</span>
               <div className="mt-4">
@@ -196,8 +197,8 @@ export default function FormularioVehiculo({
 
             {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
 
-            <div className="flex items-center justify-end gap-2 border-t border-borde pt-4">
-              <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
+            <div className="flex items-center justify-end gap-2 border-t border-borde pt-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-5 max-lg:bg-superficie max-lg:px-5 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:[&>*]:flex-1">
+              <button type="button" onClick={() => setAbierta(false)} className="max-lg:min-h-11 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
                 Cancelar
               </button>
               <BotonGuardar pendiente={pendiente}>{editar ? "Guardar cambios" : "Crear vehículo"}</BotonGuardar>

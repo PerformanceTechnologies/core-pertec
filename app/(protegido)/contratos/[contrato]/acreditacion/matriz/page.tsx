@@ -42,7 +42,7 @@ export default async function MatrizPage({
   };
 
   const chip = (activo: boolean) =>
-    `rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+    `shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-bold transition max-lg:inline-flex max-lg:min-h-11 max-lg:items-center ${
       activo
         ? "border-cian bg-cian-lavado text-azul"
         : "border-borde text-gris hover:border-cian hover:text-azul"
@@ -52,12 +52,13 @@ export default async function MatrizPage({
     <div className="animar-entrada">
       <EncabezadoDeAcreditacion actual="matriz" esAdmin={usuario.rol === "admin"} />
 
-      <p className="mt-4 max-w-3xl text-sm text-gris">
+      <p className="mt-4 max-w-3xl text-sm text-gris max-lg:hidden">
         Qué falta en todo el equipo, de un vistazo. Cada columna es un documento y cada fila una
         persona.
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* Celular: los filtros en una fila que se desliza de lado. */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
         <Link href={enlace(null, conBajas)} className={chip(!cargoPedido)}>
           Todos los cargos
         </Link>

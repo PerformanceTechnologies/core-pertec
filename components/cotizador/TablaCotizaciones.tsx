@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { CotizacionResumen } from "@/lib/cotizador";
 import { EMPRESAS } from "@/lib/cotizador/empresas";
 import { money, pct } from "@/lib/cotizador/formato";
-import { SOMBRA_CALIDA } from "@/lib/estilos";
+import { LISTA_MOVIL, SOMBRA_CALIDA, TARJETA_MOVIL } from "@/lib/estilos";
+import MasAcciones from "@/components/fin/MasAcciones";
 import BotonEliminar from "@/components/BotonEliminar";
 import { eliminarCotizacionAction } from "@/app/(protegido)/cotizador/acciones";
 
@@ -88,12 +89,12 @@ export default function TablaCotizaciones({
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Buscar por proyecto, cliente o faena…"
-          className="h-9 w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 sm:max-w-xs"
+          className="h-9 w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 sm:max-w-xs"
         />
         <select
           value={empresaFiltro}
           onChange={(e) => setEmpresaFiltro(e.target.value)}
-          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           <option value="todas">Empresa: todas</option>
           {EMPRESAS.map((e) => (
@@ -105,7 +106,7 @@ export default function TablaCotizaciones({
         <select
           value={tipoFiltro}
           onChange={(e) => setTipoFiltro(e.target.value)}
-          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           <option value="todos">Tipo: todos</option>
           <option value="spot">SPOT</option>
@@ -115,7 +116,7 @@ export default function TablaCotizaciones({
         <select
           value={estadoFiltro}
           onChange={(e) => setEstadoFiltro(e.target.value)}
-          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50"
+          className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
         >
           <option value="todos">Estado: todos</option>
           <option value="borrador">Borrador</option>
@@ -123,14 +124,14 @@ export default function TablaCotizaciones({
           <option value="adjudicada">Adjudicada</option>
           <option value="perdida">Perdida</option>
         </select>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-lg:w-full max-lg:flex-nowrap">
           <label className="text-xs text-tinta/50">Actualizado</label>
           <input
             type="date"
             value={fechaDesde}
             onChange={(e) => setFechaDesde(e.target.value)}
             title="Desde"
-            className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm text-tinta outline-none focus:border-naranjo/50"
+            className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
           />
           <span className="text-xs text-tinta/40">–</span>
           <input
@@ -138,7 +139,7 @@ export default function TablaCotizaciones({
             value={fechaHasta}
             onChange={(e) => setFechaHasta(e.target.value)}
             title="Hasta"
-            className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm text-tinta outline-none focus:border-naranjo/50"
+            className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1"
           />
         </div>
         {hayFiltrosActivos && (
@@ -152,7 +153,7 @@ export default function TablaCotizaciones({
               setFechaDesde("");
               setFechaHasta("");
             }}
-            className="h-9 rounded-lg border border-borde bg-superficie px-3 text-xs font-semibold text-tinta/60 transition hover:border-naranjo/50 hover:text-naranjo"
+            className="h-9 rounded-lg border border-borde bg-superficie px-3 text-xs font-semibold text-tinta/60 transition max-lg:h-11 hover:border-naranjo/50 hover:text-naranjo"
           >
             Limpiar filtros
           </button>
@@ -262,7 +263,36 @@ export default function TablaCotizaciones({
       {/* Tarjetas bajo xl. La única duplicación con la tabla son las etiquetas de
           cada cifra, que en la tabla las da el encabezado y acá tienen que viajar
           con el dato: un "$4.200.000" suelto no dice si es el monto o el costo. */}
-      <ul className="mt-4 flex flex-col gap-2 xl:hidden">
+      {/* Celular: tarjeta corta; toda la tarjeta abre la cotización y «Eliminar» queda en «⋯». */}
+      <ul className={`mt-4 ${LISTA_MOVIL}`}>
+        {filtradas.map((c) => (
+          <li key={c.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
+            <Link href={`/cotizador/${c.id}`} className="block min-w-0 flex-1">
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold text-tinta">{c.nombre}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{money(c.summary?.ecoTotalNeto ?? 0)}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-gris">
+                {c.cliente ?? "Sin cliente"}{c.faena ? ` · ${c.faena}` : ""} · margen {pct(c.summary?.margenEfectivoTotal ?? 0)}
+              </span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <PastillaEstado estado={c.estado} />
+                <PastillaTipo tipo={c.tipoServicio} />
+                {c.esDemo && <span className="rounded-md bg-naranjo/10 px-2 py-0.5 text-[10px] font-bold uppercase text-naranjo">Ejemplo</span>}
+                {autorDe(c) && <span className="truncate text-[11px] text-gris">{autorDe(c)}</span>}
+              </span>
+            </Link>
+            {puedeEliminar && (
+              <MasAcciones>
+                <BotonEliminar accion={eliminarCotizacionAction} id={c.id} nombre={c.nombre} mensajeConfirmacion={`¿Eliminar "${c.nombre}"?`} />
+              </MasAcciones>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {/* Entre lg y xl (escritorio angosto) siguen las tarjetas completas. */}
+      <ul className="mt-4 flex flex-col gap-2 max-lg:hidden xl:hidden">
         {filtradas.map((c) => (
           <li
             key={c.id}

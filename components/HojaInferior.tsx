@@ -17,12 +17,18 @@ export default function HojaInferior({
   abierta,
   alCerrar,
   etiqueta,
+  titulo,
+  completa = false,
   children,
 }: {
   abierta: boolean;
   alCerrar: () => void;
   /** Nombre accesible del diálogo. */
   etiqueta: string;
+  /** Título visible bajo el asa (opcional). */
+  titulo?: string;
+  /** Casi toda la pantalla (el menú, el buscador): llega hasta arriba, bajo la zona segura. */
+  completa?: boolean;
   children: ReactNode;
 }) {
   const [arrastre, setArrastre] = useState(0);
@@ -51,12 +57,12 @@ export default function HojaInferior({
         aria-modal="true"
         aria-label={etiqueta}
         style={{ transform: abierta ? `translateY(${arrastre}px)` : "translateY(105%)" }}
-        className={`absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[26px] bg-superficie pb-[max(env(safe-area-inset-bottom),12px)] shadow-[0_-12px_40px_-12px_rgba(23,20,17,0.35)] ${
+        className={`absolute inset-x-0 bottom-0 flex flex-col ${completa ? "top-[calc(env(safe-area-inset-top)+1.25rem)]" : "max-h-[88dvh]"} rounded-t-[26px] bg-superficie pb-[max(env(safe-area-inset-bottom),12px)] shadow-[0_-12px_40px_-12px_rgba(23,20,17,0.35)] ${
           arrastre ? "" : "transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
         }`}
       >
         <div
-          className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-2.5"
+          className="flex shrink-0 cursor-grab touch-none flex-col items-center pb-1 pt-2.5"
           onPointerDown={(e) => {
             inicio.current = e.clientY;
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -69,6 +75,7 @@ export default function HojaInferior({
           }}
         >
           <span className="h-1.5 w-10 rounded-full bg-borde" />
+          {titulo && <p className="mt-2.5 font-condensed text-lg font-bold uppercase tracking-wide text-tinta">{titulo}</p>}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1">{children}</div>
       </div>

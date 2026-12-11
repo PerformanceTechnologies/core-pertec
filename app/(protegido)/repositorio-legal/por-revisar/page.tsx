@@ -16,7 +16,7 @@ export default async function PorRevisarPage() {
   const docs = repo.documentos.filter((d) => d.area === "revisar");
   return (
     <Seccion titulo={`Por revisar · ${docs.length}`} icono={<IconFolderQuestion size={15} />}>
-      <p className="mb-4 text-sm text-gris">No es documentación legal de una sociedad o no se sabe de quién es. No cuenta en las cifras ni en las alertas. Muévelo a su sociedad (botón «Mover») o elimínalo.</p>
+      <p className="mb-4 text-sm text-gris max-lg:hidden">No es documentación legal de una sociedad o no se sabe de quién es. No cuenta en las cifras ni en las alertas. Muévelo a su sociedad (botón «Mover») o elimínalo.</p>
       {docs.length === 0 ? (
         <Vacio titulo="No hay nada por revisar" texto="Todo lo que está en el repositorio es documentación legal con su sociedad." />
       ) : (

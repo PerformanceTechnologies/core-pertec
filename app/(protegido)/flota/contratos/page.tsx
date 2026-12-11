@@ -6,7 +6,7 @@ import { AccionesContrato } from "@/components/flota/AccionesFila";
 import { ChipVencimiento, Patente } from "@/components/flota/Visual";
 import { listarContratos, listarVehiculos } from "@/lib/flota";
 import { ETIQUETA_FRECUENCIA, ETIQUETA_TIPO_CONTRATO, formatearMonto, nombreVehiculo } from "@/lib/flota-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
           <Link
             key={f.k}
             href={f.k ? `/flota/contratos?ver=${f.k}` : "/flota/contratos"}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${(ver ?? "") === f.k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
+            className={`shrink-0 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${(ver ?? "") === f.k ? "border-tinta bg-tinta text-superficie" : "border-borde bg-superficie text-gris hover:border-naranjo/50 hover:text-tinta"}`}
           >
             {f.t}
           </Link>
@@ -52,7 +52,29 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
       {contratos.length === 0 ? (
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>{cerrados ? "No hay contratos cerrados." : "Sin contratos activos."}</div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por contrato; cerrar/reabrir a la derecha. */}
+        <ul className={LISTA_MOVIL}>
+          {contratos.map((c) => {
+            const v = vehiculo.get(c.vehiculoId);
+            return (
+              <li key={c.id} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-tinta">{ETIQUETA_TIPO_CONTRATO[c.tipo]}{c.proveedor ? ` · ${c.proveedor}` : ""}</p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(c.costoRecurrente)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {v ? `${v.patente} · ` : ""}{ETIQUETA_FRECUENCIA[c.frecuencia].toLowerCase()} · {fechaCl(c.inicio)} → {c.fin ? fechaCl(c.fin) : "indefinido"}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="min-w-0 flex-1">{c.cerrado ? <span className="text-xs text-gris">Cerrado</span> : <ChipVencimiento fecha={c.fin} corto />}</span>
+                  <AccionesContrato id={c.id} vehiculoId={c.vehiculoId} cerrado={c.cerrado} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -95,6 +117,7 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

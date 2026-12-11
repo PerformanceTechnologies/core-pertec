@@ -12,7 +12,7 @@ const BOTON = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-tinta/[0.06] p
  * Pregunta al SII por lo emitido que sigue «Enviado al SII». Si hay documentos así en la lista, lo hace solo al abrirse
  * la pantalla (una vez); además queda el botón para repetirlo a mano.
  */
-export default function ActualizarEstadoSii({ pendientes }: { pendientes: number }) {
+export default function ActualizarEstadoSii({ pendientes, className = BOTON }: { pendientes: number; className?: string }) {
   const router = useRouter();
   const [ocupado, iniciar] = useTransition();
   const yaCorrio = useRef(false);
@@ -34,7 +34,7 @@ export default function ActualizarEstadoSii({ pendientes }: { pendientes: number
   }, [pendientes]);
 
   return (
-    <button type="button" className={BOTON} disabled={ocupado} onClick={() => actualizar(true)} title="Pregunta al SII si aceptó los documentos enviados">
+    <button type="button" className={className} disabled={ocupado} onClick={() => actualizar(true)} title="Pregunta al SII si aceptó los documentos enviados">
       <IconRefresh size={15} className={ocupado ? "animate-spin" : ""} /> {ocupado ? "Consultando…" : "Estado SII"}
     </button>
   );

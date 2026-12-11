@@ -688,7 +688,8 @@ export default function FormularioContacto({
               {faltantes.length ? <IconCircleDashed size={14} /> : <IconCircleCheck size={14} />}
               {faltantes.length ? `Para facturar: ${cumplidos} de ${totalRequisitos}` : "Listo para facturar"}
             </span>
-            <div className="ml-auto flex gap-2">
+            {/* En el celular, los botones a lo ancho y más altos. */}
+            <div className="ml-auto flex gap-2 max-lg:w-full max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">
               <button type="button" onClick={() => setAbierta(false)} className={BOTON_SUAVE_C}>
                 Cancelar
               </button>

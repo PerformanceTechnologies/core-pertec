@@ -39,11 +39,11 @@ export default function VerDocumento({ id, nombre, soloIcono = false }: { id: st
   return (
     <>
       {soloIcono ? (
-        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(true); }} title={`Ver ${nombre}`} aria-label={`Ver ${nombre}`} className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-naranjo transition hover:bg-naranjo/10">
+        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(true); }} title={`Ver ${nombre}`} aria-label={`Ver ${nombre}`} className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-naranjo transition hover:bg-naranjo/10 max-lg:-m-2.5 max-lg:size-11">
           <IconFile size={15} />
         </button>
       ) : (
-        <button type="button" onClick={() => setAbierto(true)} className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo">
+        <button type="button" onClick={() => setAbierto(true)} className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo max-lg:min-h-11">
           <IconFile size={14} className="shrink-0 text-gris" /> {nombre}
         </button>
       )}
@@ -57,18 +57,18 @@ export default function VerDocumento({ id, nombre, soloIcono = false }: { id: st
               ) : vista === undefined ? (
                 <p className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-gris"><IconLoader2 size={16} className="animate-spin" /> Cargando vista previa…</p>
               ) : vista ? (
-                <iframe src={vista} title={nombre} className="h-[70vh] w-full bg-white" />
+                <iframe src={vista} title={nombre} className="h-[70vh] w-full bg-white max-lg:h-[60vh]" />
               ) : esPdf ? (
-                <iframe src={url} title={nombre} className="h-[70vh] w-full" />
+                <iframe src={url} title={nombre} className="h-[70vh] w-full max-lg:h-[60vh]" />
               ) : (
                 <p className="px-4 py-10 text-center text-sm text-gris">Este tipo de archivo no se puede previsualizar. Ábrelo en otra pestaña.</p>
               )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onClick={quitar} disabled={quitando} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50">
+              <button type="button" onClick={quitar} disabled={quitando} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-3 py-2 max-lg:min-h-11 text-xs font-semibold text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50">
                 {quitando ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />} Eliminar
               </button>
-              <a href={url} target="_blank" rel="noopener" className={BOTON_SEC}><IconExternalLink size={14} /> Abrir en otra pestaña</a>
+              <a href={url} target="_blank" rel="noopener" className={`${BOTON_SEC} max-lg:min-h-11`}><IconExternalLink size={14} /> Abrir en otra pestaña</a>
             </div>
           </div>
         )}

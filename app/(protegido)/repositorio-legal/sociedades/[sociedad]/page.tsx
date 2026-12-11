@@ -24,15 +24,15 @@ export default async function FichaDeSociedad({ params }: { params: Promise<{ so
 
   return (
     <div className="space-y-7">
-      <section className={`${HOJA} p-5`}>
-        <Link href={RUTA_REPOSITORIO_LEGAL} className="inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-naranjo">
+      <section className={`${HOJA} p-5 max-lg:p-4`}>
+        <Link href={RUTA_REPOSITORIO_LEGAL} className="inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11">
           <IconArrowLeft size={13} /> Resumen
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <IconoEnTile Icono={IconBuildingBank} tono={r.vencidos ? "alerta" : r.porVencer ? "aviso" : r.faltantes ? "naranjo" : "cian"} />
           <div className="min-w-0 flex-1">
-            <h2 className="font-condensed text-3xl font-bold uppercase leading-tight tracking-tight text-tinta">{s.nombre}</h2>
-            <p className="text-xs text-gris">SharePoint: SOCIEDADES / {s.carpeta}</p>
+            <h2 className="font-condensed text-3xl font-bold uppercase leading-tight tracking-tight text-tinta max-lg:text-2xl [overflow-wrap:anywhere]">{s.nombre}</h2>
+            <p className="text-xs text-gris max-lg:hidden">SharePoint: SOCIEDADES / {s.carpeta}</p>
           </div>
         </div>
       </section>

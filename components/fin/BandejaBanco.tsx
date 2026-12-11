@@ -30,10 +30,11 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
   if (cuentas.length === 0) return <p className="text-xs text-gris">Para importar cartolas, crea primero tus cuentas en <Link href="/gestion-financiera/configuracion?ver=cuentas" className="font-semibold text-naranjo hover:underline">Configuración → Cuentas</Link>.</p>;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} className="rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs">
+      {/* Celular: cuenta y botón llenan la fila, con alto táctil. */}
+      <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} className="rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs max-lg:min-h-11 max-lg:min-w-0 max-lg:flex-1">
         {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
       </select>
-      <label className={`${BOTON} cursor-pointer ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
+      <label className={`${BOTON} cursor-pointer max-lg:min-h-11 max-lg:shrink-0 ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
         <IconUpload size={15} /> {subiendo ? "Importando…" : "Importar cartola"}
         <input
           type="file"
@@ -58,7 +59,7 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
           }}
         />
       </label>
-      {estado && <span className={`text-xs ${estado.startsWith("⚠") ? "text-alerta" : "text-ok"}`}>{estado}</span>}
+      {estado && <span className={`text-xs max-lg:basis-full ${estado.startsWith("⚠") ? "text-alerta" : "text-ok"}`}>{estado}</span>}
     </div>
   );
 }
@@ -199,7 +200,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
               id={`mov-${m.id}`}
               className={`border-l-4 transition-colors ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12]" : "border-l-transparent"}`}
             >
-              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
+              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition max-lg:py-2.5 ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
                 {/* En el celular: glosa, monto y flecha en la primera línea (siempre en el mismo lugar); fecha y etiquetas abajo. */}
                 <span className="w-[4.6rem] text-[11.5px] tabular-nums text-gris max-sm:w-auto">{fechaCl(m.fecha)}</span>
                 <span className="min-w-0 flex-1 max-sm:-order-3 max-sm:basis-[calc(100%-9rem)]">

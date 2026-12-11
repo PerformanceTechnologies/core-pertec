@@ -18,6 +18,7 @@ import type { FinanzasIhDocumentoFila } from "@/lib/finanzas-ih/finanzas-ih";
 import { nombreArchivoIh } from "@/lib/finanzas-ih/nombre-archivo";
 import ModalFacturaIhVenta from "./ModalFacturaIhVenta";
 import ModalFacturaIhCompra from "./ModalFacturaIhCompra";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
 
 const ETIQUETAS_TIPO_DOCUMENTO: Record<string, string> = {
   factura_afecta: "Factura",
@@ -293,16 +294,16 @@ export default function PanelFacturasIh({
         <div>
           <span className="block etiqueta-seccion">Herramientas Finanzas</span>
           <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">SII Documentos IH - IL</h1>
-          <p className="mt-1 max-w-2xl text-xs text-tinta/50">
+          <p className="mt-1 max-w-2xl text-xs text-tinta/50 max-lg:hidden">
             Factura afecta/exenta, notas de crédito/débito y guías de despacho de IH e IL, con su XML o PDF
             respaldado en SharePoint.
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-col items-end gap-1.5 max-lg:w-full max-lg:items-stretch">
           <button
             onClick={actualizarAhora}
             disabled={actualizando || estadoSync === "esperando"}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-white px-3 py-1.5 text-xs font-medium text-tinta/70 hover:border-naranjo/40 hover:text-naranjo disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-white px-3 py-1.5 text-xs font-medium text-tinta/70 hover:border-naranjo/40 hover:text-naranjo disabled:opacity-50 max-lg:min-h-11 max-lg:justify-center"
           >
             <IconRefresh
               size={13}
@@ -332,13 +333,13 @@ export default function PanelFacturasIh({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="inline-flex gap-1 rounded-lg border border-borde bg-crema/50 p-1">
+      <div className="mt-6 flex flex-wrap items-center gap-3 max-lg:mt-4">
+        <div className="inline-flex gap-1 rounded-lg border border-borde bg-crema/50 p-1 max-lg:w-full max-lg:[&>*]:flex-1">
           {(["todas", "IH", "IL"] as const).map((valor) => (
             <button
               key={valor}
               onClick={() => setFiltroEmpresa(valor)}
-              className={`rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
+              className={`rounded-md px-4 py-1.5 text-sm font-semibold transition-colors max-lg:min-h-10 ${
                 filtroEmpresa === valor
                   ? "bg-tinta text-white shadow-sm"
                   : "text-tinta/55 hover:bg-white hover:text-tinta"
@@ -349,7 +350,7 @@ export default function PanelFacturasIh({
           ))}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-lg:w-full max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">
           <button
             onClick={() => setDireccion("venta")}
             className={`rounded-lg px-4 py-2 text-sm font-semibold uppercase ${
@@ -495,7 +496,7 @@ export default function PanelFacturasIh({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1 max-w-md">
+        <div className="relative min-w-[220px] flex-1 max-w-md max-lg:min-w-0 max-lg:max-w-none max-lg:basis-full">
           <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta/40" />
           <input
             type="text"
@@ -508,7 +509,7 @@ export default function PanelFacturasIh({
         <select
           value={grupoTipo}
           onChange={(e) => setGrupoTipo(e.target.value as ClaveGrupoTipo)}
-          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none"
+          className="rounded-lg border border-borde bg-white px-3 py-2 text-sm text-tinta focus:border-naranjo focus:outline-none max-lg:min-h-11"
         >
           {Object.entries(GRUPOS_TIPO).map(([clave, { etiqueta }]) => (
             <option key={clave} value={clave}>
@@ -524,7 +525,36 @@ export default function PanelFacturasIh({
         </button>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-borde bg-white">
+      {/* Celular: una tarjeta por documento; tocarla abre el detalle. Los archivos, a la derecha de la línea gris. */}
+      <div className="mt-4 lg:hidden">
+        <button type="button" onClick={() => setOrdenFecha((o) => (o === "desc" ? "asc" : "desc"))} className="mb-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold uppercase text-gris">
+          Fecha {ordenFecha === "desc" ? <>más nueva primero <IconChevronDown size={13} stroke={2.5} /></> : <>más antigua primero <IconChevronUp size={13} stroke={2.5} /></>}
+        </button>
+        <ul className={LISTA_MOVIL}>
+          {documentosFiltrados.map((d) => (
+            <li key={d.id} className={TARJETA_MOVIL}>
+              <button type="button" onClick={() => setSeleccionado(d)} className="block w-full text-left">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 truncate font-semibold text-tinta">{d.razon_social_contraparte ?? d.rut_contraparte}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(d.monto_total)}</span>
+                </span>
+                <span className="mt-0.5 block text-xs text-gris">
+                  {filtroEmpresa === "todas" ? `${d.empresa} · ` : ""}{ETIQUETAS_TIPO_DOCUMENTO[d.tipo_documento] ?? d.tipo_documento} N° {d.folio} · {formatearFecha(d.fecha_emision)}
+                </span>
+              </button>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  {d.estado_sii && <span title={DEFINICIONES_ESTADO[d.estado_sii]} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CLASES_ESTADO[d.estado_sii]}`}>{ETIQUETAS_ESTADO[d.estado_sii] ?? d.estado_sii}</span>}
+                </span>
+                {d.xml_sharepoint_item_id && <a href={urlDescargaIh(d.xml_sharepoint_item_id, "xml", d)} title="Descargar XML" aria-label="Descargar XML" className="grid size-10 place-items-center rounded-lg border border-borde text-tinta/60"><IconFileTypeXml size={18} stroke={1.8} /></a>}
+                {d.pdf_sharepoint_item_id && <a href={urlDescargaIh(d.pdf_sharepoint_item_id, "pdf", d)} title="Descargar factura (PDF)" aria-label="Descargar factura (PDF)" className="grid size-10 place-items-center rounded-lg border border-borde text-tinta/60"><IconFileTypePdf size={18} stroke={1.8} /></a>}
+              </div>
+            </li>
+          ))}
+          {documentosFiltrados.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>No hay documentos de {direccion === "venta" ? "venta" : "compra"} que coincidan con el filtro.</li>}
+        </ul>
+      </div>
+      <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">
             <tr>

@@ -42,7 +42,7 @@ export default async function EditarAplicacionPage({
         </div>
       )}
 
-      <div className={`${TARJETA} max-w-3xl p-6 sm:p-7`}>
+      <div className={`${TARJETA} max-w-3xl p-6 max-lg:p-4 sm:p-7`}>
         <FormularioAplicacion
           accion={accionConId}
           valoresPorDefecto={app}

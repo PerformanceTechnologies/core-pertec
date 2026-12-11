@@ -20,7 +20,7 @@ export default async function LayoutContactos({ children }: { children: React.Re
         </span>
         <div>
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta">Contactos</h1>
-          <p className="text-sm text-gris">Clientes y proveedores con los datos que pide el SII para facturar</p>
+          <p className="text-sm text-gris max-lg:hidden">Clientes y proveedores con los datos que pide el SII para facturar</p>
         </div>
       </header>
       {children}

@@ -958,12 +958,12 @@ export default function PanelRendicion({
           <button type="button" onClick={agregarManual} className="flex flex-col items-start gap-2 rounded-2xl border border-borde bg-superficie p-5 text-left transition hover:border-naranjo/60 hover:bg-naranjo/[0.03]">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-naranjo/10 text-naranjo"><IconPencilPlus size={22} /></span>
             <span className="text-base font-bold text-tinta">Ingresar a mano</span>
-            <span className="text-xs text-gris">Un gasto: proveedor, fecha, tipo, categoría y total. Puedes adjuntar el documento de respaldo.</span>
+            <span className="text-xs text-gris max-lg:hidden">Un gasto: proveedor, fecha, tipo, categoría y total. Puedes adjuntar el documento de respaldo.</span>
           </button>
-          <button type="button" onClick={() => setVerSubida(true)} className="flex flex-col items-start gap-2 rounded-2xl border border-borde bg-superficie p-5 text-left transition hover:border-naranjo/60 hover:bg-naranjo/[0.03]">
+          <button type="button" onClick={() => setVerSubida(true)} className="flex flex-col items-start gap-2 rounded-2xl border border-borde bg-superficie p-5 text-left transition hover:border-naranjo/60 hover:bg-naranjo/[0.03] max-lg:order-first max-lg:border-naranjo/60">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-naranjo/10 text-naranjo"><IconCloudUpload size={22} /></span>
             <span className="text-base font-bold text-tinta">Subir documentos</span>
-            <span className="text-xs text-gris">Se leen solos. Puedes subir uno o varios a la vez y se crea un gasto por cada uno.</span>
+            <span className="text-xs text-gris max-lg:hidden">Se leen solos. Puedes subir uno o varios a la vez y se crea un gasto por cada uno.</span>
           </button>
         </div>
       )}
@@ -972,11 +972,11 @@ export default function PanelRendicion({
           <button
             type="button"
             onClick={() => setMenuAgregar(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-naranjo px-5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-naranjo px-5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave max-lg:min-h-14 max-lg:w-full max-lg:justify-center max-lg:rounded-xl max-lg:text-sm"
           >
             <IconPencilPlus size={16} /> Agregar gasto
           </button>
-          <p className="min-w-0 flex-1 text-xs text-gris">
+          <p className="min-w-0 flex-1 text-xs text-gris max-lg:hidden">
             {rendicion.gastos.length === 0 ? "Elige entre tus gastos en borrador, o ingresa uno nuevo a mano o subiendo el documento." : "Suma otro gasto a este informe."}
           </p>
           {verSubida && (
@@ -1111,7 +1111,7 @@ export default function PanelRendicion({
                 </span>
               )}
               {vista.length > 1 && (
-                <div className="inline-flex rounded-lg border border-borde p-0.5 text-xs font-semibold">
+                <div className="inline-flex rounded-lg border border-borde p-0.5 text-xs font-semibold max-lg:w-full">
                   {([
                     ["todos", `Todos ${vista.length}`],
                     ["revisar", `Por revisar ${pendientesVista.length}`],
@@ -1121,7 +1121,7 @@ export default function PanelRendicion({
                       key={k}
                       type="button"
                       onClick={() => setVerGastos(k)}
-                      className={`rounded-md px-2.5 py-1 transition ${verGastos === k ? (k === "revisar" ? "bg-naranjo text-white" : "bg-tinta text-superficie") : "text-gris hover:text-tinta"}`}
+                      className={`rounded-md px-2.5 py-1 transition max-lg:min-h-10 max-lg:flex-1 ${verGastos === k ? (k === "revisar" ? "bg-naranjo text-white" : "bg-tinta text-superficie") : "text-gris hover:text-tinta"}`}
                     >
                       {t}
                     </button>
@@ -1234,7 +1234,7 @@ export default function PanelRendicion({
                             type="button"
                             title="Quitar comprobante"
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (confirm(`¿Quitar el comprobante de ${g.proveedor || "este gasto"}?`)) quitarGasto(g.id); }}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-gris-suave transition hover:bg-rose-500/10 hover:text-rose-500 max-lg:size-11"
                           >
                             <IconTrash size={16} />
                           </button>
@@ -1657,7 +1657,7 @@ export default function PanelRendicion({
               if (estadoGuardado === "pendiente" || estadoGuardado === "error") await persistir();
               alGuardar();
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-naranjo px-6 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-naranjo px-6 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave max-lg:w-full max-lg:justify-center"
           >
             <IconCircleCheck size={16} /> {vista.length === 1 ? "Guardar gasto" : `Guardar ${vista.length} gastos`}
           </button>

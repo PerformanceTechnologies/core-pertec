@@ -38,8 +38,8 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
   const puedeResponder = !oc.anulada && !oc.respuestaOc.respuesta && oc.estado === "vigente";
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 sm:py-12">
-      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 sm:p-6`}>
+    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-sm:space-y-4 max-sm:px-3 max-sm:py-4 sm:py-12">
+      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-sm:gap-3 max-sm:p-4 sm:p-6`}>
         {d.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
           <img src={d.logo} alt={d.empresa.nombre} className="h-12 w-auto max-w-[10rem] object-contain" />
@@ -49,9 +49,9 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-naranjo">Orden de compra</p>
           <h1 className="text-2xl font-extrabold tracking-tight text-tinta">{d.numero}</h1>
-          <p className="text-sm text-gris">{d.empresa.nombre}{d.empresa.rut ? ` · RUT ${d.empresa.rut}` : ""} · emitida el {fechaCl(d.fecha)}</p>
+          <p className="text-sm text-gris max-sm:text-xs">{d.empresa.nombre}{d.empresa.rut ? ` · RUT ${d.empresa.rut}` : ""} · emitida el {fechaCl(d.fecha)}</p>
         </div>
-        <a href={`/oc/${token}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-4 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1]">
+        <a href={`/oc/${token}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-4 text-sm font-semibold max-lg:min-h-11 max-sm:w-full max-sm:justify-center text-tinta transition hover:bg-tinta/[0.1]">
           <IconFileTypePdf size={17} /> Ver PDF
         </a>
       </header>
@@ -71,8 +71,8 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
         <Aviso tono="aviso" titulo="Este enlace ya no está vigente">Hay una versión más nueva de esta orden de compra, o el enlace venció. Revisa el último correo que te llegó o pide que te la reenvíen.</Aviso>
       )}
 
-      <section className={`${HOJA} p-5 sm:p-6`}>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+        <div className="grid gap-4 max-sm:gap-3 sm:grid-cols-2">
           <Dato titulo="Proveedor" valor={d.proveedor ? `${d.proveedor.nombre}${d.proveedor.rut ? ` · ${d.proveedor.rut}` : ""}` : "—"} />
           <Dato titulo="Atención" valor={d.atencion ?? "—"} />
           <Dato titulo="Descripción" valor={d.titulo} />
@@ -82,7 +82,20 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
           {(d.formaPago || d.condicionPagoDias !== null) && <Dato titulo="Pago" valor={[d.formaPago, d.condicionPagoDias !== null ? (d.condicionPagoDias === 0 ? "contado" : `a ${d.condicionPagoDias} días`) : null].filter(Boolean).join(" · ")} />}
         </div>
 
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-borde/60">
+        {/* Celular: una tarjeta por línea (descripción y total; abajo cantidad × precio). */}
+        <ul className="mt-4 divide-y divide-borde/60 rounded-2xl border border-borde/60 lg:hidden">
+          {d.lineas.map((l, i) => (
+            <li key={i} className="px-3.5 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words font-medium text-tinta">{l.descripcion}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-tinta">{formatoMonto(netoLineaOc(l, d.moneda), d.moneda)}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">{l.cantidad.toLocaleString("es-CL")}{l.unidad ? ` ${l.unidad}` : ""} · {formatoMonto(l.precioUnitario, d.moneda)} c/u</p>
+              {l.nota && <p className="mt-1 whitespace-pre-line text-xs text-gris">{l.nota}</p>}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 overflow-x-auto rounded-2xl border border-borde/60 max-lg:hidden">
           <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="bg-tinta/[0.035] text-left text-[11px] font-bold uppercase tracking-wide text-gris">
@@ -109,7 +122,7 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
             </tbody>
           </table>
         </div>
-        <dl className="ml-auto mt-3 grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-xl bg-tinta/[0.03] px-4 py-3 text-sm">
+        <dl className="ml-auto mt-3 grid max-w-xs grid-cols-[1fr_auto] max-sm:max-w-none gap-x-6 gap-y-1 rounded-xl bg-tinta/[0.03] px-4 py-3 text-sm">
           <dt className="text-gris">{t.exento > 0 ? "Neto afecto" : "Neto"}</dt><dd className="text-right tabular-nums">{formatoMonto(t.neto, d.moneda)}</dd>
           {t.exento > 0 && <><dt className="text-gris">Exento</dt><dd className="text-right tabular-nums">{formatoMonto(t.exento, d.moneda)}</dd></>}
           <dt className="text-gris">IVA {Math.round(d.tasaIva * 100)}%</dt><dd className="text-right tabular-nums">{formatoMonto(t.iva, d.moneda)}</dd>
@@ -119,7 +132,7 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
       </section>
 
       {puedeResponder && (
-        <section className={`${HOJA} p-5 sm:p-6`}>
+        <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-tinta"><IconCircleCheck size={19} className="text-naranjo" /> ¿Confirmas esta orden de compra?</h2>
           <p className="mt-1 text-sm text-gris">
             Al confirmarla le avisamos a quien te la envió. Si algo no calza (precios, cantidades, plazos), usa <IconPencil size={13} className="inline" /> «Pedir modificación» y cuéntanos qué cambiar.

@@ -33,14 +33,14 @@ export function SelectorEstado({ id, estado }: { id: string; estado: EstadoVehic
 
   return (
     <div>
-      <div className={`inline-flex flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 ${pendiente ? "opacity-60" : ""}`}>
+      <div className={`inline-flex flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:flex max-lg:w-full max-lg:[&>*]:flex-auto ${pendiente ? "opacity-60" : ""}`}>
         {ESTADOS_TABLERO.map((e) => (
           <button
             key={e}
             type="button"
             disabled={pendiente}
             onClick={() => cambiar(e)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${e === estado ? "bg-tinta text-superficie" : "text-gris hover:bg-tinta/[0.05] hover:text-tinta"}`}
+            className={`rounded-lg px-3 py-1.5 max-lg:min-h-10 text-xs font-semibold transition ${e === estado ? "bg-tinta text-superficie" : "text-gris hover:bg-tinta/[0.05] hover:text-tinta"}`}
           >
             {ETIQUETA_ESTADO[e]}
           </button>
@@ -69,7 +69,7 @@ export function AsignarConductor({ id, conductor, faena }: { id: string; conduct
 
   return (
     <>
-      <button onClick={() => { setError(null); setAbierta(true); }} className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian">
+      <button onClick={() => { setError(null); setAbierta(true); }} className="inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian">
         <IconSteeringWheel size={16} /> {conductor ? "Cambiar conductor" : "Asignar conductor"}
       </button>
       <VentanaModal abierta={abierta} alCerrar={() => setAbierta(false)} titulo={conductor ? "Cambiar conductor" : "Asignar conductor"} descripcion="La asignación anterior se cierra hoy y queda en el historial. Déjalo vacío para liberar el vehículo.">
@@ -83,8 +83,8 @@ export function AsignarConductor({ id, conductor, faena }: { id: string; conduct
             </Campo>
           </div>
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setAbierta(false)} className="rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
+          <div className="flex justify-end gap-2 max-lg:[&>*]:flex-1">
+            <button type="button" onClick={() => setAbierta(false)} className="max-lg:min-h-11 rounded-lg border border-borde px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-tinta">
               Cancelar
             </button>
             <BotonGuardar pendiente={pendiente}>Guardar</BotonGuardar>
@@ -122,7 +122,7 @@ export function RegistrarLectura({ id, unidad, ultima }: { id: string; unidad: "
           <span className="mb-1 block text-xs font-semibold text-gris">Fecha</span>
           <input name="fecha" type="date" defaultValue={hoy} className={CAMPO} />
         </label>
-        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-azul px-4 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
+        <button type="submit" disabled={pendiente} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-azul px-4 max-lg:w-full text-xs font-bold uppercase tracking-wide text-white transition hover:bg-azul-suave disabled:opacity-60">
           <IconGauge size={16} /> {pendiente ? "Guardando…" : "Registrar"}
         </button>
       </div>
@@ -145,7 +145,7 @@ export function DarDeBaja({ id }: { id: string }) {
           else alert(r.error);
         });
       }}
-      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+      className="inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
     >
       <IconArchive size={16} /> Dar de baja
     </button>

@@ -13,7 +13,7 @@ import {
   unidadLegible,
   type ItemCatalogo,
 } from "@/lib/valorizacion-historica-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import FiltrosUrl from "@/components/valorizacion-historica/FiltrosUrl";
 import Resaltar from "@/components/valorizacion-historica/Resaltar";
 import { ChipCategoria, CifraBanda, Orden, Paginacion, SinRegistro, conParametros } from "@/components/valorizacion-historica/Piezas";
@@ -56,14 +56,14 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-5">
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 sm:px-8">
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
               <span className="h-px w-6 bg-naranjo" /> Base de valorización
             </span>
             <p className="texto-banda mt-3 font-condensed text-4xl font-bold leading-none tabular-nums sm:text-5xl">{n(items.length)} ítems</p>
-            <p className="texto-banda-65 mt-2 max-w-2xl text-sm">
+            <p className="texto-banda-65 mt-2 max-w-2xl text-sm max-lg:hidden">
               Cada ítem agrupa sus compras por glosa. Para valorizar usa el <strong className="texto-banda">último costo</strong> (criterio de reposición) o el{" "}
               <strong className="texto-banda">costo promedio ponderado</strong> (criterio contable). Netos sin IVA y después de descuentos.
             </p>
@@ -75,7 +75,7 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-lg:flex-nowrap max-lg:items-start">
         <div className="min-w-0 flex-1">
           <FiltrosUrl
             placeholder="Buscar ítem, marca, modelo o proveedor…"
@@ -87,14 +87,32 @@ export default async function CatalogoPage({ searchParams }: { searchParams: Pro
         </div>
         <a
           href={conParametros("/api/valorizacion-historica/exportar", { q: sp.q, categoria: sp.categoria, tipo: sp.tipo }, { que: "catalogo" })}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50"
+          aria-label="Exportar CSV"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
         >
-          <IconDownload size={14} /> Exportar CSV
+          <IconDownload size={14} /> <span className="max-lg:hidden">Exportar CSV</span>
         </a>
       </div>
 
       <div>
-        <div className={`${TARJETA} overflow-hidden`}>
+        {/* Celular: una tarjeta por ítem que lleva a su ficha; a la derecha el monto, abajo cantidad y último costo. */}
+        <ul className={LISTA_MOVIL}>
+          {visibles.map((i) => (
+            <li key={i.clave}>
+              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(i.clave)}`} className={TARJETA_MOVIL}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta"><Resaltar texto={i.clave} q={sp.q} /></p>
+                  <span className="shrink-0 font-bold tabular-nums text-tinta">{montoCorto(i.monto)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gris">
+                  {cantidad(i.cantidad)} {unidadLegible(i.unidad)} · último {i.ultimoCosto === null ? "—" : monto(i.ultimoCosto)} · {fechaCorta(i.ultimaFecha)}
+                </p>
+              </Link>
+            </li>
+          ))}
+          {visibles.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>Ningún ítem calza con esa búsqueda.</li>}
+        </ul>
+        <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[62rem] text-sm">
               <thead>

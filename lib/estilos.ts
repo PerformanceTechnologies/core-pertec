@@ -117,3 +117,19 @@ export const EVENTO_ABRIR_MENU = "core:abrir-menu";
 
 /** Evento para abrir el buscador (Ctrl K) desde otro componente: la lupa de arriba y la hoja del rayo en el celular. */
 export const EVENTO_ABRIR_BUSCADOR = "core:abrir-buscador";
+
+/*
+ * Listas en el celular (diseño «A · Dock + Rayo»). Una tabla ancha no cabe en 390 px: debajo de lg
+ * cada fila se muestra como tarjeta y la tabla queda solo para pantallas grandes. Así el escritorio
+ * no cambia y el celular no tiene que desplazarse de lado. Patrón (ver finanzas/(gestion)/ventas):
+ *
+ *   <ul className={LISTA_MOVIL}> <li className={TARJETA_MOVIL}>…</li> </ul>
+ *   <div className={`${TABLA_ESCRITORIO} …lo que ya tenía el contenedor`}> <table>…</table> </div>
+ *
+ * En la tarjeta: arriba el nombre (izquierda) y el monto o estado (derecha); abajo una línea gris
+ * con el detalle; y si hay acciones, UNA a la vista y el resto en «⋯» (components/fin/MasAcciones).
+ */
+export const LISTA_MOVIL = "space-y-2.5 lg:hidden";
+export const TARJETA_MOVIL = "block rounded-xl border border-borde bg-superficie p-3.5";
+/** Se le suma a la clase del contenedor de la tabla: la esconde debajo de lg. */
+export const TABLA_ESCRITORIO = "max-lg:hidden";

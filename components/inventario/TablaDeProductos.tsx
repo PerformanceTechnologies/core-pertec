@@ -14,7 +14,7 @@ import {
   formatearCantidad,
   formatearMonto,
 } from "@/lib/inventario-modelo";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import type { ProductoConStock } from "@/lib/inventario";
 
 /** Productos por página. */
@@ -36,7 +36,7 @@ function Encabezado({ col, children, derecha = false, title, orden, ordenarPor }
   );
 }
 
-const SELECT = "min-h-8 rounded-lg border border-borde bg-superficie px-2.5 text-xs text-tinta focus:border-naranjo/50 focus:outline-none";
+const SELECT = "min-h-8 max-lg:min-h-11 max-lg:flex-1 rounded-lg border border-borde bg-superficie px-2.5 text-xs text-tinta focus:border-naranjo/50 focus:outline-none";
 
 /**
  * La lista de Productos con una línea de filtros arriba: buscar (nombre, SKU o marca), categoría,
@@ -133,14 +133,14 @@ export default function TablaDeProductos({
             {hayFiltros ? `${visibles.length} de ${productos.length}` : productos.length} {productos.length === 1 ? "producto" : "productos"}
           </span>
           <div className="ml-auto flex items-center gap-2">
-            <Link href="/inventario/productos/archivados" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gris transition hover:bg-tinta/[0.04] hover:text-tinta">
+            <Link href="/inventario/productos/archivados" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 max-lg:min-h-11 text-xs font-semibold text-gris transition hover:bg-tinta/[0.04] hover:text-tinta">
               <IconArchive size={14} /> Archivados{archivados > 0 ? ` (${archivados})` : ""}
             </Link>
             {nuevo}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 px-3.5 py-2">
-          <label className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+          <label className="relative min-w-[12rem] flex-1 max-lg:basis-full sm:max-w-xs">
             <span className="sr-only">Buscar productos</span>
             <IconSearch size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gris" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, SKU o marca…" className={`${SELECT} w-full pl-8`} />
@@ -165,7 +165,7 @@ export default function TablaDeProductos({
             type="button"
             aria-pressed={arriendo === "arrendado"}
             onClick={() => setArriendo(arriendo === "arrendado" ? "" : "arrendado")}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${arriendo === "arrendado" ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300" : "border-borde text-gris hover:border-amber-500/50 hover:text-tinta"}`}
+            className={`inline-flex h-8 max-lg:h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${arriendo === "arrendado" ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300" : "border-borde text-gris hover:border-amber-500/50 hover:text-tinta"}`}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
             Arrendados ({Object.keys(arrendados).length})
@@ -183,7 +183,7 @@ export default function TablaDeProductos({
               </select>
             </>
           ) : (
-            <button type="button" onClick={() => setMasFiltros(true)} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-gris transition hover:bg-tinta/[0.04] hover:text-tinta">
+            <button type="button" onClick={() => setMasFiltros(true)} className="rounded-lg px-2 py-1.5 max-lg:min-h-11 text-xs font-semibold text-gris transition hover:bg-tinta/[0.04] hover:text-tinta">
               Más filtros
             </button>
           )}
@@ -198,8 +198,40 @@ export default function TablaDeProductos({
       {visibles.length === 0 ? (
         <div className={`${TARJETA} p-8 text-center text-sm text-gris`}>Ningún producto coincide con los filtros.</div>
       ) : (
-        <div className={`${TARJETA} overflow-hidden`}>
-          <div className="overflow-x-auto">
+        <div className={`${TARJETA} overflow-hidden max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none`}>
+          {/* Celular: una tarjeta por producto; la tarjeta entera abre la ficha. */}
+          <ul className={LISTA_MOVIL}>
+            {enPagina.map((p) => {
+              const cat = p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null;
+              return (
+                <li key={p.id}>
+                  <Link href={`/inventario/productos/${p.id}`} className={`${TARJETA_MOVIL} flex items-start gap-3`}>
+                    <FichaProducto chica nombre={p.nombre} categoria={cat} foto={miniaturas[p.id]} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</span>
+                        <span className={`shrink-0 font-bold tabular-nums ${p.tipo !== "servicio" && p.aMano <= 0 ? "text-gris" : "text-tinta"}`}>
+                          {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-gris">
+                        {p.sku ?? "sin SKU"}{cat ? ` · ${cat}` : ""}
+                        {p.tipo !== "servicio" ? ` · disp. ${formatearCantidad(p.disponible)}` : ""}
+                      </span>
+                      {(p.estadoOperativo === "no_operativo" || arrendados[p.id] !== undefined) && (
+                        <span className="mt-1 flex flex-wrap items-center gap-1">
+                          {p.estadoOperativo === "no_operativo" && <ChipEstadoOperativo estado={p.estadoOperativo} />}
+                          {arrendados[p.id] !== undefined && <ChipArrendado lineas={arrendados[p.id].split("\n")} />}
+                        </span>
+                      )}
+                      <Avisos producto={p} />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris">
@@ -266,18 +298,18 @@ export default function TablaDeProductos({
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-borde px-3.5 py-2 text-xs text-gris">
+          <div className="flex items-center justify-between gap-3 border-t border-borde px-3.5 py-2 text-xs text-gris max-lg:mt-2 max-lg:border-0 max-lg:px-0">
             <span>
               Mostrando <b className="text-tinta">{pag * POR_PAGINA + 1}–{Math.min((pag + 1) * POR_PAGINA, ordenados.length)}</b> de <b className="text-tinta">{ordenados.length}</b> {ordenados.length === 1 ? "producto" : "productos"}
               {hayFiltros ? <> · {productos.length} en total</> : null}
             </span>
             {paginas > 1 && (
               <span className="flex items-center gap-1">
-                <button type="button" onClick={() => setPagina(pag - 1)} disabled={pag === 0} className="inline-grid h-8 w-8 place-items-center rounded-lg transition hover:bg-tinta/[0.05] disabled:opacity-30" aria-label="Página anterior">
+                <button type="button" onClick={() => setPagina(pag - 1)} disabled={pag === 0} className="inline-grid h-8 w-8 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg transition hover:bg-tinta/[0.05] disabled:opacity-30" aria-label="Página anterior">
                   <IconChevronLeft size={16} />
                 </button>
                 <span className="px-1 font-semibold text-tinta">Página {pag + 1} de {paginas}</span>
-                <button type="button" onClick={() => setPagina(pag + 1)} disabled={pag >= paginas - 1} className="inline-grid h-8 w-8 place-items-center rounded-lg transition hover:bg-tinta/[0.05] disabled:opacity-30" aria-label="Página siguiente">
+                <button type="button" onClick={() => setPagina(pag + 1)} disabled={pag >= paginas - 1} className="inline-grid h-8 w-8 max-lg:h-11 max-lg:w-11 place-items-center rounded-lg transition hover:bg-tinta/[0.05] disabled:opacity-30" aria-label="Página siguiente">
                   <IconChevronRight size={16} />
                 </button>
               </span>

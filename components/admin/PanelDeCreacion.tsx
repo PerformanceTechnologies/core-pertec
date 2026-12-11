@@ -22,7 +22,7 @@ export default function PanelDeCreacion({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-tinta">{titulo}</span>
-          <span className="block text-xs text-tinta/60">{ayuda}</span>
+          <span className="block text-xs text-tinta/60 max-lg:hidden">{ayuda}</span>
         </span>
         <IconChevronRight
           size={18}
@@ -31,7 +31,7 @@ export default function PanelDeCreacion({
           className="shrink-0 text-tinta/40 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
         />
       </summary>
-      <div className="border-t border-borde p-5 sm:p-6">{children}</div>
+      <div className="border-t border-borde p-5 max-lg:p-4 sm:p-6">{children}</div>
     </details>
   );
 }

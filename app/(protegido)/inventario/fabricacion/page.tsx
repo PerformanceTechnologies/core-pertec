@@ -6,7 +6,7 @@ import { ChipEstadoFabricacion } from "@/components/inventario/VisualFabricacion
 import { contarFabricacionesArchivadas, fabricacionDisponible, listarFabricaciones, MIGRACION_FABRICACION } from "@/lib/fabricacion";
 import { formatearMontoFino, formatearPct } from "@/lib/fabricacion-modelo";
 import { listarUnidades } from "@/lib/inventario";
-import { TARJETA } from "@/lib/estilos";
+import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
         ) : (
           <div className="space-y-3">
             <Pistas items={["Crea el producto", "Carga cada ítem de costo", "Descarga el PDF con el costo"]} />
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-lg:[&>a]:flex-1 max-lg:[&>a]:justify-center">
               <FormularioFabricacion unidades={unidades} />
               <Link href="/inventario/fabricacion?ver=archivadas" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-4 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50">
                 <IconArchive size={16} /> Archivados{cuentaArchivadas > 0 ? ` (${cuentaArchivadas})` : ""}
@@ -59,7 +59,7 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
       ) : (
         <>
           {/* Tabla: tablet y escritorio */}
-          <div className={`${TARJETA} hidden overflow-hidden md:block`}>
+          <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -100,10 +100,10 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
           </div>
 
           {/* Tarjetas: celular */}
-          <ul className="space-y-2.5 md:hidden">
+          <ul className={LISTA_MOVIL}>
             {visibles.map((f) => (
               <li key={f.id}>
-                <Link href={`/inventario/fabricacion/${f.id}`} className={`${TARJETA} block p-4 transition active:bg-tinta/[0.02]`}>
+                <Link href={`/inventario/fabricacion/${f.id}`} className={`${TARJETA_MOVIL} transition active:bg-tinta/[0.02]`}>
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-snug text-tinta">{f.nombre}</p>

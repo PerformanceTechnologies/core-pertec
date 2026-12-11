@@ -45,7 +45,7 @@ export default function ParametrosTab({
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_.8fr] lg:items-start">
       <div className="flex flex-col gap-4">
-        <div className="rounded-xl border border-borde bg-white p-5">
+        <div className="rounded-xl border border-borde bg-white p-5 max-lg:p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-tinta/50">
             Identificación del proyecto
           </div>
@@ -57,7 +57,7 @@ export default function ParametrosTab({
                 required
                 defaultValue={cotizacion.nombre}
                 disabled={disabled}
-                className="mt-1 h-9 w-full rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
+                className="mt-1 h-9 w-full max-lg:h-11 rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
               />
             </div>
             <div>
@@ -66,7 +66,7 @@ export default function ParametrosTab({
                 name="empresa"
                 defaultValue={cotizacion.empresa}
                 disabled={disabled}
-                className="mt-1 h-9 w-full rounded-md border border-borde bg-white px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
+                className="mt-1 h-9 w-full max-lg:h-11 rounded-md border border-borde bg-white px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
               >
                 {EMPRESAS.map((e) => (
                   <option key={e} value={e}>
@@ -85,7 +85,7 @@ export default function ParametrosTab({
                 name="faena"
                 defaultValue={cotizacion.faena ?? ""}
                 disabled={disabled}
-                className="mt-1 h-9 w-full rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
+                className="mt-1 h-9 w-full max-lg:h-11 rounded-md border border-borde px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
               />
             </div>
             <div>
@@ -94,7 +94,7 @@ export default function ParametrosTab({
                 name="tipoServicio"
                 defaultValue={cotizacion.tipoServicio}
                 disabled={disabled}
-                className="mt-1 h-9 w-full rounded-md border border-borde bg-white px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
+                className="mt-1 h-9 w-full max-lg:h-11 rounded-md border border-borde bg-white px-2 text-sm outline-none focus:border-naranjo/50 disabled:bg-crema"
               >
                 <option value="spot">SPOT</option>
                 <option value="contrato_permanente">Contrato permanente</option>
@@ -104,7 +104,7 @@ export default function ParametrosTab({
               <div className="sm:col-span-2">
                 <BotonEnviar
                   cargando="Guardando..."
-                  className="rounded-md bg-naranjo px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave"
+                  className="rounded-md bg-naranjo px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-naranjo-suave max-lg:min-h-11 max-lg:w-full"
                 >
                   Guardar identificación
                 </BotonEnviar>
@@ -113,7 +113,7 @@ export default function ParametrosTab({
           </form>
         </div>
 
-        <div className="rounded-xl border border-borde bg-white p-5">
+        <div className="rounded-xl border border-borde bg-white p-5 max-lg:p-4">
           <div className="flex items-baseline gap-2">
             <div className="text-xs font-semibold uppercase tracking-wide text-tinta/50">
               Parámetros del motor SPOT
@@ -139,8 +139,8 @@ export default function ParametrosTab({
         </div>
       </div>
 
-      <div className="rounded-xl border border-borde bg-crema/40 p-5">
-        <div className="flex items-center gap-2">
+      <div className="rounded-xl border border-borde bg-crema/40 p-5 max-lg:p-4">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="text-xs font-semibold uppercase tracking-wide text-tinta/50">
             Set de parámetros legales
           </div>
@@ -148,7 +148,7 @@ export default function ParametrosTab({
             Vigente · {fechaCl(P.vigenteDesde)}
           </span>
         </div>
-        <div className="mt-2 text-xs text-tinta/50">
+        <div className="mt-2 text-xs text-tinta/50 max-lg:hidden">
           Congelado al crear esta cotización — se administra en «Parámetros legales» (solo admin).
         </div>
         <div className="mt-3 divide-y divide-borde">

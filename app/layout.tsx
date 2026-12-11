@@ -17,6 +17,8 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   title: "Core | PERTEC",
   description: "Panel interno de administración de aplicaciones — Performance Technologies.",
+  // Instalado en el iPhone («Agregar a inicio»): abre como app, con la barra de estado sobre el fondo.
+  appleWebApp: { capable: true, title: "Core", statusBarStyle: "default" },
 };
 
 // «cover»: la página usa toda la pantalla del iPhone y los márgenes seguros (env(safe-area-inset-*))
@@ -25,6 +27,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // El color de la barra del navegador / de estado en el celular: el fondo crema (y tinta en oscuro).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#171411" },
+  ],
 };
 
 export default function RootLayout({

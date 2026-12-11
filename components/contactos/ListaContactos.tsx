@@ -11,6 +11,7 @@ import {
   type Contacto,
   type FiltroContactos,
 } from "@/lib/contactos-modelo";
+import { LISTA_MOVIL, TARJETA_MOVIL } from "@/lib/estilos";
 
 const FILTROS: FiltroContactos[] = ["todos", "clientes", "proveedores", "por_completar", "archivados"];
 
@@ -79,12 +80,13 @@ export default function ListaContactos({
           <IconSearch size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
           <input name="q" defaultValue={q ?? ""} placeholder="RUT, razón social, giro o comuna…" className={`${CAMPO_C} rounded-full pl-9`} aria-label="Buscar contactos" />
         </form>
-        <div className="flex flex-wrap gap-1.5">
+        {/* En el celular, los filtros en una sola fila que se desliza. */}
+        <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:[scrollbar-width:none]">
           {FILTROS.map((f) => (
             <Link
               key={f}
               href={url(f)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filtro === f ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition max-lg:py-2 ${filtro === f ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
             >
               {ETIQUETA_FILTRO[f]} <span className="opacity-60">{todos.filter((c) => pasaFiltro(c, f)).length}</span>
             </Link>
@@ -102,7 +104,28 @@ export default function ListaContactos({
             : "Ningún contacto coincide con la búsqueda."}
         </div>
       ) : (
-        <div className={`${HOJA} overflow-hidden`}>
+        <>
+        {/* Celular: una tarjeta por contacto; toda la tarjeta abre la ficha. */}
+        <ul className={LISTA_MOVIL}>
+          {contactos.map((c) => (
+            <li key={c.id} className={c.activo ? "" : "opacity-60"}>
+              <Link href={`/finanzas/contactos/${c.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3 active:bg-tinta/[0.03]`}>
+                <Avatar nombre={c.razonSocial} tipo={c.tipoPersona} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 truncate font-semibold text-tinta">{c.razonSocial}</span>
+                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${faltantesParaFacturar(c).some((f) => f.bloquea) ? "bg-amber-400" : "bg-emerald-500"}`} title={faltantesParaFacturar(c).some((f) => f.bloquea) ? "Faltan datos para facturar" : "Listo para facturar"} />
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-gris">
+                    {[c.rut, c.esCliente && c.esProveedor ? "cliente y proveedor" : c.esCliente ? "cliente" : c.esProveedor ? "proveedor" : null, c.comuna].filter(Boolean).join(" · ") || "Sin datos"}
+                  </span>
+                </span>
+                <IconChevronRight size={18} className="shrink-0 text-gris-suave" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className={`${HOJA} overflow-hidden max-lg:hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -151,6 +174,7 @@ export default function ListaContactos({
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   );

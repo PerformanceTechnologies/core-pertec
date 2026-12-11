@@ -22,6 +22,12 @@ import {
 import { ETIQUETAS, type EstadoRequisito } from "@/lib/contratos/contratos-estado";
 import type { EstadoDeArchivo } from "@/lib/contratos/documento-estado";
 import { usePuede } from "./PermisosDelUsuario";
+import MasAcciones from "@/components/fin/MasAcciones";
+import { TABLA_ESCRITORIO } from "@/lib/estilos";
+
+/** Una opción dentro de «⋯» en el celular. */
+const OPCION_MOVIL =
+  "flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-tinta transition hover:bg-tinta/[0.05] disabled:opacity-60";
 
 export interface ElementoDeLista {
   id: string;
@@ -139,7 +145,99 @@ export default function ExploradorDeArchivos({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      {/* Celular: una fila cómoda al dedo por archivo. Tocar el nombre lo abre; el resto, en «⋯». */}
+      <ul className="divide-y divide-borde lg:hidden">
+        {elementos.map((elemento) => {
+          const autor = elemento.subidoPor ?? elemento.modificadoPor;
+          return (
+            <li key={elemento.id} className="px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                {elemento.esCarpeta ? (
+                  <Link
+                    href={elemento.href!}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 font-semibold text-tinta"
+                  >
+                    <IconFolder size={18} className="shrink-0 text-cian" />
+                    <span className="min-w-0 line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]">{elemento.nombre}</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void abrir(elemento)}
+                    disabled={cargando === elemento.id}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    {cargando === elemento.id ? (
+                      <RuedaCarga className="h-[18px] w-[18px] shrink-0 text-cian" />
+                    ) : (
+                      <IconFile size={18} className="shrink-0 text-gris-suave" />
+                    )}
+                    <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-snug text-tinta [overflow-wrap:anywhere]">
+                      {elemento.nombre}
+                    </span>
+                  </button>
+                )}
+                {elemento.estado && <Insignia estado={elemento.estado} />}
+                {/* Subir a una carpeta queda a la vista: abre su propia ventana. */}
+                {elemento.esCarpeta && subida && (
+                  <span className="shrink-0">
+                    <SubidaEnLinea
+                      seccion={seccion}
+                      nombre={elemento.nombre}
+                      ruta={elemento.ruta}
+                      itemId={elemento.id}
+                      prepararSubida={subida.prepararSubida}
+                      registrarSubida={subida.registrarSubida}
+                      refrescar={subida.refrescar}
+                    />
+                  </span>
+                )}
+                <MasAcciones>
+                  <a href={elemento.webUrl} target="_blank" rel="noreferrer" className={OPCION_MOVIL}>
+                    <IconExternalLink size={16} className="text-gris" /> Abrir en SharePoint
+                  </a>
+                  {!elemento.esCarpeta && !soloLectura && puedeEditar && (
+                    <button
+                      type="button"
+                      onClick={() => eliminar(elemento)}
+                      disabled={borrando}
+                      className={`${OPCION_MOVIL} text-red-600`}
+                    >
+                      {borrando ? <RuedaCarga className="h-4 w-4" /> : <IconTrash size={16} />} Eliminar
+                    </button>
+                  )}
+                </MasAcciones>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-7">
+                {elemento.estadoDeArchivo && (
+                  <SelectorDeEstadoDeArchivo
+                    key={`${elemento.id}-${elemento.estadoDeArchivo}`}
+                    seccion={seccion}
+                    itemId={elemento.id}
+                    ruta={elemento.ruta}
+                    estadoInicial={elemento.estadoDeArchivo}
+                    cambiadoPor={elemento.estadoDeArchivoPor}
+                  />
+                )}
+                <p className="min-w-0 truncate text-xs text-gris">
+                  {[elemento.detalle, elemento.modificado, autor].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              {elemento.comentario && (
+                <p className="mt-1 flex items-start gap-1.5 pl-7 text-[11px] leading-relaxed text-gris">
+                  <IconMessage size={13} className="mt-px shrink-0 text-cian" />
+                  <span>
+                    {elemento.comentario}
+                    {elemento.comentarioAutor && <span className="text-gris-suave"> — {elemento.comentarioAutor}</span>}
+                  </span>
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
         {/* table-fixed + una primera columna con max-w-0.
             Sin esto, la columna del nombre crece con el nombre más largo —y acá
             son larguísimos: "8.- Comprobante de recepción entrega reglamento

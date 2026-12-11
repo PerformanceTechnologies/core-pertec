@@ -36,7 +36,7 @@ export default async function NuevaOperacionPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-5">
-      <Link href="/inventario/operaciones" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/inventario/operaciones" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a operaciones
       </Link>
 
