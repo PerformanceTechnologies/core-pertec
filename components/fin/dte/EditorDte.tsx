@@ -166,7 +166,7 @@ export default function EditorDte({
     <div className="space-y-3 pb-24 lg:pb-20">
       {ambiente === "certificacion" && (
         <p className="flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/[0.06] px-3 py-2 text-sm text-violet-800 dark:text-violet-200">
-          <IconFlask size={17} className="mt-px shrink-0" /> <span><strong>Ambiente de pruebas.</strong> Lo que emitas aquí no tiene valor tributario y no se mezcla con ventas, saldos ni contabilidad.</span>
+          <IconFlask size={17} className="mt-px shrink-0" /> <span><strong>Ambiente de pruebas.</strong> <span className="lg:hidden">Sin valor tributario.</span><span className="max-lg:hidden">Lo que emitas aquí no tiene valor tributario y no se mezcla con ventas, saldos ni contabilidad.</span></span>
         </p>
       )}
       {contexto && <p className="rounded-xl border border-naranjo/30 bg-naranjo/[0.06] px-3 py-2 text-sm text-tinta/80">Nace de: <span className="font-semibold text-tinta">{contexto}</span></p>}
@@ -185,7 +185,7 @@ export default function EditorDte({
                 aria-checked={activo}
                 disabled={tipoFijo && !activo}
                 onClick={() => cambiarTipo(x)}
-                className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${activo ? "bg-superficie text-tinta shadow-sm" : "text-gris hover:text-tinta"}`}
+                className={`inline-flex min-h-9 max-lg:min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${activo ? "bg-superficie text-tinta shadow-sm" : "text-gris hover:text-tinta"}`}
               >
                 <Icono size={16} stroke={1.75} className={activo ? "text-naranjo" : ""} />
                 {NOMBRE_DTE[x].replace(" electrónica", "")}
@@ -229,7 +229,7 @@ export default function EditorDte({
                 {doc.receptor.giro || <span className="text-alerta">sin giro</span>} · {doc.receptor.direccion || <span className="text-alerta">sin dirección</span>}{doc.receptor.comuna ? `, ${doc.receptor.comuna}` : ""}
               </p>
             ) : (
-              <p className="mt-1 text-[11px] text-gris">Los datos tributarios salen de Contactos (no se escriben aquí).</p>
+              <p className="mt-1 text-[11px] text-gris max-lg:hidden">Los datos tributarios salen de Contactos (no se escriben aquí).</p>
             )}
             {cliente && cliente.faltantes.length > 0 && (
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-500/40 bg-amber-500/[0.08] px-2.5 py-1.5 text-xs text-tinta/80">
@@ -238,7 +238,7 @@ export default function EditorDte({
                 <Link href={`/finanzas/contactos/${cliente.id}`} target="_blank" className="font-semibold text-naranjo hover:underline">Completar en Contactos</Link>
               </p>
             )}
-            {cliente && !cliente.correoDte && <p className="mt-1 text-[11px] text-aviso">Sin correo de intercambio DTE: el SII igual le llega, pero no recibirá la copia por correo.</p>}
+            {cliente && !cliente.correoDte && <p className="mt-1 text-[11px] text-aviso max-lg:hidden">Sin correo de intercambio DTE: el SII igual le llega, pero no recibirá la copia por correo.</p>}
           </div>
 
           <Et t="Fecha de emisión" className="lg:col-span-2">
@@ -260,7 +260,7 @@ export default function EditorDte({
               <select value={doc.indTraslado ?? ""} onChange={(e) => set("indTraslado", Number(e.target.value))} className={`${CAMPO_C} ${conProblema("indTraslado") ? ROJO : ""}`}>
                 {IND_TRASLADO.map((x) => <option key={x.codigo} value={x.codigo}>{x.codigo} · {x.texto}</option>)}
               </select>
-              <span className="mt-1 block text-[11px] text-gris-suave">{IND_TRASLADO.find((x) => x.codigo === doc.indTraslado)?.ayuda}</span>
+              <span className="mt-1 block text-[11px] text-gris-suave max-lg:hidden">{IND_TRASLADO.find((x) => x.codigo === doc.indTraslado)?.ayuda}</span>
             </Et>
           )}
 
@@ -362,10 +362,10 @@ export default function EditorDte({
           })}
         </ul>
         <div className="mt-2.5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setDoc((d) => ({ ...d, lineas: [...d.lineas, lineaVacia()] }))} className={`${BOTON_SEC} max-lg:min-h-11`}><IconPlus size={14} /> Agregar línea</button>
+          <div className="flex flex-wrap items-center gap-3 max-lg:w-full">
+            <button type="button" onClick={() => setDoc((d) => ({ ...d, lineas: [...d.lineas, lineaVacia()] }))} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:w-full`}><IconPlus size={14} /> Agregar línea</button>
             {t !== 34 && t !== 52 && (
-              <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-tinta/70">Descuento global % (sobre lo afecto)
+              <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-tinta/70"><span className="lg:hidden">Descuento global %</span><span className="max-lg:hidden">Descuento global % (sobre lo afecto)</span>
                 <input value={doc.descuentoGlobalPct} onChange={(e) => set("descuentoGlobalPct", Number(e.target.value.replace(",", ".")) || 0)} inputMode="decimal" className={`${CAMPO_C.replace("w-full ", "")} w-20 text-right`} />
               </label>
             )}
@@ -416,7 +416,7 @@ export default function EditorDte({
                       <label className="col-span-2 block lg:col-span-3"><span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-gris">Razón (sale impresa)</span>
                         <input value={r.razon ?? ""} onChange={(e) => setRef(i, { razon: e.target.value || null })} maxLength={90} placeholder="Razón (sale impresa)" className={CAMPO_C} />
                       </label>
-                      {r.codRef && <p className="col-span-2 text-[11px] text-gris lg:col-span-4">{COD_REF.find((x) => x.codigo === r.codRef)?.ayuda}</p>}
+                      {r.codRef && <p className="col-span-2 text-[11px] text-gris max-lg:hidden lg:col-span-4">{COD_REF.find((x) => x.codigo === r.codRef)?.ayuda}</p>}
                     </>
                   )}
                 </li>
@@ -424,7 +424,7 @@ export default function EditorDte({
             </ul>
           </>
         )}
-        <button type="button" onClick={() => setDoc((d) => ({ ...d, referencias: [...d.referencias, refVacia(hoy)] }))} className={`${BOTON_SEC} ${doc.referencias.length ? "mt-2.5" : ""}`}><IconPlus size={14} /> Agregar referencia</button>
+        <button type="button" onClick={() => setDoc((d) => ({ ...d, referencias: [...d.referencias, refVacia(hoy)] }))} className={`${BOTON_SEC} max-lg:w-full ${doc.referencias.length ? "mt-2.5" : ""}`}><IconPlus size={14} /> Agregar referencia</button>
 
         <Et t="Observaciones (salen en el documento, máx. 100)" className="mt-3">
           <input value={doc.observaciones ?? ""} maxLength={100} onChange={(e) => set("observaciones", e.target.value || null)} className={CAMPO_C} placeholder="Ej.: Transferir a cuenta corriente…" />
@@ -460,7 +460,7 @@ export default function EditorDte({
 
 /** Campos algo más bajos que los del resto del módulo, como en la solicitud de compra (EditorSolicitud). */
 const CAMPO_C =
-  "min-h-9 w-full rounded-lg border border-transparent bg-tinta/[0.05] px-2.5 py-1.5 text-sm text-tinta placeholder:text-gris-suave transition hover:bg-tinta/[0.07] focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15 disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-9 max-lg:min-h-11 max-lg:text-base w-full rounded-lg border border-transparent bg-tinta/[0.05] px-2.5 py-1.5 text-sm text-tinta placeholder:text-gris-suave transition hover:bg-tinta/[0.07] focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15 disabled:cursor-not-allowed disabled:opacity-50";
 const LBL = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-gris lg:hidden";
 /** Columnas de cada línea en pantalla ancha: el producto se lleva lo que sobra. En el celular cada línea es una tarjeta. */
 const COLUMNAS = "lg:grid-cols-[1.25rem_minmax(0,1fr)_4.75rem_4.25rem_7.5rem_4.25rem_3.75rem_7rem_2.25rem]";

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
+import HojaInferior from "@/components/HojaInferior";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil } from "@/components/movil/piezas";
+import { CabeceraDetalleMovil } from "../movil";
 import type { ResultadoBusquedaCompra } from "@/lib/facturas-historicas";
 
 function formatearMonto(valor: number | null): string {
@@ -26,6 +30,8 @@ export default function ModalFacturaCompra({
   archivo: ResultadoBusquedaCompra;
   onCerrar: () => void;
 }) {
+  // Celular: hoja desde abajo con el archivo en una pestaña nueva (un PDF embebido en el teléfono se ve a medias).
+  const movil = useEsMovil();
   useEffect(() => {
     const alPresionarTecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCerrar();
@@ -45,8 +51,24 @@ export default function ModalFacturaCompra({
   const esXml = archivo.nombre.toLowerCase().endsWith(".xml");
 
   return (
+    <>
+    {movil ? (
+      <HojaInferior abierta alCerrar={onCerrar} etiqueta={archivo.nombre}>
+        <div className="space-y-4 pb-2">
+          <CabeceraDetalleMovil
+            antetitulo={`${archivo.tipoDocumentoDetectado ?? "Documento"}${archivo.folio ? ` N° ${archivo.folio}` : ""}`}
+            titulo={archivo.razonSocialEmisor ?? archivo.nombre}
+            monto={formatearMonto(archivo.montoTotal)}
+          />
+          <DatosMovil filas={[["RUT", archivo.rutEmisor], ["Fecha", formatearFecha(archivo.fechaEmision)]]} />
+          <a href={urlPreview} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL}><IconFileTypePdf size={18} /> Ver documento</a>
+          {esXml && <a href={`${urlPreview}&descargar=1&nombre=${encodeURIComponent(archivo.nombre)}`} className={BOTON_MOVIL_SEC}><IconDownload size={18} /> Descargar XML</a>}
+          {archivo.webUrl && <a href={archivo.webUrl} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL_SEC}>Abrir en SharePoint</a>}
+        </div>
+      </HojaInferior>
+    ) : (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden"
       onClick={onCerrar}
     >
       <div
@@ -107,5 +129,7 @@ export default function ModalFacturaCompra({
         )}
       </div>
     </div>
+    )}
+    </>
   );
 }

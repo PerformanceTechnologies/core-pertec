@@ -78,7 +78,7 @@ function Seccion({ titulo, ayuda }: { titulo: string; ayuda?: string }) {
   return (
     <div className="col-span-2 mt-4 flex items-baseline gap-2 first:mt-0 sm:col-span-6">
       <h3 className="text-[13px] font-bold text-tinta">{titulo}</h3>
-      {ayuda && <span className="truncate text-[11px] text-gris-suave">{ayuda}</span>}
+      {ayuda && <span className="truncate text-[11px] text-gris-suave max-lg:hidden">{ayuda}</span>}
     </div>
   );
 }
@@ -104,8 +104,11 @@ export default function FormularioContacto({
   abiertaExterna,
   alCerrar,
   alCrear,
+  claseBoton,
 }: {
   contacto?: Contacto;
+  /** Otra clase para el botón que abre el formulario (p. ej. a lo ancho en el celular). */
+  claseBoton?: string;
   /**
    * Modo embebido: lo abre otra pantalla (sin botón propio), viene con `precarga` y, al crear, avisa con `alCrear` en vez
    * de llevar a la ficha del contacto. Conviene montarlo solo cuando se necesita (una vez por apertura).
@@ -264,15 +267,15 @@ export default function FormularioContacto({
   return (
     <>
       {externo ? null : completar ? (
-        <button onClick={abrir} className={BOTON_SUAVE_C}>
+        <button onClick={abrir} className={claseBoton ?? BOTON_SUAVE_C}>
           <IconPencil size={16} /> Completar datos
         </button>
       ) : editar ? (
-        <button onClick={abrir} className={BOTON_SUAVE_C}>
+        <button onClick={abrir} className={claseBoton ?? BOTON_SUAVE_C}>
           <IconPencil size={16} /> Editar
         </button>
       ) : (
-        <button onClick={abrir} className={BOTON_C}>
+        <button onClick={abrir} className={claseBoton ?? BOTON_C}>
           <IconPlus size={16} /> Nuevo contacto
         </button>
       )}
@@ -284,6 +287,7 @@ export default function FormularioContacto({
         icono={<IconoTile Icono={editar ? IconUserEdit : IconUserPlus} tono="marca" />}
         variante="hoja"
         ancho="max-w-2xl"
+        completaEnMovil
       >
         <form action={enviar} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-6">
@@ -679,18 +683,18 @@ export default function FormularioContacto({
 
           {error && <p className="tono-alerta fondo-tono rounded-xl px-3 py-2 text-sm font-semibold">{error}</p>}
 
-          {/* ── Pie: qué falta para facturar y los botones ── */}
-          <div className="flex flex-wrap items-center gap-3 border-t border-borde/60 pt-3.5">
+          {/* ── Pie: qué falta para facturar y los botones. En el celular, «Guardar» queda fijo abajo, a lo ancho. ── */}
+          <div className="flex flex-wrap items-center gap-3 border-t border-borde/60 pt-3.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-5 max-lg:-mb-5 max-lg:bg-superficie max-lg:px-5 max-lg:pb-[max(env(safe-area-inset-bottom),14px)]">
             <span
               title={faltantes.map((f) => f.texto).join("\n") || undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${faltantes.length ? "tono-aviso fondo-tono" : "tono-ok fondo-tono"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold max-lg:hidden ${faltantes.length ? "tono-aviso fondo-tono" : "tono-ok fondo-tono"}`}
             >
               {faltantes.length ? <IconCircleDashed size={14} /> : <IconCircleCheck size={14} />}
               {faltantes.length ? `Para facturar: ${cumplidos} de ${totalRequisitos}` : "Listo para facturar"}
             </span>
             {/* En el celular, los botones a lo ancho y más altos. */}
-            <div className="ml-auto flex gap-2 max-lg:w-full max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">
-              <button type="button" onClick={() => setAbierta(false)} className={BOTON_SUAVE_C}>
+            <div className="ml-auto flex gap-2 max-lg:w-full max-lg:[&>*]:min-h-12 max-lg:[&>*]:flex-1 max-lg:[&>*]:text-[15px]">
+              <button type="button" onClick={() => setAbierta(false)} className={`${BOTON_SUAVE_C} max-lg:hidden`}>
                 Cancelar
               </button>
               <button type="submit" disabled={pendiente} aria-busy={pendiente} className={BOTON_C}>

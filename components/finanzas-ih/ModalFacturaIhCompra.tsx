@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
+import HojaInferior from "@/components/HojaInferior";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil } from "@/components/movil/piezas";
+import { CabeceraDetalleMovil } from "@/components/finanzas/movil";
 import type { FinanzasIhDocumentoFila } from "@/lib/finanzas-ih/finanzas-ih";
 import { nombreArchivoIh } from "@/lib/finanzas-ih/nombre-archivo";
 
@@ -39,6 +43,8 @@ export default function ModalFacturaIhCompra({
   documento: FinanzasIhDocumentoFila;
   onCerrar: () => void;
 }) {
+  // Celular: hoja desde abajo y el PDF en una pestaña nueva (embebido en el teléfono se ve a medias o se descarga).
+  const movil = useEsMovil();
   useEffect(() => {
     const alPresionarTecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCerrar();
@@ -58,6 +64,26 @@ export default function ModalFacturaIhCompra({
     : null;
 
   return (
+    <>
+    {movil ? (
+      <HojaInferior abierta alCerrar={onCerrar} etiqueta={`Documento folio ${documento.folio}`}>
+        <div className="space-y-4 pb-2">
+          <CabeceraDetalleMovil
+            antetitulo={`${ETIQUETAS_TIPO_DOCUMENTO[documento.tipo_documento] ?? documento.tipo_documento} N° ${documento.folio}`}
+            titulo={documento.razon_social_contraparte ?? documento.rut_contraparte}
+            monto={formatearMonto(documento.monto_total)}
+          />
+          <DatosMovil filas={[["RUT", documento.rut_contraparte], ["Fecha", formatearFecha(documento.fecha_emision)], ["Empresa", documento.empresa]]} />
+          {urlPreview ? (
+            <a href={urlPreview} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL}><IconFileTypePdf size={18} /> Ver PDF</a>
+          ) : (
+            <p className="text-center text-sm text-gris">Todavía no tiene el PDF respaldado.</p>
+          )}
+          {urlDescargaXml && <a href={urlDescargaXml} className={BOTON_MOVIL_SEC}><IconDownload size={18} /> Descargar XML</a>}
+          {documento.pdf_sharepoint_web_url && <a href={documento.pdf_sharepoint_web_url} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL_SEC}>Abrir en SharePoint</a>}
+        </div>
+      </HojaInferior>
+    ) : (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onCerrar}>
       <div
         className="flex h-[92vh] w-full max-w-5xl flex-col rounded-xl border border-borde bg-white shadow-xl"
@@ -139,5 +165,7 @@ export default function ModalFacturaIhCompra({
         )}
       </div>
     </div>
+    )}
+    </>
   );
 }

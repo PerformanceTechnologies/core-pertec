@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
+import HojaInferior from "@/components/HojaInferior";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
+import { CabeceraDetalleMovil } from "@/components/finanzas/movil";
 import type { FinanzasIhDocumentoFila } from "@/lib/finanzas-ih/finanzas-ih";
 import { nombreArchivoIh } from "@/lib/finanzas-ih/nombre-archivo";
 
@@ -45,6 +49,8 @@ export default function ModalFacturaIhVenta({
     return () => window.removeEventListener("keydown", alPresionarTecla);
   }, [onCerrar]);
 
+  // Celular: hoja desde abajo y el PDF en una pestaña nueva (embebido en el teléfono se ve a medias o se descarga).
+  const movil = useEsMovil();
   const datos = documento.datos;
   const [vista, setVista] = useState<"detalle" | "pdf">("detalle");
   const urlPreview = documento.pdf_sharepoint_item_id
@@ -58,6 +64,49 @@ export default function ModalFacturaIhVenta({
     : null;
 
   return (
+    <>
+    {movil ? (
+      <HojaInferior abierta alCerrar={onCerrar} etiqueta={`Documento folio ${documento.folio}`}>
+        <div className="space-y-4 pb-2">
+          <CabeceraDetalleMovil
+            antetitulo={`${ETIQUETAS_TIPO_DOCUMENTO[documento.tipo_documento] ?? documento.tipo_documento} N° ${documento.folio}`}
+            titulo={datos?.receptor.razonSocial ?? documento.razon_social_contraparte ?? documento.rut_contraparte}
+            monto={formatearMonto(documento.monto_total)}
+          />
+          <DatosMovil
+            filas={[
+              ["RUT", datos?.receptor.rut ?? documento.rut_contraparte],
+              ["Fecha", formatearFecha(documento.fecha_emision)],
+              ["Neto", formatearMonto(documento.monto_neto)],
+              ["IVA", formatearMonto(documento.monto_iva)],
+              ["Exento", documento.monto_exento ? formatearMonto(documento.monto_exento) : null],
+            ]}
+          />
+          {urlPreview && <a href={urlPreview} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL}><IconFileTypePdf size={18} /> Ver PDF</a>}
+          {datos && (
+            <PlegableMovil titulo="Ítems" resumen={`${datos.detalle.length}`}>
+              {datos.detalle.length === 0 ? (
+                <p className="text-center text-sm text-gris">Sin detalle de ítems.</p>
+              ) : (
+                <ul className="divide-y divide-borde text-sm">
+                  {datos.detalle.map((item, i) => (
+                    <li key={i} className="py-2 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 font-medium text-tinta">{item.nombre}</p>
+                        <span className="shrink-0 tabular-nums text-tinta">{formatearMonto(item.monto)}</span>
+                      </div>
+                      <p className="text-xs text-gris">{item.cantidad ?? "-"} × {formatearMonto(item.precioUnitario)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PlegableMovil>
+          )}
+          {urlDescargaXml && <a href={urlDescargaXml} className={BOTON_MOVIL_SEC}><IconDownload size={18} /> Descargar XML</a>}
+          {urlDescargaPdf && <a href={urlDescargaPdf} className={BOTON_MOVIL_SEC}><IconDownload size={18} /> Descargar PDF</a>}
+        </div>
+      </HojaInferior>
+    ) : (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onCerrar}>
       <div
         className={
@@ -249,5 +298,7 @@ export default function ModalFacturaIhVenta({
         )}
       </div>
     </div>
+    )}
+    </>
   );
 }

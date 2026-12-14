@@ -11,6 +11,8 @@ import { Chip, TD, TH } from "./piezas";
 import { BotonEnviarOc } from "./EnviarOc";
 import ResumenOc from "./ResumenOc";
 import { BOTON, BOTON_SEC, BotonAccion, ConVentana } from "./ui";
+import { ITEM_MENU } from "./estilos";
+import MasAcciones from "./MasAcciones";
 
 type Estado = "esperando" | "aceptada" | "rechazada" | "anulada";
 
@@ -21,6 +23,10 @@ const TONO: Record<Estado, string> = {
   rechazada: "bg-rose-500/12 text-alerta dark:text-rose-300",
   anulada: "bg-slate-500/10 text-slate-500",
 };
+
+/** En el celular el estado es una palabra con color. */
+const PALABRA: Record<Estado, [string, string]> = { esperando: ["Esperando", "text-info"], aceptada: ["Aceptada", "text-ok"], rechazada: ["Rechazada", "text-alerta"], anulada: ["Anulada", "text-gris"] };
+const FILTRO_CORTO: Record<string, string> = { pendientes: "Por resolver", aceptadas: "Aceptadas", anuladas: "Anuladas", todas: "Todas" };
 
 /** En qué punto va la OC que se mandó al proveedor. */
 function estadoDe(c: CompraVista): Estado {
@@ -64,7 +70,20 @@ export default function ListaRecepcion({
 
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label="Estado de la respuesta" className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1">
+      {/* Celular: chips en una fila. */}
+      <div role="tablist" aria-label="Estado de la respuesta" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+        {FILTROS.map((f) => {
+          const n = cuenta(f.clave);
+          const activo = filtro === f.clave;
+          return (
+            <button key={f.clave} type="button" role="tab" aria-selected={activo} onClick={() => setFiltro(f.clave)} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${activo ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}>
+              {FILTRO_CORTO[f.clave]}
+              {n > 0 && f.clave === "pendientes" ? <span className={`rounded-full px-1.5 text-[11px] ${activo ? "bg-crema/20" : "bg-naranjo text-white"}`}>{n}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      <div role="tablist" aria-label="Estado de la respuesta" className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:hidden">
         {FILTROS.map((f) => (
           <button
             key={f.clave}
@@ -83,29 +102,28 @@ export default function ListaRecepcion({
         <div className="rounded-xl border border-dashed border-borde px-4 py-10 text-center text-sm text-gris">
           <IconPackageImport size={26} stroke={1.5} className="mx-auto mb-2 text-gris-suave" />
           {vacio}
-          {compras.length === 0 && <p className="mx-auto mt-1 max-w-sm text-xs">Cuando envíes una OC al proveedor, aparece aquí para marcar si la aceptó o la rechazó.</p>}
+          {compras.length === 0 && <p className="mx-auto mt-1 max-w-sm text-xs max-lg:hidden">Cuando envíes una OC al proveedor, aparece aquí para marcar si la aceptó o la rechazó.</p>}
         </div>
       ) : (
         <>
-          {/* Celular: una tarjeta por OC. */}
-          <ul className="space-y-2 lg:hidden">
+          {/* Celular: quién y cuánto; la OC y la fecha en gris; el estado en una palabra; una acción y el resto en «⋯». */}
+          <ul className="space-y-2.5 lg:hidden">
             {vistas.map(({ c, e }) => (
-              <li key={c.id} className="rounded-2xl border border-borde bg-superficie p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-gris">{c.ocNumero ?? c.codigo} · {c.codigo}</p>
-                    <p className="font-semibold text-tinta [overflow-wrap:anywhere]">{c.descripcion}</p>
-                    <p className="text-xs text-gris">{c.proveedorNombre ?? "Sin proveedor"}</p>
+              <li key={c.id} className={`rounded-xl border border-borde bg-superficie ${e === "anulada" ? "opacity-55" : ""}`}>
+                <div className="p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate text-[15px] font-semibold text-tinta">{c.proveedorNombre ?? "Sin proveedor"}</p>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta">{totales[c.id]}</span>
                   </div>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-tinta">{totales[c.id]}</span>
+                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                    <span className={`shrink-0 font-semibold ${PALABRA[e][1]}`}>{PALABRA[e][0]}</span>
+                    <span aria-hidden>·</span>
+                    <span className="min-w-0 truncate">{c.ocNumero ?? c.codigo}{c.ocEnviadaFecha ? ` · ${fechaCl(c.ocEnviadaFecha)}` : ""}</span>
+                  </p>
+                  {(c.ocRespuestaObs || (e === "anulada" && c.motivo)) && <p className="mt-1 line-clamp-2 text-xs text-gris">«{c.ocRespuestaObs ?? c.motivo}»</p>}
                 </div>
-                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gris">
-                  <Chip texto={ETIQUETA[e]} tono={TONO[e]} />
-                  {c.ocEnviadaFecha && <span>Enviada el {fechaCl(c.ocEnviadaFecha)}{c.ocEnviadaA ? ` a ${c.ocEnviadaA}` : ""}</span>}
-                </p>
-                {(c.ocRespuestaObs || (e === "anulada" && c.motivo)) && <p className="mt-1 text-xs text-gris">«{c.ocRespuestaObs ?? c.motivo}»</p>}
-                <div className="mt-2.5 flex flex-wrap justify-end gap-1.5">
-                  <Acciones c={c} e={e} resumen={resumenes[c.id]} puede={puede} esAdmin={esAdmin} />
+                <div className="flex items-center justify-end gap-2 border-t border-borde px-3.5 py-2.5">
+                  <AccionesMovil c={c} e={e} resumen={resumenes[c.id]} puede={puede} esAdmin={esAdmin} />
                 </div>
               </li>
             ))}
@@ -167,6 +185,38 @@ function Acciones({ c, e, resumen, puede, esAdmin }: { c: CompraVista; e: Estado
       <a href={`/api/finanzas/compras/${c.id}/oc-pdf?descargar=1`} className={BOTON_SEC} title="Descargar la OC en PDF"><IconDownload size={14} /> Descargar</a>
       {esAdmin && e === "anulada" && <BotonAccion accion={reactivarCompraAction.bind(null, c.id)} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
       {esAdmin && (e === "aceptada" || e === "rechazada") && <BotonAccion accion={reabrirRespuestaOcAction.bind(null, c.id)} confirmar="¿Reabrir la respuesta? La OC vuelve a esperar la respuesta del proveedor." titulo="Deshacer la respuesta (solo administrador)">Reabrir</BotonAccion>}
+    </>
+  );
+}
+
+/** Celular: UNA acción a la vista (la que hace avanzar la OC) y el resto en «⋯». Las mismas acciones que en escritorio. */
+function AccionesMovil({ c, e, resumen, puede, esAdmin }: { c: CompraVista; e: Estado; resumen?: ResumenCompra; puede: PuedeFlujo; esAdmin: boolean }) {
+  const decide = e === "esperando" && puede.compras_recepcion;
+  const reenviar = (e === "esperando" || e === "rechazada") && puede.compras_visador;
+  const verOc = <a href={`/api/finanzas/compras/${c.id}/oc-pdf`} target="_blank" rel="noopener" className={decide || reenviar ? ITEM_MENU : `${BOTON_SEC} flex-1`}><IconFileTypePdf size={15} /> Ver OC</a>;
+  return (
+    <>
+      {decide ? (
+        <BotonAccion accion={() => responderOcAction(c.id, "aceptada", "")} className={`${BOTON} flex-1`} confirmar={`¿El proveedor aceptó la ${c.ocNumero ?? "OC"}? Pasa a facturas recibidas.`}>Aceptó</BotonAccion>
+      ) : reenviar ? (
+        <span className="flex flex-1 [&>button]:w-full"><BotonEnviarOc id={c.id} texto="Reenviar" /></span>
+      ) : (
+        verOc
+      )}
+      <MasAcciones>
+        {decide && <BotonAccion accion={(m) => responderOcAction(c.id, "rechazada", m)} className={ITEM_MENU} motivo="¿Por qué la rechazó el proveedor?">Rechazó</BotonAccion>}
+        {decide && reenviar && <BotonEnviarOc id={c.id} texto="Reenviar" className={ITEM_MENU} />}
+        {e === "rechazada" && <BotonAccion accion={anularCompraAction.bind(null, c.id)} className={ITEM_MENU} motivo={`¿Anular ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular solicitud</BotonAccion>}
+        {resumen && (
+          <ConVentana boton={<><IconEye size={15} /> Resumen</>} titulo={`Solicitud ${c.codigo}`} ancho="max-w-3xl" className={ITEM_MENU}>
+            <ResumenOc r={resumen} />
+          </ConVentana>
+        )}
+        {(decide || reenviar) && verOc}
+        <a href={`/api/finanzas/compras/${c.id}/oc-pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} /> Descargar</a>
+        {esAdmin && e === "anulada" && <BotonAccion accion={reactivarCompraAction.bind(null, c.id)} className={ITEM_MENU} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
+        {esAdmin && (e === "aceptada" || e === "rechazada") && <BotonAccion accion={reabrirRespuestaOcAction.bind(null, c.id)} className={ITEM_MENU} confirmar="¿Reabrir la respuesta? La OC vuelve a esperar la respuesta del proveedor.">Reabrir</BotonAccion>}
+      </MasAcciones>
     </>
   );
 }

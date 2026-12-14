@@ -120,8 +120,8 @@ export default async function NuevoDtePage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      <Link href="/finanzas/facturacion" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Facturación electrónica</Link>
-      <h1 className="text-xl font-extrabold text-tinta">Nuevo documento</h1>
+      <Link href="/finanzas/facturacion" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:hidden"><IconArrowLeft size={14} /> Facturación electrónica</Link>
+      <h1 className="text-xl font-extrabold text-tinta max-lg:hidden">Nuevo documento</h1>
       <EditorDte
         inicial={doc}
         clientes={clientes}

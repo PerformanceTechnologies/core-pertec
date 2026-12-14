@@ -6,9 +6,10 @@ import { clp, clpCorto, fechaCl, mesLargo } from "@/lib/fin/reglas";
 import { cargarRemuneraciones, MESES_EN_PANTALLA } from "@/lib/fin/remuneraciones";
 import { puedeVerRemuneraciones } from "@/lib/fin/remuneraciones-acceso";
 import type { CoberturaCartola, EstadoPago, GrupoPrevisional, LineaResumen, ResultadoPago } from "@/lib/fin/remuneraciones-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 import { Banda, Chip, Seccion, TD, TH, Vacio } from "@/components/fin/piezas";
-import { TONO_VALIDACION, TarjetaValidacion } from "@/components/fin/ValidacionNomina";
+import { TEXTO_VALIDACION, TONO_VALIDACION, TarjetaValidacion, ValidacionMovil } from "@/components/fin/ValidacionNomina";
 import { BotonAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
@@ -22,6 +23,15 @@ const TONO_PAGO: Record<EstadoPago, string> = {
   "Por pagar": "bg-sky-500/10 text-info dark:text-sky-300",
   Pendiente: "bg-rose-500/12 text-alerta dark:text-rose-300",
   "Sin cartola": "bg-slate-500/10 text-slate-500 dark:text-slate-300",
+};
+
+/** Celular: el estado de pago como una palabra con color. */
+const TEXTO_PAGO: Record<EstadoPago, string> = {
+  Pagado: "text-ok",
+  Parcial: "text-aviso",
+  "Por pagar": "text-info",
+  Pendiente: "text-alerta",
+  "Sin cartola": "text-gris",
 };
 
 const hora = (ms: number) => new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" });
@@ -68,8 +78,101 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       <BotonAccion accion={usarSugerenciaEnFlujoAction.bind(null, mes)} confirmar={`¿Cargar ${clp(monto)} en «Remuneraciones» del flujo de ${mesLargo(mes)}? Reemplaza ${clp(actual)}.`} className={`${BOTON_SEC} ${extra}`}>Cargar en el flujo</BotonAccion>
     );
 
+  const mesCorto = (periodo: string) => mesLargo(`${periodo}-01`).replace(/^./, (c) => c.toUpperCase()).replace(/ de /, " ").replace(/^(\S{3})\S*/, "$1");
   return (
-    <div className="space-y-3">
+    <>
+    {/* Celular: el líquido del mes en grande, el mes como chips, cómo va cada pago y UNA acción; lo demás, plegado. */}
+    <div className="space-y-5 lg:hidden">
+      <ChipsMovil
+        opciones={filas.map((f) => ({ href: `${RUTA_FIN}/remuneraciones?mes=${f.periodo}`, texto: mesCorto(f.periodo), activo: f.periodo === sel.periodo }))}
+      />
+      <CifraMovil
+        etiqueta={`Líquido · ${nombreMes}`}
+        valor={clp(r.liquido)}
+        detalle={`${r.personas} personas · ${sel.cerrado ? "libro cerrado en BUK" : "provisorio, BUK aún abierto"}`}
+        secundarias={[
+          { etiqueta: "Previred", valor: clpCorto(r.previred) },
+          { etiqueta: "Costo empresa", valor: clpCorto(r.costoEmpresa) },
+        ]}
+      />
+      {!r.cuadra && <p role="alert" className="rounded-xl bg-rose-500/[0.08] px-3 py-2.5 text-sm font-semibold text-alerta">El libro de BUK no cuadra (diferencia {clp(r.diferencia)}).</p>}
+      <ListaMovil>
+        <TarjetaMovil titulo="Sueldos" derecha={clp(sel.sueldos.esperado)} estado={<span className={TEXTO_PAGO[sel.sueldos.estado]}>{sel.sueldos.estado}</span>} meta={`Pago ${fechaCl(sel.sueldos.fecha)}`} />
+        <TarjetaMovil titulo="Previred" derecha={clp(sel.previred.esperado)} estado={<span className={TEXTO_PAGO[sel.previred.estado]}>{sel.previred.estado}</span>} meta={`Vence ${fechaCl(sel.previred.fecha)}`} />
+        <TarjetaMovil titulo="Impuesto único" derecha={clp(r.impuesto)} meta="Va en el F29" />
+      </ListaMovil>
+      <div className="flex items-center gap-2">
+        <a href={`/api/gestion-financiera/remuneraciones/libro?mes=${sel.periodo}`} className={`${BOTON_MOVIL} min-w-0 flex-1`}><IconFileSpreadsheet size={18} /> Libro en Excel</a>
+        <MenuOpciones className="shrink-0 [&>button]:min-h-12">
+          <Link href={`${RUTA_FIN}/remuneraciones/desglose?mes=${sel.periodo}`} prefetch={false} className={ITEM_MENU}><IconListDetails size={15} className="text-gris" /> Ver desglose por persona</Link>
+          <BotonAccion accion={actualizarDesdeBukAction} className={ITEM_MENU}><IconRefresh size={15} className="text-gris" /> Actualizar desde BUK</BotonAccion>
+        </MenuOpciones>
+      </div>
+      <div className="space-y-2.5">
+        {sel.nominas && (
+          <PlegableMovil titulo="Nómina del banco" resumen={<span className={`font-semibold ${TEXTO_VALIDACION[sel.nominas.estado]}`}>{sel.nominas.estado}</span>}>
+            <ValidacionMovil v={sel.nominas} fechaPago={sel.sueldos.fecha} />
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Para el flujo de caja" resumen={`${datos.sugerencias.length} meses`}>
+          <ul className="space-y-4">
+            {datos.sugerencias.map((s) => {
+              const { actual, monto, igual } = sugerencia(s.mes, s.monto);
+              return (
+                <li key={s.mes} className="space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold capitalize text-tinta">{mesLargo(s.mes)}</span>
+                      <span className="block text-xs text-gris">{s.estimado ? "Estimado · " : ""}hoy en el flujo {clpCorto(actual)}</span>
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(monto)}</span>
+                  </div>
+                  {igual ? <p className="text-xs font-semibold text-ok">Ya cargado</p> : botonFlujo(s.mes, monto, actual, igual, "min-h-11 w-full")}
+                </li>
+              );
+            })}
+          </ul>
+        </PlegableMovil>
+        <PlegableMovil titulo="Últimos meses">
+          <ListaMovil>
+            {filas.map((f) => (
+              <TarjetaMovil
+                key={f.periodo}
+                href={`${RUTA_FIN}/remuneraciones?mes=${f.periodo}`}
+                titulo={<span className="capitalize">{mesLargo(`${f.periodo}-01`)}</span>}
+                derecha={clp(f.resumen.liquido)}
+                estado={<span className={TEXTO_PAGO[f.sueldos.estado]}>{f.sueldos.estado}</span>}
+                meta={`${f.resumen.personas} personas`}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+        <PlegableMovil titulo="Detalle del libro">
+          <div className="space-y-4">
+            {[
+              { t: "Sueldos y beneficios", l: r.haberes },
+              { t: "Aportes del empleador", l: r.aportes },
+            ].map((g) => (
+              <div key={g.t}>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gris">{g.t}</p>
+                <DatosMovil filas={g.l.map((l): [string, React.ReactNode] => [l.concepto, <span key={l.concepto} className="tabular-nums">{clp(l.monto)}</span>])} />
+              </div>
+            ))}
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gris">Previred</p>
+              <DatosMovil filas={r.previsional.map((g): [string, React.ReactNode] => [g.grupo, <span key={g.grupo} className="tabular-nums">{clp(g.monto)}</span>])} />
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gris">Por centro de costo</p>
+              <DatosMovil filas={r.centros.map((c): [string, React.ReactNode] => [c.centro, <span key={c.centro} className="tabular-nums">{clp(c.costo)}</span>])} />
+            </div>
+          </div>
+        </PlegableMovil>
+      </div>
+      <p className="flex items-center gap-1.5 text-xs text-gris"><IconLock size={13} /> Confidencial · leído de BUK a las {hora(datos.leidoEn)}</p>
+    </div>
+
+    <div className="space-y-3 max-lg:hidden">
       <Banda
         compacta
         etiqueta="Remuneraciones"
@@ -146,25 +249,6 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
       )}
 
       <Seccion titulo="Últimos meses" icono={<IconUsers size={15} />}>
-        {/* Celular: un mes por tarjeta (abre ese mes): líquido a la derecha, cifras y estados abajo. */}
-        <ul className={LISTA_MOVIL}>
-          {filas.map((f) => (
-            <li key={f.periodo}>
-              <Link href={`${RUTA_FIN}/remuneraciones?mes=${f.periodo}`} scroll={false} className={`${TARJETA_MOVIL} ${f.periodo === sel.periodo ? "border-tinta/40" : ""}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold capitalize text-tinta">{mesLargo(`${f.periodo}-01`)}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(f.resumen.liquido)}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-gris">{f.resumen.personas} personas · Previred {clpCorto(f.resumen.previred)} · costo {clpCorto(f.resumen.costoEmpresa)} · {f.cerrado ? "cerrado" : "abierto"}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  <Chip texto={`Sueldos: ${f.sueldos.estado}`} tono={TONO_PAGO[f.sueldos.estado]} />
-                  <Chip texto={`Previred: ${f.previred.estado}`} tono={TONO_PAGO[f.previred.estado]} />
-                  {f.nominas && <Chip texto={`Nómina: ${f.nominas.estado}`} tono={TONO_VALIDACION[f.nominas.estado]} />}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[60rem]">
             <thead>
@@ -206,22 +290,6 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
           Lo que sale de la caja por remuneraciones en cada mes del flujo: los sueldos cuando se pagan y Previred cuando vence. Lo que el banco ya muestra pagado no se suma (el flujo parte de la caja real de hoy).
           Cargarlo reemplaza lo escrito a mano en la fila «Remuneraciones» de Tesorería › Flujo de caja.
         </p>
-        {/* Celular: un mes del flujo por tarjeta con su botón para cargarlo. */}
-        <ul className={LISTA_MOVIL}>
-          {datos.sugerencias.map((s) => {
-            const { actual, monto, igual } = sugerencia(s.mes, s.monto);
-            return (
-              <li key={s.mes} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold capitalize text-tinta">{mesLargo(s.mes)}{s.estimado && <span className="ml-1.5 rounded bg-amber-400/20 px-1 text-[10px] font-semibold normal-case text-aviso">estimado</span>}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(monto)}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-gris">{s.partes.map((p) => `${p.concepto} ${clpCorto(p.monto)}`).join(" · ")} · hoy en el flujo {clp(actual)}</p>
-                <div className="mt-2.5">{botonFlujo(s.mes, monto, actual, igual, "min-h-11 w-full")}</div>
-              </li>
-            );
-          })}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[46rem]">
             <thead>
@@ -283,6 +351,7 @@ export default async function RemuneracionesPage({ searchParams }: { searchParam
         <BotonAccion accion={actualizarDesdeBukAction} className={`${BOTON_SEC} max-lg:hidden`}><IconRefresh size={13} /> Actualizar desde BUK</BotonAccion>
       </div>
     </div>
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import { claveRut, type EstadoPersona, type EstadoValidacion, type ResumenValidacion, type ValidacionMes } from "@/lib/fin/nominas-modelo";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { Chip, TD, TH } from "@/components/fin/piezas";
+import { DatosMovil } from "@/components/movil/piezas";
 
 // Validación del líquido de BUK contra la nómina que pagó el banco. Dos vistas:
 //  · TarjetaValidacion: el resumen de un mes, SIN personas (va en la pestaña Remuneraciones).
@@ -17,6 +18,22 @@ export const TONO_VALIDACION: Record<EstadoValidacion, string> = {
   "Por pagar": "bg-sky-500/10 text-info dark:text-sky-300",
   "Sin nómina": "bg-amber-500/12 text-aviso dark:text-amber-300",
   "Sin datos": "bg-slate-500/10 text-slate-500 dark:text-slate-300",
+};
+
+/** El estado como una palabra con color (celular). */
+export const TEXTO_VALIDACION: Record<EstadoValidacion, string> = {
+  Cuadra: "text-ok",
+  Diferencias: "text-alerta",
+  "Por pagar": "text-info",
+  "Sin nómina": "text-aviso",
+  "Sin datos": "text-gris",
+};
+
+/** Celular: el estado de una persona como una palabra con color. */
+export const TEXTO_PERSONA: Record<EstadoPersona, string> = {
+  igual: "text-ok",
+  difiere: "text-alerta",
+  "sin pago": "text-aviso",
 };
 
 const TONO_PERSONA: Record<EstadoPersona, string> = {
@@ -134,7 +151,30 @@ export function TarjetaValidacion({ v, periodo, fechaPago }: { v: ResumenValidac
   );
 }
 
-const ETIQUETA_PERSONA = (p: { estado: EstadoPersona; diferencia: number }) =>
+/**
+ * Celular: lo mismo que TarjetaValidacion, para ir dentro de un PlegableMovil: la frase, tres cifras en filas y los
+ * avisos. Sin personas ni RUT.
+ */
+export function ValidacionMovil({ v, fechaPago }: { v: ResumenValidacion; fechaPago: string }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-tinta">{frase(v, fechaPago)}</p>
+      {v.nomina && (
+        <DatosMovil
+          filas={[
+            ["Líquido en BUK", <span key="b" className="tabular-nums">{clp(v.totalBuk)}</span>],
+            ["Pagado en el banco", <span key="p" className="tabular-nums">{clp(v.totalPagado)}</span>],
+            ["Diferencia", <Dif key="d" monto={v.diferenciaNeta} />],
+          ]}
+        />
+      )}
+      <Otros v={v} />
+      <Alertas v={v} />
+    </div>
+  );
+}
+
+export const ETIQUETA_PERSONA = (p: { estado: EstadoPersona; diferencia: number }) =>
   p.estado === "igual" ? "Igual" : p.estado === "sin pago" ? "Sin pago" : p.diferencia > 0 ? "Pagado de más" : "Pagado de menos";
 
 /** Persona por persona. Muestra nombres: solo en el desglose, que ya exige permiso y deja registro. */

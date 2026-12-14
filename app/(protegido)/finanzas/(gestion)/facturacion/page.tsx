@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconArrowsExchange, IconFileInvoice, IconRefresh, IconSettings, IconTruckDelivery } from "@tabler/icons-react";
+import { IconArrowsExchange, IconFileInvoice, IconFolder, IconPlus, IconRefresh, IconSettings, IconTruckDelivery } from "@tabler/icons-react";
 import { cargarVista, contextoFin } from "@/lib/fin/datos";
 import { cedibles, configuracionDte, listarCesionesElectronicas, listarEmisiones, listarRecibidos } from "@/lib/fin/dte/servicio";
 import { ETIQUETA_ESTADO_SII, NOMBRE_DTE } from "@/lib/fin/dte/modelo";
@@ -11,8 +11,11 @@ import {
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import { Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
 import { Campo, ConVentana, FormAccion } from "@/components/fin/ui";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra, palabraCesion, palabraEmision } from "@/components/fin/dte/movil";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
 import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/ArchivoDocumentos";
 import RecibidosDocumentos from "@/components/fin/dte/RecibidosDocumentos";
@@ -74,9 +77,38 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
           { titulo: "Recibidos por responder", ayuda: "8 días para aceptar o reclamar", n: porResponder.length, href: `${RUTA}?ver=recibidos&estado=responder`, alerta: urgentes.length > 0 },
           { titulo: "Cesiones", ayuda: "Factoring electrónico", n: cesiones.filter((c) => c.estado === "cedida").length, href: `${RUTA}?ver=cesiones` },
         ]}
+        pendientes={[
+          { n: porResponder.length, texto: urgentes.length ? "Facturas recibidas por responder (vencen ya)" : "Facturas recibidas por responder", href: `${RUTA}?ver=recibidos&estado=responder`, tono: urgentes.length ? "alerta" : "naranjo" },
+          { n: listaParaFacturar.length, texto: "Hitos listos para facturar", href: `/finanzas/ventas?etapa=Lista para facturar` },
+          { n: pendientes.length, texto: pendientes.some((e) => e.estado !== "borrador") ? "Borradores con error o en duda" : "Borradores por emitir", href: `${RUTA}?ver=borradores`, tono: pendientes.some((e) => e.estado !== "borrador") ? "alerta" : "naranjo" },
+        ]}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Celular: UNA acción a lo ancho (Nueva factura), lo demás en «Opciones», y las pestañas como chips. */}
+      <div className="space-y-3 lg:hidden">
+        <div className="flex items-center gap-2">
+          <Link href={`${RUTA}/nuevo?tipo=33`} className={`${BOTON_MOVIL} flex-1`}><IconFileInvoice size={18} /> Nueva factura</Link>
+          <MenuOpciones className="shrink-0">
+            <Link href={`${RUTA}/nuevo?tipo=34`} className={ITEM_MENU}><IconPlus size={15} className="text-gris" /> Factura exenta</Link>
+            <Link href={`${RUTA}/nuevo?tipo=52`} className={ITEM_MENU}><IconTruckDelivery size={15} className="text-gris" /> Guía de despacho</Link>
+            <Link href={`${RUTA}?ver=archivo`} className={ITEM_MENU}><IconFolder size={15} className="text-gris" /> Archivo y consultas</Link>
+            <Link href={`${RUTA}?ver=configuracion`} className={ITEM_MENU}><IconSettings size={15} className="text-gris" /> Configuración</Link>
+          </MenuOpciones>
+        </div>
+        <ChipsMovil
+          opciones={[
+            { href: RUTA, texto: "Emitidos", activo: ver === "emitidos" },
+            { href: `${RUTA}?ver=recibidos`, texto: "Recibidos", activo: ver === "recibidos", cantidad: porResponder.length },
+            { href: `${RUTA}?ver=borradores`, texto: "Borradores", activo: ver === "borradores", cantidad: pendientes.length },
+            { href: `${RUTA}?ver=guias`, texto: "Guías", activo: ver === "guias" },
+            { href: `${RUTA}?ver=cesiones`, texto: "Cesiones", activo: ver === "cesiones" },
+            ...(ver === "archivo" ? [{ href: `${RUTA}?ver=archivo`, texto: "Archivo", activo: true }] : []),
+            ...(ver === "configuracion" ? [{ href: `${RUTA}?ver=configuracion`, texto: "Configuración", activo: true }] : []),
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <Pestanas
           base={RUTA}
           actual={ver}
@@ -145,25 +177,23 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
               );
             return (
               <div className="space-y-2">
-              {ver !== "borradores" && <p className="pt-2 text-sm font-bold text-tinta">Emitidos desde el Core en pruebas (sin valor tributario)</p>}
-              {/* Celular: una tarjeta por documento; toda la tarjeta abre el documento. */}
-              <ul className={LISTA_MOVIL}>
-                {paginaE.map((e) => (
-                  <li key={e.id}>
-                    <Link href={`${RUTA}/${e.id}`} className={`${TARJETA_MOVIL} active:bg-tinta/[0.03]`}>
-                      <span className="flex items-start justify-between gap-3">
-                        <span className="min-w-0 truncate font-semibold text-tinta">{e.receptorNombre ?? e.receptorRut}</span>
-                        <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={e.tipoDte === 61 ? -e.total : e.total} /></span>
-                      </span>
-                      <span className="mt-0.5 block text-xs text-gris">{DTE_CORTO[e.tipoDte] ?? e.tipoDte} {e.folio ? `N° ${e.folio}` : "sin folio"} · {fechaCl(e.fechaEmision)}{e.ambiente === "certificacion" ? " · prueba" : ""}</span>
-                      <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                        {e.estado === "emitido" ? <Chip texto={ETIQUETA_ESTADO_SII[e.estadoSii ?? "pendiente"]} tono={TONO_SII[e.estadoSii ?? "pendiente"]} /> : <Chip texto={e.estado === "enviando" ? "En duda: revisar" : e.estado === "error" ? "Con error" : "Borrador"} tono={TONO_EMISION[e.estado]} />}
-                        {e.error && <span className="min-w-0 flex-1 truncate text-[11px] text-alerta">{e.error}</span>}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {ver !== "borradores" && <p className="pt-2 text-sm font-bold text-tinta"><span className="max-lg:hidden">Emitidos desde el Core en pruebas (sin valor tributario)</span><span className="lg:hidden">De prueba</span></p>}
+              {/* Celular: una tarjeta por documento (cliente y monto; documento y fecha en gris; el estado en una palabra). */}
+              <ListaMovil>
+                {paginaE.map((e) => {
+                  const p = palabraEmision(e);
+                  return (
+                    <TarjetaMovil
+                      key={e.id}
+                      href={`${RUTA}/${e.id}`}
+                      titulo={e.receptorNombre ?? e.receptorRut}
+                      derecha={<Monto valor={e.tipoDte === 61 ? -e.total : e.total} />}
+                      estado={<Palabra texto={p.texto} tono={p.tono} />}
+                      meta={`${DTE_CORTO[e.tipoDte] ?? e.tipoDte} ${e.folio ? `N° ${e.folio}` : "sin folio"} · ${fechaCl(e.fechaEmision)}`}
+                    />
+                  );
+                })}
+              </ListaMovil>
               <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
                 <table className="w-full min-w-[60rem] text-sm">
                   <thead><tr className="border-b border-borde">
@@ -214,12 +244,12 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
 
       {ver === "cesiones" && (
         <div className="space-y-3">
-          <div className={`${TARJETA} flex flex-wrap items-center gap-3 p-4`}>
-            <div className="min-w-[16rem] flex-1 max-lg:min-w-0">
+          <div className={`${TARJETA} flex flex-wrap items-center gap-3 p-4 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none`}>
+            <div className="min-w-[16rem] flex-1 max-lg:hidden">
               <p className="text-sm font-bold text-tinta">Ceder una factura (factoring electrónico)</p>
               <p className="text-[12px] text-gris max-lg:hidden">La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). Se cede la factura electrónica (33) a crédito, por su <strong>total</strong>, y el SII exige que tenga acuse de recibo del cliente o los 8 días sin reclamo cumplidos. La firma {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">la persona autorizada (falta configurarla)</span>}. Después de ceder, registra el anticipo y el costo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
-            <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-11 max-lg:w-full`}>
+            <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
               ) : (
@@ -269,22 +299,21 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             }, eC);
             return (
             <div className="space-y-2">
-            {/* Celular: una tarjeta por cesión. */}
-            <ul className={LISTA_MOVIL}>
-              {paginaC.map((c) => (
-                <li key={c.id} className={TARJETA_MOVIL}>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-semibold text-tinta">{c.cesionarioNombre}</p>
-                    <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={c.monto} /></span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-gris">{DTE_CORTO[c.tipoDte]} N° {c.folio} · {fechaCl(c.creadoEn.slice(0, 10))}{c.ambiente === "certificacion" ? " · prueba" : ""}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                    <Chip texto={c.estado === "cedida" ? "Cedida" : c.estado === "enviando" ? "En duda: revisar" : c.estado === "rechazada" ? "Rechazada" : "Con error"} tono={c.estado === "cedida" ? "bg-emerald-500/12 text-ok" : c.estado === "enviando" ? "bg-amber-500/12 text-aviso" : "bg-rose-500/12 text-alerta"} />
-                    {c.error && <span className="min-w-0 flex-1 truncate text-[11px] text-alerta">{c.error}</span>}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {/* Celular: una tarjeta por cesión (a quién y cuánto; la factura y la fecha en gris). */}
+            <ListaMovil>
+              {paginaC.map((c) => {
+                const p = palabraCesion(c.estado);
+                return (
+                  <TarjetaMovil
+                    key={c.id}
+                    titulo={c.cesionarioNombre}
+                    derecha={<Monto valor={c.monto} />}
+                    estado={<Palabra texto={p.texto} tono={p.tono} />}
+                    meta={`${DTE_CORTO[c.tipoDte]} N° ${c.folio} · ${fechaCl(c.creadoEn.slice(0, 10))}${c.ambiente === "certificacion" ? " · prueba" : ""}`}
+                  />
+                );
+              })}
+            </ListaMovil>
             <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
               <table className="w-full min-w-[56rem] text-sm">
                 <thead><tr className="border-b border-borde">
@@ -331,7 +360,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       {ver === "configuracion" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section className={`${TARJETA} p-5 max-lg:p-4`}>
-            <h2 className="mb-1 flex items-center gap-2 text-[15px] font-bold text-tinta"><IconSettings size={17} /> Datos del emisor · {ctx.empresa.nombre}</h2>
+            <h2 className="mb-1 flex items-center gap-2 text-[15px] font-bold text-tinta"><IconSettings size={17} /> Datos del emisor<span className="max-lg:hidden"> · {ctx.empresa.nombre}</span></h2>
             <p className="mb-4 text-[12px] text-gris max-lg:hidden">Son los datos que salen como «Emisor» en cada documento. Deben ser iguales a los registrados en el SII y en SimpleFactura.</p>
             {esAdmin ? (
               <FormAccion accion={guardarConfigDteAction} textoBoton="Guardar configuración">

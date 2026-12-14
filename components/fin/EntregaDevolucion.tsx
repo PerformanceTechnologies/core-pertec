@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconAlertTriangle, IconArrowBackUp, IconBellRinging, IconCamera, IconCheck, IconLink, IconLoader2, IconPhoto, IconTruckDelivery, IconX } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
+import MenuOpciones from "@/components/MenuOpciones";
+import MasAcciones from "@/components/fin/MasAcciones";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 import PlazoArriendo from "@/components/fin/PlazoArriendo";
 import { avisar, confirmar } from "@/components/fin/dialogos";
-import { BOTON, BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import { subirUno } from "@/components/leads/subir-uno";
 import { TARJETA } from "@/lib/estilos";
 import { ETIQUETA_RESULTADO, diasHastaFecha, etiquetaDevolucion, sinEntregaRegistrada, type ResultadoDevolucion, type TipoRegistro } from "@/lib/fin/arriendo-registros-modelo";
@@ -22,7 +25,10 @@ const TONO_RESULTADO: Record<ResultadoDevolucion, string> = {
   danado: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   no_devuelto: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
 };
-const CAMPO_C = `${CAMPO} !min-h-0 !h-9 !px-2.5 !py-0 text-[13px]`;
+// En el celular los campos miden 44 px y la letra 15 px (en pantalla grande, compactos como siempre).
+const CAMPO_C = `${CAMPO} !min-h-0 !h-9 !px-2.5 !py-0 text-[13px] max-lg:!h-11 max-lg:text-[15px]`;
+/** Pie de los formularios: en el celular queda fijo abajo de la ventana, con el botón principal a lo ancho. */
+const PIE_FORM = "flex justify-end gap-2 border-t border-borde pt-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:-mb-5 max-lg:bg-superficie max-lg:px-5 max-lg:pb-[calc(.75rem+env(safe-area-inset-bottom))] max-lg:[&>[type=submit]]:min-h-12 max-lg:[&>[type=submit]]:flex-1";
 const hoyCl = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Santiago" });
 
 /** Sube las fotos de un registro, una a una, a su subcarpeta de SharePoint. Devuelve cuántas fallaron. */
@@ -79,21 +85,39 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
             <p className="text-sm font-bold text-tinta">{panel.cerrado ? "Arriendo devuelto" : "Equipos del arriendo"}</p>
             <p className="text-xs text-gris">{panel.hito.codigo}{panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}</p>
           </div>
-          <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON} title={hayParaEntregar ? undefined : "Ya se entregó todo lo cotizado"}><IconTruckDelivery size={15} /> Registrar entrega</button>
-          <button type="button" onClick={() => setFormulario("devolucion")} disabled={!hayPendiente} className={BOTON_SEC} title={hayPendiente ? undefined : "No hay equipos pendientes de devolver"}><IconArrowBackUp size={15} /> Registrar devolución</button>
-          {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={BOTON_SEC}><IconBellRinging size={15} /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
+          <span className="contents max-lg:hidden">
+            <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON} title={hayParaEntregar ? undefined : "Ya se entregó todo lo cotizado"}><IconTruckDelivery size={15} /> Registrar entrega</button>
+            <button type="button" onClick={() => setFormulario("devolucion")} disabled={!hayPendiente} className={BOTON_SEC} title={hayPendiente ? undefined : "No hay equipos pendientes de devolver"}><IconArrowBackUp size={15} /> Registrar devolución</button>
+            {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={BOTON_SEC}><IconBellRinging size={15} /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
+          </span>
+          {/* Celular: lo que toca ahora a lo ancho (entregar mientras falte; si no, devolver); lo demás en «Opciones». */}
+          {(hayParaEntregar || hayPendiente || (puedeAvisar && !panel.cerrado)) && (
+            <div className="flex w-full items-center gap-2 lg:hidden">
+              {hayParaEntregar ? (
+                <button type="button" onClick={() => setFormulario("entrega")} className={`${BOTON_MOVIL} flex-1`}><IconTruckDelivery size={18} /> Registrar entrega</button>
+              ) : hayPendiente ? (
+                <button type="button" onClick={() => setFormulario("devolucion")} className={`${BOTON_MOVIL} flex-1`}><IconArrowBackUp size={18} /> Registrar devolución</button>
+              ) : <span className="flex-1" />}
+              {((hayParaEntregar && hayPendiente) || (puedeAvisar && !panel.cerrado)) && (
+                <MenuOpciones className="shrink-0">
+                  {hayParaEntregar && hayPendiente && <button type="button" onClick={() => setFormulario("devolucion")} className={ITEM_MENU}><IconArrowBackUp size={15} className="text-gris" /> Registrar devolución</button>}
+                  {puedeAvisar && !panel.cerrado && <button type="button" onClick={() => setAvisando(true)} className={ITEM_MENU}><IconBellRinging size={15} className="text-gris" /> {panel.aviso ? "Volver a avisar a bodega" : "Avisar a bodega"}</button>}
+                </MenuOpciones>
+              )}
+            </div>
+          )}
         </div>
         {panel.plazo && <PlazoArriendo plazo={panel.plazo} codigo={panel.hito.codigo} cliente={panel.hito.clienteNombre} cerrado={panel.cerrado} puedeExtender={puedeExtender} />}
         {/* Celular: una fila por equipo (lo pendiente a la derecha; el resto de la cuenta en gris). */}
         <ul className="divide-y divide-borde/60 text-[13px] lg:hidden">
           {panel.productos.map((p) => (
-            <li key={p.productoId} className="px-4 py-2.5">
+            <li key={p.productoId} className="px-4 py-3">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-semibold text-tinta">{p.nombre}</p>
-                <span className={`shrink-0 font-bold tabular-nums ${p.cuenta.pendiente > 0 ? "text-tinta" : "text-gris-suave"}`}>{fmt(p.cuenta.pendiente)} pend.</span>
+                <span className={`shrink-0 font-bold tabular-nums ${p.cuenta.pendiente > 0 ? "text-tinta" : "text-gris-suave"}`}>{p.cuenta.pendiente > 0 ? `${fmt(p.cuenta.pendiente)} afuera` : "—"}</span>
               </div>
               <p className="mt-0.5 text-xs text-gris">
-                Cotizado {fmt(p.cotizado)} · entregado {fmt(p.cuenta.entregado)} · devuelto {fmt(p.cuenta.devueltoBueno + p.cuenta.devueltoDanado)}
+                {fmt(p.cuenta.entregado)} de {fmt(p.cotizado)} entregado · {fmt(p.cuenta.devueltoBueno + p.cuenta.devueltoDanado)} devuelto
                 {p.cuenta.devueltoDanado > 0 && <span className="text-amber-700 dark:text-amber-300"> ({fmt(p.cuenta.devueltoDanado)} dañado)</span>}
                 {p.cuenta.noDevuelto > 0 && <span className="font-bold text-rose-600"> · no devuelto {fmt(p.cuenta.noDevuelto)}</span>}
               </p>
@@ -128,7 +152,7 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
           <IconBellRinging size={16} className="shrink-0 text-sky-600" />
           <p className="min-w-0 flex-1">
             <b className="text-sky-700 dark:text-sky-300">Devolución anunciada para el {fechaCl(panel.aviso.fechaEstimada)}</b> ({etiquetaDevolucion(diasHastaFecha(hoyCl(), panel.aviso.fechaEstimada))}).
-            <span className="block text-xs text-gris">Avisó {panel.aviso.enviadoPor.split("@")[0]}{panel.aviso.nota ? ` · ${panel.aviso.nota}` : ""}</span>
+            <span className="block text-xs text-gris max-lg:hidden">Avisó {panel.aviso.enviadoPor.split("@")[0]}{panel.aviso.nota ? ` · ${panel.aviso.nota}` : ""}</span>
           </p>
           {!puedeAvisar && hayPendiente && <button type="button" onClick={() => setFormulario("devolucion")} className={BOTON}><IconArrowBackUp size={15} /> Registrar devolución</button>}
         </div>
@@ -136,8 +160,8 @@ export default function EntregaDevolucion({ panel, puedeAvisar = false, puedeExt
       {sinEntregaRegistrada(panel.registros) && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta">
           <IconAlertTriangle size={16} className="shrink-0 text-amber-600" />
-          <p className="min-w-0 flex-1"><b className="text-amber-700 dark:text-amber-300">Sin entrega registrada.</b> El seguimiento todavía no cuenta estos equipos como afuera. Si ya salieron, regístralo (puedes marcar «ya salió antes» para no mover el inventario).</p>
-          <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={BOTON_SEC}><IconTruckDelivery size={15} /> Registrar entrega</button>
+          <p className="min-w-0 flex-1"><b className="text-amber-700 dark:text-amber-300">Sin entrega registrada.</b><span className="max-lg:hidden"> El seguimiento todavía no cuenta estos equipos como afuera. Si ya salieron, regístralo (puedes marcar «ya salió antes» para no mover el inventario).</span></p>
+          <button type="button" onClick={() => setFormulario("entrega")} disabled={!hayParaEntregar} className={`${BOTON_SEC} max-lg:hidden`}><IconTruckDelivery size={15} /> Registrar entrega</button>
         </div>
       )}
       {panel.sinEnlace.length > 0 && <EnlazarLineas panel={panel} />}
@@ -170,7 +194,7 @@ function EnlazarLineas({ panel }: { panel: PanelArriendo }) {
   return (
     <div className={`${TARJETA} p-4`}>
       <p className="flex items-center gap-2 text-sm font-bold text-tinta"><IconLink size={16} className="text-naranjo" /> Enlazar con el inventario</p>
-      <p className="mb-2 text-xs text-gris">Estas líneas se escribieron a mano. Elige el producto del inventario de cada una: no cambia el texto, el precio ni los montos de la cotización.</p>
+      <p className="mb-2 text-xs text-gris max-lg:hidden">Estas líneas se escribieron a mano. Elige el producto del inventario de cada una: no cambia el texto, el precio ni los montos de la cotización.</p>
       <ul className="space-y-2">{panel.sinEnlace.map((l) => <FilaEnlace key={l.id} l={l} catalogo={panel.catalogo} />)}</ul>
     </div>
   );
@@ -192,11 +216,11 @@ function FilaEnlace({ l, catalogo }: { l: PanelArriendo["sinEnlace"][number]; ca
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-xl border border-borde p-2.5">
       <span className="min-w-0 flex-1 basis-48 text-sm text-tinta"><b>{fmt(l.cantidad)}</b> × {l.descripcion}</span>
-      <select value={productoId} onChange={(e) => setProductoId(e.target.value)} aria-label={`Producto del inventario para ${l.descripcion}`} className={`${CAMPO_C} max-w-xs flex-1`}>
+      <select value={productoId} onChange={(e) => setProductoId(e.target.value)} aria-label={`Producto del inventario para ${l.descripcion}`} className={`${CAMPO_C} max-w-xs flex-1 max-lg:max-w-none max-lg:basis-full`}>
         <option value="">Elige el producto…</option>
         {catalogo.map((p) => <option key={p.id} value={p.id}>{p.sku ? `[${p.sku}] ` : ""}{p.nombre}</option>)}
       </select>
-      <button type="button" onClick={enlazar} disabled={pendiente || !productoId} className={BOTON_SEC}>{pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconLink size={15} />} Enlazar</button>
+      <button type="button" onClick={enlazar} disabled={pendiente || !productoId} className={`${BOTON_SEC} max-lg:w-full`}>{pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconLink size={15} />} Enlazar</button>
     </li>
   );
 }
@@ -230,7 +254,35 @@ function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+    <>
+    {/* Celular: toda la fila abre las fotos y el detalle; a la vista solo «Validar» (si falta) y el resto en «⋯». */}
+    <div className="lg:hidden">
+      <button type="button" onClick={abrir} className="flex w-full items-start gap-3 px-4 py-3 text-left active:bg-tinta/[0.03]">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${r.tipo === "entrega" ? "bg-sky-500/12 text-sky-700 dark:text-sky-300" : "bg-violet-500/12 text-violet-700 dark:text-violet-300"}`}>
+          {r.tipo === "entrega" ? <IconTruckDelivery size={19} /> : <IconArrowBackUp size={19} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{NOMBRE[r.tipo]}</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-tinta">{fechaCl(r.fecha)}</span>
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+            <span className={`shrink-0 font-semibold ${r.estado === "validado" ? "text-ok" : "text-amber-700 dark:text-amber-300"}`}>{r.estado === "validado" ? "Validado" : "Por validar"}</span>
+            <span aria-hidden>·</span>
+            <span className="min-w-0 truncate">{resumen || "Sin equipos"}{r.fotos.length > 0 ? ` · ${r.fotos.length} foto(s)` : ""}</span>
+          </span>
+        </span>
+      </button>
+      {r.estado === "borrador" && (
+        <div className="flex items-center gap-2 px-4 pb-3">
+          <button type="button" onClick={validar} disabled={pendiente} className={`${BOTON} flex-1`}>{pendiente ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} Validar</button>
+          <MasAcciones>
+            <button type="button" onClick={eliminar} disabled={pendiente} className={`${BOTON_SEC} text-alerta`}><IconX size={15} /> Eliminar registro</button>
+          </MasAcciones>
+        </div>
+      )}
+    </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 max-lg:hidden">
       <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${r.tipo === "entrega" ? "bg-sky-500/12 text-sky-700 dark:text-sky-300" : "bg-violet-500/12 text-violet-700 dark:text-violet-300"}`}>
         {r.tipo === "entrega" ? <IconTruckDelivery size={17} /> : <IconArrowBackUp size={17} />}
       </span>
@@ -249,6 +301,7 @@ function FilaRegistro({ r, abrir }: { r: RegistroVista; abrir: () => void }) {
         )}
       </div>
     </div>
+    </>
   );
 }
 
@@ -262,7 +315,7 @@ function NoDevueltos({ lineas }: { lineas: (RegistroVista["lineas"][number] & { 
         {lineas.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 text-tinta"><b>{fmt(l.cantidad)}</b> × {l.producto}<span className="text-xs text-gris"> · anotado el {fechaCl(l.fecha)}{l.nota ? ` · ${l.nota}` : ""}</span></span>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-gris">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-gris max-lg:min-h-11 max-lg:text-sm">
               <input type="checkbox" checked={l.cobrado} disabled={pendiente} onChange={(e) => iniciar(async () => { const x = await marcarCobradoArriendoAction(l.id, e.target.checked); if (!x.ok) avisar(x.error); else router.refresh(); })} className="accent-[var(--color-naranjo)]" />
               {l.cobrado ? "Cobrado" : "Marcar como cobrado"}
             </label>
@@ -354,7 +407,7 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
         {tipo === "entrega" && (
           <label className="flex items-start gap-2 rounded-xl border border-borde px-3 py-2.5 text-sm text-tinta">
             <input type="checkbox" checked={sinMover} onChange={(e) => setSinMover(e.target.checked)} className="mt-0.5 accent-[var(--color-naranjo)]" />
-            <span>Estos equipos ya salieron antes: solo registrar<span className="block text-xs text-gris">Para arriendos que empezaron antes de usar este registro. Queda anotado como entregado, pero no baja el stock de ninguna bodega.</span></span>
+            <span>Estos equipos ya salieron antes: solo registrar<span className="block text-xs text-gris max-lg:hidden">Para arriendos que empezaron antes de usar este registro. Queda anotado como entregado, pero no baja el stock de ninguna bodega.</span></span>
           </label>
         )}
         <div className="grid gap-3 sm:grid-cols-3">
@@ -375,7 +428,7 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
                 <li key={p.productoId} className="rounded-xl border border-borde p-3">
                   <p className="text-sm font-semibold text-tinta">{p.nombre} <span className="text-xs font-normal text-gris">· {tipo === "entrega" ? `por entregar ${fmt(p.porEntregar)}` : `pendientes ${fmt(p.cuenta.pendiente)}`}{p.unidad ? ` ${p.unidad}` : ""}</span></p>
                   {tipo === "entrega" ? (
-                    <label className="mt-2 block max-w-[10rem]"><span className="mb-1 block text-[11px] font-semibold text-gris">Cantidad</span><input type="number" min="0" max={p.porEntregar} step="any" inputMode="decimal" value={l.cantidad} onChange={(e) => cambiar(p.productoId, { cantidad: e.target.value })} className={CAMPO_C} /></label>
+                    <label className="mt-2 block max-w-[10rem] max-lg:max-w-none"><span className="mb-1 block text-[11px] font-semibold text-gris">Cantidad</span><input type="number" min="0" max={p.porEntregar} step="any" inputMode="decimal" value={l.cantidad} onChange={(e) => cambiar(p.productoId, { cantidad: e.target.value })} className={CAMPO_C} /></label>
                   ) : (
                     <>
                       <div className="mt-2 grid grid-cols-3 gap-2">
@@ -392,8 +445,8 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
           </ul>
           {tipo === "devolucion" && (
             <>
-              <button type="button" onClick={() => setLineas(Object.fromEntries(filas.map((p) => [p.productoId, { ...lineas[p.productoId], ok: String(p.cuenta.pendiente), danado: "", noDevuelto: "" }])))} className="mt-2 text-xs font-semibold text-naranjo hover:underline">Todo vuelve en buen estado</button>
-              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /><span>Lo que vuelve en buen estado entra al stock. Lo dañado entra a la bodega pero aparte, en «No operativo», sin sumar al stock. Lo no devuelto no entra y queda anotado en el hito para cobrarlo. El producto solo queda «no operativo» si no le queda ninguna unidad buena.</span></p>
+              <button type="button" onClick={() => setLineas(Object.fromEntries(filas.map((p) => [p.productoId, { ...lineas[p.productoId], ok: String(p.cuenta.pendiente), danado: "", noDevuelto: "" }])))} className="mt-2 text-xs font-semibold text-naranjo hover:underline max-lg:min-h-11 max-lg:w-full max-lg:rounded-xl max-lg:border max-lg:border-naranjo/40 max-lg:text-sm">Todo vuelve en buen estado</button>
+              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80 max-lg:hidden"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /><span>Lo que vuelve en buen estado entra al stock. Lo dañado entra a la bodega pero aparte, en «No operativo», sin sumar al stock. Lo no devuelto no entra y queda anotado en el hito para cobrarlo. El producto solo queda «no operativo» si no le queda ninguna unidad buena.</span></p>
             </>
           )}
         </div>
@@ -402,13 +455,13 @@ function FormularioRegistro({ tipo, panel, alCerrar }: { tipo: TipoRegistro; pan
         <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">{tipo === "entrega" ? "Detalle: cómo salen los equipos" : "Detalle: cómo llegaron los equipos"}</span>
           <textarea value={detalle} onChange={(e) => setDetalle(e.target.value)} rows={3} maxLength={4000} className={`${CAMPO} min-h-20 resize-y text-[13px]`} placeholder={tipo === "entrega" ? "Estado, accesorios, cables, número de serie…" : "Estado al llegar, golpes, faltantes, limpieza…"} />
         </label>
-        <div><p className="mb-1.5 text-xs font-semibold text-gris">Fotos <span className="font-normal">(se guardan en SharePoint, en la carpeta del hito)</span></p><SelectorDeFotos fotos={fotos} ponerFotos={setFotos} /></div>
+        <div><p className="mb-1.5 text-xs font-semibold text-gris">Fotos <span className="font-normal max-lg:hidden">(se guardan en SharePoint, en la carpeta del hito)</span></p><SelectorDeFotos fotos={fotos} ponerFotos={setFotos} /></div>
 
-        <label className="flex items-start gap-2 text-sm text-tinta"><input type="checkbox" checked={validar} onChange={(e) => setValidar(e.target.checked)} className="mt-0.5 accent-[var(--color-naranjo)]" /><span>{tipo === "entrega" ? "Confirmar la entrega ahora (mueve el inventario)" : "Validar la devolución ahora (mueve el inventario)"}<span className="block text-xs text-gris">Si no, queda pendiente y la valida cualquiera con acceso, después de revisar las fotos.</span></span></label>
+        <label className="flex items-start gap-2 text-sm text-tinta"><input type="checkbox" checked={validar} onChange={(e) => setValidar(e.target.checked)} className="mt-0.5 accent-[var(--color-naranjo)] max-lg:size-5" /><span>{tipo === "entrega" ? "Confirmar la entrega ahora (mueve el inventario)" : "Validar la devolución ahora (mueve el inventario)"}<span className="block text-xs text-gris max-lg:hidden">Si no, queda pendiente y la valida cualquiera con acceso, después de revisar las fotos.</span></span></label>
 
         {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600">{error}</p>}
-        <div className="flex justify-end gap-2 border-t border-borde pt-3">
-          <button type="button" onClick={alCerrar} disabled={enviando} className={BOTON_SEC}>Cancelar</button>
+        <div className={PIE_FORM}>
+          <button type="button" onClick={alCerrar} disabled={enviando} className={`${BOTON_SEC} max-lg:hidden`}>Cancelar</button>
           <button type="submit" disabled={enviando || filas.length === 0} className={BOTON}>{enviando ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} {enviando ? "Guardando…" : validar ? (tipo === "entrega" ? "Registrar y confirmar" : "Registrar y validar") : "Registrar"}</button>
         </div>
       </form>
@@ -478,7 +531,7 @@ function DetalleRegistro({ r, alCerrar }: { r: RegistroVista; alCerrar: () => vo
           <div className="space-y-2 border-t border-borde pt-3">
             <p className="text-xs font-semibold text-gris">Agregar fotos</p>
             <SelectorDeFotos fotos={nuevas} ponerFotos={setNuevas} />
-            {nuevas.length > 0 && <div className="flex justify-end"><button type="button" onClick={subir} disabled={subiendo} className={BOTON}>{subiendo ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} Subir {nuevas.length} foto(s)</button></div>}
+            {nuevas.length > 0 && <div className="flex justify-end"><button type="button" onClick={subir} disabled={subiendo} className={`${BOTON} max-lg:w-full`}>{subiendo ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />} Subir {nuevas.length} foto(s)</button></div>}
           </div>
         )}
       </div>
@@ -510,7 +563,7 @@ function FormularioAviso({ panel, alCerrar }: { panel: PanelArriendo; alCerrar: 
   return (
     <VentanaModal abierta alCerrar={enviando ? () => {} : alCerrar} titulo="Avisar a bodega" descripcion={`${panel.hito.codigo}${panel.hito.clienteNombre ? ` · ${panel.hito.clienteNombre}` : ""}`} ancho="max-w-lg" completaEnMovil>
       <form onSubmit={enviar} className="space-y-4">
-        <p className="text-sm text-gris">Avisa que los equipos se van a devolver, para que bodega esté lista y valide la recepción.</p>
+        <p className="text-sm text-gris max-lg:hidden">Avisa que los equipos se van a devolver, para que bodega esté lista y valide la recepción.</p>
         <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Fecha en que se devuelven *</span><input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO_C} /></label>
         <label className="block"><span className="mb-1 block text-[11px] font-semibold text-gris">Nota para bodega (opcional)</span>
           <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={3} maxLength={600} className={`${CAMPO} min-h-20 resize-y text-[13px]`} placeholder="Quién los trae, a qué hora, qué esperan que revisen…" />
@@ -521,8 +574,8 @@ function FormularioAviso({ panel, alCerrar }: { panel: PanelArriendo; alCerrar: 
           <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-tinta/80"><IconAlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" /> No hay administradores de inventario a quienes avisar. Asigna el rol «Administrador de inventario» en Usuarios.</p>
         )}
         {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600">{error}</p>}
-        <div className="flex justify-end gap-2 border-t border-borde pt-3">
-          <button type="button" onClick={alCerrar} disabled={enviando} className={BOTON_SEC}>Cancelar</button>
+        <div className={PIE_FORM}>
+          <button type="button" onClick={alCerrar} disabled={enviando} className={`${BOTON_SEC} max-lg:hidden`}>Cancelar</button>
           <button type="submit" disabled={enviando || panel.destinatariosAviso.length === 0} className={BOTON}>{enviando ? <IconLoader2 size={15} className="animate-spin" /> : <IconBellRinging size={15} />} Enviar aviso</button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IconAlertTriangle, IconFlask, IconInfoCircle } from "@tabler/icons-react";
+import { CifraMovil, FilaPendiente } from "@/components/movil/piezas";
 
 // -----------------------------------------------------------------------------
 //  Encabezado compacto de Facturación electrónica: una tarjeta de dos líneas (cifra + estado arriba, recorrido abajo)
@@ -17,7 +18,7 @@ export interface PasoFacturacion {
 const PILDORA = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold";
 
 export default function EncabezadoFacturacion({
-  valor, detalle, info, prueba, bloqueo, urgentes, sinRegistrar, pasos,
+  valor, detalle, info, prueba, bloqueo, urgentes, sinRegistrar, pasos, pendientes = [],
 }: {
   valor: string;
   detalle: string;
@@ -29,10 +30,21 @@ export default function EncabezadoFacturacion({
   urgentes: number;
   sinRegistrar: number;
   pasos: PasoFacturacion[];
+  /** Celular: lo que hay que hacer, cada cosa con su número. Sin pendientes se muestra la cifra del mes. */
+  pendientes?: { n: number; texto: string; href: string; tono?: "naranjo" | "alerta" | "info" }[];
 }) {
+  const porHacer = pendientes.filter((p) => p.n > 0);
   return (
     <div className="space-y-2">
-      <section className="overflow-hidden rounded-2xl border border-borde/60 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
+      {/* Celular: primero lo que hay que hacer; si no hay nada, cuánto se emitió este mes. */}
+      <div className="space-y-2.5 lg:hidden">
+        {porHacer.length > 0 ? (
+          porHacer.map((p) => <FilaPendiente key={p.href} cantidad={p.n} texto={p.texto} href={p.href} tono={p.tono} />)
+        ) : (
+          <CifraMovil etiqueta={`Emitido este mes${prueba ? " · pruebas" : ""}`} valor={valor} detalle="Neto de notas de crédito" />
+        )}
+      </div>
+      <section className="overflow-hidden max-lg:hidden rounded-2xl border border-borde/60 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-3">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-gris">
@@ -76,13 +88,13 @@ export default function EncabezadoFacturacion({
           {prueba && (
             <p className="flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/[0.06] px-3 py-1.5 text-[12px] leading-snug text-violet-800 dark:text-violet-200">
               <IconFlask size={15} className="mt-px shrink-0" />
-              <span><strong>Ambiente de pruebas.</strong> Lo emitido no tiene valor tributario<span className="max-lg:hidden"> ni toca hitos, saldos, flujo ni contabilidad. Para producción, el administrador cambia el ambiente en Administración › Integraciones</span>.</span>
+              <span><strong>Ambiente de pruebas.</strong><span className="lg:hidden"> Sin valor tributario.</span><span className="max-lg:hidden"> Lo emitido no tiene valor tributario</span><span className="max-lg:hidden"> ni toca hitos, saldos, flujo ni contabilidad. Para producción, el administrador cambia el ambiente en Administración › Integraciones.</span></span>
             </p>
           )}
           {bloqueo && (
             <p className="flex items-start gap-2 rounded-xl bg-amber-500/[0.08] px-3 py-1.5 text-[12px] leading-snug text-aviso">
               <IconAlertTriangle size={15} className="mt-px shrink-0" />
-              <span>{bloqueo}</span>
+              <span className="max-lg:line-clamp-2">{bloqueo}</span>
             </p>
           )}
         </div>

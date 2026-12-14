@@ -14,7 +14,7 @@ export default function EnlaceAdjunto({ id, nombre }: { id: string; nombre: stri
         if (r.ok) window.open(r.url, "_blank", "noopener");
         else avisar(r.error);
       }}
-      className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo"
+      className="inline-flex max-w-full items-center gap-1.5 truncate text-left text-tinta hover:text-naranjo max-lg:min-h-11 max-lg:w-full"
     >
       <IconFile size={14} className="shrink-0 text-gris" /> {nombre}
     </button>

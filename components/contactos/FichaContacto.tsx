@@ -15,6 +15,9 @@ import {
   type DatosContacto,
 } from "@/lib/contactos-modelo";
 import { formatearRut } from "@/lib/contratos/rut";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
+import { ITEM_MENU } from "@/components/fin/estilos";
 
 const fechaCl = (f: string) => new Date(f).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
 
@@ -42,8 +45,143 @@ export default function FichaContacto({
   const comuna = comunaOficial(c.comuna);
   const region = comuna ? regionDeComuna(comuna) : null;
 
+  const rol = c.esCliente && c.esProveedor ? "Cliente y proveedor" : c.esCliente ? "Cliente" : c.esProveedor ? "Proveedor" : c.tipoPersona === "empresa" ? "Empresa" : "Persona";
+  const tel = c.telefono ?? principal?.telefono ?? null;
+  const mail = c.correo ?? principal?.correo ?? null;
+
   return (
-    <div className="space-y-5">
+    <>
+    {/* ── Celular: quién es y si se le puede facturar; lo que falta con su botón; 6 datos; el resto plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <header className={`${HOJA} flex items-center gap-3.5 p-4`}>
+        <Avatar nombre={c.razonSocial} tipo={c.tipoPersona} sigla={c.sigla} />
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-lg font-bold leading-tight text-tinta">{c.razonSocial}</h2>
+          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+            <span className={`shrink-0 font-semibold ${!c.activo ? "text-gris" : bloquean.length ? "text-aviso" : "text-ok"}`}>
+              {!c.activo ? "Archivado" : bloquean.length ? "Faltan datos" : "Listo para facturar"}
+            </span>
+            <span aria-hidden>·</span>
+            <span className="truncate">{rol}</span>
+          </p>
+        </div>
+      </header>
+
+      {c.activo && bloquean.length > 0 ? (
+        <section className="space-y-3">
+          <div className="tono-aviso fondo-tono flex items-start gap-2.5 rounded-xl px-4 py-3">
+            <IconAlertTriangle size={18} stroke={2} className="mt-0.5 shrink-0" />
+            <p className="text-sm font-semibold">{bloquean.map((f) => f.texto).join(" · ")}</p>
+          </div>
+          <FormularioContacto contacto={c} empresas={empresas} mandantes={mandantes} completar claseBoton={BOTON_MOVIL} />
+        </section>
+      ) : null}
+
+      {/* Una acción a la vista (llamar o escribir, si hay cómo); lo demás en «Opciones». */}
+      <div className="flex items-center gap-2">
+        {tel ? (
+          <a href={`tel:${tel.replace(/\s/g, "")}`} className={`${BOTON_MOVIL_SEC} flex-1`}><IconPhone size={18} /> Llamar</a>
+        ) : mail ? (
+          <a href={`mailto:${mail}`} className={`${BOTON_MOVIL_SEC} flex-1`}><IconMail size={18} /> Escribir</a>
+        ) : c.activo && bloquean.length === 0 ? (
+          <FormularioContacto contacto={c} empresas={empresas} mandantes={mandantes} claseBoton={`${BOTON_MOVIL_SEC} flex-1`} />
+        ) : (
+          <span className="flex-1" />
+        )}
+        <MenuOpciones className="shrink-0">
+          {c.activo && (tel || mail || bloquean.length > 0) && <FormularioContacto contacto={c} empresas={empresas} mandantes={mandantes} claseBoton={ITEM_MENU} />}
+          {tel && mail && <a href={`mailto:${mail}`} className={ITEM_MENU}><IconMail size={15} className="text-gris" /> Escribir correo</a>}
+          <ArchivarContacto id={c.id} activo={c.activo} clase={ITEM_MENU} />
+        </MenuOpciones>
+      </div>
+
+      <DatosMovil
+        filas={[
+          ["RUT", c.rut ? <span className="font-mono">{formatearRut(c.rut)}</span> : <span className="text-aviso">Falta</span>],
+          ["Giro", c.giro ? <span className="line-clamp-2">{c.giro}</span> : falta.has("giro") ? <span className="text-aviso">Falta</span> : null],
+          ["Comuna", c.comuna ?? (falta.has("comuna") ? <span className="text-aviso">Falta</span> : null)],
+          ["Correo DTE", c.correoDte ? <a href={`mailto:${c.correoDte}`} className="break-all text-azul">{c.correoDte}</a> : null],
+          ["Teléfono", tel ? <a href={`tel:${tel.replace(/\s/g, "")}`} className="text-azul">{tel}</a> : null],
+          ["Plazo de pago", textoPlazo(c.plazoPagoDias)],
+        ]}
+      />
+
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Personas de contacto" resumen={c.personas.length || "Nadie"}>
+          {c.personas.length > 0 && (
+            <ul className="-mt-1 divide-y divide-borde">
+              {c.personas.map((p) => (
+                <li key={p.id} className="flex items-center gap-2 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold text-tinta">
+                      {p.nombre}
+                      {p.principal && <span className="ml-1.5 rounded-full bg-amber-500/14 px-1.5 py-0.5 align-middle text-[10px] font-bold text-amber-500">Principal</span>}
+                    </p>
+                    <p className="truncate text-xs text-gris">{[p.cargo, p.telefono ?? p.correo].filter(Boolean).join(" · ") || "Sin datos"}</p>
+                  </div>
+                  {c.activo && <AccionesPersona contactoId={c.id} persona={p} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.activo && <div className={c.personas.length ? "mt-3" : ""}><FormularioPersona contactoId={c.id} clase={BOTON_MOVIL_SEC} /></div>}
+        </PlegableMovil>
+
+        <PlegableMovil titulo="Cómo sale en la factura">
+          <VistaReceptor contacto={c as DatosContacto} atencion={principal} />
+        </PlegableMovil>
+
+        <PlegableMovil titulo="Más datos">
+          <dl className="space-y-3">
+            <Dato etiqueta="Dirección" falta={falta.has("direccion")} valor={c.direccion} />
+            {c.tipoContribuyente === "extranjero" ? <Dato etiqueta="País" valor={c.pais} /> : <Dato etiqueta="Ciudad" valor={c.ciudad} opcional />}
+            <Dato etiqueta="Contribuyente" valor={ETIQUETA_TIPO_CONTRIBUYENTE[c.tipoContribuyente]} />
+            {c.sigla && <Dato etiqueta="Sigla" valor={c.sigla} mono />}
+            <Dato etiqueta="Correo de contacto" valor={c.correo} opcional enlace={c.correo ? `mailto:${c.correo}` : undefined} />
+            {avisos.length > 0 && <Dato etiqueta="Avisos" valor={avisos.map((a) => a.texto).join(" · ")} />}
+            {c.notas && <Dato etiqueta="Notas" valor={c.notas} />}
+          </dl>
+          {(empresa || c.esMandante || (c.mandanteIds ?? []).length > 0) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {c.esMandante && <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-tinta"><IconCrown size={13} className="text-violet-500" /> Mandante</span>}
+              {(c.mandanteIds ?? []).map((id) => {
+                const m = mandantes.find((e) => e.id === id);
+                return m ? (
+                  <Link key={id} href={`/finanzas/contactos/${id}`} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-violet-500/[0.08] px-3 text-xs font-semibold text-tinta">
+                    <IconCrown size={13} className="text-violet-500" /> {m.sigla ? `[${m.sigla}] ` : ""}{m.razonSocial}
+                  </Link>
+                ) : null;
+              })}
+              {empresa && (
+                <Link href={`/finanzas/contactos/${empresa.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-tinta/[0.06] px-3 text-xs font-semibold text-tinta">
+                  <IconBuilding size={13} /> Trabaja en {empresa.razonSocial}
+                </Link>
+              )}
+            </div>
+          )}
+        </PlegableMovil>
+
+        {vinculados.length > 0 && (
+          <PlegableMovil titulo="Contactos vinculados" resumen={vinculados.length}>
+            <ul className="-my-1 divide-y divide-borde">
+              {vinculados.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/finanzas/contactos/${p.id}`} className="flex min-h-12 items-center gap-3 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-tinta">{p.nombre}</span>
+                      <span className="block truncate text-xs text-gris">{p.telefono ?? p.correo ?? "Sin datos"}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    {/* ── Pantalla grande: sin cambios ── */}
+    <div className="space-y-5 max-lg:hidden">
       <Link href="/finanzas/contactos" className="inline-flex items-center gap-1 rounded-full text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a contactos
       </Link>
@@ -216,6 +354,7 @@ export default function FichaContacto({
         </div>
       </div>
     </div>
+    </>
   );
 }
 

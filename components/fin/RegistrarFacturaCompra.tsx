@@ -10,7 +10,7 @@ export default function RegistrarFacturaCompra({ id, codigo, netoCotizado, hoy, 
       {(cerrar) => (
         <FormAccion accion={registrarFacturaCompraAction} textoBoton="Registrar factura" alOk={cerrar}>
           <input type="hidden" name="compraId" value={id} />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <Campo etiqueta="Tipo"><select name="tipoDte" className={CAMPO}><option value="33">33 · Factura</option><option value="34">34 · Exenta</option><option value="46">46 · Factura de compra</option></select></Campo>
             <Campo etiqueta="Folio *"><input name="folio" required className={CAMPO} /></Campo>
             <Campo etiqueta="Emisión *"><input name="fechaEmision" type="date" required defaultValue={hoy} className={CAMPO} /></Campo>
@@ -18,7 +18,7 @@ export default function RegistrarFacturaCompra({ id, codigo, netoCotizado, hoy, 
             <Campo etiqueta="IVA" ayuda="Vacío = se calcula"><input name="iva" className={CAMPO} /></Campo>
             <Campo etiqueta="Recepción en el SII"><input name="fechaRecepcion" type="date" defaultValue={hoy} className={CAMPO} /></Campo>
           </div>
-          <p className="text-[11px] text-gris">El vencimiento se calcula con la condición de pago del proveedor. Diferencias con la OC sobre la tolerancia quedan para revisar.</p>
+          <p className="text-[11px] text-gris max-lg:hidden">El vencimiento se calcula con la condición de pago del proveedor. Diferencias con la OC sobre la tolerancia quedan para revisar.</p>
         </FormAccion>
       )}
     </ConVentana>

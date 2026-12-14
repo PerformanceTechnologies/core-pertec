@@ -82,7 +82,7 @@ const LINEA_NUEVA: LineaForm = { productoId: null, descripcion: "", cantidad: "1
 
 /** Campos algo más bajos que los del resto del módulo: esta pantalla tiene muchos y se quiere ver casi todo sin desplazarse. */
 const CAMPO_C =
-  "min-h-9 w-full rounded-lg border border-transparent bg-tinta/[0.05] px-2.5 py-1.5 text-sm text-tinta placeholder:text-gris-suave transition hover:bg-tinta/[0.07] focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
+  "min-h-9 max-lg:min-h-11 max-lg:text-base w-full rounded-lg border border-transparent bg-tinta/[0.05] px-2.5 py-1.5 text-sm text-tinta placeholder:text-gris-suave transition hover:bg-tinta/[0.07] focus:border-cian/60 focus:bg-superficie focus:outline-none focus:ring-4 focus:ring-cian/15";
 const LBL = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-gris lg:hidden";
 /** Columnas de cada ítem en pantalla ancha: la descripción se lleva lo que sobra. En el celular cada ítem es una tarjeta. */
 const COLUMNAS = "lg:grid-cols-[1.25rem_minmax(0,1fr)_4.75rem_4.25rem_7.5rem_4.25rem_3.75rem_7rem_4.25rem]";
@@ -104,11 +104,11 @@ function AreaAuto({ value, onChange, className, ...resto }: { value: string; onC
 /** Una sección compacta: título en una línea y el contenido pegado debajo. */
 function Seccion({ n, titulo, ayuda, derecha, children }: { n: number; titulo: string; ayuda?: string; derecha?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-borde bg-superficie p-3 sm:p-4">
-      <header className="mb-2.5 flex flex-wrap items-center gap-2.5" title={ayuda}>
+    <section className="rounded-2xl border border-borde bg-superficie p-3 max-lg:p-4 sm:p-4">
+      <header className="mb-2.5 flex flex-wrap items-center gap-2.5 max-lg:mb-3.5" title={ayuda}>
         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-naranjo text-[11px] font-bold text-white">{n}</span>
-        <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
-        {ayuda && <span className="hidden truncate text-xs text-gris md:inline">{ayuda}</span>}
+        <h3 className="text-sm font-bold text-tinta max-lg:text-[15px]">{titulo}</h3>
+        {ayuda && <span className="hidden truncate text-xs text-gris lg:inline">{ayuda}</span>}
         <span className="flex-1" />
         {derecha}
       </header>
@@ -121,7 +121,7 @@ function Seccion({ n, titulo, ayuda, derecha, children }: { n: number; titulo: s
 function Et({ t, children, className = "" }: { t: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="mb-1 block text-[11px] font-semibold text-tinta/70">{t}</span>
+      <span className="mb-1 block text-[11px] font-semibold text-tinta/70 max-lg:text-xs">{t}</span>
       {children}
     </label>
   );
@@ -333,14 +333,14 @@ export default function EditorSolicitud({
       )}
 
       {/* Alternativa: en vez de escribir todo, subir la cotización del proveedor. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed border-naranjo/50 bg-naranjo/[0.04] px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed border-naranjo/50 bg-naranjo/[0.04] px-3 py-2.5 max-lg:gap-y-3 max-lg:p-4">
         <IconSparkles size={18} className="shrink-0 text-naranjo" />
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-sm font-semibold text-tinta">¿Tienes la cotización del proveedor?</p>
-          <p className="text-xs text-gris">{archivo ? <><IconFileTypePdf size={12} className="mr-1 inline" />{archivo.name} · se adjuntará a la solicitud</> : "Súbela (PDF o foto) y la IA llena el formulario. Tú revisas antes de guardar."}</p>
+          <p className={`text-xs text-gris ${archivo ? "" : "max-lg:hidden"}`}>{archivo ? <><IconFileTypePdf size={12} className="mr-1 inline" />{archivo.name} · se adjuntará a la solicitud</> : "Súbela (PDF o foto) y la IA llena el formulario. Tú revisas antes de guardar."}</p>
         </div>
         <input ref={entradaArchivo} type="file" accept={TIPOS_ARCHIVO} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void leerConIa(f); }} />
-        <button type="button" disabled={leyendo || pendiente} onClick={() => entradaArchivo.current?.click()} className={`${BOTON_SEC} shrink-0`}>
+        <button type="button" disabled={leyendo || pendiente} onClick={() => entradaArchivo.current?.click()} className={`${BOTON_SEC} shrink-0 max-lg:w-full max-lg:text-sm`}>
           {leyendo ? <IconLoader2 size={15} className="animate-spin" /> : <IconSparkles size={15} />} {leyendo ? "Leyendo…" : archivo ? "Leer otra" : "Subir y leer con IA"}
         </button>
       </div>
@@ -353,8 +353,8 @@ export default function EditorSolicitud({
       )}
 
       <Seccion n={1} titulo="¿Quién, qué y a quién?" ayuda="Quién pide la compra, para qué proyecto y a qué proveedor.">
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <Et t="Título o descripción breve *" className="sm:col-span-2 lg:col-span-5"><input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Repuestos para chancador planta Norte" maxLength={300} className={CAMPO_C} autoFocus={!inicial.id} /></Et>
+        <div className="grid gap-3 lg:grid-cols-12 lg:gap-2.5">
+          <Et t="Título o descripción breve *" className="lg:col-span-5"><input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Repuestos para chancador planta Norte" maxLength={300} className={CAMPO_C} autoFocus={!inicial.id} /></Et>
           <Et t="Quién solicita" className="lg:col-span-2">
             <select value={solicitanteTipo} onChange={(e) => setSolicitanteTipo(e.target.value as SolicitanteTipo)} className={CAMPO_C}>
               <option value="yo">Yo ({yo.nombre})</option>
@@ -375,21 +375,21 @@ export default function EditorSolicitud({
             )}
           </Et>
 
-          <Et t="Proyecto (a quién se carga el gasto)" className="sm:col-span-2 lg:col-span-3">
+          <Et t="Proyecto (a quién se carga el gasto)" className="lg:col-span-3">
             <select value={proyectoId} onChange={(e) => setProyectoId(e.target.value)} className={CAMPO_C}>
               <option value="">General</option>
               {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </Et>
-          <div className="min-w-0 sm:col-span-2 lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-tinta/70">Proveedor *</span>
-              {puedeCrearProveedor && <button type="button" onClick={() => setCreando(proveedorSinContacto ?? { esProveedor: true, esCliente: false })} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-naranjo hover:bg-naranjo/10"><IconUserPlus size={13} /> Nuevo proveedor</button>}
+              {puedeCrearProveedor && <button type="button" onClick={() => setCreando(proveedorSinContacto ?? { esProveedor: true, esCliente: false })} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-naranjo hover:bg-naranjo/10 max-lg:-my-2 max-lg:min-h-11 max-lg:text-sm"><IconUserPlus size={13} /> Nuevo proveedor</button>}
             </div>
             <ComboContacto key={claveProveedor} name="_proveedor" opciones={[...proveedores, ...creados]} inicial={proveedorId} alCambiar={setProveedorId} alVerHistorial={(o) => setHistorialDe({ id: o.id, nombre: o.nombre })} />
             {proveedorId && (
-              <button type="button" onClick={() => { const o = [...proveedores, ...creados].find((x) => x.id === proveedorId); if (o) setHistorialDe({ id: o.id, nombre: o.nombre }); }} className="mt-1 text-[11px] font-semibold text-naranjo hover:underline">
-                Ver historial de este proveedor
+              <button type="button" onClick={() => { const o = [...proveedores, ...creados].find((x) => x.id === proveedorId); if (o) setHistorialDe({ id: o.id, nombre: o.nombre }); }} className="mt-1 text-[11px] font-semibold text-naranjo hover:underline max-lg:min-h-11 max-lg:text-sm">
+                Ver historial<span className="max-lg:hidden"> de este proveedor</span>
               </button>
             )}
             <HistorialProveedor proveedor={historialDe} alCerrar={cerrarHistorial} alCopiar={copiarHistorica} />
@@ -406,7 +406,7 @@ export default function EditorSolicitud({
           <Et t="Correo para enviarle la OC" className="lg:col-span-3"><input value={proveedorCorreo} onChange={(e) => setProveedorCorreo(e.target.value)} type="email" inputMode="email" placeholder="ventas@proveedor.cl" maxLength={160} className={CAMPO_C} /></Et>
           <Et t="Se necesita para" className="lg:col-span-2"><input type="date" value={fechaRequerida} onChange={(e) => setFechaRequerida(e.target.value)} className={CAMPO_C} /></Et>
           {tiposGasto.length > 0 && (
-            <Et t="Tipo de gasto (lo usa Finanzas para clasificar el pago)" className="sm:col-span-2 lg:col-span-5">
+            <Et t="Tipo de gasto (lo usa Finanzas para clasificar el pago)" className="lg:col-span-5">
               <select value={subcategoriaId} onChange={(e) => setSubcategoriaId(e.target.value)} className={CAMPO_C}>
                 <option value="">Elige…</option>
                 {tiposGasto.map((g) => (
@@ -426,13 +426,13 @@ export default function EditorSolicitud({
         ayuda="Una fila por producto o servicio. Los precios son netos."
         derecha={
           <div className="flex items-center gap-1.5">
-            <select value={moneda} onChange={(e) => cambiarMoneda(e.target.value as Moneda)} className={`${CAMPO_C} w-auto text-xs`} aria-label="Moneda">
+            <select value={moneda} onChange={(e) => cambiarMoneda(e.target.value as Moneda)} className={`${CAMPO_C} w-auto text-xs max-lg:text-base`} aria-label="Moneda">
               {MONEDAS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
             {moneda !== "CLP" && (
               <>
-                <input value={tipoCambio} onChange={(e) => setTipoCambio(e.target.value)} inputMode="decimal" placeholder={`$ por ${moneda}`} aria-label={`Valor de ${moneda} en pesos`} title={sugerido ? `Hoy: ${formatoMonto(sugerido, "CLP")}` : "Escribe el valor en pesos"} className={`${CAMPO_C} w-28 text-right text-xs`} />
-                {sugerido && <button type="button" onClick={() => setTipoCambio(texto(sugerido))} className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-naranjo hover:bg-naranjo/10" title={`Usar el valor de hoy: ${formatoMonto(sugerido, "CLP")}`}>Hoy</button>}
+                <input value={tipoCambio} onChange={(e) => setTipoCambio(e.target.value)} inputMode="decimal" placeholder={`$ por ${moneda}`} aria-label={`Valor de ${moneda} en pesos`} title={sugerido ? `Hoy: ${formatoMonto(sugerido, "CLP")}` : "Escribe el valor en pesos"} className={`${CAMPO_C} w-28 text-right text-xs max-lg:text-base`} />
+                {sugerido && <button type="button" onClick={() => setTipoCambio(texto(sugerido))} className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-naranjo hover:bg-naranjo/10 max-lg:min-h-11 max-lg:text-sm" title={`Usar el valor de hoy: ${formatoMonto(sugerido, "CLP")}`}>Hoy</button>}
               </>
             )}
           </div>
@@ -443,9 +443,9 @@ export default function EditorSolicitud({
           <span /><span>Descripción</span><span className="text-right">Cant.</span><span>Unidad</span><span className="text-right">Precio unit. (neto)</span><span className="text-right">Desc. %</span><span className="text-center">Exento</span><span className="text-right">Total</span><span />
         </div>
         {/* Una fila por ítem: la descripción se lleva todo el ancho que sobra y crece sola si es larga. En el celular, tarjeta de dos columnas. */}
-        <ul className="space-y-1.5">
+        <ul className="space-y-1.5 max-lg:space-y-2.5">
           {lineas.map((l, i) => (
-            <li key={i} className={`grid grid-cols-2 items-start gap-1.5 rounded-xl border border-borde bg-tinta/[0.015] p-2 ${COLUMNAS}`}>
+            <li key={i} className={`grid grid-cols-2 items-start gap-1.5 rounded-xl border border-borde bg-tinta/[0.015] p-2 max-lg:gap-2.5 max-lg:p-3 ${COLUMNAS}`}>
               <span className="hidden pt-2 text-center text-[11px] font-bold text-gris-suave lg:block">{i + 1}</span>
               <div className="col-span-2 flex items-start gap-1.5 lg:col-span-1">
                 <span className="mt-2 w-4 shrink-0 text-center text-[11px] font-bold text-gris-suave lg:hidden">{i + 1}</span>
@@ -453,19 +453,19 @@ export default function EditorSolicitud({
                   <AreaAuto aria-label={`Descripción del ítem ${i + 1}`} value={l.descripcion} maxLength={500} onChange={(v) => cambiarLinea(i, { descripcion: v })} className={`${CAMPO_C} w-full resize-none leading-snug`} placeholder={catalogo.length ? "Busca en el inventario o escribe la descripción" : "Descripción del producto o servicio"} />
                 </BuscadorProducto>
                 <button type="button" onClick={() => alternarNota(i)} aria-pressed={notasAbiertas.includes(i) || Boolean(l.nota.trim())} title={l.nota.trim() ? "Editar la nota de este ítem" : "Agregar una nota o detalle a este ítem (marca, código, especificación)"}
-                  className={`mt-0.5 shrink-0 rounded-lg p-1.5 transition ${l.nota.trim() ? "bg-naranjo/10 text-naranjo" : notasAbiertas.includes(i) ? "bg-tinta/[0.07] text-tinta" : "text-gris hover:bg-tinta/[0.06] hover:text-tinta"}`} aria-label={`Nota del ítem ${i + 1}`}><IconNotes size={16} /></button>
+                  className={`mt-0.5 shrink-0 rounded-lg p-1.5 transition max-lg:mt-0 max-lg:grid max-lg:size-11 max-lg:place-items-center ${l.nota.trim() ? "bg-naranjo/10 text-naranjo" : notasAbiertas.includes(i) ? "bg-tinta/[0.07] text-tinta" : "text-gris hover:bg-tinta/[0.06] hover:text-tinta"}`} aria-label={`Nota del ítem ${i + 1}`}><IconNotes size={16} /></button>
               </div>
               <label className="block"><span className={LBL}>Cantidad</span><input aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: e.target.value })} inputMode="decimal" className={`${CAMPO_C} text-right`} onFocus={(e) => e.currentTarget.select()} /></label>
               <label className="block"><span className={LBL}>Unidad</span><input aria-label="Unidad" value={l.unidad} onChange={(e) => cambiarLinea(i, { unidad: e.target.value })} maxLength={20} className={CAMPO_C} /></label>
               <label className="block"><span className={LBL}>Precio unitario (neto)</span><input aria-label="Precio unitario" value={l.precio} onChange={(e) => cambiarLinea(i, { precio: e.target.value })} inputMode="decimal" placeholder="0" className={`${CAMPO_C} text-right`} onFocus={(e) => e.currentTarget.select()} /></label>
               <label className="block"><span className={LBL}>Desc. %</span><input aria-label="Descuento de la línea" value={l.dto} onChange={(e) => cambiarLinea(i, { dto: e.target.value })} inputMode="decimal" placeholder="0" className={`${CAMPO_C} text-right`} /></label>
-              <label className="flex min-h-9 items-center gap-1.5 text-xs text-gris lg:justify-center"><input type="checkbox" checked={l.exento} onChange={(e) => cambiarLinea(i, { exento: e.target.checked })} aria-label="Exento de IVA" /> <span className="lg:hidden">Exento de IVA</span></label>
-              <div className="flex min-h-9 items-center justify-end gap-2">
+              <label className="flex min-h-9 items-center gap-1.5 text-xs text-gris max-lg:min-h-11 max-lg:text-sm lg:justify-center"><input type="checkbox" checked={l.exento} onChange={(e) => cambiarLinea(i, { exento: e.target.checked })} aria-label="Exento de IVA" /> <span className="lg:hidden">Exento de IVA</span></label>
+              <div className="flex min-h-9 items-center justify-end gap-2 max-lg:min-h-11">
                 <span className={`${LBL} mb-0`}>Total</span>
                 <span className="font-condensed text-lg font-bold tabular-nums text-tinta">{formatoMonto(netoLineaOc(items[i], moneda), moneda)}</span>
               </div>
               <div className="col-span-2 flex items-center justify-end lg:col-span-1">
-                <button type="button" onClick={() => quitarLinea(i)} className="rounded-lg p-1.5 text-gris hover:bg-rose-500/10 hover:text-alerta" aria-label={`Quitar el ítem ${i + 1}`} title="Quitar este ítem"><IconTrash size={16} /></button>
+                <button type="button" onClick={() => quitarLinea(i)} className="rounded-lg p-1.5 text-gris hover:bg-rose-500/10 hover:text-alerta max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:gap-1.5 max-lg:px-3 max-lg:text-sm" aria-label={`Quitar el ítem ${i + 1}`} title="Quitar este ítem"><IconTrash size={16} /><span className="lg:hidden" aria-hidden>Quitar</span></button>
               </div>
               {(notasAbiertas.includes(i) || Boolean(l.nota.trim())) && (
                 <div className="col-span-2 lg:col-span-full lg:pl-[1.75rem]">
@@ -476,8 +476,8 @@ export default function EditorSolicitud({
           ))}
         </ul>
         <div className="mt-2.5 flex flex-wrap items-start justify-between gap-3">
-          <button type="button" onClick={() => setLineas((ls) => [...ls, { ...LINEA_NUEVA }])} className={BOTON_SEC}><IconPlus size={14} /> Agregar ítem</button>
-          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
+          <button type="button" onClick={() => setLineas((ls) => [...ls, { ...LINEA_NUEVA }])} className={`${BOTON_SEC} max-lg:min-h-12 max-lg:w-full max-lg:text-sm`}><IconPlus size={14} /> Agregar ítem</button>
+          <dl className="grid min-w-[15rem] grid-cols-[1fr_auto] max-lg:w-full gap-x-6 gap-y-0 rounded-xl bg-tinta/[0.03] px-3 py-2 text-sm">
             <dt className="text-gris">{t.exento > 0 ? "Neto afecto" : "Neto"}</dt><dd className="text-right tabular-nums">{formatoMonto(t.neto, moneda)}</dd>
             {t.exento > 0 && <><dt className="text-gris">Exento</dt><dd className="text-right tabular-nums">{formatoMonto(t.exento, moneda)}</dd></>}
             <dt className="text-gris">IVA {Math.round(tasaIva * 100)}%</dt><dd className="text-right tabular-nums">{formatoMonto(t.iva, moneda)}</dd>
@@ -488,14 +488,14 @@ export default function EditorSolicitud({
       </Seccion>
 
       <Seccion n={3} titulo="Entrega, pago y condiciones" ayuda="Salen en el PDF. Lo que dejes vacío no aparece.">
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <Et t="Lugar de entrega" className="sm:col-span-2 lg:col-span-4"><input value={entregaLugar} onChange={(e) => setEntregaLugar(e.target.value)} placeholder="Faena Planta Norte, Calama" maxLength={300} className={CAMPO_C} /></Et>
+        <div className="grid gap-3 lg:grid-cols-12 lg:gap-2.5">
+          <Et t="Lugar de entrega" className="lg:col-span-4"><input value={entregaLugar} onChange={(e) => setEntregaLugar(e.target.value)} placeholder="Faena Planta Norte, Calama" maxLength={300} className={CAMPO_C} /></Et>
           <Et t="Plazo de entrega" className="lg:col-span-2"><input value={entregaPlazo} onChange={(e) => setEntregaPlazo(e.target.value)} placeholder="5 días hábiles" maxLength={120} className={CAMPO_C} /></Et>
           <Et t="Días de pago" className="lg:col-span-2"><input value={condicionPagoDias} onChange={(e) => setCondicionPagoDias(e.target.value)} inputMode="numeric" placeholder="30 (0 = contado)" className={`${CAMPO_C} text-right`} /></Et>
-          <Et t="Forma de pago" className="sm:col-span-2 lg:col-span-4"><input value={formaPago} onChange={(e) => setFormaPago(e.target.value)} placeholder="Transferencia" maxLength={200} className={CAMPO_C} /></Et>
-          <Et t="Observaciones para el proveedor" className="sm:col-span-2 lg:col-span-12"><AreaAuto value={observaciones} onChange={setObservaciones} maxLength={2000} className={`${CAMPO_C} resize-none leading-snug`} placeholder="Despachar con guía y certificado…" /></Et>
-          <details className="sm:col-span-2 lg:col-span-12">
-            <summary className="cursor-pointer text-xs font-semibold text-gris hover:text-tinta">Condiciones generales de la OC (vienen de la empresa; ajústalas solo para esta OC)</summary>
+          <Et t="Forma de pago" className="lg:col-span-4"><input value={formaPago} onChange={(e) => setFormaPago(e.target.value)} placeholder="Transferencia" maxLength={200} className={CAMPO_C} /></Et>
+          <Et t="Observaciones para el proveedor" className="lg:col-span-12"><AreaAuto value={observaciones} onChange={setObservaciones} maxLength={2000} className={`${CAMPO_C} resize-none leading-snug`} placeholder="Despachar con guía y certificado…" /></Et>
+          <details className="lg:col-span-12">
+            <summary className="cursor-pointer text-xs font-semibold text-gris hover:text-tinta max-lg:flex max-lg:min-h-11 max-lg:items-center max-lg:text-sm">Condiciones generales<span className="max-lg:hidden">&nbsp;de la OC (vienen de la empresa; ajústalas solo para esta OC)</span></summary>
             <textarea value={condiciones} onChange={(e) => setCondiciones(e.target.value)} rows={4} maxLength={3000} className={`${CAMPO_C} mt-1.5 resize-y`} aria-label="Condiciones generales" />
           </details>
         </div>
@@ -517,10 +517,10 @@ export default function EditorSolicitud({
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gris">Total con IVA</p>
           <p className="font-condensed text-xl font-bold leading-tight tabular-nums text-tinta sm:text-2xl">{formatoMonto(t.total, moneda)}</p>
         </div>
-        <div className="ml-auto flex flex-wrap justify-end gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2 max-lg:ml-0 max-lg:w-full max-lg:flex-nowrap max-lg:[&>*]:min-h-12 max-lg:[&>*]:text-sm">
           {inicial.id && <a href={`/api/finanzas/compras/${inicial.id}/oc-pdf`} target="_blank" rel="noopener" className={BOTON_SEC}><IconFileTypePdf size={14} /><span className="max-sm:sr-only">Vista previa</span></a>}
-          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(false)} className={BOTON_SEC}>{pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar<span className="max-sm:hidden"> borrador</span></button>
-          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(true)} className={BOTON}><IconSend size={14} /> Enviar<span className="max-sm:hidden"> a aprobación</span></button>
+          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(false)} className={`${BOTON_SEC} max-lg:flex-1`}>{pendiente && <IconLoader2 size={14} className="animate-spin" />} Guardar<span className="max-sm:hidden"> borrador</span></button>
+          <button type="button" disabled={pendiente || leyendo} onClick={() => guardar(true)} className={`${BOTON} max-lg:flex-[2]`}><IconSend size={14} /> Enviar<span className="max-sm:hidden"> a aprobación</span></button>
         </div>
       </div>
     </div>

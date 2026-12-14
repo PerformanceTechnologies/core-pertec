@@ -8,6 +8,7 @@ import { TARJETA } from "@/lib/estilos";
 import { Seccion } from "@/components/fin/piezas";
 import { FormAccion } from "@/components/fin/ui";
 import { guardarFlujoPersonasAction } from "../acciones-config";
+import { PlegableMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,31 @@ function TarjetaRol({ rol, etiqueta, ayuda, candidatos, elegidos, cerrado = fals
   );
 }
 
+/**
+ * Celular: un rol por fila plegada («Aprueba · 2 personas»); al abrirla, las personas como filas grandes para marcar y
+ * Guardar a lo ancho. Sin ayudas ni correos.
+ */
+function RolMovil({ rol, etiqueta, candidatos, elegidos, cerrado = false }: { rol: string; etiqueta: string; candidatos: PersonaFlujo[]; elegidos: Set<string>; cerrado?: boolean }) {
+  return (
+    <PlegableMovil
+      titulo={etiqueta}
+      resumen={elegidos.size > 0 ? `${elegidos.size} ${elegidos.size === 1 ? "persona" : "personas"}` : cerrado ? "Solo admin" : "Cualquiera"}
+    >
+      <FormAccion accion={guardarFlujoPersonasAction.bind(null, rol)} className="space-y-3 [&>div:last-child>button]:min-h-12 [&>div:last-child>button]:w-full">
+        <div className="-mx-2 space-y-0.5">
+          {candidatos.length === 0 && <p className="p-2 text-sm text-gris">No hay usuarios con Gestión financiera.</p>}
+          {candidatos.map((c) => (
+            <label key={c.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] active:bg-tinta/[0.04]">
+              <input type="checkbox" name="personas" value={c.id} defaultChecked={elegidos.has(c.id)} className="size-5 shrink-0" />
+              <span className="min-w-0 truncate text-tinta">{c.nombre}</span>
+            </label>
+          ))}
+        </div>
+      </FormAccion>
+    </PlegableMovil>
+  );
+}
+
 export default async function PermisosFlujosPage() {
   const ctx = await contextoFin();
   // Solo el administrador global: esto decide quién puede aprobar, visar y pagar.
@@ -43,7 +69,27 @@ export default async function PermisosFlujosPage() {
   const [candidatos, asignaciones] = await Promise.all([candidatosDeFlujo(), asignacionesDeEmpresa(ctx.empresa.id)]);
 
   return (
-    <div className="space-y-6">
+    <>
+    {/* Celular: cada flujo con sus roles plegados; se abre uno, se marcan las personas y se guarda. */}
+    <div className="space-y-6 lg:hidden">
+      <p className="text-sm text-gris">Sin nadie marcado, cualquiera puede. El administrador siempre puede.</p>
+      {FLUJOS.map((flujo) => (
+        <section key={flujo.clave} className="space-y-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">{flujo.titulo}</h2>
+          {flujo.roles.map((r) => (
+            <RolMovil key={r.rol} rol={r.rol} etiqueta={r.etiqueta} candidatos={candidatos} elegidos={new Set(asignaciones.get(r.rol) ?? [])} />
+          ))}
+        </section>
+      ))}
+      {ctx.empresa.slug === SLUG_EMPRESA_REMUNERACIONES && (
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">Remuneraciones (confidencial)</h2>
+          <RolMovil rol={ROL_REMUNERACIONES} etiqueta="Ve las remuneraciones" candidatos={candidatos} elegidos={new Set(asignaciones.get(ROL_REMUNERACIONES) ?? [])} cerrado />
+        </section>
+      )}
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <div className={`${TARJETA} p-5 max-lg:p-4`}>
         <p className="text-sm text-gris">
           <span className="lg:hidden">Elige quién ejecuta cada paso. Sin nadie marcado, cualquiera puede; el administrador siempre puede.</span>
@@ -82,5 +128,6 @@ export default async function PermisosFlujosPage() {
         </Seccion>
       )}
     </div>
+    </>
   );
 }

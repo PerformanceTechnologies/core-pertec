@@ -6,7 +6,8 @@ import { eliminarProyectoAction } from "../../acciones-config";
 import { clp, clpCorto, fechaCl } from "@/lib/fin/reglas";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
 import { etiquetaTipoProyecto } from "@/lib/fin/modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL_SEC, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 import { Chip, Kpi, Monto, Seccion, TD, TH, TONO_ETAPA, tonoPaso } from "@/components/fin/piezas";
 import { BotonAccion, ConVentana } from "@/components/fin/ui";
 import { BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
@@ -26,8 +27,80 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
   const compras = v.compras.filter((c) => c.proyectoId === id);
   const movs = v.movimientos.filter((m) => m.proyectoId === id);
   const c = p.cifras;
+  const eliminable = ctx.usuario.rol === "admin" && !p.esGeneral;
+  const formEditar = <FormProyecto p={p} clientes={contactosDeProyecto(v.contrapartes)} tipos={[...new Set(v.proyectos.map((x) => x.tipo))]} />;
+  const listos = hitos.filter((h) => h.etapa === "Lista para facturar");
   return (
-    <div className="space-y-6">
+    <>
+    {/* Celular: nombre, vendido y margen arriba; lo que falta; 5 datos; hitos, compras y banco plegados. */}
+    <div className="space-y-5 lg:hidden">
+      <header className={`${TARJETA} p-4`}>
+        <p className="text-xs text-gris">{p.codigo} · {etiquetaTipoProyecto(p.tipo)}</p>
+        <h2 className="mt-0.5 text-lg font-bold leading-snug text-tinta">{p.nombre}</h2>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <p className="font-condensed text-[2.1rem] font-bold leading-none tabular-nums text-tinta">{clpCorto(c.vendido)}</p>
+          <p className="text-right text-sm">
+            <span className={`block font-semibold ${p.estado === "activo" ? "text-ok" : "text-gris"}`}>{p.estado === "activo" ? "Activo" : "Cerrado"}</span>
+            <span className={`font-bold tabular-nums ${(c.margenPct ?? 1) < 0.2 ? "text-alerta" : "text-ok"}`}>Margen {pct(c.margenPct)}</span>
+          </p>
+        </div>
+      </header>
+      {listos.length > 0 && (
+        <ListaMovil>
+          {listos.map((h) => (
+            <TarjetaMovil key={h.id} href={`${RUTA_VENTAS}/hito/${h.id}`} titulo={`Facturar ${h.codigo}`} derecha={<Monto valor={h.neto} />} estado={<span className="text-naranjo">Listo</span>} meta={h.periodo ?? h.descripcion} />
+          ))}
+        </ListaMovil>
+      )}
+      <div className="flex items-center gap-2">
+        <ConVentana boton="Editar" titulo={`Editar ${p.nombre}`} className={`${BOTON_MOVIL_SEC} min-w-0 flex-1`}>{formEditar}</ConVentana>
+        {eliminable && (
+          <MenuOpciones className="shrink-0 [&>button]:min-h-12">
+            <BotonAccion accion={eliminarProyectoAction.bind(null, id)} motivo="¿Por qué se elimina este proyecto?" titulo="Eliminar el proyecto (solo administrador, solo si está vacío)" volverA={`${RUTA_FIN}/proyectos`} className={`${ITEM_MENU} text-alerta`}>
+              <IconTrash size={15} /> Eliminar proyecto
+            </BotonAccion>
+          </MenuOpciones>
+        )}
+      </div>
+      <DatosMovil
+        filas={[
+          ["Cliente", p.esGeneral ? "Interno" : p.mandanteId ? v.nombreDe.get(p.mandanteId) ?? "—" : "Sin contacto"],
+          ["Por facturar", clp(c.porFacturar)],
+          ["Por cobrar", clp(c.porCobrar)],
+          ["Comprometido", clp(c.comprometido)],
+          ["Presupuesto disponible", c.disponible === null ? "Sin presupuesto" : <span key="d" className={c.disponible < 0 ? "text-alerta" : ""}>{clp(c.disponible)}</span>],
+          ["Fechas", p.fechaInicio ? `${fechaCl(p.fechaInicio)} → ${fechaCl(p.fechaTermino)}` : null],
+        ]}
+      />
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Hitos" resumen={`${hitos.length}`}>
+          <ListaMovil vacio="Sin hitos.">
+            {hitos.map((h) => (
+              <TarjetaMovil key={h.id} href={`${RUTA_VENTAS}/hito/${h.id}`} titulo={h.periodo ?? h.descripcion} derecha={<Monto valor={h.neto} />} estado={h.etapa} meta={h.factura ? `N° ${h.factura.folio} · saldo ${clp(h.saldo ?? 0)}` : h.codigo} />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+        <PlegableMovil titulo="Compras" resumen={`${compras.length}`}>
+          <ListaMovil vacio="Sin compras.">
+            {compras.map((x) => (
+              <TarjetaMovil key={x.id} href={`${RUTA_COMPRAS}?q=${x.codigo}`} titulo={x.proveedorNombre ?? x.codigo} derecha={<Monto valor={x.comprometidoNeto} />} meta={`${x.codigo} · ${x.paso}`} />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+        {movs.length > 0 && (
+          <PlegableMovil titulo="Banco y tarjeta" resumen={`${movs.length}`}>
+            <ListaMovil>
+              {movs.map((m) => (
+                <TarjetaMovil key={m.id} titulo={m.glosa} derecha={<Monto valor={m.monto} />} meta={fechaCl(m.fecha)} />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+        )}
+        {p.descripcion && <PlegableMovil titulo="Descripción"><p className="text-sm text-tinta">{p.descripcion}</p></PlegableMovil>}
+      </div>
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <Link href={`${RUTA_FIN}/proyectos`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"><IconArrowLeft size={14} /> Proyectos</Link>
       <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
@@ -43,14 +116,7 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
           </BotonAccion>
         )}
         {/* Celular: «Editar» a lo ancho y eliminar en «Opciones». */}
-        <ConVentana boton="Editar" titulo={`Editar ${p.nombre}`} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}>{<FormProyecto p={p} clientes={contactosDeProyecto(v.contrapartes)} tipos={[...new Set(v.proyectos.map((x) => x.tipo))]} />}</ConVentana>
-        {ctx.usuario.rol === "admin" && !p.esGeneral && (
-          <MenuOpciones className="shrink-0 lg:hidden">
-            <BotonAccion accion={eliminarProyectoAction.bind(null, id)} motivo="¿Por qué se elimina este proyecto?" titulo="Eliminar el proyecto (solo administrador, solo si está vacío)" volverA={`${RUTA_FIN}/proyectos`} className={`${ITEM_MENU} text-alerta`}>
-              <IconTrash size={15} /> Eliminar proyecto
-            </BotonAccion>
-          </MenuOpciones>
-        )}
+        <ConVentana boton="Editar" titulo={`Editar ${p.nombre}`} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}>{formEditar}</ConVentana>
       </header>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <Kpi etiqueta="Vendido" valor={clpCorto(c.vendido)} />
@@ -62,24 +128,6 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
         <Kpi etiqueta="Margen" valor={pct(c.margenPct)} detalle={clp(c.margen)} tono={(c.margenPct ?? 1) < 0.2 ? "text-alerta" : "text-ok"} ayuda="Vendido − compras comprometidas (sin mano de obra propia aún)" />
       </div>
       <Seccion titulo={`Hitos (${hitos.length})`}>
-        {/* Celular: una tarjeta por hito, que abre su detalle. */}
-        <ul className={LISTA_MOVIL}>
-          {hitos.map((h) => (
-            <li key={h.id}>
-              <Link href={`${RUTA_VENTAS}/hito/${h.id}`} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{h.codigo} · {h.periodo ?? h.descripcion}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={h.neto} /></span>
-                </div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-gris">
-                  <span className="min-w-0 flex-1"><Chip texto={h.etapa} tono={TONO_ETAPA[h.etapa]} /></span>
-                  <span className="shrink-0">{h.factura ? <>N° {h.factura.folio} · saldo {clp(h.saldo ?? 0)}</> : "Sin factura"}</span>
-                </div>
-              </Link>
-            </li>
-          ))}
-          {hitos.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-xs text-gris`}>Sin hitos.</li>}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[44rem] text-sm">
             <thead><tr className="border-b border-borde"><th className={TH}>Hito</th><th className={TH}>Etapa</th><th className={`${TH} text-right`}>Neto</th><th className={TH}>Factura</th><th className={`${TH} text-right`}>Saldo</th></tr></thead>
@@ -89,22 +137,6 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
         </div>
       </Seccion>
       <Seccion titulo={`Compras (${compras.length})`}>
-        {/* Celular: una tarjeta por compra, que la busca en Compras. */}
-        <ul className={LISTA_MOVIL}>
-          {compras.map((x) => (
-            <li key={x.id}>
-              <Link href={`${RUTA_COMPRAS}?q=${x.codigo}`} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{x.proveedorNombre ?? x.codigo}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={x.comprometidoNeto} /></span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">{x.codigo} · {x.descripcion}</p>
-                <div className="mt-1.5"><Chip texto={x.paso} tono={tonoPaso(x.paso)} /></div>
-              </Link>
-            </li>
-          ))}
-          {compras.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-xs text-gris`}>Sin compras.</li>}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
           <table className="w-full min-w-[44rem] text-sm">
             <thead><tr className="border-b border-borde"><th className={TH}>Compra</th><th className={TH}>Siguiente paso</th><th className={TH}>Proveedor</th><th className={`${TH} text-right`}>Comprometido</th></tr></thead>
@@ -119,5 +151,6 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
         </Seccion>
       )}
     </div>
+    </>
   );
 }

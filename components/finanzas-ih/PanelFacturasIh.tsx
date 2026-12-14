@@ -18,7 +18,10 @@ import type { FinanzasIhDocumentoFila } from "@/lib/finanzas-ih/finanzas-ih";
 import { nombreArchivoIh } from "@/lib/finanzas-ih/nombre-archivo";
 import ModalFacturaIhVenta from "./ModalFacturaIhVenta";
 import ModalFacturaIhCompra from "./ModalFacturaIhCompra";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { CAMPO, TABLA_ESCRITORIO } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { CifraMovil, DatosMovil, ListaMovil, PlegableMovil } from "@/components/movil/piezas";
+import { BuscadorMovil, ChipsBotonMovil, TarjetaBotonMovil } from "@/components/finanzas/movil";
 
 const ETIQUETAS_TIPO_DOCUMENTO: Record<string, string> = {
   factura_afecta: "Factura",
@@ -45,6 +48,14 @@ const CLASES_ESTADO: Record<string, string> = {
   pendiente: "bg-naranjo-suave/15 text-naranjo",
   no_incluir: "bg-gris/15 text-gris",
   reclamado: "bg-red-500/10 text-red-600",
+};
+
+/** Celular: el estado como una palabra con color (sin pastilla). */
+const TEXTO_ESTADO: Record<string, string> = {
+  registro: "text-teal",
+  pendiente: "text-naranjo",
+  no_incluir: "text-gris",
+  reclamado: "text-red-600",
 };
 
 const DEFINICIONES_ESTADO: Record<string, string> = {
@@ -280,8 +291,105 @@ export default function PanelFacturasIh({
     }
   }
 
+  const totalFiltrado = documentosFiltrados.reduce((acc, d) => acc + (d.monto_total ?? 0), 0);
+  const ocupado = actualizando || estadoSync === "esperando";
+
   return (
     <div>
+      {/* Celular: cuánto hay (una cifra), Compras/Ventas, un buscador y la lista. Empresa, tipo, orden y CSV en
+          «Opciones»; los resúmenes y el «Actualizar con el SII», plegados al final. */}
+      <div className="space-y-4 lg:hidden">
+        <CifraMovil
+          etiqueta={`${direccion === "venta" ? "Ventas" : "Compras"} · ${filtroEmpresa === "todas" ? "IH e IL" : filtroEmpresa}`}
+          valor={formatearMonto(totalFiltrado)}
+          detalle={`${documentosFiltrados.length} documento${documentosFiltrados.length === 1 ? "" : "s"}${ultimaEjecucionExitosa ? ` · leído ${new Date(ultimaEjecucionExitosa.ejecutado_en).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}`}
+          secundarias={[
+            { etiqueta: "Pendientes", valor: conteoPorEstado.pendiente ?? 0, tono: (conteoPorEstado.pendiente ?? 0) > 0 ? "text-naranjo" : "" },
+            { etiqueta: "Reclamados", valor: conteoPorEstado.reclamado ?? 0, tono: (conteoPorEstado.reclamado ?? 0) > 0 ? "text-red-600" : "" },
+          ]}
+        />
+        <ChipsBotonMovil
+          valor={direccion}
+          alElegir={setDireccion}
+          opciones={[
+            { valor: "compra", texto: "Compras" },
+            { valor: "venta", texto: "Ventas" },
+          ]}
+        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <BuscadorMovil valor={busqueda} alCambiar={setBusqueda} placeholder="Folio, RUT o razón social" />
+          </div>
+          <MenuOpciones className="shrink-0">
+            <div className="space-y-3 px-1 py-2">
+              <label className="block text-sm font-semibold text-tinta">
+                Empresa
+                <select value={filtroEmpresa} onChange={(e) => setFiltroEmpresa(e.target.value as typeof filtroEmpresa)} className={`${CAMPO} mt-1`}>
+                  <option value="IH">IH</option>
+                  <option value="IL">IL</option>
+                  <option value="todas">Todas</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold text-tinta">
+                Documento
+                <select value={grupoTipo} onChange={(e) => setGrupoTipo(e.target.value as ClaveGrupoTipo)} className={`${CAMPO} mt-1`}>
+                  {Object.entries(GRUPOS_TIPO).map(([clave, { etiqueta }]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold text-tinta">
+                Orden
+                <select value={ordenFecha} onChange={(e) => setOrdenFecha(e.target.value as "desc" | "asc")} className={`${CAMPO} mt-1`}>
+                  <option value="desc">Más nuevos primero</option>
+                  <option value="asc">Más antiguos primero</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" onClick={() => exportarCsv(documentosFiltrados)} className="flex w-full items-center rounded-lg px-3 font-semibold text-tinta active:bg-tinta/[0.05]">
+              Exportar CSV
+            </button>
+          </MenuOpciones>
+        </div>
+        <ListaMovil vacio={`No hay ${direccion === "venta" ? "ventas" : "compras"} con ese filtro.`}>
+          {documentosFiltrados.map((d) => (
+            <TarjetaBotonMovil
+              key={d.id}
+              alTocar={() => setSeleccionado(d)}
+              titulo={d.razon_social_contraparte ?? d.rut_contraparte}
+              derecha={formatearMonto(d.monto_total)}
+              estado={d.estado_sii ? <span className={TEXTO_ESTADO[d.estado_sii]}>{ETIQUETAS_ESTADO[d.estado_sii] ?? d.estado_sii}</span> : undefined}
+              meta={`${filtroEmpresa === "todas" ? `${d.empresa} · ` : ""}${ETIQUETAS_TIPO_DOCUMENTO[d.tipo_documento] ?? d.tipo_documento} N° ${d.folio} · ${formatearFecha(d.fecha_emision)}`}
+            />
+          ))}
+        </ListaMovil>
+        <PlegableMovil titulo="Resumen" resumen={`${universoEmpresaDireccion.length} doc.`}>
+          <div className="space-y-3">
+            <DatosMovil
+              tambienEscritorio
+              filas={Object.entries(GRUPOS_TIPO)
+                .filter(([clave]) => !["todos", "facturas"].includes(clave))
+                .map(([, grupo]) => [grupo.etiqueta, (grupo.tipos ?? []).reduce((acc, t) => acc + (conteoPorTipo[t] ?? 0), 0)] as [string, React.ReactNode])}
+            />
+            {totalConEstado > 0 && (
+              <DatosMovil tambienEscritorio filas={Object.entries(ETIQUETAS_ESTADO).map(([clave, etiqueta]) => [`Estado: ${etiqueta}`, conteoPorEstado[clave] ?? 0] as [string, React.ReactNode])} />
+            )}
+            <DatosMovil tambienEscritorio filas={[["IH", conteoPorEmpresa.IH], ["IL", conteoPorEmpresa.IL]]} />
+          </div>
+        </PlegableMovil>
+        <PlegableMovil titulo="Actualizar con el SII" resumen="Se lee solo" abierto={estadoSync !== "idle" || Boolean(errorActualizar)}>
+          <div className="space-y-2">
+            <button type="button" onClick={actualizarAhora} disabled={ocupado} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 text-[15px] font-semibold text-tinta disabled:opacity-50">
+              <IconRefresh size={18} stroke={2} className={ocupado ? "animate-spin" : ""} aria-hidden />
+              {actualizando ? "Encolando…" : estadoSync === "esperando" ? "Sincronizando…" : "Actualizar ahora"}
+            </button>
+            {estadoSync === "esperando" && <p className="text-xs text-teal">Tarda 1 a 2 minutos.</p>}
+            {estadoSync === "listo" && <p className="text-xs text-teal">Listo: datos actualizados.</p>}
+            {estadoSync === "sin_confirmar" && <p className="text-xs text-gris">Sigue corriendo; revisa en unos minutos.</p>}
+            {errorActualizar && <p className="text-xs text-red-600">{errorActualizar}</p>}
+          </div>
+        </PlegableMovil>
+      </div>
+
+      <div className="max-lg:hidden">
       <Link
         href="/finanzas"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-tinta/60 hover:text-naranjo"
@@ -524,36 +632,8 @@ export default function PanelFacturasIh({
           Exportar CSV
         </button>
       </div>
-
-      {/* Celular: una tarjeta por documento; tocarla abre el detalle. Los archivos, a la derecha de la línea gris. */}
-      <div className="mt-4 lg:hidden">
-        <button type="button" onClick={() => setOrdenFecha((o) => (o === "desc" ? "asc" : "desc"))} className="mb-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold uppercase text-gris">
-          Fecha {ordenFecha === "desc" ? <>más nueva primero <IconChevronDown size={13} stroke={2.5} /></> : <>más antigua primero <IconChevronUp size={13} stroke={2.5} /></>}
-        </button>
-        <ul className={LISTA_MOVIL}>
-          {documentosFiltrados.map((d) => (
-            <li key={d.id} className={TARJETA_MOVIL}>
-              <button type="button" onClick={() => setSeleccionado(d)} className="block w-full text-left">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 truncate font-semibold text-tinta">{d.razon_social_contraparte ?? d.rut_contraparte}</span>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(d.monto_total)}</span>
-                </span>
-                <span className="mt-0.5 block text-xs text-gris">
-                  {filtroEmpresa === "todas" ? `${d.empresa} · ` : ""}{ETIQUETAS_TIPO_DOCUMENTO[d.tipo_documento] ?? d.tipo_documento} N° {d.folio} · {formatearFecha(d.fecha_emision)}
-                </span>
-              </button>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="min-w-0 flex-1">
-                  {d.estado_sii && <span title={DEFINICIONES_ESTADO[d.estado_sii]} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CLASES_ESTADO[d.estado_sii]}`}>{ETIQUETAS_ESTADO[d.estado_sii] ?? d.estado_sii}</span>}
-                </span>
-                {d.xml_sharepoint_item_id && <a href={urlDescargaIh(d.xml_sharepoint_item_id, "xml", d)} title="Descargar XML" aria-label="Descargar XML" className="grid size-10 place-items-center rounded-lg border border-borde text-tinta/60"><IconFileTypeXml size={18} stroke={1.8} /></a>}
-                {d.pdf_sharepoint_item_id && <a href={urlDescargaIh(d.pdf_sharepoint_item_id, "pdf", d)} title="Descargar factura (PDF)" aria-label="Descargar factura (PDF)" className="grid size-10 place-items-center rounded-lg border border-borde text-tinta/60"><IconFileTypePdf size={18} stroke={1.8} /></a>}
-              </div>
-            </li>
-          ))}
-          {documentosFiltrados.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>No hay documentos de {direccion === "venta" ? "venta" : "compra"} que coincidan con el filtro.</li>}
-        </ul>
       </div>
+
       <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">

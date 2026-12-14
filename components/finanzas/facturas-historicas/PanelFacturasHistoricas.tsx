@@ -6,7 +6,10 @@ import { IconArrowLeft, IconSearch, IconChevronUp, IconChevronDown } from "@tabl
 import type { FacturaVentaFila, ResultadoBusquedaCompra } from "@/lib/facturas-historicas";
 import ModalFacturaVenta from "./ModalFacturaVenta";
 import ModalFacturaCompra from "./ModalFacturaCompra";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { CAMPO, TABLA_ESCRITORIO } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ListaMovil as ListaTarjetas } from "@/components/movil/piezas";
+import { BuscadorMovil, ChipsBotonMovil, TarjetaBotonMovil } from "../movil";
 
 const ETIQUETAS_DTE: Record<number, string> = {
   33: "Factura",
@@ -75,34 +78,20 @@ function EncabezadoFecha({ orden, onToggle }: { orden: OrdenFecha; onToggle: () 
 
 /**
  * Celular: las facturas como tarjetas (quién y monto arriba; documento, folio y fecha en gris). Tocar una abre su
- * detalle, como la fila de la tabla. Arriba, el orden por fecha (en la tabla va en el encabezado).
+ * detalle, como la fila de la tabla. El orden por fecha va en «Opciones».
  */
-function ListaMovil({ filas, ordenFecha, onToggleOrden, vacio, pie }: {
+function ListaMovil({ filas, vacio, pie }: {
   filas: { clave: string; titulo: string; monto: string; detalle: string; abrir: () => void }[];
-  ordenFecha: OrdenFecha;
-  onToggleOrden: () => void;
   vacio: string | null;
   pie?: React.ReactNode;
 }) {
   return (
     <div className="mt-4 lg:hidden">
-      <button type="button" onClick={onToggleOrden} className="mb-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold uppercase text-gris">
-        Fecha {ordenFecha === "desc" ? <>más nueva primero <IconChevronDown size={13} stroke={2.5} /></> : <>más antigua primero <IconChevronUp size={13} stroke={2.5} /></>}
-      </button>
-      <ul className={LISTA_MOVIL}>
+      <ListaTarjetas vacio={vacio ?? undefined}>
         {filas.map((f) => (
-          <li key={f.clave}>
-            <button type="button" onClick={f.abrir} className={`${TARJETA_MOVIL} w-full text-left active:bg-crema/40`}>
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-tinta">{f.titulo}</span>
-                <span className="shrink-0 font-bold tabular-nums text-tinta">{f.monto}</span>
-              </span>
-              <span className="mt-0.5 block text-xs text-gris">{f.detalle}</span>
-            </button>
-          </li>
+          <TarjetaBotonMovil key={f.clave} alTocar={f.abrir} titulo={f.titulo} derecha={f.monto} meta={f.detalle} />
         ))}
-        {vacio && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>{vacio}</li>}
-      </ul>
+      </ListaTarjetas>
       {pie}
     </div>
   );
@@ -129,9 +118,7 @@ function TablaVentas({
         detalle: `${f.tipo_dte ? ETIQUETAS_DTE[f.tipo_dte] ?? f.tipo_dte : "-"} N° ${f.folio ?? "-"} · ${formatearFecha(f.fecha_emision)}`,
         abrir: () => onSeleccionar(f),
       }))}
-      ordenFecha={ordenFecha}
-      onToggleOrden={onToggleOrden}
-      vacio={ventas.length === 0 ? "No hay facturas de venta que coincidan con el filtro." : null}
+      vacio={ventas.length === 0 ? "No hay facturas de venta con ese filtro." : null}
     />
     <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
       <table className="w-full min-w-[760px] text-left text-sm">
@@ -201,9 +188,7 @@ function TablaCompras({
         detalle: `${a.tipoDocumentoDetectado ?? "Documento"} N° ${a.folio ?? "-"} · ${formatearFecha(a.fechaEmision)}`,
         abrir: () => onSeleccionar(a),
       }))}
-      ordenFecha={ordenFecha}
-      onToggleOrden={onToggleOrden}
-      vacio={!buscado ? "Cargando las facturas de compra más recientes…" : !cargando && !error && resultados.length === 0 ? "No se encontraron facturas de compra para esa búsqueda." : null}
+      vacio={!buscado ? "Cargando las facturas de compra más recientes…" : !cargando && !error && resultados.length === 0 ? "No hay facturas de compra con esa búsqueda." : null}
       pie={(cargando || error) && <p className={`mt-2 text-xs ${error ? "text-red-600" : "text-tinta/50"}`}>{error ?? "Buscando..."}</p>}
     />
     <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
@@ -333,8 +318,52 @@ export default function PanelFacturasHistoricas({
   const [ventaSeleccionada, setVentaSeleccionada] = useState<FacturaVentaFila | null>(null);
   const [compraSeleccionada, setCompraSeleccionada] = useState<ResultadoBusquedaCompra | null>(null);
 
+  const cantidad = tipo === "venta" ? ventasFiltradas.length : resultadosCompraOrdenados.length;
+
   return (
     <div>
+      {/* Celular: Ventas/Compras, un buscador a lo ancho y la lista. El tipo de documento y el orden, en «Opciones». */}
+      <div className="space-y-4 lg:hidden">
+        <ChipsBotonMovil
+          valor={tipo}
+          alElegir={setTipo}
+          opciones={[
+            { valor: "venta", texto: "Ventas" },
+            { valor: "compra", texto: "Compras" },
+          ]}
+        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <BuscadorMovil valor={busqueda} alCambiar={setBusqueda} placeholder={tipo === "venta" ? "Folio, RUT o razón social" : "RUT, proveedor o folio"} />
+          </div>
+          <MenuOpciones className="shrink-0">
+            <div className="space-y-3 px-1 py-2">
+              <label className="block text-sm font-semibold text-tinta">
+                Documento
+                {tipo === "venta" ? (
+                  <select value={grupoTipoDte} onChange={(e) => setGrupoTipoDte(e.target.value as ClaveGrupoTipoDte)} className={`${CAMPO} mt-1`}>
+                    {Object.entries(GRUPOS_TIPO_DTE).map(([clave, { etiqueta }]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+                  </select>
+                ) : (
+                  <select value={grupoTipoCompra} onChange={(e) => setGrupoTipoCompra(e.target.value as ClaveGrupoTipoCompra)} className={`${CAMPO} mt-1`}>
+                    {Object.entries(GRUPOS_TIPO_COMPRA).map(([clave, { etiqueta }]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+                  </select>
+                )}
+              </label>
+              <label className="block text-sm font-semibold text-tinta">
+                Orden
+                <select value={ordenFecha} onChange={(e) => setOrdenFecha(e.target.value as OrdenFecha)} className={`${CAMPO} mt-1`}>
+                  <option value="desc">Más nuevas primero</option>
+                  <option value="asc">Más antiguas primero</option>
+                </select>
+              </label>
+            </div>
+          </MenuOpciones>
+        </div>
+        <p className="text-xs text-gris">{cantidad} documento{cantidad === 1 ? "" : "s"}</p>
+      </div>
+
+      <div className="max-lg:hidden">
       <Link
         href="/finanzas"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-tinta/60 hover:text-naranjo"
@@ -419,6 +448,7 @@ export default function PanelFacturasHistoricas({
             ))}
           </select>
         )}
+      </div>
       </div>
 
       {tipo === "venta" ? (

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IconArrowLeft, IconDownload, IconFileTypePdf, IconHistory, IconPaperclip, IconPencil, IconSend, IconTrash } from "@tabler/icons-react";
 import { RUTA_COMPRAS, adjuntosDe, cargarVista, contextoFin, historialDeCompra } from "@/lib/fin/datos";
-import { clp, fechaCl } from "@/lib/fin/reglas";
+import { clp, fechaCl, type PasoCompra } from "@/lib/fin/reglas";
+import { formatoMonto, totalesOc } from "@/lib/fin/oc-modelo";
 import { DTE_CORTO } from "@/lib/fin/modelo";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
@@ -17,6 +18,7 @@ import { Chip, Monto, Seccion, TD, TH, tonoPaso } from "@/components/fin/piezas"
 import { BotonAccion, SubirAdjunto } from "@/components/fin/ui";
 import EnlaceAdjunto from "@/components/fin/EnlaceAdjunto";
 import { BOTON, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,28 @@ const ETIQUETA_ACCION: Record<string, string> = {
   crear: "Creada", editar: "Editada", enviar_aprobacion: "A aprobación", aprobar: "Aprobada", visar: "Visada", devolver: "Devuelta", rechazar: "Rechazada", anular: "Anulada",
   reactivar: "Reactivada", oc_enviada: "OC enviada", respuesta_proveedor: "Respuesta del proveedor", recepcion: "Recepción", diferencia: "Diferencia aceptada",
   reabrir_respuesta: "Respuesta reabierta", programar: "Pago programado", pagar: "Pago hecho", modificacion_proveedor: "Pide modificar",
+};
+
+/** En el celular el estado es UNA palabra con color (el paso completo se lee en «Lo que falta»). */
+const PALABRA_PASO: Record<PasoCompra, [string, string]> = {
+  "Borrador: enviar a aprobación": ["Borrador", "text-gris"],
+  "Devuelta: corregir y reenviar": ["Devuelta", "text-alerta"],
+  "Falta aprobación JP o gerente": ["Por aprobar", "text-aviso"],
+  "Falta visado de Finanzas": ["Por visar", "text-aviso"],
+  "Emitir OC al proveedor": ["Por emitir", "text-naranjo"],
+  "Enviar OC al proveedor": ["Por enviar", "text-naranjo"],
+  "Esperar respuesta del proveedor": ["Esperando", "text-info"],
+  "OC rechazada por el proveedor": ["Rechazada", "text-alerta"],
+  "Esperar recepción conforme": ["Por recibir", "text-info"],
+  "Esperar factura del proveedor": ["Sin factura", "text-info"],
+  "Factura sin OC: regularizar": ["Sin OC", "text-alerta"],
+  "Revisar diferencia con la OC": ["Revisar", "text-alerta"],
+  "Vencida: programar pago ya": ["Vencida", "text-alerta"],
+  "Programar pago": ["Por pagar", "text-naranjo"],
+  "Pago programado": ["Programada", "text-info"],
+  Pagada: ["Pagada", "text-ok"],
+  Anulada: ["Anulada", "text-gris"],
+  "Histórica (Odoo)": ["Histórica", "text-gris"],
 };
 
 const cuando = (iso: string) => new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" });
@@ -63,8 +87,157 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
     { rotulo: "Pagó", acciones: ["pagar"] },
   ].map((p) => ({ ...p, eventos: historial.filter((h) => p.acciones.includes(h.accion)) }));
 
+  // Celular: el monto que importa (total con IVA de la OC, o el neto cotizado si no tiene formato de OC) y el estado en una palabra.
+  const totalOc = resumen ? formatoMonto(totalesOc(resumen.lineas, resumen.tasaIva, resumen.moneda).total, resumen.moneda) : null;
+  const [palabra, tonoPalabra] = c.estadoOverride ? [c.estadoOverride === "rechazada" ? "Rechazada" : "Anulada", "text-gris"] : PALABRA_PASO[c.paso] ?? [c.paso, "text-gris"];
+  const verOc = c.ocNumero ? "Ver OC" : "Ver borrador";
+  const conOpciones = c.formatoOc || ctx.usuario.rol === "admin";
+
   return (
-    <div className="space-y-6">
+    <>
+    {/* ── Celular: qué es, cuánto y cómo va; lo que falta con su botón; datos clave; lo demás plegado. ── */}
+    <div className="space-y-5 lg:hidden">
+      <section className={`${TARJETA} p-4`}>
+        <p className="truncate text-xs text-gris">{c.codigo}{c.ocNumero ? ` · ${c.ocNumero}` : ""}</p>
+        <h2 className="mt-0.5 text-lg font-bold leading-snug text-tinta [overflow-wrap:anywhere]">{c.descripcion}</h2>
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className={`text-sm font-semibold ${tonoPalabra}`}>{palabra}</p>
+            <p className="truncate text-xs text-gris">{c.proveedorNombre ?? "Sin proveedor"}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-condensed text-[1.75rem] font-bold leading-none tabular-nums text-tinta">{totalOc ?? clp(c.netoCotizado ?? 0)}</p>
+            <p className="mt-0.5 text-[11px] text-gris">{totalOc ? "total con IVA" : "neto cotizado"}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Lo que falta: el paso en palabras y, si te toca, su botón. */}
+      {!c.estadoOverride && c.paso !== "Pagada" && c.paso !== "Histórica (Odoo)" && (
+        <section className="space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gris">Lo que falta</p>
+          <p className="text-[15px] font-semibold text-tinta">{c.paso}</p>
+          {c.devueltaMotivo && c.paso === "Devuelta: corregir y reenviar" && <p className="text-sm text-alerta">«{c.devueltaMotivo}»</p>}
+          {editable && (
+            <>
+              <BotonAccion accion={enviarAAprobacionAction.bind(null, id)} className={BOTON_MOVIL} confirmar="¿Enviar a aprobación? Después ya no se puede editar, salvo que la devuelvan."><IconSend size={18} /> Enviar a aprobación</BotonAccion>
+              <Link href={`${RUTA_COMPRAS}/${id}/editar`} className={BOTON_MOVIL_SEC}><IconPencil size={18} /> Editar</Link>
+            </>
+          )}
+          {aprobando && <BotonAccion accion={aprobarComprasAction.bind(null, [id])} className={BOTON_MOVIL}>Aprobar</BotonAccion>}
+          {visando && <BotonAccion accion={visarComprasAction.bind(null, [id])} className={BOTON_MOVIL}>Visar y emitir OC</BotonAccion>}
+          {enviarOc && <BotonEnviarOc id={id} className={BOTON_MOVIL} />}
+        </section>
+      )}
+      {c.motivo && c.estadoOverride && <p className="text-sm text-gris">Motivo: {c.motivo}</p>}
+
+      {conOpciones && (
+        <div className="flex items-center gap-2">
+          {c.formatoOc && <a href={`/api/finanzas/compras/${id}/oc-pdf`} target="_blank" rel="noopener" className={`${BOTON_MOVIL_SEC} flex-1`}><IconFileTypePdf size={18} /> {verOc}</a>}
+          <MenuOpciones className={c.formatoOc ? "shrink-0" : "flex-1 [&>button]:w-full"}>
+            {c.formatoOc && (
+              <>
+                {enviarOc && <BotonAccion accion={marcarOcEnviadaAction.bind(null, id)} className={ITEM_MENU} confirmar="¿Ya se la enviaste al proveedor por otro medio? Queda marcada como enviada, sin mandar correo.">Ya la envié</BotonAccion>}
+                {(aprobando || visando) && <BotonAccion accion={devolverCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se devuelve ${c.codigo}? Le llega a quien la creó, para que la corrija.`}>Devolver</BotonAccion>}
+                {c.ocNumero && !c.estadoOverride && !c.ocRespuesta && puede.compras_visador && <div data-quedar><EnlaceOc id={id} className={ITEM_MENU} /></div>}
+                <a href={`/api/finanzas/compras/${id}/oc-pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
+                {puedeAnular && <BotonAccion accion={anularCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
+                {ctx.usuario.rol === "admin" && c.estadoOverride && <BotonAccion accion={reactivarCompraAction.bind(null, id)} className={ITEM_MENU} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
+              </>
+            )}
+            {ctx.usuario.rol === "admin" && (
+              <BotonAccion accion={eliminarCompraAction.bind(null, id)} motivo={`¿Por qué se elimina ${c.codigo}?`} volverA={RUTA_COMPRAS} className={`${ITEM_MENU} text-alerta`}>
+                <IconTrash size={15} /> Eliminar solicitud
+              </BotonAccion>
+            )}
+          </MenuOpciones>
+        </div>
+      )}
+
+      {/* El enlace de confirmación del proveedor, en una línea. */}
+      {c.formatoOc && enlace && (() => {
+        const est = estadoEnlace(enlace);
+        if (enlace.respuesta === "modificacion")
+          return (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/[0.08] px-4 py-3 text-sm">
+              <p className="font-semibold text-tinta">{enlace.respuestaNombre} pidió modificar la OC</p>
+              {enlace.respuestaComentario && <p className="mt-1 line-clamp-4 whitespace-pre-line text-tinta/80">«{enlace.respuestaComentario}»</p>}
+            </div>
+          );
+        if (enlace.respuesta === "aceptada") return <p className="rounded-xl bg-emerald-500/[0.08] px-4 py-3 text-sm text-tinta"><strong>{enlace.respuestaNombre}</strong> confirmó la OC</p>;
+        if (est === "vigente") return <p className="rounded-xl bg-tinta/[0.04] px-4 py-3 text-xs text-gris">{enlace.vistoEn ? "El proveedor abrió el enlace, aún sin responder." : "El proveedor aún no abre el enlace."}</p>;
+        return null;
+      })()}
+
+      <DatosMovil
+        filas={[
+          ["Proveedor", c.proveedorNombre ?? "Sin proveedor"],
+          ["Proyecto", c.proyectoNombre ?? "General"],
+          ["OC", c.ocNumero],
+          ["Solicitó", c.solicitanteNombre ?? (c.solicitante ? quien(c.solicitante) : null)],
+          ["Se necesita para", c.fechaRequerida ? fechaCl(c.fechaRequerida) : null],
+          ["Neto cotizado", totalOc ? clp(c.netoCotizado ?? 0) : null],
+        ]}
+      />
+
+      <div className="space-y-2.5">
+        {resumen && (
+          <PlegableMovil titulo="Detalle de la OC" resumen={`${resumen.lineas.length} ${resumen.lineas.length === 1 ? "ítem" : "ítems"}`}>
+            <ResumenOc r={resumen} sinEncabezado />
+          </PlegableMovil>
+        )}
+        {facturas.length > 0 && (
+          <PlegableMovil titulo="Facturas" resumen={facturas.length}>
+            <ListaMovil>
+              {facturas.map((d) => (
+                <TarjetaMovil
+                  key={d.id}
+                  apagada={d.estado === "anulado"}
+                  titulo={`${DTE_CORTO[d.tipoDte] ?? d.tipoDte} N° ${d.folio}`}
+                  derecha={<Monto valor={d.total} />}
+                  estado={d.estado === "anulado" ? <span className="text-gris">Anulada</span> : d.saldo > 0 ? <span className="text-tinta">Falta {clp(d.saldo)}</span> : <span className="text-ok">Pagada</span>}
+                  meta={`vence ${fechaCl(d.fechaVencimiento)}`}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Respaldos" resumen={adjuntos.length || undefined}>
+          <div className="space-y-3">
+            {adjuntos.length > 0 && <ul className="divide-y divide-borde text-sm">{adjuntos.map((a) => <li key={a.id} className="flex min-h-11 items-center"><EnlaceAdjunto id={a.id} nombre={a.nombre} /></li>)}</ul>}
+            <SubirAdjunto entidadTipo="compra" entidadId={id} tipo="cotizacion_proveedor" texto="Adjuntar cotización" />
+          </div>
+        </PlegableMovil>
+        <PlegableMovil titulo="Quién hizo qué">
+          <dl className="divide-y divide-borde text-sm">
+            {personas.map((p) => (
+              <div key={p.rotulo} className="flex min-h-11 items-center justify-between gap-4 py-2">
+                <dt className="text-gris">{p.rotulo}</dt>
+                <dd className="text-right font-semibold text-tinta">{p.eventos.length === 0 ? <span className="font-normal text-gris-suave">Pendiente</span> : p.eventos.map((e) => quien(e.usuario)).join(", ")}</dd>
+              </div>
+            ))}
+          </dl>
+        </PlegableMovil>
+        <PlegableMovil titulo="Historial" resumen={historial.length || undefined}>
+          {historial.length === 0 ? (
+            <p className="text-sm text-gris">Sin movimientos registrados.</p>
+          ) : (
+            <ol className="space-y-3 text-sm">
+              {historial.map((x) => (
+                <li key={x.id}>
+                  <p className="font-semibold text-tinta">{ETIQUETA_ACCION[x.accion] ?? x.accion}{x.sobre !== "compra" && <span className="font-normal text-gris"> · {x.sobre === "factura" ? "factura" : "pago"}</span>}</p>
+                  <p className="text-xs text-gris">{cuando(x.creadoEn)} · {quien(x.usuario)}</p>
+                  {x.motivo && <p className="text-xs text-gris">Motivo: {x.motivo}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </PlegableMovil>
+      </div>
+    </div>
+
+    {/* ── Escritorio: sin cambios. ── */}
+    <div className="space-y-6 max-lg:hidden">
       <Link href={RUTA_COMPRAS} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Compras y pagos</Link>
 
       <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
@@ -119,15 +292,6 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
             {puedeAnular && <BotonAccion accion={anularCompraAction.bind(null, id)} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
             {ctx.usuario.rol === "admin" && c.estadoOverride && <BotonAccion accion={reactivarCompraAction.bind(null, id)} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
             </div>
-            <MenuOpciones className="shrink-0 lg:hidden">
-              {enviarOc && <BotonAccion accion={marcarOcEnviadaAction.bind(null, id)} className={ITEM_MENU} confirmar="¿Ya se la enviaste al proveedor por otro medio? Queda marcada como enviada, sin mandar correo.">Ya la envié</BotonAccion>}
-              {(aprobando || visando) && <BotonAccion accion={devolverCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se devuelve ${c.codigo}? Le llega a quien la creó, para que la corrija.`}>Devolver</BotonAccion>}
-              {c.ocNumero && !c.estadoOverride && !c.ocRespuesta && puede.compras_visador && <div data-quedar><EnlaceOc id={id} className={ITEM_MENU} /></div>}
-              {hayPrincipal && <a href={`/api/finanzas/compras/${id}/oc-pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> {c.ocNumero ? "Ver OC" : "Ver borrador"}</a>}
-              <a href={`/api/finanzas/compras/${id}/oc-pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar</a>
-              {puedeAnular && <BotonAccion accion={anularCompraAction.bind(null, id)} className={ITEM_MENU} motivo={`¿Por qué se anula ${c.codigo}? Queda en el registro y un administrador puede reactivarla.`}>Anular</BotonAccion>}
-              {ctx.usuario.rol === "admin" && c.estadoOverride && <BotonAccion accion={reactivarCompraAction.bind(null, id)} className={ITEM_MENU} confirmar={`¿Reactivar ${c.codigo}? Vuelve al flujo donde estaba.`}>Reactivar</BotonAccion>}
-            </MenuOpciones>
           </div>
           {/* Lo que pasó con el enlace de confirmación que recibió el proveedor (el último). */}
           {enlace && (() => {
@@ -216,5 +380,6 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
         </Seccion>
       )}
     </div>
+    </>
   );
 }

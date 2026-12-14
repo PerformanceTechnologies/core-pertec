@@ -26,7 +26,7 @@ export default function RespuestaOc({ token }: { token: string }) {
   return (
     <form
       action={accion}
-      className="mt-4 space-y-3"
+      className="mt-4 space-y-3 max-lg:space-y-4"
       onSubmit={(e) => {
         // El botón que se apretó (su name/value «respuesta» viaja en el formulario): el estado de React aún no se actualizó.
         const elegido = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
@@ -54,14 +54,14 @@ export default function RespuestaOc({ token }: { token: string }) {
       </label>
       {modo === "modificacion" && <p className="text-xs text-gris">Escribe qué hay que modificar y vuelve a apretar «Pedir modificación».</p>}
       {estado?.error && <p role="alert" className="text-sm font-medium text-alerta">{estado.error}</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-lg:flex-col max-lg:gap-2.5 max-lg:pt-1">
         <button
           type="submit"
           name="respuesta"
           value="aceptada"
           onClick={() => setModo("aceptada")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-sm:w-full text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
         >
           {enviando && modo === "aceptada" ? <IconLoader2 size={16} className="animate-spin" /> : <IconCheck size={16} />} Confirmar orden de compra
         </button>
@@ -71,7 +71,7 @@ export default function RespuestaOc({ token }: { token: string }) {
           value="modificacion"
           onClick={() => setModo("modificacion")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-sm:w-full text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
         >
           {enviando && modo === "modificacion" ? <IconLoader2 size={16} className="animate-spin" /> : <IconPencil size={16} />} Pedir modificación
         </button>

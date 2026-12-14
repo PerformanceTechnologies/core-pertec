@@ -9,11 +9,15 @@ import { RUTA_FIN, cargarVista, contextoFin, type Categoria, type Perfil, type S
 import { perfilDeEmpresa } from "@/lib/fin/empresa-perfil";
 import { clp, fechaCl, sumarDias } from "@/lib/fin/reglas";
 import { aciertoIa, proponerReglas, type Clasificado } from "@/lib/fin/clasificacion";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import { borrarPlantillaAction, enviarEjemploAvisoAction, guardarAvisosArriendoAction, guardarPlantillaAction, crearReglaPropuestaAction, traerHistoriaBancoAction, eliminarReglaAction, guardarIaAction, guardarCategoriaAction, guardarCuentaAction, guardarFactorAction, guardarParametrosAction, guardarPerfilAction, guardarPerfilEmpresaAction, guardarReglaAction, guardarSubcategoriaAction } from "../acciones-config";
 import { Pestanas, Seccion, TD, TH } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
-import { BOTON_SEC, CAMPO } from "@/components/fin/estilos";
+import { BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import MasAcciones from "@/components/fin/MasAcciones";
+import { BOTON_MOVIL, ChipsMovil, ListaMovil, PlegableMovil } from "@/components/movil/piezas";
+import { TarjetaVentana, TituloMovil } from "./movil";
 
 export const dynamic = "force-dynamic";
 
@@ -35,13 +39,23 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
         .sort((a, b) => Number(v.perfiles.has(b.id)) - Number(v.perfiles.has(a.id)))
         .slice(0, 80)
     : [];
+  const C = `${RUTA_FIN}/configuracion`;
   return (
     <div className="space-y-5">
+      {/* Celular: las secciones como chips cortos en una fila. */}
+      <ChipsMovil
+        opciones={[
+          ["parametros", "Parámetros"], ["cuentas", "Cuentas"], ["categorias", "Categorías"], ["perfiles", "Contactos"],
+          ["empresa", "Empresa"], ["plantillas", "Plantillas"], ["automatizaciones", "Automático"],
+        ].map(([k, t]) => ({ href: k === "parametros" ? C : `${C}?ver=${k}`, texto: t, activo: ver === k }))}
+      />
+      <div className="max-lg:hidden">
       <Pestanas
         base={`${RUTA_FIN}/configuracion`}
         actual={ver}
         opciones={[{ clave: "parametros", etiqueta: "Parámetros" }, { clave: "empresa", etiqueta: "Datos de la empresa" }, { clave: "cuentas", etiqueta: "Cuentas y factores" }, { clave: "categorias", etiqueta: "Categorías y reglas" }, { clave: "perfiles", etiqueta: "Clientes y proveedores" }, { clave: "plantillas", etiqueta: "Plantillas de condiciones" }, { clave: "automatizaciones", etiqueta: "Automatizaciones" }]}
       />
+      </div>
 
       {ver === "parametros" && <Parametros v={v} />}
 
@@ -53,7 +67,40 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       )}
 
       {ver === "cuentas" && (
-        <div className="grid gap-6 xl:grid-cols-2">
+        <>
+        {/* Celular: «Nueva cuenta» a lo ancho; factor e historia del banco en Opciones; cada cuenta se toca para editarla. */}
+        <div className="space-y-5 lg:hidden">
+          <div className="flex items-center gap-2">
+            <ConVentana boton={<><IconPlus size={18} /> Nueva cuenta</>} titulo="Nueva cuenta" className={`${BOTON_MOVIL} min-w-0 flex-1`}>{<FormCuenta hoy={v.hoy} />}</ConVentana>
+            <MenuOpciones className="shrink-0 [&>button]:min-h-12">
+              <ConVentana boton={<><IconPlus size={15} className="text-gris" /> Nuevo factor</>} titulo="Nuevo factor" className={ITEM_MENU}>{<FormFactor />}</ConVentana>
+              <BotonAccion accion={traerHistoriaBancoAction} confirmar="¿Traer toda la historia del banco que tiene Emisso? Los movimientos nuevos quedan «Por aclarar»." className={ITEM_MENU}>
+                <IconBuildingBank size={15} className="text-gris" /> Traer historia del banco
+              </BotonAccion>
+            </MenuOpciones>
+          </div>
+          <section>
+            <TituloMovil>Cuentas</TituloMovil>
+            <ListaMovil vacio="Sin cuentas. Crea tus cuentas de banco y tarjeta.">
+              {v.cuentas.map((c) => (
+                <TarjetaVentana key={c.id} titulo={c.nombre} derecha={clp(c.saldoBanco)} estado={c.activa ? undefined : "Inactiva"} meta={`${c.tipo}${c.banco ? ` · ${c.banco}` : ""} · al ${fechaCl(c.fechaSaldo)}`} ventana={c.nombre} apagada={!c.activa}>
+                  {<FormCuenta c={c} hoy={v.hoy} />}
+                </TarjetaVentana>
+              ))}
+            </ListaMovil>
+          </section>
+          <section>
+            <TituloMovil>Factores</TituloMovil>
+            <ListaMovil vacio="Sin factores.">
+              {v.factores.map((f) => (
+                <TarjetaVentana key={f.id} titulo={f.nombre} derecha={`${Math.round(f.pctAnticipoDefault * 100)}%`} meta={`${f.recursoDefault === "con" ? "Con" : "Sin"} recurso · mora ${(f.tasaMoraMensual * 100).toLocaleString("es-CL")}%`} ventana={f.nombre}>
+                  {<FormFactor f={f} />}
+                </TarjetaVentana>
+              ))}
+            </ListaMovil>
+          </section>
+        </div>
+        <div className="grid gap-6 max-lg:hidden xl:grid-cols-2">
           <Seccion titulo="Cuentas de banco, tarjeta y caja" accion={<ConVentana boton={<><IconPlus size={14} /> Cuenta</>} titulo="Nueva cuenta" className={BOTON_SEC}>{<FormCuenta hoy={v.hoy} />}</ConVentana>}>
             <ul className={`${TARJETA} divide-y divide-borde`}>
               {v.cuentas.map((c) => (
@@ -88,6 +135,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
             </ul>
           </Seccion>
         </div>
+        </>
       )}
 
       {ver === "categorias" && <CategoriasYReglas v={v} />}
@@ -112,25 +160,25 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
       {ver === "perfiles" && (
         <div className="space-y-3">
           <p className="text-sm text-gris max-lg:hidden">El contacto (razón social, RUT) vive en Contactos. Aquí va su perfil financiero en {v.empresa.nombre}: condición de pago y lo que exige para facturar (OC, EDP, HES). Una cotización nueva lo hereda.</p>
-          <form className="max-w-md"><input type="hidden" name="ver" value="perfiles" /><input name="q" defaultValue={sp.q} placeholder="Buscar cliente o proveedor…" className={CAMPO} /></form>
+          <form className="max-w-md"><input type="hidden" name="ver" value="perfiles" /><input name="q" defaultValue={sp.q} placeholder="Buscar cliente o proveedor…" className={`${CAMPO} max-lg:min-h-12 max-lg:text-[15px]`} /></form>
           {/* Celular: una tarjeta por contacto: plazos y lo que exige abajo, el botón del perfil a la derecha. */}
-          <ul className={LISTA_MOVIL}>
+          <ListaMovil vacio="Nadie con ese nombre.">
             {perfilesVisibles.map((c) => {
               const pf = v.perfiles.get(c.id);
               return (
-                <li key={c.id} className={TARJETA_MOVIL}>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-semibold text-tinta">{c.nombre}</p>
-                    <span className="shrink-0 text-xs font-semibold text-gris">{pf ? [pf.requiereOc && "OC", pf.requiereEdp && "EDP", pf.requiereHes && "HES"].filter(Boolean).join(" · ") || "Nada" : "sin perfil"}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 truncate text-xs text-gris">{c.rut ?? "sin RUT"} · venta {pf?.condicionVentaDias ?? c.plazoPagoDias ?? p.condicionPagoDefault} d · compra {pf?.condicionCompraDias ?? p.plazoPagoProveedorDias} d</p>
-                    <ConVentana boton={pf ? "Editar" : "Crear perfil"} titulo={`Perfil financiero · ${c.nombre}`} className={`${BOTON_SEC} min-h-11 shrink-0`}>{<FormPerfil contactoId={c.id} pf={pf} />}</ConVentana>
-                  </div>
-                </li>
+                <TarjetaVentana
+                  key={c.id}
+                  titulo={c.nombre}
+                  derecha={<span className="text-sm">{pf?.condicionVentaDias ?? c.plazoPagoDias ?? p.condicionPagoDefault} días</span>}
+                  estado={pf ? undefined : <span className="text-aviso">Sin perfil</span>}
+                  meta={pf ? `Exige ${[pf.requiereOc && "OC", pf.requiereEdp && "EDP", pf.requiereHes && "HES"].filter(Boolean).join(" · ") || "nada"}` : c.rut ?? "sin RUT"}
+                  ventana={`Perfil financiero · ${c.nombre}`}
+                >
+                  {<FormPerfil contactoId={c.id} pf={pf} />}
+                </TarjetaVentana>
               );
             })}
-          </ul>
+          </ListaMovil>
           <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[52rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Contacto</th><th className={TH}>Venta (días)</th><th className={TH}>Compra (días)</th><th className={TH}>Exige</th><th className={TH}>Cobranza</th><th className={TH} /></tr></thead>
@@ -160,7 +208,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
 function FormCuenta({ c, hoy }: { c?: { id: string; nombre: string; tipo: string; banco: string | null; saldoBanco: number; fechaSaldo: string | null; activa: boolean }; hoy: string }) {
   return (
     <FormAccion accion={guardarCuentaAction.bind(null, c?.id ?? null)}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Campo etiqueta="Nombre *"><input name="nombre" required defaultValue={c?.nombre} className={CAMPO} placeholder="Banco Chile CC" /></Campo>
         <Campo etiqueta="Tipo"><select name="tipo" defaultValue={c?.tipo ?? "banco"} className={CAMPO}><option value="banco">Banco</option><option value="tarjeta">Tarjeta de crédito</option><option value="caja">Caja</option></select></Campo>
         <Campo etiqueta="Banco"><input name="banco" defaultValue={c?.banco ?? ""} className={CAMPO} /></Campo>
@@ -169,7 +217,7 @@ function FormCuenta({ c, hoy }: { c?: { id: string; nombre: string; tipo: string
         <Campo etiqueta="Al día"><input name="fechaSaldo" type="date" defaultValue={c?.fechaSaldo ?? hoy} className={CAMPO} /></Campo>
       </div>
       {c && <Campo etiqueta="Estado"><select name="activa" defaultValue={c.activa ? "on" : "off"} className={CAMPO}><option value="on">Activa</option><option value="off">Inactiva (no aparece en flujo ni conciliación)</option></select></Campo>}
-      <p className="text-[11px] text-gris">Nunca se guardan claves del banco: los movimientos entran importando la cartola.</p>
+      <p className="text-[11px] text-gris max-lg:hidden">Nunca se guardan claves del banco: los movimientos entran importando la cartola.</p>
     </FormAccion>
   );
 }
@@ -177,7 +225,7 @@ function FormCuenta({ c, hoy }: { c?: { id: string; nombre: string; tipo: string
 function FormFactor({ f }: { f?: { id: string; nombre: string; recursoDefault: string; pctAnticipoDefault: number; tasaMoraMensual: number } }) {
   return (
     <FormAccion accion={guardarFactorAction.bind(null, f?.id ?? null)}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Campo etiqueta="Nombre *"><input name="nombre" required defaultValue={f?.nombre} className={CAMPO} placeholder="Itaú Factoring" /></Campo>
         <Campo etiqueta="Recurso"><select name="recurso" defaultValue={f?.recursoDefault ?? "con"} className={CAMPO}><option value="con">Con recurso</option><option value="sin">Sin recurso</option></select></Campo>
         <Campo etiqueta="% anticipo"><input name="pctAnticipo" defaultValue={f ? f.pctAnticipoDefault * 100 : 90} className={CAMPO} /></Campo>
@@ -190,8 +238,8 @@ function FormFactor({ f }: { f?: { id: string; nombre: string; recursoDefault: s
 function FormCategoria({ c }: { c?: Categoria }) {
   return (
     <FormAccion accion={guardarCategoriaAction.bind(null, c?.id ?? null)}>
-      <p className="text-xs text-gris">Escribe el nombre exactamente como lo usa Finanzas (con tildes y símbolos): la clasificación histórica usa esos textos.</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <p className="text-xs text-gris max-lg:hidden">Escribe el nombre exactamente como lo usa Finanzas (con tildes y símbolos): la clasificación histórica usa esos textos.</p>
+      <div className="grid gap-3 lg:grid-cols-3">
         <Campo etiqueta="Nombre *"><input name="nombre" required defaultValue={c?.nombre} className={CAMPO} /></Campo>
         <Campo etiqueta="Es"><select name="sentido" defaultValue={c?.sentido ?? "egreso"} className={CAMPO}><option value="egreso">Gasto (salida)</option><option value="ingreso">Ingreso (entrada)</option><option value="ambos">Entrada o salida</option></select></Campo>
         <Campo etiqueta="Cuenta contable" ayuda="Provisoria: la valida el contador"><input name="cuentaContable" defaultValue={c?.cuentaContable ?? ""} className={CAMPO} placeholder="5.3.01" /></Campo>
@@ -211,8 +259,8 @@ function FormCategoria({ c }: { c?: Categoria }) {
 function FormSubcategoria({ categoria, s }: { categoria: Categoria; s?: Subcategoria }) {
   return (
     <FormAccion accion={guardarSubcategoriaAction.bind(null, s?.id ?? null, categoria.id)}>
-      <p className="text-xs text-gris">Subcategoría de «{categoria.nombre}». Escribe el nombre exactamente como lo usa Finanzas.</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <p className="text-xs text-gris max-lg:hidden">Subcategoría de «{categoria.nombre}». Escribe el nombre exactamente como lo usa Finanzas.</p>
+      <div className="grid gap-3 lg:grid-cols-2">
         <Campo etiqueta="Nombre *"><input name="nombre" required defaultValue={s?.nombre} className={CAMPO} maxLength={80} /></Campo>
         <Campo etiqueta="Cuenta contable" ayuda={`Vacío = la de la categoría${categoria.cuentaContable ? ` (${categoria.cuentaContable})` : ""}`}><input name="cuentaContable" defaultValue={s?.cuentaContable ?? ""} className={CAMPO} /></Campo>
       </div>
@@ -255,18 +303,61 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
   const iaUmbral = typeof v.flags.ia_umbral === "number" ? v.flags.ia_umbral : 0.95;
   const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)} %`);
 
+  const filaIa = (
+          <FilaVentana
+            titulo="Sugerencias de categoría"
+            icono={<IconSparkles size={16} />}
+            texto={`Acierto en 30 días: ${pct(acierto30.pct)} · ${acierto.aceptadas} aceptadas, ${acierto.corregidas} corregidas`}
+            estado={iaAuto ? { activo: true, texto: `Se aplica sola desde ${Math.round(iaUmbral * 100)} %` } : { activo: false, texto: "Solo sugiere" }}
+          >
+          <div className="space-y-3 text-sm">
+            <p className="text-xs text-gris">
+              Cada mañana, la IA sugiere categoría y subcategoría para los movimientos que ni las reglas ni los movimientos anteriores reconocen. Aprende de cómo
+              clasifica Finanzas: cada sugerencia que se acepta o se corrige la mejora.
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Acierto (30 días)</p><p className="text-lg font-bold tabular-nums text-tinta">{pct(acierto30.pct)}</p></div>
+              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Aceptadas</p><p className="text-lg font-bold tabular-nums text-ok">{acierto.aceptadas}</p></div>
+              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Corregidas</p><p className="text-lg font-bold tabular-nums text-aviso">{acierto.corregidas}</p></div>
+            </div>
+            <FormAccion accion={guardarIaAction} textoBoton="Guardar">
+              <label className="flex items-start gap-2.5 text-sm">
+                <input type="checkbox" name="iaAuto" defaultChecked={iaAuto} className="mt-0.5" />
+                <span>
+                  <span className="font-semibold text-tinta">Que se aplique sola cuando esté muy segura</span>
+                  <span className="block text-xs text-gris">
+                    Apagado = solo sugiere y Tesorería acepta. Actívalo cuando el acierto lleve varias semanas sobre el umbral
+                    {acierto30.revisados < 30 ? ` (hoy hay ${acierto30.revisados} revisadas en 30 días: conviene esperar al menos 30)` : ""}.
+                  </span>
+                </span>
+              </label>
+              <Campo etiqueta="Desde qué seguridad (%)" ayuda="Mínimo 80. Las categorías que piden proyecto nunca se aplican solas.">
+                <input name="iaUmbral" defaultValue={Math.round(iaUmbral * 100)} inputMode="numeric" className={CAMPO} />
+              </Campo>
+            </FormAccion>
+          </div>
+          </FilaVentana>
+  );
+
   return (
     <div className="space-y-4">
+      {/* Celular: «Nueva categoría» a lo ancho y «Nueva regla» en Opciones. */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <ConVentana boton={<><IconPlus size={18} /> Nueva categoría</>} titulo="Nueva categoría" className={`${BOTON_MOVIL} min-w-0 flex-1`}>{<FormCategoria />}</ConVentana>
+        <MenuOpciones className="shrink-0 [&>button]:min-h-12">
+          <ConVentana boton={<><IconPlus size={15} className="text-gris" /> Nueva regla</>} titulo="Nueva regla" className={ITEM_MENU}>{<FormRegla v={v} />}</ConVentana>
+        </MenuOpciones>
+      </div>
       <p className="max-w-3xl text-sm text-gris max-lg:hidden">
         La lista maestra de Finanzas para clasificar el banco, las compras y los gastos: {activas.length} categorías y {totalSubs} subcategorías. Los textos son los mismos
         del Excel de Finanzas. Solo quien tiene el permiso «Mantiene las categorías» puede cambiarla; si nadie lo tiene asignado, cualquiera con Finanzas puede.
       </p>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Seccion titulo="Lista maestra" accion={<ConVentana boton={<><IconPlus size={14} /> Categoría</>} titulo="Nueva categoría" className={BOTON_SEC}>{<FormCategoria />}</ConVentana>}>
+        <Seccion titulo="Lista maestra" accion={<span className="max-lg:hidden"><ConVentana boton={<><IconPlus size={14} /> Categoría</>} titulo="Nueva categoría" className={BOTON_SEC}>{<FormCategoria />}</ConVentana></span>}>
           <div className="space-y-4">
             {grupos.map((g) => g.lista.length > 0 && (
               <div key={g.titulo}>
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">{g.titulo} <span className="font-normal normal-case tracking-normal text-gris">· {g.ayuda}</span></p>
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">{g.titulo} <span className="font-normal normal-case tracking-normal text-gris max-lg:hidden">· {g.ayuda}</span></p>
                 <ul className={`${TARJETA} divide-y divide-borde`}>
                   {g.lista.map((c) => {
                     const subs = subsDe(c.id);
@@ -276,7 +367,8 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
                           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm hover:bg-tinta/[0.02] [&::-webkit-details-marker]:hidden max-lg:min-h-11 max-lg:px-3">
                             <span className="text-gris transition group-open:rotate-90">›</span>
                             <span className="flex-1 font-semibold text-tinta">{c.nombre}</span>
-                            <span className="text-xs text-gris">
+                            <span className="text-xs text-gris lg:hidden">{subs.filter((s) => s.activa).length || ""}</span>
+                            <span className="text-xs text-gris max-lg:hidden">
                               {subs.length > 0 ? `${subs.filter((s) => s.activa).length} subcategorías` : "sin subcategorías"}
                               {c.requiereProyecto ? " · pide proyecto" : ""}
                               {c.cuentaContable ? ` · cta ${c.cuentaContable}` : ""}
@@ -321,41 +413,40 @@ function CategoriasYReglas({ v }: { v: VistaConfig }) {
           </div>
         </Seccion>
 
-        <div className="space-y-6">
-        <Seccion titulo="Clasificación con IA">
-          <FilaVentana
-            titulo="Sugerencias de categoría"
-            icono={<IconSparkles size={16} />}
-            texto={`Acierto en 30 días: ${pct(acierto30.pct)} · ${acierto.aceptadas} aceptadas, ${acierto.corregidas} corregidas`}
-            estado={iaAuto ? { activo: true, texto: `Se aplica sola desde ${Math.round(iaUmbral * 100)} %` } : { activo: false, texto: "Solo sugiere" }}
-          >
-          <div className="space-y-3 text-sm">
-            <p className="text-xs text-gris">
-              Cada mañana, la IA sugiere categoría y subcategoría para los movimientos que ni las reglas ni los movimientos anteriores reconocen. Aprende de cómo
-              clasifica Finanzas: cada sugerencia que se acepta o se corrige la mejora.
-            </p>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Acierto (30 días)</p><p className="text-lg font-bold tabular-nums text-tinta">{pct(acierto30.pct)}</p></div>
-              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Aceptadas</p><p className="text-lg font-bold tabular-nums text-ok">{acierto.aceptadas}</p></div>
-              <div className="rounded-lg bg-tinta/[0.03] p-2"><p className="text-[11px] text-gris">Corregidas</p><p className="text-lg font-bold tabular-nums text-aviso">{acierto.corregidas}</p></div>
-            </div>
-            <FormAccion accion={guardarIaAction} textoBoton="Guardar">
-              <label className="flex items-start gap-2.5 text-sm">
-                <input type="checkbox" name="iaAuto" defaultChecked={iaAuto} className="mt-0.5" />
-                <span>
-                  <span className="font-semibold text-tinta">Que se aplique sola cuando esté muy segura</span>
-                  <span className="block text-xs text-gris">
-                    Apagado = solo sugiere y Tesorería acepta. Actívalo cuando el acierto lleve varias semanas sobre el umbral
-                    {acierto30.revisados < 30 ? ` (hoy hay ${acierto30.revisados} revisadas en 30 días: conviene esperar al menos 30)` : ""}.
+        {/* Celular: la IA como una fila; las reglas, plegadas. */}
+        <div className="space-y-2.5 lg:hidden">
+          {filaIa}
+          {propuestas.length > 0 && (
+            <PlegableMovil titulo="Reglas propuestas" resumen={<span className="font-semibold text-naranjo">{propuestas.length}</span>}>
+              <ul className="space-y-3">
+                {propuestas.map((r) => (
+                  <li key={`${r.tipo}-${r.valor}`} className="space-y-1.5">
+                    <p className="text-sm font-semibold text-tinta">{r.tipo === "rut" ? `RUT ${r.valor}` : `«${r.valor}»`}</p>
+                    <p className="text-xs text-gris">→ {nombreClasif(r.categoriaId, r.subcategoriaId)} · {r.veces} veces</p>
+                    <BotonAccion accion={crearReglaPropuestaAction.bind(null, r.tipo, r.valor, r.categoriaId, r.subcategoriaId)} className={`${BOTON_SEC} min-h-11 w-full`}>Crear regla</BotonAccion>
+                  </li>
+                ))}
+              </ul>
+            </PlegableMovil>
+          )}
+          <PlegableMovil titulo="Reglas automáticas" resumen={`${reglasActivas.length}`}>
+            <ul className="divide-y divide-borde">
+              {reglasActivas.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-tinta">{r.contraparteRut ? `RUT ${r.contraparteRut}` : `«${r.patron}»`}</span>
+                    <span className="block truncate text-xs text-gris">→ {nombreClasif(r.categoriaId, r.subcategoriaId)}</span>
                   </span>
-                </span>
-              </label>
-              <Campo etiqueta="Desde qué seguridad (%)" ayuda="Mínimo 80. Las categorías que piden proyecto nunca se aplican solas.">
-                <input name="iaUmbral" defaultValue={Math.round(iaUmbral * 100)} inputMode="numeric" className={CAMPO} />
-              </Campo>
-            </FormAccion>
-          </div>
-          </FilaVentana>
+                  <BotonAccion accion={eliminarReglaAction.bind(null, r.id)} confirmar="¿Desactivar esta regla?" className="min-h-11 shrink-0 px-2 text-sm font-semibold text-gris">Quitar</BotonAccion>
+                </li>
+              ))}
+              {reglasActivas.length === 0 && <li className="py-2 text-sm text-gris">Sin reglas todavía.</li>}
+            </ul>
+          </PlegableMovil>
+        </div>
+        <div className="space-y-6 max-lg:hidden">
+        <Seccion titulo="Clasificación con IA">
+          {filaIa}
         </Seccion>
 
         {propuestas.length > 0 && (
@@ -404,7 +495,7 @@ function FormRegla({ v }: { v: VistaConfig }) {
   const activas = v.categorias.filter((c) => c.activa).sort((a, b) => a.orden - b.orden);
   return (
     <FormAccion accion={guardarReglaAction.bind(null, null)} textoBoton="Crear regla">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Campo etiqueta="Reconoce el movimiento por">
           <select name="tipo" defaultValue="texto" className={CAMPO}><option value="texto">Texto de la glosa</option><option value="rut">RUT de la contraparte</option></select>
         </Campo>
@@ -436,7 +527,7 @@ function FormRegla({ v }: { v: VistaConfig }) {
 function FormPerfil({ contactoId, pf }: { contactoId: string; pf?: Perfil }) {
   return (
     <FormAccion accion={guardarPerfilAction.bind(null, contactoId)}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Campo etiqueta="Condición de pago de venta (días)" ayuda="Lo que nos paga el cliente"><input name="condicionVentaDias" defaultValue={pf?.condicionVentaDias ?? ""} className={CAMPO} /></Campo>
         <Campo etiqueta="Condición de pago de compra (días)" ayuda="Lo que le pagamos al proveedor"><input name="condicionCompraDias" defaultValue={pf?.condicionCompraDias ?? ""} className={CAMPO} /></Campo>
         <Campo etiqueta="Contacto de cobranza"><input name="contactoCobranza" defaultValue={pf?.contactoCobranza ?? ""} className={CAMPO} /></Campo>
@@ -461,7 +552,7 @@ function FormPerfil({ contactoId, pf }: { contactoId: string; pf?: Perfil }) {
  * guardan la fila completa (lo que no llega vuelve a su valor por omisión), así que el resto viaja oculto
  * con su valor actual: guardar una parte no toca las demás.
  */
-function FormParte({ accion, valores, campos, columnas = "sm:grid-cols-3", children }: { accion: Parameters<typeof FormAccion>[0]["accion"]; valores: Record<string, string>; campos: string[]; columnas?: string; children: React.ReactNode }) {
+function FormParte({ accion, valores, campos, columnas = "lg:grid-cols-3", children }: { accion: Parameters<typeof FormAccion>[0]["accion"]; valores: Record<string, string>; campos: string[]; columnas?: string; children: React.ReactNode }) {
   return (
     <FormAccion accion={accion}>
       {Object.entries(valores)
@@ -495,7 +586,7 @@ function Parametros({ v }: { v: VistaConfig }) {
     <div className="max-w-3xl space-y-3">
       <p className="text-sm text-gris max-lg:hidden">Las reglas con que se calcula todo en {v.empresa.nombre}. Vienen con valores razonables: cambia solo lo que tu empresa haga distinto.</p>
       <FilaVentana titulo="Ventas y cobros" icono={<IconReceipt2 size={16} />} texto={`IVA ${pctCl(p.tasaIva)} · el cliente paga a ${p.condicionPagoDefault} días si su ficha no dice otra cosa`}>
-        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaIva", "condicionPagoDefault"]} columnas="sm:grid-cols-2">
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaIva", "condicionPagoDefault"]} columnas="lg:grid-cols-2">
           <Campo etiqueta="IVA (%)"><input name="tasaIva" defaultValue={valores.tasaIva} inputMode="decimal" className={CAMPO} /></Campo>
           <Campo etiqueta="Días para pagar (por omisión)" ayuda="Lo que se le da al cliente si su ficha no dice otra cosa"><input name="condicionPagoDefault" defaultValue={valores.condicionPagoDefault} inputMode="numeric" className={CAMPO} /></Campo>
         </FormParte>
@@ -515,7 +606,7 @@ function Parametros({ v }: { v: VistaConfig }) {
         </FormParte>
       </FilaVentana>
       <FilaVentana titulo="Factoring" icono={<IconCreditCard size={16} />} texto={`Mora del factor ${pctCl(p.tasaMoraFactoring)} mensual, para estimar el costo si el cliente paga tarde`}>
-        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaMoraFactoring"]} columnas="sm:grid-cols-2">
+        <FormParte accion={guardarParametrosAction} valores={valores} campos={["tasaMoraFactoring"]} columnas="lg:grid-cols-2">
           <Campo etiqueta="Mora del factor (% mensual)" ayuda="Se usa para estimar el costo si el cliente paga tarde"><input name="tasaMoraFactoring" defaultValue={valores.tasaMoraFactoring} inputMode="decimal" className={CAMPO} /></Campo>
         </FormParte>
       </FilaVentana>
@@ -544,7 +635,7 @@ function DatosEmpresa({ pe }: { pe: NonNullable<Awaited<ReturnType<typeof perfil
   return (
     <>
       <FilaVentana titulo="Identificación" icono={<IconBuilding size={16} />} texto={[pe.nombre, pe.rut ? `RUT ${pe.rut}` : "sin RUT", pe.giro].filter(Boolean).join(" · ")}>
-        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["nombre", "rut", "giro", "direccion", "telefono", "correo", "web"]} columnas="sm:grid-cols-2">
+        <FormParte accion={guardarPerfilEmpresaAction} valores={valores} campos={["nombre", "rut", "giro", "direccion", "telefono", "correo", "web"]} columnas="lg:grid-cols-2">
           <Campo etiqueta="Razón social *" ayuda="Es el nombre que se ve en el menú y en el PDF"><input name="nombre" required defaultValue={pe.nombre} className={CAMPO} maxLength={120} /></Campo>
           <Campo etiqueta="RUT" ayuda="Sale en el PDF de la cotización"><input name="rut" defaultValue={pe.rut ?? ""} className={CAMPO} placeholder="76.123.456-7" autoComplete="off" /></Campo>
           <Campo etiqueta="Giro"><input name="giro" defaultValue={pe.giro ?? ""} className={CAMPO} placeholder="Servicios de ingeniería y mantención industrial" /></Campo>
@@ -581,7 +672,7 @@ function GrupoParametros({ titulo, icono, children }: { titulo: string; icono: R
       <legend className="mb-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-naranjo">
         {icono} {titulo}
       </legend>
-      <div className="grid gap-3 sm:grid-cols-3">{children}</div>
+      <div className="grid gap-3 lg:grid-cols-3">{children}</div>
     </fieldset>
   );
 }
@@ -589,7 +680,28 @@ function GrupoParametros({ titulo, icono, children }: { titulo: string; icono: R
 // ---------- Plantillas de condiciones generales ------------------------------------------
 
 function Plantillas({ plantillas, correo, esAdmin }: { plantillas: PlantillaCondiciones[]; correo: string; esAdmin: boolean }) {
+  const puedeEditar = (pl: PlantillaCondiciones) => esAdmin || pl.creadoPor.toLowerCase() === correo.toLowerCase();
   return (
+    <>
+    {/* Celular: «Nueva plantilla» a lo ancho; cada plantilla se toca para editarla y «Borrar» va en el «⋯». */}
+    <div className="space-y-5 lg:hidden">
+      <ConVentana boton={<><IconPlus size={18} /> Nueva plantilla</>} titulo="Nueva plantilla" ancho="max-w-3xl" className={BOTON_MOVIL}>{<FormPlantilla />}</ConVentana>
+      <ListaMovil vacio="Sin plantillas todavía.">
+        {plantillas.map((pl) => (
+          <TarjetaVentana
+            key={pl.id}
+            titulo={pl.nombre}
+            meta={pl.texto.split("\n")[0]}
+            ventana={pl.nombre}
+            ancho="max-w-3xl"
+            pie={puedeEditar(pl) ? <MasAcciones><BotonAccion accion={borrarPlantillaAction.bind(null, pl.id)} confirmar={`¿Borrar la plantilla «${pl.nombre}»?`} className={`${ITEM_MENU} text-alerta`}>Borrar</BotonAccion></MasAcciones> : undefined}
+          >
+            {puedeEditar(pl) ? <FormPlantilla pl={pl} /> : undefined}
+          </TarjetaVentana>
+        ))}
+      </ListaMovil>
+    </div>
+    <div className="max-lg:hidden">
     <Seccion
       titulo="Plantillas de condiciones generales"
       accion={<ConVentana boton={<><IconPlus size={14} /> Plantilla</>} titulo="Nueva plantilla" ancho="max-w-3xl" className={BOTON_SEC}>{<FormPlantilla />}</ConVentana>}
@@ -616,6 +728,8 @@ function Plantillas({ plantillas, correo, esAdmin }: { plantillas: PlantillaCond
         {plantillas.length === 0 && <li className="px-4 py-4 text-xs text-gris">Sin plantillas. Crea una con «+ Plantilla» (por ejemplo: arriendo de equipos, servicio en faena, venta).</li>}
       </ul>
     </Seccion>
+    </div>
+    </>
   );
 }
 
@@ -659,7 +773,7 @@ function FilaVentana({ titulo, texto, icono, estado, ancho, children }: { titulo
           {icono && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-naranjo/10 text-naranjo">{icono}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-tinta group-hover:text-naranjo">{titulo}</span>
-            <span className="mt-0.5 block text-xs text-gris">{texto}</span>
+            <span className="mt-0.5 block text-xs text-gris max-lg:line-clamp-1">{texto}</span>
           </span>
           {estado && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${estado.activo ? "bg-emerald-500/10 text-ok" : "bg-tinta/[0.06] text-gris"}`}>{estado.texto}</span>}
           <IconChevronRight size={16} className="shrink-0 text-gris group-hover:text-naranjo" />
@@ -710,23 +824,23 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
         {!esAdmin && <p className="mb-4 rounded-lg bg-tinta/[0.04] px-3 py-2 text-xs text-gris">Solo el administrador del sistema puede cambiar esta configuración.</p>}
         <FormAccion accion={guardarAvisosArriendoAction} className="space-y-6">
           <GrupoParametros titulo="Cuándo avisar" icono={<IconBell size={15} />}>
-            <label className="flex items-center gap-2.5 rounded-xl border border-borde p-3 text-sm sm:col-span-3">
+            <label className="flex items-center gap-2.5 rounded-xl border border-borde p-3 text-sm lg:col-span-3">
               <input type="checkbox" name="activo" defaultChecked={config.activo} />
               <span className="font-semibold text-tinta">Avisos activos</span>
             </label>
             <Campo etiqueta="Días antes del vencimiento" ayuda="Un solo aviso, cuando faltan N días. 0 = sin aviso previo"><input name="diasAntes" defaultValue={config.diasAntes} inputMode="numeric" className={CAMPO} /></Campo>
-            <label className="flex items-center gap-2.5 self-start rounded-xl border border-borde p-3 text-sm sm:mt-6">
+            <label className="flex items-center gap-2.5 self-start rounded-xl border border-borde p-3 text-sm lg:mt-6">
               <input type="checkbox" name="avisoHoy" defaultChecked={config.avisoHoy} />
               <span className="text-tinta">El día que vence</span>
             </label>
-            <label className="flex items-start gap-2.5 self-start rounded-xl border border-borde p-3 text-sm sm:mt-6">
+            <label className="flex items-start gap-2.5 self-start rounded-xl border border-borde p-3 text-sm lg:mt-6">
               <input type="checkbox" name="avisoVencido" defaultChecked={config.avisoVencido} className="mt-0.5" />
               <span className="text-tinta">Cada día, ya vencido<span className="block text-[11px] text-gris">Hasta que se facture o se marque terminado</span></span>
             </label>
-            <p className="text-[11px] text-gris sm:col-span-3">Un solo envío al día, a las 8 de la mañana, solo de arriendos en curso. El aviso previo y el del día de vencimiento salen una vez; el de vencido, un correo por día.</p>
+            <p className="text-[11px] text-gris lg:col-span-3 max-lg:hidden">Un solo envío al día, a las 8 de la mañana, solo de arriendos en curso. El aviso previo y el del día de vencimiento salen una vez; el de vencido, un correo por día.</p>
           </GrupoParametros>
           <GrupoParametros titulo="A quién le llegan" icono={<IconUsers size={15} />}>
-            <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-borde p-2 sm:col-span-3">
+            <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-borde p-2 lg:col-span-3">
               {candidatos.length === 0 && <p className="p-2 text-xs text-gris">No hay usuarios con Gestión financiera.</p>}
               {candidatos.map((c) => (
                 <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-tinta/[0.04] max-lg:min-h-11">
@@ -736,7 +850,7 @@ function AvisosArriendo({ config, candidatos, hoyTocan, esAdmin }: { config: Con
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-gris sm:col-span-3">{elegidos.size > 0 ? `${elegidos.size} persona(s) reciben los avisos.` : "Sin nadie elegido no se envía ningún aviso."} Solo aparecen usuarios del Core con Gestión financiera: el enlace del correo pide sesión.</p>
+            <p className="text-[11px] text-gris lg:col-span-3">{elegidos.size > 0 ? `${elegidos.size} persona(s) reciben los avisos.` : "Sin nadie elegido no se envía ningún aviso."} Solo aparecen usuarios del Core con Gestión financiera: el enlace del correo pide sesión.</p>
           </GrupoParametros>
         </FormAccion>
       </div>

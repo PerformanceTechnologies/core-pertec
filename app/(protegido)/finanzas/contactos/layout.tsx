@@ -9,12 +9,13 @@ export default async function LayoutContactos({ children }: { children: React.Re
 
   return (
     <div className="animar-entrada">
-      <nav className="mb-2 flex items-center gap-1 text-xs text-gris" aria-label="Ruta">
+      {/* En el celular sobran: el shell ya muestra el título y la flecha de volver. */}
+      <nav className="mb-2 flex items-center gap-1 text-xs text-gris max-lg:hidden" aria-label="Ruta">
         <Link href="/finanzas" className="transition hover:text-tinta">Finanzas</Link>
         <IconChevronRight size={12} />
         <span className="text-tinta">Contactos</span>
       </nav>
-      <header className="mb-5 flex items-center gap-3">
+      <header className="mb-5 flex items-center gap-3 max-lg:hidden">
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-naranjo text-white shadow-sm">
           <IconAddressBook size={23} stroke={1.75} />
         </span>

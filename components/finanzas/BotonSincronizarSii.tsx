@@ -134,7 +134,9 @@ export default function BotonSincronizarSii() {
   const claseBoton =
     "inline-flex h-9 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 " +
     "text-xs font-semibold uppercase tracking-wide text-tinta transition " +
-    "hover:border-naranjo/50 hover:text-naranjo disabled:opacity-50";
+    "hover:border-naranjo/50 hover:text-naranjo disabled:opacity-50 " +
+    // Celular: botones de 44 px que llenan la fila.
+    "max-lg:h-11 max-lg:flex-1 max-lg:justify-center";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +144,7 @@ export default function BotonSincronizarSii() {
         value={periodo}
         onChange={(e) => setPeriodo(e.target.value)}
         disabled={pendiente}
-        className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 disabled:opacity-50"
+        className="h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 disabled:opacity-50 max-lg:h-11 max-lg:basis-full"
       >
         {periodos.map((p) => (
           <option key={p.valor} value={p.valor}>
@@ -170,7 +172,7 @@ export default function BotonSincronizarSii() {
       </button>
       {/* Se dice cuánto tarda ANTES de apretar: son minutos y el botón parece colgado. */}
       <span
-        className={`text-xs ${
+        className={`text-xs max-lg:basis-full ${!paso && !mensaje ? "max-lg:hidden" : ""} ${
           mensaje?.error ? (mensaje.grave ? "text-red-600" : "text-naranjo") : "text-tinta/50"
         }`}
       >

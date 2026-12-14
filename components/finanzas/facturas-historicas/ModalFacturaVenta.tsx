@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
+import HojaInferior from "@/components/HojaInferior";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil } from "@/components/movil/piezas";
+import { CabeceraDetalleMovil } from "../movil";
 import type { FacturaVentaFila } from "@/lib/facturas-historicas";
 
 const ETIQUETAS_DTE: Record<number, string> = {
@@ -30,6 +34,8 @@ function formatearFecha(valor: string | null): string {
  * índice (ver app/api/finanzas/facturas-venta/pdf) y el XML original queda para descargar.
  */
 export default function ModalFacturaVenta({ factura, onCerrar }: { factura: FacturaVentaFila; onCerrar: () => void }) {
+  // Celular: hoja desde abajo con el PDF en una pestaña nueva (un PDF embebido en el teléfono se ve a medias).
+  const movil = useEsMovil();
   useEffect(() => {
     const alPresionarTecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCerrar();
@@ -44,7 +50,23 @@ export default function ModalFacturaVenta({ factura, onCerrar }: { factura: Fact
   const tipo = factura.tipo_dte ? (ETIQUETAS_DTE[factura.tipo_dte] ?? `Documento tipo ${factura.tipo_dte}`) : "Documento";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onCerrar}>
+    <>
+    {movil ? (
+      <HojaInferior abierta alCerrar={onCerrar} etiqueta={`${tipo} ${factura.folio ?? ""}`}>
+        <div className="space-y-4 pb-2">
+          <CabeceraDetalleMovil
+            antetitulo={`${tipo}${factura.folio ? ` N° ${factura.folio}` : ""}`}
+            titulo={factura.razon_social_receptor ?? factura.nombre_archivo}
+            monto={formatearMonto(factura.monto_total)}
+          />
+          <DatosMovil filas={[["RUT", factura.rut_receptor], ["Fecha", formatearFecha(factura.fecha_emision)]]} />
+          <a href={urlPdf} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL}><IconFileTypePdf size={18} /> Ver PDF</a>
+          <a href={urlXml} className={BOTON_MOVIL_SEC}><IconDownload size={18} /> Descargar XML</a>
+          {factura.web_url && <a href={factura.web_url} target="_blank" rel="noopener noreferrer" className={BOTON_MOVIL_SEC}>Abrir en SharePoint</a>}
+        </div>
+      </HojaInferior>
+    ) : (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden" onClick={onCerrar}>
       <div className="flex h-[85vh] w-full max-w-3xl flex-col rounded-xl border border-borde bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between border-b border-borde p-4">
           <div>
@@ -76,5 +98,7 @@ export default function ModalFacturaVenta({ factura, onCerrar }: { factura: Fact
         </div>
       </div>
     </div>
+    )}
+    </>
   );
 }

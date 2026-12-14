@@ -13,6 +13,7 @@ import MenuOpciones from "@/components/MenuOpciones";
 import { TARJETA } from "@/lib/estilos";
 import BotonImprimir from "@/components/fin/dte/BotonImprimir";
 import BotonEnviarDte from "@/components/fin/dte/EnviarDocumento";
+import { BOTON_MOVIL_SEC, DatosMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +128,7 @@ function Documento({ v }: { v: VistaDte }) {
           <div className="flex justify-between border-t border-borde pt-1 text-[15px] font-bold"><dt>Total</dt><dd className="tabular-nums">{clp(t.total ?? 0)}</dd></div>
         </dl>
       </div>
-      <p className="text-[10.5px] text-gris">Vista generada desde el XML del documento tributario. El documento con valor legal es el XML firmado (y su representación impresa con timbre).</p>
+      <p className="text-[10.5px] text-gris max-lg:hidden print:block">Vista generada desde el XML del documento tributario. El documento con valor legal es el XML firmado (y su representación impresa con timbre).</p>
     </article>
   );
 }
@@ -159,8 +160,14 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <Link href={volver} className={BOTON_SEC}><IconArrowLeft size={15} /> Volver</Link>
-        <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-7rem)]">
+        <Link href={volver} className={`${BOTON_SEC} max-lg:hidden`}><IconArrowLeft size={15} /> Volver</Link>
+        {/* Celular: quién y cuánto, grande; el documento y la fecha en gris. */}
+        <div className="w-full lg:hidden">
+          <p className="text-xs text-gris">{titulo} · {f.fecha ? fechaCl(f.fecha) : "sin fecha"}</p>
+          <p className="mt-0.5 text-[15px] font-semibold text-tinta">{f.clase === "emitido" ? "Para" : "De"} {f.nombre ?? f.rut ?? "—"}</p>
+          {f.total !== null && <p className="mt-1.5 font-condensed text-[2.1rem] font-bold leading-none tabular-nums text-tinta">{clp(f.total)}</p>}
+        </div>
+        <div className="min-w-0 flex-1 max-lg:hidden">
           <h1 className="text-lg font-bold leading-snug text-tinta lg:truncate">{titulo}</h1>
           <p className="text-[12px] text-gris lg:truncate">
             {f.clase === "emitido" ? "Emitido a" : "Recibido de"} {f.nombre ?? f.rut ?? "—"} · {f.fecha ? fechaCl(f.fecha) : "sin fecha"}
@@ -188,7 +195,22 @@ export default async function DocumentoArchivoPage({ params, searchParams }: { p
       </div>
       {sinArchivos && <p className="text-[12px] text-gris print:hidden max-lg:hidden">No llegó el PDF ni el XML de este documento: se muestra un resumen con los montos del SII. El original se puede subir con «Subir documento».</p>}
       {!comoXml ? (
-        <iframe src={`/api/finanzas/dte/archivo/${f.id}/pdf`} title={titulo} className="h-[80vh] w-full rounded-xl border border-borde bg-white" />
+        <>
+          {/* Celular: un PDF incrustado no se lee en el teléfono. Los datos clave y el PDF a un toque. */}
+          <div className="space-y-2.5 lg:hidden print:hidden">
+            <DatosMovil
+              filas={[
+                ["RUT", f.rut ? <span key="r" className="font-mono">{f.rut}</span> : null],
+                ["Neto", f.neto !== null ? clp(f.neto) : null],
+                ["IVA", f.iva !== null ? clp(f.iva) : null],
+                ["Exento", f.exento ? clp(f.exento) : null],
+                ["Total", f.total !== null ? clp(f.total) : null],
+              ]}
+            />
+            {conEnvio && <a href={`/api/finanzas/dte/archivo/${f.id}/pdf`} target="_blank" rel="noreferrer" className={BOTON_MOVIL_SEC}><IconFileTypePdf size={18} /> {sinArchivos ? "Abrir resumen" : "Abrir PDF"}</a>}
+          </div>
+          <iframe src={`/api/finanzas/dte/archivo/${f.id}/pdf`} title={titulo} className="h-[80vh] w-full rounded-xl border border-borde bg-white max-lg:hidden" />
+        </>
       ) : vista ? (
         <Documento v={vista} />
       ) : (

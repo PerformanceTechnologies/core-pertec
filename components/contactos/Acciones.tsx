@@ -14,7 +14,7 @@ import {
   importarDesdeOdooAction,
 } from "@/app/(protegido)/finanzas/contactos/acciones";
 
-const BOTON_ICONO = "grid h-9 w-9 place-items-center rounded-full text-gris-suave transition hover:bg-tinta/[0.06] disabled:opacity-50";
+const BOTON_ICONO = "grid h-9 w-9 max-lg:h-11 max-lg:w-11 place-items-center rounded-full text-gris-suave transition hover:bg-tinta/[0.06] disabled:opacity-50";
 
 /** Un campo del formulario de la persona: etiqueta chica arriba. */
 function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
@@ -27,7 +27,7 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
 }
 
 /** Archivar o reactivar: archivar no borra, solo lo saca de las listas. */
-export function ArchivarContacto({ id, activo }: { id: string; activo: boolean }) {
+export function ArchivarContacto({ id, activo, clase }: { id: string; activo: boolean; /** Otra clase para el botón (p. ej. dentro de «Opciones» en el celular). */ clase?: string }) {
   const [pendiente, iniciar] = useTransition();
   const router = useRouter();
   return (
@@ -41,7 +41,7 @@ export function ArchivarContacto({ id, activo }: { id: string; activo: boolean }
           else alert(r.error);
         });
       }}
-      className={BOTON_SUAVE_C}
+      className={clase ?? BOTON_SUAVE_C}
     >
       {activo ? <IconArchive size={16} /> : <IconArchiveOff size={16} />}
       {activo ? "Archivar" : "Reactivar"}
@@ -50,7 +50,7 @@ export function ArchivarContacto({ id, activo }: { id: string; activo: boolean }
 }
 
 /** Agregar o editar una persona de contacto (el «Atención A:» de la factura). */
-export function FormularioPersona({ contactoId, persona }: { contactoId: string; persona?: Persona }) {
+export function FormularioPersona({ contactoId, persona, clase }: { contactoId: string; persona?: Persona; /** Otra clase para el botón «Agregar persona». */ clase?: string }) {
   const [abierta, setAbierta] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nombre, setNombre] = useState(persona?.nombre ?? "");
@@ -74,7 +74,7 @@ export function FormularioPersona({ contactoId, persona }: { contactoId: string;
           <IconPencil size={16} />
         </button>
       ) : (
-        <button onClick={() => { setError(null); setNombre(""); setAbierta(true); }} className={BOTON_SUAVE_C}>
+        <button onClick={() => { setError(null); setNombre(""); setAbierta(true); }} className={clase ?? BOTON_SUAVE_C}>
           <IconUserPlus size={16} /> Agregar persona
         </button>
       )}

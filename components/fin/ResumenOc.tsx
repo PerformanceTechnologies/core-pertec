@@ -20,18 +20,22 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
  * y en qué punto va. Es lo que ve quien aprueba o visa (en el popup) y lo que muestra el detalle. En el celular los ítems se
  * apilan como tarjetas; desde tablet son una tabla.
  */
-export default function ResumenOc({ r }: { r: ResumenCompra }) {
+export default function ResumenOc({ r, sinEncabezado = false }: { r: ResumenCompra; /** Sin código, estado ni título: cuando ya están arriba (detalle en el celular). */ sinEncabezado?: boolean }) {
   const m = r.moneda;
   const t = totalesOc(r.lineas, r.tasaIva, m);
   const pago = r.condicionPagoDias === null ? r.formaPago : [r.condicionPagoDias === 0 ? "Contado" : `${r.condicionPagoDias} días`, r.formaPago].filter(Boolean).join(" · ");
 
   return (
     <div className="space-y-4 text-sm">
+      {!sinEncabezado && (
+        <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wide text-gris">{r.codigo}{r.ocNumero ? ` · ${r.ocNumero}` : " · OC sin número aún"}</span>
         <Chip texto={r.anulada ? "Anulada" : r.paso} tono={tonoPaso((r.anulada ? "Anulada" : r.paso) as PasoCompra)} />
       </div>
       <h3 className="text-base font-extrabold leading-snug text-tinta [overflow-wrap:anywhere]">{r.titulo}</h3>
+        </>
+      )}
 
       {r.devuelta && (
         <p className="rounded-lg border border-rose-500/30 bg-rose-500/[0.07] px-3 py-2 text-xs text-alerta">

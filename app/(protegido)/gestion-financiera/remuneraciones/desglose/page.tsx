@@ -11,6 +11,8 @@ import { Chip, Vacio } from "@/components/fin/piezas";
 import { DetallePersonas } from "@/components/fin/ValidacionNomina";
 import { claveRut } from "@/lib/fin/nominas-modelo";
 import { BOTON, BOTON_SEC } from "@/components/fin/estilos";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, PlegableMovil } from "@/components/movil/piezas";
+import { TEXTO_VALIDACION } from "@/components/fin/ValidacionNomina";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +57,54 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
   const meses = Array.from({ length: MESES_EN_PANTALLA }, (_, i) => sumarMeses(ctx.hoy.slice(0, 7), -i));
   const excel = `/api/gestion-financiera/remuneraciones/libro?mes=${periodo}`;
 
+  const nombres = new Map(ps.map((p) => [claveRut(p.rut), p.nombre ?? p.rut]));
+  const mesCorto = (m: string) => mesLargo(`${m}-01`).replace(/^./, (c) => c.toUpperCase()).replace(/ de /, " ").replace(/^(\S{3})\S*/, "$1");
   return (
-    <div className="space-y-5">
+    <>
+    {/* Celular: el total del mes, los meses como chips, el Excel a lo ancho y una tarjeta por persona que se abre. */}
+    <div className="space-y-5 lg:hidden">
+      <ChipsMovil opciones={meses.map((m) => ({ href: `${RUTA_FIN}/remuneraciones/desglose?mes=${m}`, texto: mesCorto(m), activo: m === periodo }))} />
+      <CifraMovil
+        etiqueta={`Líquido · ${nombreMes}`}
+        valor={clp(suma((p) => p.liquido))}
+        detalle={`${ps.length} ${ps.length === 1 ? "persona" : "personas"} · pago ${fechaCl(libro.fechaPago)}${libro.cerrado ? "" : " · provisorio"}`}
+        secundarias={[{ etiqueta: "Costo empresa", valor: clp(suma((p) => p.costoEmpresa)) }]}
+      />
+      {conControl.length > 0 && <p role="alert" className="rounded-xl bg-rose-500/[0.08] px-3 py-2.5 text-sm font-semibold text-alerta">{conControl.length} {conControl.length === 1 ? "persona no cuadra" : "personas no cuadran"} en BUK.</p>}
+      <a href={excel} className={BOTON_MOVIL}><IconFileSpreadsheet size={18} /> Libro en Excel</a>
+      {libro.validacion.nomina && (
+        <PlegableMovil titulo="Nómina del banco" resumen={<span className={`font-semibold ${TEXTO_VALIDACION[libro.validacion.estado]}`}>{libro.validacion.estado}</span>}>
+          <DetallePersonas v={libro.validacion} fechaPago={libro.fechaPago} nombres={nombres} />
+        </PlegableMovil>
+      )}
+      <ul className="space-y-2.5">
+        {ps.map((p) => (
+          <li key={p.rut}>
+            <details className="group rounded-xl border border-borde bg-superficie">
+              <summary className="flex cursor-pointer list-none items-start gap-3 p-3.5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-tinta">{p.nombre ?? p.rut}</span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                    {Math.abs(p.diferencia) > 1 && <><span className="shrink-0 font-semibold text-alerta">No cuadra</span><span aria-hidden>·</span></>}
+                    <span className="min-w-0 truncate">{p.cargo ?? (p.centros.join(" / ") || p.rut)}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(p.liquido)}</span>
+              </summary>
+              <div className="space-y-4 border-t border-borde px-3.5 py-3 text-sm">
+                <Lista titulo="Haberes" total={p.totalHaberes} filas={Object.entries(p.haberes).sort((a, b) => b[1] - a[1])} />
+                <Lista titulo="Descuentos" total={p.totalDescuentos} filas={DESCUENTOS.map(([k, t]) => [t, p.descuentos[k]] as [string, number]).filter(([, m]) => m !== 0)} />
+                <Lista titulo="Aportes del empleador" total={p.totalAportes} filas={Object.entries(p.aportes).sort((a, b) => b[1] - a[1])} />
+                <p className="text-xs text-gris">{p.rut} · costo empresa {clp(p.costoEmpresa)}</p>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p className="flex items-center gap-1.5 text-xs text-gris"><IconLock size={13} /> Confidencial: cada apertura queda registrada.</p>
+    </div>
+
+    <div className="space-y-5 max-lg:hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Link href={volver} className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-tinta max-lg:min-h-11"><IconArrowLeft size={13} /> Volver a Remuneraciones</Link>
@@ -95,7 +143,7 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
         </p>
       )}
 
-      <DetallePersonas v={libro.validacion} fechaPago={libro.fechaPago} nombres={new Map(ps.map((p) => [claveRut(p.rut), p.nombre ?? p.rut]))} />
+      <DetallePersonas v={libro.validacion} fechaPago={libro.fechaPago} nombres={nombres} />
 
       <div className={`${TARJETA} overflow-hidden`}>
         <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_repeat(4,minmax(0,1fr))] gap-3 border-b border-borde bg-tinta/[0.03] px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-gris md:grid">
@@ -143,6 +191,7 @@ export default async function DesglosePage({ searchParams }: { searchParams: Pro
         <IconLock size={13} /> Información confidencial: nombre, RUT y sueldo de cada persona. Cada vez que se abre este desglose o se baja el Excel queda registrado quién y cuándo.
       </p>
     </div>
+    </>
   );
 }
 

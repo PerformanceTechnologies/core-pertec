@@ -3,6 +3,7 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { FilaResumen, ResumenCategorias as Resumen } from "@/lib/fin/clasificacion";
 import { clp, mesLargo } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
+import { CifraMovil } from "@/components/movil/piezas";
 
 /**
  * El mes del banco por categoría, como lo lee Finanzas: arriba el resultado (ingresos y gastos), aparte lo que mueve caja
@@ -31,7 +32,17 @@ export default function ResumenCategorias({ r, base, mesAnterior, mesSiguiente }
         </p>
       </div>
 
-      <div className="grid gap-3 max-sm:grid-cols-2 sm:grid-cols-4">
+      {/* Celular: una cifra (el resultado) con ingresos y gastos debajo; lo por clasificar va en el aviso de abajo. */}
+      <CifraMovil
+        etiqueta="Resultado de caja"
+        valor={clp(neto)}
+        tono={neto < 0 ? "text-alerta" : ""}
+        secundarias={[
+          { etiqueta: "Ingresos", valor: clp(r.totalIngresos), tono: "text-ok" },
+          { etiqueta: "Gastos", valor: clp(-r.totalEgresos), tono: "text-alerta" },
+        ]}
+      />
+      <div className="grid gap-3 max-lg:hidden sm:grid-cols-4">
         <Cifra etiqueta="Ingresos" valor={r.totalIngresos} tono="text-ok" />
         <Cifra etiqueta="Gastos" valor={-r.totalEgresos} tono="text-alerta" />
         <Cifra etiqueta="Resultado de caja" valor={neto} tono={neto < 0 ? "text-alerta" : "text-tinta"} />
@@ -46,12 +57,15 @@ export default function ResumenCategorias({ r, base, mesAnterior, mesSiguiente }
       <Tabla titulo="Ingresos y gastos" filas={r.resultado} vacio="Sin movimientos clasificados este mes." />
       {r.sinResultado.length > 0 && <Tabla titulo="No es ingreso ni gasto (Financiamiento y Traspasos Internos)" filas={r.sinResultado} />}
       {r.porAclarar.movimientos > 0 && (
-        <p className="text-xs text-aviso">
-          Faltan {r.porAclarar.movimientos} movimiento(s) por clasificar en este mes. Mientras estén pendientes, los totales no están completos.
-        </p>
+        <>
+          <p className="text-xs text-aviso max-lg:hidden">
+            Faltan {r.porAclarar.movimientos} movimiento(s) por clasificar en este mes. Mientras estén pendientes, los totales no están completos.
+          </p>
+          <p className="text-sm font-semibold text-aviso lg:hidden">Faltan {r.porAclarar.movimientos} por clasificar: los totales no están completos.</p>
+        </>
       )}
       {r.rendidoSinTipo.boletas > 0 && (
-        <p className="text-xs text-aviso">
+        <p className="text-xs text-aviso max-lg:hidden">
           {r.rendidoSinTipo.boletas} boleta(s) rendida(s) por {clp(r.rendidoSinTipo.monto)} no tienen tipo de gasto de Finanzas y no suman arriba. Se completa en el informe, en Rendir gastos.
         </p>
       )}

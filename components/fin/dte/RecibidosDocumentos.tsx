@@ -10,6 +10,8 @@ import { fechaCl } from "@/lib/fin/reglas";
 import { Chip, Monto, TD, Vacio } from "@/components/fin/piezas";
 import { CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
+import { ChipsMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra, type TonoPalabra } from "./movil";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import RespuestaSii from "./RespuestaSii";
 import SubirDocumento from "./SubirDocumento";
@@ -28,6 +30,21 @@ const ESTADOS = [
 ] as const;
 
 type Conciliacion = "fuera" | "pendiente" | "por_conciliar" | "conciliada" | "registrado";
+/** La conciliación en una palabra, para la tarjeta del celular. */
+const PALABRA: Record<Conciliacion, { texto: string; tono: TonoPalabra }> = {
+  conciliada: { texto: "Pagada", tono: "ok" },
+  por_conciliar: { texto: "Por conciliar", tono: "violeta" },
+  pendiente: { texto: "Por pagar", tono: "aviso" },
+  registrado: { texto: "Registrada", tono: "gris" },
+  fuera: { texto: "Antigua", tono: "gris" },
+};
+/** En el celular, cuatro chips; «Reclamados» y «Conciliados» van en «Opciones». */
+const CHIPS_MOVIL = [
+  { clave: "", texto: "Todos" },
+  { clave: "responder", texto: "Por responder" },
+  { clave: "pendientes", texto: "Por pagar" },
+  { clave: "por_conciliar", texto: "Por conciliar" },
+] as const;
 const ETIQUETA: Record<Conciliacion, { texto: string; tono: string }> = {
   conciliada: { texto: "Conciliada", tono: "bg-emerald-500/12 text-ok" },
   por_conciliar: { texto: "Por conciliar", tono: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
@@ -125,9 +142,54 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
   const excel = `/api/finanzas/dte/archivo/excel?clase=recibido${anio ? `&anio=${anio}` : ""}${mes ? `&mes=${mes}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const cuantos = (clave: string) => (clave === "responder" ? filas.filter(porResponder).length : null);
 
+  const periodo = [mes ? MESES[mes - 1] : null, anio].filter(Boolean).join(" ");
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-2 max-lg:space-y-3">
+      {/* Celular: un buscador a lo ancho y «Opciones»; chips de estado en una fila; año y mes plegados. */}
+      <div className="space-y-2.5 lg:hidden">
+        <div className="flex items-center gap-2">
+          <form className="min-w-0 flex-1">
+            <input type="hidden" name="ver" value="recibidos" />
+            {estadoFiltro && <input type="hidden" name="estado" value={estadoFiltro} />}
+            {anio && <input type="hidden" name="anio" value={anio} />}
+            {mes && <input type="hidden" name="mes" value={mes} />}
+            <input name="q" type="search" defaultValue={q} placeholder="Buscar folio, proveedor o RUT" className={`${CAMPO} min-h-12! text-[15px]`} />
+          </form>
+          <MenuOpciones className="shrink-0">
+            <Link href={conParametros(base, { estado: "reclamados", pag: null })} className={ITEM_MENU}>Ver reclamados</Link>
+            <Link href={conParametros(base, { estado: "conciliados", pag: null })} className={ITEM_MENU}>Ver pagados y conciliados</Link>
+            <a href={excel} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
+            <SubirDocumento className={ITEM_MENU} />
+          </MenuOpciones>
+        </div>
+        <ChipsMovil
+          opciones={[
+            ...CHIPS_MOVIL.map((x) => ({ href: conParametros(base, { estado: x.clave || null, pag: null }), texto: x.texto, activo: estadoFiltro === x.clave, cantidad: cuantos(x.clave) ?? undefined })),
+            ...(estadoFiltro === "reclamados" || estadoFiltro === "conciliados" ? [{ href: conParametros(base, { pag: null }), texto: estadoFiltro === "reclamados" ? "Reclamados" : "Conciliados", activo: true }] : []),
+          ]}
+        />
+        <PlegableMovil titulo="Año y mes" resumen={periodo || "Todos"}>
+          <form className="space-y-2.5">
+            <input type="hidden" name="ver" value="recibidos" />
+            {estadoFiltro && <input type="hidden" name="estado" value={estadoFiltro} />}
+            {q && <input type="hidden" name="q" value={q} />}
+            <div className="grid grid-cols-2 gap-2.5">
+              <select name="anio" defaultValue={anio ?? ""} className={CAMPO} aria-label="Año">
+                <option value="">Todos los años</option>
+                {anios.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <select name="mes" defaultValue={mes ?? ""} className={CAMPO} aria-label="Mes">
+                <option value="">Todos los meses</option>
+                {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+            <button className="flex min-h-12 w-full items-center justify-center rounded-xl bg-tinta text-[15px] font-semibold text-crema">Aplicar</button>
+          </form>
+        </PlegableMovil>
+        <p className="text-xs text-gris"><strong className="text-tinta">{total.toLocaleString("es-CL")}</strong> documento(s)</p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         {/* En el celular: la búsqueda y «Filtrar» arriba, año y mes abajo. */}
         <form className="flex flex-wrap items-center gap-2 max-lg:grid max-lg:min-w-0 max-lg:flex-1 max-lg:grid-cols-4">
           <input type="hidden" name="ver" value="recibidos" />
@@ -152,14 +214,9 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
           <IconFileSpreadsheet size={15} /> Excel
         </a>
         <span className="contents max-lg:hidden"><SubirDocumento /></span>
-        {/* Celular: Excel y Subir en «Opciones», junto a los filtros. */}
-        <MenuOpciones className="shrink-0 self-start lg:hidden">
-          <a href={excel} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
-          <SubirDocumento className={ITEM_MENU} />
-        </MenuOpciones>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 max-lg:hidden">
         {/* En el celular, una sola fila que se desliza. */}
         <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:[scrollbar-width:none]">
           {ESTADOS.map((x) => {
@@ -180,48 +237,32 @@ export default async function RecibidosDocumentos({ empresaId, ruta, sp, recibid
         <Vacio titulo="Sin documentos" texto={estadoFiltro || anio || q ? "Nada calza con el filtro." : "Aquí aparece todo lo que te facturan tus proveedores."} icono={<IconInbox size={24} stroke={1.6} />} />
       ) : (
         <>
-          <Paginador base={aqui} pag={pag} paginas={paginas} total={total} />
+          <div className="max-lg:hidden"><Paginador base={aqui} pag={pag} paginas={paginas} total={total} /></div>
           {/* Celular: una tarjeta por documento. Arriba lo que identifica (toca para abrirlo); abajo el plazo, la
               respuesta al SII (con su botón si aún se puede responder) y la conciliación. */}
-          <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie lg:hidden">
+          <ListaMovil>
             {pagina.map((f) => {
               const r = f.recibido;
               const vence = r?.diasParaResponder ?? null;
-              const ver = !f.soloBandeja ? `${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}` : `/api/finanzas/dte/archivo/${f.id}/pdf`;
-              const c = ETIQUETA[conciliacion(f)];
               const puedeResponder = !r?.accion && r && vence !== null && vence >= 0;
+              const reclamada = Boolean(r?.accion && ["RCD", "RFP", "RFT"].includes(r.accion));
+              // Una palabra: si falta responder, cuánto queda; si se reclamó, «Reclamada»; si no, cómo va el pago.
+              const palabra: { texto: string; tono: TonoPalabra } = puedeResponder
+                ? { texto: vence === 0 ? "Responder hoy" : `Responder en ${vence} d`, tono: vence <= 2 ? "alerta" : "aviso" }
+                : reclamada ? { texto: "Reclamada", tono: "alerta" } : PALABRA[conciliacion(f)];
               return (
-                <li key={f.id} className="px-3.5 py-3">
-                  <Link href={ver} target={f.soloBandeja ? "_blank" : undefined} className="block">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="inline-flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
-                        <span className="truncate font-semibold tabular-nums text-tinta">N° {f.folio ?? "—"}</span>
-                      </span>
-                      <span className="shrink-0 font-semibold tabular-nums text-tinta">{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-tinta/85">{f.nombre ?? "—"}</span>
-                  </Link>
-                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gris">
-                    <span className="tabular-nums">{f.fecha ? fechaCl(f.fecha) : "Sin fecha"}</span>
-                    {r?.accion ? (
-                      <Chip texto={ACCIONES_RECIBIDO.find((a) => a.codigo === r.accion)?.texto ?? r.accion} tono={["RCD", "RFP", "RFT"].includes(r.accion) ? "bg-rose-500/12 text-alerta" : "bg-emerald-500/12 text-ok"} titulo={r.accionMotivo ?? undefined} />
-                    ) : puedeResponder ? (
-                      <span className={vence <= 2 ? "font-bold text-alerta" : "text-tinta"}>{vence === 0 ? "Hoy vence el plazo" : `${vence} día(s) para responder`}</span>
-                    ) : (
-                      <span>Aceptada por plazo</span>
-                    )}
-                    <Chip texto={c.texto} tono={c.tono} />
-                  </span>
-                  {puedeResponder && (
-                    <span className="mt-2 flex justify-end">
-                      <RespuestaSii id={r.id} folio={f.folio ?? ""} proveedor={f.nombre ?? f.rut ?? ""} />
-                    </span>
-                  )}
-                </li>
+                <TarjetaMovil
+                  key={f.id}
+                  href={f.soloBandeja ? undefined : `${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`}
+                  titulo={f.nombre ?? f.rut ?? "—"}
+                  derecha={f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}
+                  estado={<Palabra texto={palabra.texto} tono={palabra.tono} />}
+                  meta={`${(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"} N° ${f.folio ?? "—"} · ${f.fecha ? fechaCl(f.fecha) : "sin fecha"}`}
+                  pie={puedeResponder ? <RespuestaSii id={r.id} folio={f.folio ?? ""} proveedor={f.nombre ?? f.rut ?? ""} /> : undefined}
+                />
               );
             })}
-          </ul>
+          </ListaMovil>
           <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie lg:block">
             <table className="w-full min-w-[68rem] text-sm">
               <thead>

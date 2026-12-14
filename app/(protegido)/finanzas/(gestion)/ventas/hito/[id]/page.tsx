@@ -13,6 +13,7 @@ import { BOTON, CAMPO, BOTON_SEC, ITEM_MENU } from "@/components/fin/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
 import EnlaceAdjunto from "@/components/fin/EnlaceAdjunto";
 import EntregaDevolucion from "@/components/fin/EntregaDevolucion";
+import { BOTON_MOVIL, DatosMovil, PlegableMovil, TodoAlDia } from "@/components/movil/piezas";
 import { panelDeHito } from "@/lib/fin/arriendo-registros";
 
 export const dynamic = "force-dynamic";
@@ -62,8 +63,119 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
   const emitirFactura = !h.anulado && !h.factura && h.etapa === "Lista para facturar";
   const emitirGuia = !h.anulado && !h.guiaDespacho && (h.tipo === "arriendo" || h.tipo === "venta");
 
+  // Celular: el estado como una palabra con color (el texto del tono de la etapa, sin el fondo).
+  const colorEstado = h.anulado ? "text-gris" : TONO_ETAPA[h.etapa].split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ");
+  const faltan = req.filter((r) => !r.ok);
+  const cobrado = h.etapa === "Cobrada";
+
   return (
-    <div className="space-y-6">
+    <>
+    {/* ===== Celular: arriba qué es y cuánto; luego lo que falta con su botón; los datos clave; lo demás, plegado. ===== */}
+    <div className="space-y-5 lg:hidden">
+      <header className={`${TARJETA} p-4`}>
+        <p className="text-xs text-gris">{h.codigo} · {h.clienteNombre ?? "Sin cliente"}</p>
+        <h2 className="mt-0.5 text-[17px] font-bold leading-snug text-tinta">{h.descripcion}{h.periodo ? ` · ${h.periodo}` : ""}</h2>
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <p className="font-condensed text-[2.1rem] font-bold leading-none tabular-nums text-tinta">{clp(h.neto)}</p>
+          <span className={`pb-1 text-sm font-semibold ${colorEstado}`}>{h.anulado ? "Anulado" : h.etapa}</span>
+        </div>
+        <p className="mt-1 text-xs text-gris">neto · {clp(h.totalConIva)} con IVA</p>
+      </header>
+
+      {h.anulado ? null : cobrado ? (
+        <TodoAlDia texto="Cobrado. No falta nada." />
+      ) : (
+        <section className={`${TARJETA} space-y-3 p-4`}>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gris">Lo que falta</p>
+            <p className="mt-1 text-[15px] font-semibold text-tinta">{ACCION_ETAPA[h.etapa]}</p>
+            {faltan.length > 0 && <p className="mt-0.5 text-xs text-gris">{faltan.map((r) => r.texto).join(" · ")}</p>}
+          </div>
+          {emitirFactura ? (
+            <Link href={`/finanzas/facturacion/nuevo?hitos=${h.id}`} className={BOTON_MOVIL}>Emitir factura</Link>
+          ) : (
+            <ConVentana boton="Completar datos" titulo={`Editar ${h.codigo}`} className={BOTON_MOVIL}>{formEditar}</ConVentana>
+          )}
+        </section>
+      )}
+
+      {(emitirFactura || emitirGuia || !h.factura || h.anulado || cobrado) && (
+        <div className="flex justify-end">
+          <MenuOpciones>
+            {emitirGuia && <Link href={`/finanzas/facturacion/nuevo?tipo=52&hitos=${h.id}`} className={ITEM_MENU}>Emitir guía de despacho</Link>}
+            {(emitirFactura || h.anulado || cobrado) && <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={ITEM_MENU}>{formEditar}</ConVentana>}
+            {!h.anulado && !h.factura && <BotonAccion accion={anularHitoAction.bind(null, h.id)} motivo={`¿Por qué se anula ${h.codigo}?`} className={ITEM_MENU}>Anular hito</BotonAccion>}
+          </MenuOpciones>
+        </div>
+      )}
+
+      <DatosMovil
+        filas={[
+          ["Cliente", h.clienteNombre ?? "—"],
+          ["Proyecto", h.proyectoId ? <Link href={`${RUTA_FIN}/proyectos/${h.proyectoId}`} className="text-naranjo">{h.proyectoNombre}</Link> : "—"],
+          ["Factura", h.factura ? `N° ${h.factura.folio}` : null],
+          ["Vence", h.factura ? <span className={h.diasVencida ? "text-alerta" : undefined}>{fechaCl(h.vence)}{h.diasVencida ? ` · ${h.diasVencida} d vencida` : ""}</span> : null],
+          ["Saldo", h.saldo !== null ? <Monto valor={h.saldo} /> : null],
+          ["Cedida a", cesion ? cesion.factorNombre : null],
+        ]}
+      />
+
+      <div className="space-y-2.5">
+        {panel && (
+          <PlegableMovil titulo="Entrega y devolución" abierto>
+            {panel.p ? <EntregaDevolucion panel={panel.p} puedeAvisar /> : <p role="alert" className="flex items-start gap-2 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{panel.error}</p>}
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Requisitos" resumen={`${req.length - faltan.length} de ${req.length}`}>
+          <ol className="-my-1 divide-y divide-borde">
+            {req.map((r) => (
+              <li key={r.texto} className="flex min-h-11 items-center gap-3 text-sm">
+                {r.ok ? <IconCheck size={17} className="shrink-0 text-ok" /> : <IconCircleDashed size={17} className="shrink-0 text-gris-suave" />}
+                <span className={`flex-1 ${r.ok ? "text-tinta" : "text-gris"}`}>{r.texto}</span>
+                <span className="text-xs text-gris">{r.detalle}</span>
+              </li>
+            ))}
+          </ol>
+          {cobros.length > 0 && (
+            <ul className="mt-2 space-y-1 border-t border-borde pt-2 text-xs text-gris">
+              {cobros.map((c) => <li key={c.id}>Cobro {c.numero} · {fechaCl(c.fecha)} · {clp(c.aplicaciones.find((a) => a.documentoId === h.factura!.documentoId)?.monto ?? 0)}</li>)}
+            </ul>
+          )}
+        </PlegableMovil>
+        <PlegableMovil titulo="Gestión y comentarios" resumen={actividades.length || undefined}>
+          <FormAccion accion={agregarActividadAction.bind(null, "hito", h.id)} textoBoton="Anotar" limpiar>
+            <select name="tipo" className={CAMPO} defaultValue="llamada" aria-label="Tipo de gestión"><option value="llamada">Llamada</option><option value="correo">Correo</option><option value="reunion">Reunión</option><option value="nota">Nota</option></select>
+            <input name="texto" required placeholder="Con quién hablaste y qué dijo…" aria-label="Qué pasó" className={CAMPO} />
+            <Campo etiqueta="Prometió pagar el (opcional)"><input name="fechaPrometida" type="date" className={CAMPO} /></Campo>
+          </FormAccion>
+          {actividades.length > 0 && (
+            <ul className="mt-4 space-y-2.5 border-t border-borde pt-3">
+              {actividades.map((a) => (
+                <li key={a.id} className="text-sm"><span className="text-xs text-gris">{a.tipo} · {fechaCl(a.fecha)} · {a.creadoPor?.split("@")[0]}</span><p className="text-tinta">{a.texto}</p></li>
+              ))}
+            </ul>
+          )}
+        </PlegableMovil>
+        <PlegableMovil titulo="Respaldos" resumen={adjuntos.length || undefined}>
+          <ul className="-my-1 divide-y divide-borde text-sm">
+            {adjuntos.map((a) => <li key={a.id}><EnlaceAdjunto id={a.id} nombre={a.nombre} /></li>)}
+          </ul>
+          <div className={`${adjuntos.length ? "mt-3" : ""} [&_button]:min-h-12 [&_button]:w-full`}><SubirAdjunto entidadTipo="hito" entidadId={h.id} tipo="edp" texto="Subir respaldo" /></div>
+        </PlegableMovil>
+        <PlegableMovil titulo="Historial" resumen={historial.length || undefined}>
+          {historial.length === 0 ? <p className="text-sm text-gris">Sin cambios.</p> : (
+            <ul className="-my-1 max-h-80 divide-y divide-borde overflow-auto text-xs">
+              {historial.map((x) => (
+                <li key={x.id} className="py-2"><span className="font-semibold text-tinta">{legible(x.detalle ?? x.accion)}</span>{x.motivo && <span className="block text-gris">Motivo: {x.motivo}</span>}<span className="block text-gris-suave">{new Date(x.creadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" })} · {x.usuario?.split("@")[0]}</span></li>
+              ))}
+            </ul>
+          )}
+        </PlegableMovil>
+      </div>
+    </div>
+
+    {/* ===== Escritorio: sin cambios. ===== */}
+    <div className="space-y-6 max-lg:hidden">
       <Link href={`${RUTA_VENTAS}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo"><IconArrowLeft size={14} /> Ventas y cobranza</Link>
 
       <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-2 max-lg:p-4`}>
@@ -82,22 +194,6 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
           {h.saldo !== null && <p className="mt-1 text-sm font-semibold">Saldo <Monto valor={h.saldo} /></p>}
         </div>
       </header>
-
-      {/* Celular: las acciones arriba (en escritorio van en la columna derecha). Una a la vista, el resto en «Opciones». */}
-      <div className="flex items-center gap-2 lg:hidden">
-        {emitirFactura ? (
-          <Link href={`/finanzas/facturacion/nuevo?hitos=${h.id}`} className={`${BOTON} min-h-11 flex-1`}>Emitir factura electrónica</Link>
-        ) : (
-          <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={`${BOTON_SEC} min-h-11 flex-1`}>{formEditar}</ConVentana>
-        )}
-        {(emitirFactura || emitirGuia || (!h.anulado && !h.factura)) && (
-          <MenuOpciones className="shrink-0">
-            {emitirGuia && <Link href={`/finanzas/facturacion/nuevo?tipo=52&hitos=${h.id}`} className={ITEM_MENU}>Emitir guía de despacho</Link>}
-            {emitirFactura && <ConVentana boton="Editar hito" titulo={`Editar ${h.codigo}`} className={ITEM_MENU}>{formEditar}</ConVentana>}
-            {!h.anulado && !h.factura && <BotonAccion accion={anularHitoAction.bind(null, h.id)} motivo={`¿Por qué se anula ${h.codigo}?`} className={ITEM_MENU}>Anular hito</BotonAccion>}
-          </MenuOpciones>
-        )}
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
@@ -171,6 +267,7 @@ export default async function HitoPage({ params }: { params: Promise<{ id: strin
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

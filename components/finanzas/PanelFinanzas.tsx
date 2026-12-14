@@ -4,8 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { FacturaSiiFila } from "@/lib/finanzas";
-import { CELDA_SIN_CORTE, LISTA_MOVIL, PASTILLA_ESTADO, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { CELDA_SIN_CORTE, CAMPO, PASTILLA_ESTADO, TABLA_ESCRITORIO } from "@/lib/estilos";
 import BotonSincronizarSii from "@/components/finanzas/BotonSincronizarSii";
+import MenuOpciones from "@/components/MenuOpciones";
+import { CifraMovil, ListaMovil, PlegableMovil } from "@/components/movil/piezas";
+import { BuscadorMovil, ChipsBotonMovil, TarjetaBotonMovil } from "./movil";
 import TarjetaHoy from "./TarjetaHoy";
 import ModalFactura from "./ModalFactura";
 
@@ -49,6 +52,15 @@ const CLASES_ESTADO: Record<string, string> = {
   pendiente: "bg-naranjo-suave/15 text-naranjo",
   no_incluir: "bg-gris/15 text-gris",
   reclamado: "bg-red-500/10 text-red-600",
+};
+
+/** Celular: el estado como una palabra con color (sin pastilla). */
+const TEXTO_ESTADO: Record<string, string> = {
+  registro: "text-teal",
+  aceptado: "text-teal",
+  pendiente: "text-naranjo",
+  no_incluir: "text-gris",
+  reclamado: "text-red-600",
 };
 
 const ETIQUETAS_DTE: Record<number, string> = {
@@ -166,8 +178,79 @@ export default function PanelFinanzas({
     return facturas.filter((f) => f.fecha_docto === hoy);
   }, [facturas]);
 
+  const reclamadas = facturas.filter((f) => f.estado === "reclamado" && (filtroTipo === "todos" || f.tipo_documento === filtroTipo)).length;
+  const totalFiltrado = facturasFiltradas.reduce((acc, f) => acc + (f.monto_total ?? 0), 0);
+
   return (
     <div>
+      {/* Celular: cuánto hay (una cifra), Ventas/Compras, un buscador y la lista. Lo demás, en «Opciones». */}
+      <div className="space-y-4 lg:hidden">
+        <CifraMovil
+          etiqueta={filtroTipo === "venta" ? "Ventas en el SII" : filtroTipo === "compra" ? "Compras en el SII" : "Ventas y compras"}
+          valor={formatearMonto(totalFiltrado)}
+          detalle={`${facturasFiltradas.length} factura${facturasFiltradas.length === 1 ? "" : "s"}${ultimaEjecucionExitosa ? ` · leído ${new Date(ultimaEjecucionExitosa.ejecutado_en).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}`}
+          secundarias={[
+            { etiqueta: "Hoy", valor: facturasHoy.length },
+            { etiqueta: "Reclamadas", valor: reclamadas, tono: reclamadas > 0 ? "text-red-600" : "" },
+          ]}
+        />
+        <ChipsBotonMovil
+          valor={filtroTipo}
+          alElegir={setFiltroTipo}
+          opciones={[
+            { valor: "venta", texto: "Ventas" },
+            { valor: "compra", texto: "Compras" },
+            { valor: "todos", texto: "Todas" },
+          ]}
+        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <BuscadorMovil valor={busqueda} alCambiar={setBusqueda} placeholder="RUT o razón social" />
+          </div>
+          <MenuOpciones className="shrink-0">
+            <div className="space-y-3 px-1 py-2">
+              <label className="block text-sm font-semibold text-tinta">
+                Estado
+                <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className={`${CAMPO} mt-1`}>
+                  <option value="todos">Todos</option>
+                  {Object.entries(ETIQUETAS_ESTADO).map(([valor, etiqueta]) => (
+                    <option key={valor} value={valor}>{etiqueta}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold text-tinta">
+                Orden
+                <select value={orden} onChange={(e) => setOrden(e.target.value as ClaveOrden)} className={`${CAMPO} mt-1`}>
+                  {Object.entries(OPCIONES_ORDEN).map(([valor, { etiqueta }]) => (
+                    <option key={valor} value={valor}>{etiqueta}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <button type="button" onClick={() => exportarCsv(facturasFiltradas)} className="flex w-full items-center rounded-lg px-3 font-semibold text-tinta active:bg-tinta/[0.05]">
+              Exportar CSV
+            </button>
+          </MenuOpciones>
+        </div>
+        <ListaMovil vacio="No hay facturas con ese filtro.">
+          {facturasFiltradas.map((f) => (
+            <TarjetaBotonMovil
+              key={f.id}
+              alTocar={() => setFacturaSeleccionada(f)}
+              titulo={f.razon_social ?? f.rut_contraparte}
+              derecha={formatearMonto(f.monto_total)}
+              estado={<span className={TEXTO_ESTADO[f.estado]}>{ETIQUETAS_ESTADO[f.estado] ?? f.estado}</span>}
+              meta={`${filtroTipo === "todos" ? (f.tipo_documento === "compra" ? "Compra · " : "Venta · ") : ""}${f.codigo_dte === 34 ? "Exenta " : ""}N° ${f.folio} · ${formatearFecha(f.fecha_docto)}`}
+            />
+          ))}
+        </ListaMovil>
+        {/* Releer el SII es la excepción (corre solo cuatro veces al día): plegado, al final. */}
+        <PlegableMovil titulo="Releer del SII" resumen="Se lee solo">
+          <BotonSincronizarSii />
+        </PlegableMovil>
+      </div>
+
+      <div className="max-lg:hidden">
       <Link
         href="/finanzas"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-tinta/60 hover:text-naranjo"
@@ -253,27 +336,8 @@ export default function PanelFinanzas({
           Exportar CSV
         </button>
       </div>
+      </div>
 
-      {/* Celular: una tarjeta por factura; tocarla abre el detalle, como la fila de la tabla. */}
-      <ul className={`mt-4 ${LISTA_MOVIL}`}>
-        {facturasFiltradas.map((f) => (
-          <li key={f.id}>
-            <button type="button" onClick={() => setFacturaSeleccionada(f)} className={`${TARJETA_MOVIL} w-full text-left active:bg-crema/40`}>
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-tinta">{f.razon_social ?? "-"}</span>
-                <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(f.monto_total)}</span>
-              </span>
-              <span className="mt-0.5 block text-xs text-gris">
-                <span className={f.tipo_documento === "compra" ? "font-semibold text-naranjo" : "font-semibold text-teal"}>{f.tipo_documento}</span> · {ETIQUETAS_DTE[f.codigo_dte] ?? f.codigo_dte} N° {f.folio} · {formatearFecha(f.fecha_docto)}
-              </span>
-              <span className="mt-2 flex">
-                <span title={TITULO_ESTADO[f.estado]} className={`${PASTILLA_ESTADO} ${CLASES_ESTADO[f.estado]}`}>{ETIQUETAS_ESTADO[f.estado] ?? f.estado}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-        {facturasFiltradas.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>No hay facturas que coincidan con el filtro.</li>}
-      </ul>
       <div className={`mt-4 overflow-x-auto rounded-xl border border-borde bg-white ${TABLA_ESCRITORIO}`}>
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-borde bg-crema/60 text-xs uppercase text-tinta/50">

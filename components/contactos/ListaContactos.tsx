@@ -11,7 +11,8 @@ import {
   type Contacto,
   type FiltroContactos,
 } from "@/lib/contactos-modelo";
-import { LISTA_MOVIL, TARJETA_MOVIL } from "@/lib/estilos";
+import { BOTON_MOVIL, ChipsMovil, FilaPendiente, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { formatearRut } from "@/lib/contratos/rut";
 
 const FILTROS: FiltroContactos[] = ["todos", "clientes", "proveedores", "por_completar", "archivados"];
 
@@ -48,8 +49,49 @@ export default function ListaContactos({
     { etiqueta: "Proveedores", detalle: "nos facturan", Icono: ICONO.proveedores, tono: "ambar" as TonoIcono, valor: activos.filter((c) => c.esProveedor).length, f: "proveedores" as const },
   ];
 
+  const porCompletar = todos.filter((c) => pasaFiltro(c, "por_completar")).length;
+  const rol = (c: Contacto) => (c.esCliente && c.esProveedor ? "Cliente y proveedor" : c.esCliente ? "Cliente" : c.esProveedor ? "Proveedor" : null);
+
   return (
-    <div className="space-y-3">
+    <>
+    {/* ── Celular: lo que falta, UNA acción, un buscador, los filtros en chips y una tarjeta por contacto ── */}
+    <div className="space-y-4 lg:hidden">
+      {porCompletar > 0 && filtro !== "por_completar" && (
+        <FilaPendiente cantidad={porCompletar} texto={porCompletar === 1 ? "contacto sin datos para facturar" : "contactos sin datos para facturar"} href={url("por_completar")} />
+      )}
+      <FormularioContacto empresas={empresas} mandantes={mandantes} claseBoton={BOTON_MOVIL} />
+      <form className="relative" role="search">
+        {filtro !== "todos" && <input type="hidden" name="ver" value={filtro} />}
+        <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
+        <input name="q" type="search" defaultValue={q ?? ""} placeholder="Buscar por nombre o RUT" className={`${CAMPO_C} min-h-12 rounded-xl pl-10 text-[15px]`} aria-label="Buscar contactos" />
+      </form>
+      <ChipsMovil
+        opciones={FILTROS.map((f) => ({
+          href: url(f),
+          texto: f === "por_completar" ? "Incompletos" : ETIQUETA_FILTRO[f],
+          activo: filtro === f,
+          cantidad: f === "por_completar" ? porCompletar : undefined,
+        }))}
+      />
+      <ListaMovil vacio={todos.length === 0 ? "Todavía no hay contactos." : "Ningún contacto con ese filtro."}>
+        {contactos.map((c) => {
+          const incompleto = faltantesParaFacturar(c).some((f) => f.bloquea);
+          return (
+            <TarjetaMovil
+              key={c.id}
+              href={`/finanzas/contactos/${c.id}`}
+              titulo={c.razonSocial}
+              apagada={!c.activo}
+              estado={!c.activo ? <span className="text-gris">Archivado</span> : incompleto ? <span className="text-aviso">Faltan datos</span> : <span className="text-ok">Listo</span>}
+              meta={[c.rut ? formatearRut(c.rut) : "Sin RUT", rol(c)].filter(Boolean).join(" · ")}
+            />
+          );
+        })}
+      </ListaMovil>
+    </div>
+
+    {/* ── Pantalla grande: sin cambios ── */}
+    <div className="space-y-3 max-lg:hidden">
       {/* ── Resumen: una tarjeta clara que ocupa todo el ancho y se apila bien en el celular ── */}
       <section className={`${HOJA} grid w-full grid-cols-3 gap-1.5 p-1.5`} aria-label="Resumen de la libreta">
         {cifras.map((m) => (
@@ -105,26 +147,6 @@ export default function ListaContactos({
         </div>
       ) : (
         <>
-        {/* Celular: una tarjeta por contacto; toda la tarjeta abre la ficha. */}
-        <ul className={LISTA_MOVIL}>
-          {contactos.map((c) => (
-            <li key={c.id} className={c.activo ? "" : "opacity-60"}>
-              <Link href={`/finanzas/contactos/${c.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3 active:bg-tinta/[0.03]`}>
-                <Avatar nombre={c.razonSocial} tipo={c.tipoPersona} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 truncate font-semibold text-tinta">{c.razonSocial}</span>
-                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${faltantesParaFacturar(c).some((f) => f.bloquea) ? "bg-amber-400" : "bg-emerald-500"}`} title={faltantesParaFacturar(c).some((f) => f.bloquea) ? "Faltan datos para facturar" : "Listo para facturar"} />
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-gris">
-                    {[c.rut, c.esCliente && c.esProveedor ? "cliente y proveedor" : c.esCliente ? "cliente" : c.esProveedor ? "proveedor" : null, c.comuna].filter(Boolean).join(" · ") || "Sin datos"}
-                  </span>
-                </span>
-                <IconChevronRight size={18} className="shrink-0 text-gris-suave" />
-              </Link>
-            </li>
-          ))}
-        </ul>
         <div className={`${HOJA} overflow-hidden max-lg:hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -177,5 +199,6 @@ export default function ListaContactos({
         </>
       )}
     </div>
+    </>
   );
 }

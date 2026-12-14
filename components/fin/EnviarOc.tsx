@@ -91,7 +91,7 @@ function ContenidoEnvio({ id, alCerrar }: { id: string; alCerrar: () => void }) 
             </p>
           )}
           {!prep.para && <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-aviso">El proveedor no tiene un correo cargado: escríbelo en «Para».</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             <Campo etiqueta="Para *" ayuda="Varios correos, separados por coma"><input value={para} onChange={(e) => setPara(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="ventas@proveedor.cl" /></Campo>
             <Campo etiqueta="Con copia">
               <input value={copias} onChange={(e) => setCopias(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="opcional" />
@@ -123,11 +123,11 @@ function ContenidoEnvio({ id, alCerrar }: { id: string; alCerrar: () => void }) 
 }
 
 /** El botón que abre el diálogo de envío (sirve en páginas de servidor y en la tabla, que no guardan estado). */
-export function BotonEnviarOc({ id, texto = "Enviar OC por correo", secundario = false }: { id: string; texto?: string; secundario?: boolean }) {
+export function BotonEnviarOc({ id, texto = "Enviar OC por correo", secundario = false, className }: { id: string; texto?: string; secundario?: boolean; /** Otra clase para el botón (p. ej. el botón a lo ancho del celular). */ className?: string }) {
   const [abierta, setAbierta] = useState(false);
   return (
     <>
-      <button type="button" onClick={(e) => (e.stopPropagation(), setAbierta(true))} className={secundario ? BOTON_SEC : BOTON}><IconSend size={14} /> {texto}</button>
+      <button type="button" onClick={(e) => (e.stopPropagation(), setAbierta(true))} className={className ?? (secundario ? BOTON_SEC : BOTON)}><IconSend size={className ? 18 : 14} /> {texto}</button>
       <EnviarOc id={id} abierta={abierta} alCerrar={() => setAbierta(false)} />
     </>
   );

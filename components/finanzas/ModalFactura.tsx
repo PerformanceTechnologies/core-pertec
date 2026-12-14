@@ -2,6 +2,10 @@
 
 import { useEffect } from "react";
 import type { FacturaSiiFila } from "@/lib/finanzas";
+import HojaInferior from "@/components/HojaInferior";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
+import { CabeceraDetalleMovil } from "./movil";
 
 const ETIQUETAS_ESTADO: Record<string, string> = {
   registro: "Registro",
@@ -13,6 +17,15 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
   // SII un rechazo del receptor es uno de los tres reclamos (al contenido, o por falta
   // parcial o total de mercaderia), no un estado aparte.
   reclamado: "Reclamada o rechazada",
+};
+
+/** Celular: el estado como una palabra con color. */
+const TEXTO_ESTADO: Record<string, string> = {
+  registro: "text-teal",
+  aceptado: "text-teal",
+  pendiente: "text-naranjo",
+  no_incluir: "text-gris",
+  reclamado: "text-red-600",
 };
 
 const ETIQUETAS_DTE: Record<number, string> = {
@@ -43,6 +56,8 @@ export default function ModalFactura({
   factura: FacturaSiiFila;
   onCerrar: () => void;
 }) {
+  // La hoja se monta solo en el celular: así en pantalla grande no bloquea el scroll ni duplica el Esc.
+  const movil = useEsMovil();
   useEffect(() => {
     const alPresionarTecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCerrar();
@@ -75,8 +90,40 @@ export default function ModalFactura({
   ];
 
   return (
+    <>
+    {/* Celular: hoja desde abajo. Quién, cuánto y en qué estado; 5 datos clave y el resto plegado. */}
+    {movil && <HojaInferior abierta alCerrar={onCerrar} etiqueta={`Factura folio ${factura.folio}`}>
+      <div className="space-y-4 pb-2">
+        <CabeceraDetalleMovil
+          antetitulo={`${factura.tipo_documento === "compra" ? "Compra" : "Venta"} · ${factura.codigo_dte === 34 ? "Factura exenta" : "Factura"} N° ${factura.folio}`}
+          titulo={factura.razon_social ?? factura.rut_contraparte}
+          monto={formatearMonto(factura.monto_total)}
+          estado={<span className={TEXTO_ESTADO[factura.estado]}>{ETIQUETAS_ESTADO[factura.estado] ?? factura.estado}</span>}
+        />
+        <DatosMovil
+          filas={[
+            ["RUT", factura.rut_contraparte],
+            ["Fecha", formatearFecha(factura.fecha_docto)],
+            ["Neto", formatearMonto(factura.monto_neto)],
+            ["IVA", formatearMonto(factura.monto_iva_recuperable)],
+            ["Período SII", factura.periodo],
+          ]}
+        />
+        <PlegableMovil titulo="Todos los datos">
+          <dl className="divide-y divide-borde text-sm">
+            {filas.map(([etiqueta, valor]) => (
+              <div key={etiqueta} className="flex items-center justify-between gap-4 py-2">
+                <dt className="text-gris">{etiqueta}</dt>
+                <dd className="text-right font-medium text-tinta">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </PlegableMovil>
+        <button type="button" onClick={onCerrar} className={BOTON_MOVIL_SEC}>Cerrar</button>
+      </div>
+    </HojaInferior>}
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden"
       onClick={onCerrar}
     >
       <div
@@ -106,5 +153,6 @@ export default function ModalFactura({
         </dl>
       </div>
     </div>
+    </>
   );
 }

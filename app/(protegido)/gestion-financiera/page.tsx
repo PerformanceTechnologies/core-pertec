@@ -6,6 +6,7 @@ import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { COLOR_ETAPA, Monto, Seccion } from "@/components/fin/piezas";
 import { AtencionHoy, CajaHoy, Cifras, PrimerosPasos } from "@/components/fin/ResumenArriba";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, FilaPendiente, ListaMovil, PlegableMovil, TarjetaMovil, TodoAlDia } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -75,8 +76,102 @@ export default async function ResumenFinanzasPage() {
   ];
   const listos = primerosPasos.filter((x) => x.listo).length;
 
+  const siguientePaso = primerosPasos.find((x) => !x.listo);
+
   return (
-    <div className="space-y-7">
+    <>
+    {/* Celular: primero lo que hay que hacer (con su número), después la caja en grande; el resto, plegado. */}
+    <div className="space-y-6 lg:hidden">
+      {siguientePaso && (
+        <section aria-label="Primeros pasos" className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gris">Paso {listos + 1} de {primerosPasos.length}</p>
+          <Link href={siguientePaso.href} className={BOTON_MOVIL}>{siguientePaso.titulo}</Link>
+        </section>
+      )}
+
+      <section aria-label="Qué hay que hacer" className="space-y-2.5">
+        <h2 className="font-condensed text-2xl font-bold uppercase leading-none text-tinta">¿Qué hay que hacer?</h2>
+        {atencion.length === 0 ? (
+          <TodoAlDia />
+        ) : (
+          <ul className="space-y-2.5">
+            {atencion.map((a) => (
+              <li key={a.texto}>
+                <FilaPendiente cantidad={a.n} texto={a.texto.replace(/ \(.*\)$/, "").replace(/^./, (c) => c.toUpperCase())} href={a.href} tono={a.tono === "rose" ? "alerta" : a.tono === "slate" ? "info" : "naranjo"} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <CifraMovil
+        etiqueta="Caja en bancos hoy"
+        valor={clp(d.cajaBancos)}
+        detalle={v.ultimaImportacion ? `Banco al ${fechaCl(diaChile(v.ultimaImportacion))}` : "Aún no se importa ninguna cartola"}
+        secundarias={[
+          { etiqueta: "Te deben", valor: clpCorto(d.porCobrar) },
+          { etiqueta: "Debes", valor: clpCorto(d.porPagar), tono: d.porPagarVencido > 0 ? "text-alerta" : "" },
+        ]}
+      />
+
+      <div className="space-y-2.5">
+        {!sinCuentas && (
+          <PlegableMovil titulo="Caja próximos meses" resumen={peor && peor.holgura < 0 ? <span className="font-semibold text-alerta">Falta caja</span> : "Alcanza"}>
+            <DatosMovil
+              filas={v.flujo.meses.map((m): [string, React.ReactNode] => [
+                mesLargo(m.mes).split(" ")[0].replace(/^./, (c) => c.toUpperCase()),
+                <span key={m.mes} className={`tabular-nums ${m.alerta === "OK" ? "" : "text-alerta"}`}>{clp(m.cajaFinal)}</span>,
+              ])}
+            />
+            <Link href={`${RUTA_FIN}/tesoreria?ver=flujo`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-naranjo">Ver flujo de caja</Link>
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Por cobrar y por pagar">
+          <DatosMovil
+            filas={[
+              ["Te deben (vencido)", <Link key="a" href={`${RUTA_VENTAS}?ver=facturas`} className="tabular-nums text-alerta">{clp(d.porCobrarVencido)}</Link>],
+              ["Listo para facturar", <Link key="b" href={`${RUTA_VENTAS}?etapa=Lista para facturar`} className="tabular-nums">{clp(d.listoParaFacturar)}</Link>],
+              ["Debes (vencido)", <Link key="c" href={`${RUTA_COMPRAS}?ver=facturas`} className="tabular-nums text-alerta">{clp(d.porPagarVencido)}</Link>],
+              ["Vence en 30 días", <span key="d" className="tabular-nums">{clp(d.porPagar30)}</span>],
+              ["Ventas del mes (neto)", <span key="e" className="tabular-nums">{clp(ventasMes)}</span>],
+              ["Margen proyectos activos", pct(margenActivos)],
+            ]}
+          />
+        </PlegableMovil>
+        {mandantes.length > 0 && (
+          <PlegableMovil titulo="Quién te debe" resumen={`${mandantes.length}`}>
+            <ListaMovil>
+              {mandantes.map((m) => (
+                <TarjetaMovil
+                  key={m.clienteId ?? "-"}
+                  titulo={nombre(m.clienteId)}
+                  derecha={clpCorto(m.porCobrar)}
+                  estado={m.vencido ? <span className="text-alerta">Vencido {clpCorto(m.vencido)}</span> : undefined}
+                  meta={m.terminadoSinFacturar ? `Sin facturar ${clpCorto(m.terminadoSinFacturar)}` : "Al día"}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+        )}
+        {activos.length > 0 && (
+          <PlegableMovil titulo="Proyectos activos" resumen={`${activos.length}`}>
+            <ListaMovil>
+              {[...activos].sort((a, b) => b.cifras.vendido - a.cifras.vendido).slice(0, 8).map((p) => (
+                <TarjetaMovil
+                  key={p.id}
+                  href={`${RUTA_FIN}/proyectos/${p.id}`}
+                  titulo={p.nombre}
+                  derecha={<span className={(p.cifras.margenPct ?? 0) < 0.2 ? "text-alerta" : "text-ok"}>{pct(p.cifras.margenPct)}</span>}
+                  meta={`Vendido ${clpCorto(p.cifras.vendido)}`}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    <div className="space-y-7 max-lg:hidden">
       {listos < primerosPasos.length && <PrimerosPasos empresa={v.empresa.nombre} pasos={primerosPasos} />}
 
       <CajaHoy
@@ -252,5 +347,6 @@ export default async function ResumenFinanzasPage() {
         </div>
       </Seccion>
     </div>
+    </>
   );
 }

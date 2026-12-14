@@ -16,18 +16,51 @@ import { BOTON, BOTON_SEC, BotonAccion, ConVentana } from "./ui";
 import PanelMovimiento from "./PanelMovimiento";
 import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
 import RevisarSugerencias from "./RevisarSugerencias";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 
 export type { CalceSugerido };
 
 interface Ref { id: string; nombre: string }
 
 /** Subir la cartola de una cuenta (CSV o Excel). Detecta columnas y no duplica lo ya cargado. */
-export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
+export function ImportarCartola({ cuentas, movil = false }: { cuentas: Ref[]; /** Celular: el botón a lo ancho (la acción principal) y la cuenta arriba, solo si hay más de una. */ movil?: boolean }) {
   const router = useRouter();
   const [cuenta, setCuenta] = useState(cuentas[0]?.id ?? "");
   const [estado, setEstado] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   if (cuentas.length === 0) return <p className="text-xs text-gris">Para importar cartolas, crea primero tus cuentas en <Link href="/gestion-financiera/configuracion?ver=cuentas" className="font-semibold text-naranjo hover:underline">Configuración → Cuentas</Link>.</p>;
+  const subir = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setSubiendo(true);
+    setEstado(null);
+    const fd = new FormData();
+    fd.set("archivo", f);
+    fd.set("cuentaId", cuenta);
+    const r = await fetch("/api/gestion-financiera/cartola", { method: "POST", body: fd }).then((x) => x.json()).catch(() => ({ error: "No se pudo subir." }));
+    setSubiendo(false);
+    e.target.value = "";
+    if (r.error) setEstado(`⚠ ${r.error}`);
+    else {
+      setEstado(`✓ ${r.nuevas} movimiento(s) nuevos · ${r.duplicadas} ya estaban en el Core (cartolas anteriores o el banco automático), no se duplicaron${r.omitidas ? ` · ${r.omitidas} fila(s) sin datos` : ""}`);
+      router.refresh();
+    }
+  };
+  if (movil)
+    return (
+      <div className="space-y-2">
+        {cuentas.length > 1 && (
+          <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} aria-label="Cuenta" className="min-h-12 w-full rounded-xl border border-borde bg-superficie px-3 text-[15px] text-tinta">
+            {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
+        <label className={`${BOTON_MOVIL} cursor-pointer ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
+          <IconUpload size={18} /> {subiendo ? "Importando…" : "Importar cartola"}
+          <input type="file" accept=".csv,.xlsx,.txt" className="sr-only" onChange={subir} />
+        </label>
+        {estado && <p className={`text-xs ${estado.startsWith("⚠") ? "text-alerta" : "text-ok"}`}>{estado}</p>}
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Celular: cuenta y botón llenan la fila, con alto táctil. */}
@@ -40,23 +73,7 @@ export function ImportarCartola({ cuentas }: { cuentas: Ref[] }) {
           type="file"
           accept=".csv,.xlsx,.txt"
           className="sr-only"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            setSubiendo(true);
-            setEstado(null);
-            const fd = new FormData();
-            fd.set("archivo", f);
-            fd.set("cuentaId", cuenta);
-            const r = await fetch("/api/gestion-financiera/cartola", { method: "POST", body: fd }).then((x) => x.json()).catch(() => ({ error: "No se pudo subir." }));
-            setSubiendo(false);
-            e.target.value = "";
-            if (r.error) setEstado(`⚠ ${r.error}`);
-            else {
-              setEstado(`✓ ${r.nuevas} movimiento(s) nuevos · ${r.duplicadas} ya estaban en el Core (cartolas anteriores o el banco automático), no se duplicaron${r.omitidas ? ` · ${r.omitidas} fila(s) sin datos` : ""}`);
-              router.refresh();
-            }
-          }}
+          onChange={subir}
         />
       </label>
       {estado && <span className={`text-xs max-lg:basis-full ${estado.startsWith("⚠") ? "text-alerta" : "text-ok"}`}>{estado}</span>}
@@ -108,9 +125,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {calcesAbonos.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-ok" />
-            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+            <span className="min-w-0 flex-1 text-tinta max-lg:hidden" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} justo con {calcesAbonos.length === 1 ? "su factura" : "sus facturas"} (mismo cliente y monto). Se revisan antes de conciliar.
             </span>
+            <span className="min-w-0 flex-1 text-[13px] text-tinta lg:hidden"><b>{calcesAbonos.length}</b> {calcesAbonos.length === 1 ? "abono calza" : "abonos calzan"} con su factura</span>
             <ConVentana
               boton={calcesAbonos.length === 1 ? "Revisar y conciliar" : `Revisar y conciliar (${calcesAbonos.length})`}
               titulo="Revisar antes de conciliar los abonos"
@@ -125,9 +143,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {calcesCargos.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-emerald-500/40 bg-emerald-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-ok" />
-            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+            <span className="min-w-0 flex-1 text-tinta max-lg:hidden" title="Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} justo con {calcesCargos.length === 1 ? "una factura recibida" : "facturas recibidas"} (mismo proveedor y monto). Se revisan antes de conciliar.
             </span>
+            <span className="min-w-0 flex-1 text-[13px] text-tinta lg:hidden"><b>{calcesCargos.length}</b> {calcesCargos.length === 1 ? "cargo calza" : "cargos calzan"} con su factura</span>
             <ConVentana
               boton={calcesCargos.length === 1 ? "Revisar y conciliar el cargo" : `Revisar y conciliar cargos (${calcesCargos.length})`}
               titulo="Revisar antes de conciliar los cargos"
@@ -142,9 +161,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {calcesPorNombre.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-amber-500/40 bg-amber-500/[0.07] px-3 py-1.5 text-[12.5px]">
             <IconLink size={16} className="shrink-0 text-aviso" />
-            <span className="min-w-0 flex-1 text-tinta" title="No traen RUT: el nombre del proveedor está en la glosa y el monto es idéntico. Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
+            <span className="min-w-0 flex-1 text-tinta max-lg:hidden" title="No traen RUT: el nombre del proveedor está en la glosa y el monto es idéntico. Se abre una ventana para revisarlos; no se concilia nada hasta que confirmes.">
               <b>{calcesPorNombre.length}</b> {calcesPorNombre.length === 1 ? "cargo podría ser el pago de una factura" : "cargos podrían ser pagos de facturas"} por el nombre en la glosa (sin RUT). Los eliges tú.
             </span>
+            <span className="min-w-0 flex-1 text-[13px] text-tinta lg:hidden"><b>{calcesPorNombre.length}</b> {calcesPorNombre.length === 1 ? "posible pago" : "posibles pagos"} por nombre</span>
             <ConVentana
               boton={calcesPorNombre.length === 1 ? "Revisar por nombre" : `Revisar por nombre (${calcesPorNombre.length})`}
               titulo="Revisar cargos que calzan por nombre"
@@ -159,9 +179,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {paraIa > 0 && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-borde bg-superficie px-3 py-1.5 text-[12.5px]">
             <IconSparkles size={16} className="shrink-0 text-naranjo" />
-            <span className="min-w-0 flex-1 text-tinta">
+            <span className="min-w-0 flex-1 text-tinta max-lg:hidden">
               {paraIa} movimiento(s) sin sugerencia. La IA los revisa cada mañana; si no quieres esperar, pídelo ahora. Solo sugiere: tú decides.
             </span>
+            <span className="min-w-0 flex-1 text-[13px] text-tinta lg:hidden"><b>{paraIa}</b> sin sugerencia</span>
             <BotonAccion accion={() => pedirSugerenciasIaAction()} className={`${BOTON_SEC} shrink-0 !px-3 !py-1.5`}>
               <IconSparkles size={14} /> Sugerir con IA
             </BotonAccion>
@@ -170,9 +191,10 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         {sugeridosRevision.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl [&>:last-child]:ml-auto border border-violet-400/40 bg-violet-500/[0.06] px-3 py-1.5 text-[12.5px]">
             <IconWand size={16} className="shrink-0 text-violet-600" />
-            <span className="min-w-0 flex-1 text-tinta" title="Se abre una ventana para revisarlas; no se clasifica nada hasta que confirmes.">
+            <span className="min-w-0 flex-1 text-tinta max-lg:hidden" title="Se abre una ventana para revisarlas; no se clasifica nada hasta que confirmes.">
               <b>{sugeridosRevision.length}</b> {sugeridosRevision.length === 1 ? "con clasificación sugerida" : "con clasificación sugerida"} · <b>{nSeguras}</b> {nSeguras === 1 ? "segura" : "seguras"} (reglas, anteriores iguales o IA con 90 % o más); las demás, una por una. Se revisan antes de aplicar.
             </span>
+            <span className="min-w-0 flex-1 text-[13px] text-tinta lg:hidden"><b>{sugeridosRevision.length}</b> con sugerencia</span>
             <ConVentana
               boton={`Revisar y aceptar (${sugeridosRevision.length})`}
               titulo="Revisar antes de aceptar las sugerencias"
@@ -186,21 +208,30 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
         )}
       </div>
       )}
-      <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie">
+      <ul className="divide-y divide-borde rounded-xl border border-borde bg-superficie max-lg:space-y-2.5 max-lg:divide-y-0 max-lg:border-0 max-lg:bg-transparent">
         {movimientos.map((m, i) => {
           const sug = m.sugerencia && !m.categoriaId ? m.sugerencia : null;
           const textoSug = sug ? nombreSub(sug.subcategoriaId) ?? nombreCat(sug.categoriaId) : null;
           const calce = calces[m.id];
           const pagosCalzan = m.monto < 0 && !calce ? pagos.filter((p) => p.monto === -m.monto) : [];
+          // Celular: el estado en una palabra con color y UNA pista (lo que más ayuda a resolverlo).
+          const palabra = m.escalar ? "Escalar" : m.estado === "Por aclarar" ? "Por aclarar" : "Conciliado";
+          const tonoPalabra = m.escalar ? "text-alerta" : m.estado === "Por aclarar" ? "text-aviso" : "text-ok";
+          const pista = calce ? (calce.porNombre ? "Posible pago de factura" : "Calza con su factura")
+            : pagosCalzan.length > 0 ? `Calza con pago ${pagosCalzan[0].numero}`
+            : nominas[m.id] ? "Nómina del banco"
+            : sug && textoSug ? `Sugerido: ${textoSug}`
+            : m.categoriaNombre ? (m.subcategoriaNombre ?? m.categoriaNombre)
+            : m.cuentaNombre;
           return (
             // El movimiento abierto se distingue del resto: barra naranja a la izquierda, borde y fondo teñidos (todos llevan la barra
             // transparente para que al abrir uno no se corra nada).
             <li
               key={m.id}
               id={`mov-${m.id}`}
-              className={`border-l-4 transition-colors ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12]" : "border-l-transparent"}`}
+              className={`border-l-4 transition-colors max-lg:overflow-hidden max-lg:rounded-xl max-lg:border max-lg:bg-superficie ${abierto === m.id ? "relative z-[1] border-l-naranjo bg-naranjo/[0.07] ring-1 ring-inset ring-naranjo/40 dark:bg-naranjo/[0.12] max-lg:border-naranjo/60" : "border-l-transparent max-lg:border-borde"}`}
             >
-              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition max-lg:py-2.5 ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
+              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 text-left transition max-lg:hidden ${abierto === m.id ? "bg-naranjo/[0.06]" : "hover:bg-tinta/[0.02]"}`}>
                 {/* En el celular: glosa, monto y flecha en la primera línea (siempre en el mismo lugar); fecha y etiquetas abajo. */}
                 <span className="w-[4.6rem] text-[11.5px] tabular-nums text-gris max-sm:w-auto">{fechaCl(m.fecha)}</span>
                 <span className="min-w-0 flex-1 max-sm:-order-3 max-sm:basis-[calc(100%-9rem)]">
@@ -242,6 +273,19 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                 />
                 <span className={`w-28 text-right text-[13px] font-semibold tabular-nums max-sm:-order-2 max-sm:ml-auto max-sm:w-auto ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
                 <IconChevronDown size={14} className={`text-gris transition max-sm:-order-1 ${abierto === m.id ? "rotate-180" : ""}`} />
+              </button>
+              <button type="button" onClick={() => setAbierto(abierto === m.id ? null : m.id)} aria-expanded={abierto === m.id} className={`flex w-full items-start gap-3 px-3.5 py-3 text-left lg:hidden ${abierto === m.id ? "bg-naranjo/[0.06]" : "active:bg-tinta/[0.03]"}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-tinta">{m.glosa}</span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                    <span className={`shrink-0 font-semibold ${tonoPalabra}`}>{palabra}</span>
+                    <span aria-hidden>·</span>
+                    <span className="shrink-0 tabular-nums">{fechaCl(m.fecha)}</span>
+                    <span aria-hidden>·</span>
+                    <span className="min-w-0 truncate">{pista}</span>
+                  </span>
+                </span>
+                <span className={`shrink-0 font-bold tabular-nums ${m.monto < 0 ? "text-alerta" : "text-ok"}`}>{clp(m.monto)}</span>
               </button>
               {abierto === m.id && (
                 <PanelMovimiento

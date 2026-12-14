@@ -6,7 +6,8 @@ import { etiquetaTipoProyecto } from "@/lib/fin/modelo";
 import { Banda, Monto, Vacio } from "@/components/fin/piezas";
 import { ConVentana } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC } from "@/components/fin/estilos";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO } from "@/lib/estilos";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 import FormProyecto from "@/components/fin/FormProyecto";
 import CodigoProyecto from "@/components/fin/CodigoProyecto";
 
@@ -28,8 +29,29 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
   const t = (k: "vendido" | "facturado" | "porFacturar" | "porCobrar" | "comprometido" | "margen") => lista.reduce((s, p) => s + p.cifras[k], 0);
   const clientes = contactosDeProyecto(v.contrapartes);
   const tipos = [...new Set(v.proyectos.map((p) => p.tipo))];
+  const margenTotal = t("vendido") ? t("margen") / t("vendido") : null;
+  const tonoMargen = (x: number | null) => (x === null ? "text-gris" : x < 0 ? "text-alerta" : x < 0.15 ? "text-aviso" : "text-ok");
   return (
     <div className="space-y-3">
+      {/* Celular: cuánto se vendió (con lo por cobrar y el margen), activos/cerrados, UNA acción y la lista. */}
+      <div className="space-y-4 pb-1 lg:hidden">
+        <CifraMovil
+          etiqueta={sp.estado === "cerrado" ? "Vendido · cerrados" : "Vendido · activos"}
+          valor={clpCorto(t("vendido"))}
+          secundarias={[
+            { etiqueta: "Por cobrar", valor: clpCorto(t("porCobrar")) },
+            { etiqueta: "Margen", valor: pct(margenTotal), tono: tonoMargen(margenTotal) },
+          ]}
+        />
+        <ConVentana boton={<><IconPlus size={18} /> Nuevo proyecto</>} titulo="Nuevo proyecto" className={BOTON_MOVIL}>{<FormProyecto clientes={clientes} tipos={tipos} />}</ConVentana>
+        <ChipsMovil
+          opciones={[
+            { href: `${RUTA_FIN}/proyectos`, texto: "Activos", activo: sp.estado !== "cerrado" },
+            { href: `${RUTA_FIN}/proyectos?estado=cerrado`, texto: "Cerrados", activo: sp.estado === "cerrado" },
+          ]}
+        />
+      </div>
+      <div className="max-lg:hidden">
       <Banda
         compacta
         etiqueta="Proyectos"
@@ -42,33 +64,30 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
           { etiqueta: "Margen", valor: clpCorto(t("margen")), detalle: pct(t("vendido") ? t("margen") / t("vendido") : null) },
         ]}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      </div>
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <Link href={`${RUTA_FIN}/proyectos`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-4 ${sp.estado !== "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Activos</Link>
         <Link href={`${RUTA_FIN}/proyectos?estado=cerrado`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-4 ${sp.estado === "cerrado" ? "border-tinta bg-tinta text-superficie" : "border-borde text-gris"}`}>Cerrados</Link>
         <span className="flex-1" />
-        <ConVentana boton={<><IconPlus size={15} /> Nuevo proyecto</>} titulo="Nuevo proyecto" className={`${BOTON} max-lg:min-h-11`}>{<FormProyecto clientes={clientes} tipos={tipos} />}</ConVentana>
+        <ConVentana boton={<><IconPlus size={15} /> Nuevo proyecto</>} titulo="Nuevo proyecto" className={BOTON}>{<FormProyecto clientes={clientes} tipos={tipos} />}</ConVentana>
       </div>
       {lista.length === 0 ? (
         <Vacio titulo="Todavía no hay proyectos" texto="Se crean solos al aceptar una cotización, o a mano con «Nuevo proyecto». Los gastos sin proyecto van a «General»." icono={<IconFolders size={24} stroke={1.6} />}><Link href={"/leads"} className={BOTON_SEC}>Ir a Leads</Link></Vacio>
       ) : (
         <>
         {/* Celular: una tarjeta por proyecto, entera es el enlace. Vendido a la derecha; margen y lo por cobrar abajo. */}
-        <ul className={LISTA_MOVIL}>
+        <ListaMovil>
           {lista.map((p) => (
-            <li key={p.id}>
-              <Link href={`${RUTA_FIN}/proyectos/${p.id}`} className={`${TARJETA_MOVIL} active:bg-tinta/[0.03]`}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={p.cifras.vendido} corto /></span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">
-                  {p.codigo} · {etiquetaTipoProyecto(p.tipo)} · por cobrar {clpCorto(p.cifras.porCobrar)} · margen{" "}
-                  <span className={p.cifras.margenPct === null ? "" : p.cifras.margenPct < 0 ? "font-semibold text-alerta" : p.cifras.margenPct < 0.15 ? "font-semibold text-aviso" : "font-semibold text-ok"}>{pct(p.cifras.margenPct)}</span>
-                </p>
-              </Link>
-            </li>
+            <TarjetaMovil
+              key={p.id}
+              href={`${RUTA_FIN}/proyectos/${p.id}`}
+              titulo={p.nombre}
+              derecha={<Monto valor={p.cifras.vendido} corto />}
+              estado={p.cifras.margenPct === null ? undefined : <span className={tonoMargen(p.cifras.margenPct)}>Margen {pct(p.cifras.margenPct)}</span>}
+              meta={p.cifras.porCobrar ? `Por cobrar ${clpCorto(p.cifras.porCobrar)}` : p.codigo}
+            />
           ))}
-        </ul>
+        </ListaMovil>
         <div className={`${TABLA_ESCRITORIO} overflow-hidden rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04),0_8px_24px_-12px_rgba(23,20,17,0.12)]`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[68rem] text-sm">

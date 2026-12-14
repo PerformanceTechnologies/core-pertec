@@ -27,7 +27,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
   return (
     <form
       action={accion}
-      className="mt-4 space-y-3"
+      className="mt-4 space-y-3 max-lg:space-y-4"
       onSubmit={(e) => {
         // El botón que se apretó (su name/value «respuesta» viaja en el formulario): el estado de React aún no se actualizó.
         const elegido = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
@@ -43,7 +43,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
         if (elegido !== "modificacion" && !window.confirm("¿Aceptas la cotización tal como está?")) e.preventDefault();
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-xs font-semibold text-tinta/75">Tu nombre *</span>
           <input name="nombre" required maxLength={120} autoComplete="name" placeholder="Nombre y apellido" className={CAMPO} />
@@ -100,14 +100,14 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
       </label>
       {modo === "modificacion" && <p className="text-xs text-gris">Escribe qué hay que modificar y vuelve a apretar «Pedir modificación».</p>}
       {estado?.error && <p role="alert" className="text-sm font-medium text-alerta">{estado.error}</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-lg:flex-col max-lg:gap-2.5 max-lg:pt-1">
         <button
           type="submit"
           name="respuesta"
           value="aceptada"
           onClick={() => setModo("aceptada")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-sm:w-full text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-naranjo px-6 max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] text-sm font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60"
         >
           {enviando && modo === "aceptada" ? <IconLoader2 size={16} className="animate-spin" /> : <IconCheck size={16} />} Aceptar cotización
         </button>
@@ -117,7 +117,7 @@ export default function RespuestaCotizacion({ token, pideOc }: { token: string; 
           value="modificacion"
           onClick={() => setModo("modificacion")}
           disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-sm:w-full text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-tinta/[0.06] px-5 max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] text-sm font-semibold text-tinta transition hover:bg-tinta/[0.1] disabled:opacity-60"
         >
           {enviando && modo === "modificacion" ? <IconLoader2 size={16} className="animate-spin" /> : <IconPencil size={16} />} Pedir modificación
         </button>

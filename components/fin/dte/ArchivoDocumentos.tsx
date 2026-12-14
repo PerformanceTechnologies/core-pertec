@@ -11,6 +11,8 @@ import { BotonAccion } from "@/components/fin/ui";
 import { CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import { TARJETA } from "@/lib/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
+import { ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra, SII_PALABRA, type TonoPalabra } from "./movil";
 import SubirDocumento from "./SubirDocumento";
 import ActualizarEstadoSii from "./ActualizarEstadoSii";
 import BotonEnviarDte from "./EnviarDocumento";
@@ -90,9 +92,73 @@ export default async function ArchivoDocumentos({
   const porConsultar = [...siiDe.values()].filter((x) => x.estado === "pendiente" || x.estado === "desconocido").length;
   const baseTabla = conParametros(aqui, { pag: null });
   const quien = clase === "emitido" ? "Cliente" : "Proveedor";
+  const hiddenComunes = (
+    <>
+      <input type="hidden" name="ver" value={pestana} />
+      {modo && <input type="hidden" name="modo" value={modo} />}
+      <input type="hidden" name="vista" value={vista} />
+      <input type="hidden" name="clase" value={clase} />
+      <input type="hidden" name="tipos" value={tipos} />
+      {(estado.orden !== "fecha" || estado.dir !== "desc") && <><input type="hidden" name="orden" value={estado.orden} /><input type="hidden" name="dir" value={estado.dir} /></>}
+    </>
+  );
+  const filtrosActivos = [tipoDte ? TIPOS_FILTRO_DTE.find((t) => t.codigo === tipoDte)?.texto : null, mes ? MESES[mes - 1] : null, anio].filter(Boolean).join(" · ");
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-2 max-lg:space-y-3">
+      {/* Celular: un buscador a lo ancho y «Opciones»; tipo, año y mes plegados. */}
+      <div className="space-y-2.5 lg:hidden">
+        {conClase && (
+          <div className="flex rounded-full bg-tinta/[0.05] p-1 text-sm font-semibold">
+            {(["emitido", "recibido"] as const).map((c) => (
+              <Link key={c} href={`${base}&vista=${vista}&clase=${c}${anio ? `&anio=${anio}` : ""}`} className={`flex min-h-10 flex-1 items-center justify-center rounded-full px-3 ${clase === c ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
+                {c === "emitido" ? "Emitidos" : "Recibidos"}
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <form className="min-w-0 flex-1">
+            {hiddenComunes}
+            {tipoDte && <input type="hidden" name="tipo" value={tipoDte} />}
+            {anio && <input type="hidden" name="anio" value={anio} />}
+            {mes && <input type="hidden" name="mes" value={mes} />}
+            <input name="q" type="search" defaultValue={q} placeholder={clase === "emitido" ? "Buscar folio, cliente o RUT" : "Buscar folio, proveedor o RUT"} className={`${CAMPO} min-h-12! text-[15px]`} />
+          </form>
+          <MenuOpciones className="shrink-0">
+            <Link href={`${base}&vista=${vista === "lista" ? "resumen" : "lista"}&${filtro}`} className={ITEM_MENU}><IconFolder size={15} className="text-gris" /> {vista === "lista" ? "Ver resumen por periodo" : "Ver la lista"}</Link>
+            <a href={`/api/finanzas/dte/archivo/excel?${filtro}`} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
+            {/* pendientes=0: la consulta automática ya la hace el botón de escritorio (montado aunque esté oculto). */}
+            {clase === "emitido" && <ActualizarEstadoSii pendientes={0} className={ITEM_MENU} />}
+            <SubirDocumento className={ITEM_MENU} />
+          </MenuOpciones>
+        </div>
+        <PlegableMovil titulo="Filtrar" resumen={filtrosActivos || "Todo"}>
+          <form className="space-y-2.5">
+            {hiddenComunes}
+            {q && <input type="hidden" name="q" value={q} />}
+            {pestana !== "guias" && (
+              <select name="tipo" defaultValue={tipoDte ?? ""} className={CAMPO} aria-label="Tipo de documento">
+                <option value="">Todos los tipos</option>
+                {TIPOS_FILTRO_DTE.map((t) => <option key={t.codigo} value={t.codigo}>{t.texto}</option>)}
+              </select>
+            )}
+            <div className="grid grid-cols-2 gap-2.5">
+              <select name="anio" defaultValue={anio ?? ""} className={CAMPO} aria-label="Año">
+                <option value="">Todos los años</option>
+                {anios.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <select name="mes" defaultValue={mes ?? ""} className={CAMPO} aria-label="Mes">
+                <option value="">Todos los meses</option>
+                {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+            <button className="flex min-h-12 w-full items-center justify-center rounded-xl bg-tinta text-[15px] font-semibold text-crema">Aplicar</button>
+            {filtrosActivos && <Link href={`${base}&vista=${vista}&clase=${clase}&tipos=${tipos}`} className="flex min-h-11 items-center justify-center text-sm font-semibold text-naranjo">Quitar filtros</Link>}
+          </form>
+        </PlegableMovil>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         {conClase && <div className="flex rounded-full bg-tinta/[0.05] p-1 text-[13px] font-semibold max-lg:w-full max-lg:[&>*]:flex-1 max-lg:[&>*]:text-center">
           {(["emitido", "recibido"] as const).map((c) => (
             <Link key={c} href={`${base}&vista=${vista}&clase=${c}${anio ? `&anio=${anio}` : ""}`} className={`rounded-full px-3 py-1 ${clase === c ? "bg-superficie text-tinta shadow-sm" : "text-tinta/60"}`}>
@@ -148,12 +214,6 @@ export default async function ArchivoDocumentos({
         {clase === "emitido" && <ActualizarEstadoSii pendientes={porConsultar} />}
         <SubirDocumento />
         </div>
-        <MenuOpciones className="shrink-0 lg:hidden">
-          <a href={`/api/finanzas/dte/archivo/excel?${filtro}`} className={ITEM_MENU}><IconFileSpreadsheet size={15} className="text-gris" /> Descargar Excel</a>
-          {/* pendientes=0: la consulta automática ya la hace el botón de escritorio (montado aunque esté oculto). */}
-          {clase === "emitido" && <ActualizarEstadoSii pendientes={0} className={ITEM_MENU} />}
-          <SubirDocumento className={ITEM_MENU} />
-        </MenuOpciones>
         </div>
       </div>
 
@@ -189,8 +249,21 @@ export default async function ArchivoDocumentos({
             </table>
           </section>
           <section className={`${TARJETA} overflow-x-auto p-0`}>
-            <h3 className="px-4 pt-4 text-sm font-bold text-tinta">{clase === "emitido" ? "Principales clientes" : "Principales proveedores"}</h3>
-            <table className="w-full text-sm">
+            <h3 className="px-4 pt-4 text-sm font-bold text-tinta max-lg:pb-2">{clase === "emitido" ? "Principales clientes" : "Principales proveedores"}</h3>
+            <ul className="divide-y divide-borde border-t border-borde lg:hidden">
+              {resumen.contrapartes.map((c) => (
+                <li key={`${c.rut}-${c.nombre}`}>
+                  <Link href={`${base}&vista=lista&clase=${clase}&tipos=${tipos}${anio ? `&anio=${anio}` : ""}&q=${encodeURIComponent(c.rut ?? c.nombre)}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold text-tinta">{c.nombre}</span>
+                      <span className="text-xs text-gris">{c.documentos} docs.</span>
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={c.neto} /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <table className="w-full text-sm max-lg:hidden">
               <thead><tr className="border-b border-borde"><th className={TH}>{quien}</th><th className={`${TH} text-right`}>Docs.</th><th className={`${TH} text-right`}>Neto de NC</th></tr></thead>
               <tbody className="divide-y divide-borde">
                 {resumen.contrapartes.map((c) => (
@@ -206,7 +279,7 @@ export default async function ArchivoDocumentos({
               </tbody>
             </table>
           </section>
-          <p className="text-[11px] text-gris lg:col-span-2">{soloGuias ? "Valor declarado en las guías (no es venta: respalda el traslado)." : "Montos totales (con IVA). No incluye guías de despacho. Las notas de crédito restan."}</p>
+          <p className="text-[11px] text-gris max-lg:hidden lg:col-span-2">{soloGuias ? "Valor declarado en las guías (no es venta: respalda el traslado)." : "Montos totales (con IVA). No incluye guías de despacho. Las notas de crédito restan."}</p>
         </div>
       ) : filas.length === 0 ? (
         <Vacio
@@ -218,48 +291,36 @@ export default async function ArchivoDocumentos({
         </Vacio>
       ) : (
         <>
-          <p className="text-[12px] text-gris">
+          <p className="text-[12px] text-gris max-lg:text-xs">
             {total.toLocaleString("es-CL")} documento(s) · {soloGuias ? "valor trasladado" : "total neto de NC"} <strong className="text-tinta"><Monto valor={suma} /></strong>
           </p>
-          <Paginador base={baseTabla} pag={pag} paginas={paginas} total={total} />
+          <div className="max-lg:hidden"><Paginador base={baseTabla} pag={pag} paginas={paginas} total={total} /></div>
           {/* Celular: una tarjeta por documento con lo que importa (folio, monto, quién, estado). Toca para abrirlo. */}
-          <ul className="divide-y divide-borde/70 overflow-hidden rounded-2xl border border-borde/70 bg-superficie lg:hidden">
+          <ListaMovil>
             {filas.map((f) => {
               const d = f.documentoId ? docDe.get(f.documentoId) : undefined;
               const conSaldo = d && ![61, 52].includes(d.tipoDte);
               const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
-              const pago = !d || !conSaldo ? null : d.porConciliar
-                ? { texto: `${clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar`, tono: "bg-violet-500/10 text-violet-700 dark:text-violet-300" }
+              const sii = clase === "emitido" && e ? SII_PALABRA[e.estado as EstadoSii] ?? SII_PALABRA.desconocido : null;
+              // Una sola palabra: el SII si hay problema; si no, cómo va el pago; si no, el SII.
+              const pago: { texto: string; tono: TonoPalabra } | null = !d || !conSaldo ? null : d.porConciliar
+                ? { texto: "Por conciliar", tono: "violeta" }
                 : d.saldo > 0
-                  ? { texto: d.aplicado > 0 ? `Pendiente ${clp(d.saldo)}` : "Pendiente", tono: "bg-amber-500/12 text-aviso dark:text-amber-300" }
-                  : { texto: clase === "emitido" ? "Cobrado" : "Pagado", tono: "bg-emerald-500/12 text-ok dark:text-emerald-300" };
+                  ? { texto: clase === "emitido" ? "Por cobrar" : "Por pagar", tono: "aviso" }
+                  : { texto: clase === "emitido" ? "Cobrada" : "Pagada", tono: "ok" };
+              const palabra = sii && (sii.tono === "alerta" || sii.tono === "aviso") ? sii : pago ?? sii;
               return (
-                <li key={f.id}>
-                  <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="block px-3.5 py-3 active:bg-tinta/[0.03]">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="inline-flex items-center gap-2">
-                        <span className="rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
-                        <span className="font-semibold tabular-nums text-tinta">N° {f.folio ?? "—"}</span>
-                      </span>
-                      <span className="font-semibold tabular-nums text-tinta">{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-tinta/85">{f.nombre ?? "—"}</span>
-                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gris">
-                      <span className="tabular-nums">{f.fecha ? fechaCl(f.fecha) : "Sin fecha"}</span>
-                      {clase === "emitido" && e && (
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`}>
-                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                          {SII_CORTO[e.estado] ?? e.estado}
-                        </span>
-                      )}
-                      {pago && <span className={`rounded-full px-2 py-0.5 font-semibold ${pago.tono}`}>{pago.texto}</span>}
-                      {!f.pdf && !f.xml && <span className="text-gris-suave">sin archivo</span>}
-                    </span>
-                  </Link>
-                </li>
+                <TarjetaMovil
+                  key={f.id}
+                  href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`}
+                  titulo={f.nombre ?? f.rut ?? "—"}
+                  derecha={f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}
+                  estado={palabra ? <Palabra texto={palabra.texto} tono={palabra.tono} /> : undefined}
+                  meta={`${(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"} N° ${f.folio ?? "—"} · ${f.fecha ? fechaCl(f.fecha) : "sin fecha"}`}
+                />
               );
             })}
-          </ul>
+          </ListaMovil>
           <div className="hidden overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)] lg:block">
             <table className="w-full min-w-[62rem] text-sm">
               <thead className="bg-tinta/[0.03]">
