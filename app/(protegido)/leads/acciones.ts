@@ -14,6 +14,7 @@ import { generarObservacionesDeArriendo } from "@/lib/fin/cotizacion-ia";
 import { redactarCondiciones } from "@/lib/fin/condiciones-ia";
 import { autorDePlantilla, borrarPlantillaCondiciones, crearPlantillaCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { MAX_CARACTERES_GENERALES } from "@/lib/fin/modelo";
+import { historialParaEnviar, type HistorialEnvio } from "@/lib/correos-historial";
 
 type Fallo = { ok: false; error: string };
 const fallo = (e: unknown): Fallo => ({ ok: false, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "Ocurrió un error inesperado." });
@@ -65,6 +66,8 @@ export interface PreparacionEnvio {
   /** Datos de la empresa que faltan para que el PDF salga completo (aviso, no bloquea). */
   faltantes: string[];
   remitente: string;
+  /** Las copias de los envíos anteriores a este cliente (se proponen en «Con copia») y esos envíos. */
+  historial: HistorialEnvio;
 }
 
 /** Lo que el diálogo de «Enviar por correo» propone: destinatario, asunto y mensaje salen de la propia cotización. */
@@ -75,11 +78,13 @@ export async function prepararEnvioCotizacionAction(id: string): Promise<{ ok: t
     const d = await cotizacionParaDocumento(ctx, id);
     if (!["borrador", "enviada", "aceptada"].includes(d.estado)) return { ok: false, error: "Solo se envía una cotización en borrador, enviada o aceptada. Crea una nueva versión." };
     const t = totalesCotizacion(d.documento.lineas, d.documento.tasaIva, d.documento.descuentoGeneral);
+    const para = d.correosSugeridos.join(", ");
     return {
       ok: true,
       envio: {
-        numero: d.documento.numero, total: clp(t.total), para: d.correosSugeridos.join(", "), asunto: asuntoDeCotizacion(d.documento), mensaje: mensajeDeCotizacion(d.documento),
+        numero: d.documento.numero, total: clp(t.total), para, asunto: asuntoDeCotizacion(d.documento), mensaje: mensajeDeCotizacion(d.documento),
         yaEnviadaA: d.enviadaA, copia: d.estado === "aceptada", faltantes: faltantesDelPerfil(d.perfil), remitente: ctx.usuario.correo,
+        historial: await historialParaEnviar(ctx.empresa.id, d.clienteId, para),
       },
     };
   } catch (e) {

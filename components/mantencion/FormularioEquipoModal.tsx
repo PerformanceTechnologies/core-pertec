@@ -65,16 +65,15 @@ export default function FormularioEquipoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4">
       <div
-        onClick={(e) => e.stopPropagation()}
         className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg"
       >
         <div className="flex items-start justify-between border-b border-borde px-6 py-4">
           <h2 className="font-condensed text-xl font-bold text-tinta">
             {esNuevo ? `Nuevo ${noun}` : `Editar ${noun}`}
           </h2>
-          <button onClick={onClose} className="text-tinta/40 hover:text-tinta" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="text-tinta/40 hover:text-tinta max-lg:-my-2 max-lg:-mr-3 max-lg:grid max-lg:size-11 max-lg:place-items-center" aria-label="Cerrar">
             ×
           </button>
         </div>

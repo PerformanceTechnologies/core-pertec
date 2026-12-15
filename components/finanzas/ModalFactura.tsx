@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import type { FacturaSiiFila } from "@/lib/finanzas";
 import HojaInferior from "@/components/HojaInferior";
 import { useEsMovil } from "@/components/movil/use-es-movil";
@@ -56,15 +55,8 @@ export default function ModalFactura({
   factura: FacturaSiiFila;
   onCerrar: () => void;
 }) {
-  // La hoja se monta solo en el celular: así en pantalla grande no bloquea el scroll ni duplica el Esc.
+  // La hoja se monta solo en el celular: así en pantalla grande no bloquea el scroll.
   const movil = useEsMovil();
-  useEffect(() => {
-    const alPresionarTecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCerrar();
-    };
-    window.addEventListener("keydown", alPresionarTecla);
-    return () => window.removeEventListener("keydown", alPresionarTecla);
-  }, [onCerrar]);
 
   const filas: [string, string][] = [
     ["Tipo", factura.tipo_documento === "compra" ? "Compra" : "Venta"],
@@ -92,7 +84,7 @@ export default function ModalFactura({
   return (
     <>
     {/* Celular: hoja desde abajo. Quién, cuánto y en qué estado; 5 datos clave y el resto plegado. */}
-    {movil && <HojaInferior abierta alCerrar={onCerrar} etiqueta={`Factura folio ${factura.folio}`}>
+    {movil && <HojaInferior soloConX abierta alCerrar={onCerrar} etiqueta={`Factura folio ${factura.folio}`}>
       <div className="space-y-4 pb-2">
         <CabeceraDetalleMovil
           antetitulo={`${factura.tipo_documento === "compra" ? "Compra" : "Venta"} · ${factura.codigo_dte === 34 ? "Factura exenta" : "Factura"} N° ${factura.folio}`}
@@ -122,14 +114,8 @@ export default function ModalFactura({
         <button type="button" onClick={onCerrar} className={BOTON_MOVIL_SEC}>Cerrar</button>
       </div>
     </HojaInferior>}
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden"
-      onClick={onCerrar}
-    >
-      <div
-        className="w-full max-w-md rounded-xl border border-borde bg-white p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden">
+      <div className="w-full max-w-md rounded-xl border border-borde bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between">
           <h2 className="font-condensed text-lg font-bold uppercase text-tinta">
             Folio {factura.folio}

@@ -61,16 +61,11 @@ export default function VisorDeDocumento({
     return () => clearTimeout(tope);
   }, [urlActual]);
 
-  // Escape cierra, y mientras está abierto la página de atrás no scrollea. Sin
-  // lo segundo, la rueda del mouse mueve el documento de abajo y al cerrar uno
-  // ya no está donde estaba.
+  // Mientras está abierto la página de atrás no scrollea: sin eso, la rueda del mouse
+  // mueve el documento de abajo y al cerrar uno ya no está donde estaba. Se cierra solo
+  // con la X (ni Esc ni clic en el fondo).
   useEffect(() => {
     if (!documento) return;
-
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape") alCerrar();
-    };
-    document.addEventListener("keydown", alTeclear);
 
     const overflowPrevio = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -80,10 +75,9 @@ export default function VisorDeDocumento({
     cerrarRef.current?.focus();
 
     return () => {
-      document.removeEventListener("keydown", alTeclear);
       document.body.style.overflow = overflowPrevio;
     };
-  }, [documento, alCerrar]);
+  }, [documento]);
 
   if (!documento) return null;
 
@@ -102,11 +96,6 @@ export default function VisorDeDocumento({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/60 p-4 sm:p-8 max-lg:p-0"
-      // Cierra al tocar el fondo, pero no al soltar el clic dentro del panel:
-      // sin la comprobación, seleccionar texto adentro y soltar afuera cerraba.
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) alCerrar();
-      }}
       role="dialog"
       aria-modal="true"
       aria-label={documento.nombre}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { registrarCorreo } from "@/lib/correos-historial";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -108,6 +109,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .eq("empresa_id", ctx.empresa.id);
     if (error) throw new Error(error.message);
     await auditar(ctx, "fin_compras", id, "oc_enviada", `OC ${compra.oc_numero} enviada a ${lista}`, { despues: { asunto, copias } });
+    // El historial del proveedor: la próxima vez se proponen estas mismas copias.
+    await registrarCorreo({
+      empresaId: ctx.empresa.id, contactoId: (compra.proveedor_id as string | null) ?? null, tipo: "oc", registroId: id, referencia: `OC ${compra.oc_numero}`,
+      para: destinatarios, copias, asunto, enviadoPor: ctx.usuario.correo,
+    });
   } catch (e) {
     console.error("[compras] el correo salió pero no se pudo registrar:", e instanceof Error ? e.message : e);
     problemas.push("El correo salió, pero no se pudo registrar el envío. Márcala «OC enviada» a mano.");

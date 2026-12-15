@@ -102,14 +102,9 @@ export default function CalendarioMensual({
       </div>
 
       {diaSeleccionado !== null && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 max-lg:items-end max-lg:p-0"
-          onClick={() => setDiaSeleccionado(null)}
-        >
-          <div
-            className="max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-xl border border-borde bg-white p-5 shadow-lg max-lg:max-w-none max-lg:rounded-b-none max-lg:rounded-t-2xl max-lg:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
-            onClick={(evento) => evento.stopPropagation()}
-          >
+        // Se cierra solo con la X (ni clic fuera).
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 max-lg:items-end max-lg:p-0">
+          <div className="max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-xl border border-borde bg-white p-5 shadow-lg max-lg:max-w-none max-lg:rounded-b-none max-lg:rounded-t-2xl max-lg:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <div className="flex items-start justify-between gap-3">
               <p className="font-condensed text-lg font-bold uppercase text-tinta">
                 {diaSeleccionado} de {MESES[mes - 1]}

@@ -55,17 +55,12 @@ export default function SubidaEnLinea({
   useEffect(() => {
     if (!abierto) return;
 
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAbierto(false);
-    };
-    document.addEventListener("keydown", alTeclear);
-
+    // Se cierra solo con la X (ni Esc ni clic en el fondo): no se corta una subida a medias.
     const overflowPrevio = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     cerrarRef.current?.focus();
 
     return () => {
-      document.removeEventListener("keydown", alTeclear);
       document.body.style.overflow = overflowPrevio;
     };
   }, [abierto]);
@@ -89,9 +84,6 @@ export default function SubidaEnLinea({
           // la barra lateral. Misma razón que en VisorDeDocumento.
           <div
             className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/60 p-4 sm:p-8"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setAbierto(false);
-            }}
             role="dialog"
             aria-modal="true"
             aria-label={`Subir a ${nombre}`}

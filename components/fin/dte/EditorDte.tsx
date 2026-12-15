@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,6 +32,11 @@ export interface ClienteDte {
 }
 
 type Res = { ok: true; id?: string; mensaje?: string } | { ok: false; error: string };
+/** Las acciones del editor reciben el borrador en que se está trabajando (null = todavía no existe). */
+type AccionDte = (id: string | null, origenJson: string | null, json: string, clienteId: string | null) => Promise<Res>;
+
+/** Cuánto espera después del último cambio para guardar solo. */
+const ESPERA_AUTOGUARDADO = 2500;
 
 const lineaVacia = (): LineaDte => ({ nombre: "", descripcion: null, cantidad: 1, unidad: "UN", precio: 0, descuentoPct: 0, exento: false, codigo: null });
 const refVacia = (hoy: string): ReferenciaDte => ({ tipo: "801", folio: "", fecha: hoy, codRef: null, razon: null });
@@ -41,6 +46,8 @@ const refVacia = (hoy: string): ReferenciaDte => ({ tipo: "801", folio: "", fech
  * las MISMAS reglas que el servidor (lib/fin/dte/modelo.ts): lo que aquí dice «listo» el servidor lo acepta.
  *
  * Guardar deja un borrador (no sale nada al SII). Emitir guarda y manda al proveedor en un solo paso, con confirmación.
+ * Además se guarda solo: unos segundos después de cada cambio, el borrador se crea (la primera vez) o se actualiza,
+ * para no perder lo escrito por un cierre o un error. Un documento recién abierto no se guarda hasta que se cambie algo.
  */
 export default function EditorDte({
   inicial,
@@ -53,8 +60,11 @@ export default function EditorDte({
   activo,
   tipoFijo,
   contexto,
+  idInicial = null,
+  origenJson = null,
   guardar,
   emitir,
+  autoguardar,
   bloqueado,
 }: {
   inicial: DocumentoDte;
@@ -71,8 +81,13 @@ export default function EditorDte({
   tipoFijo?: boolean;
   /** De dónde nace (se muestra arriba): «Hitos V-0003, V-0004», «Corrige la factura N° 120»… */
   contexto?: string | null;
-  guardar: (json: string, clienteId: string | null) => Promise<Res>;
-  emitir: (json: string, clienteId: string | null) => Promise<Res>;
+  /** El borrador que se edita (null en uno nuevo) y de dónde nace (hitos, documento corregido), como JSON. */
+  idInicial?: string | null;
+  origenJson?: string | null;
+  guardar: AccionDte;
+  emitir: AccionDte;
+  /** Guardado automático (sin refrescar la pantalla). */
+  autoguardar: AccionDte;
   /** Motivo por el que no se puede emitir (p. ej. falta configurar); se puede seguir guardando. */
   bloqueado?: string | null;
 }) {
@@ -84,6 +99,54 @@ export default function EditorDte({
   const [pendiente, iniciar] = useTransition();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [intento, setIntento] = useState(false);
+
+  // ── Guardado automático ──
+  // idRef: el borrador en que se trabaja (lo leen las llamadas en curso); id: lo mismo, para pintar.
+  const idRef = useRef<string | null>(idInicial);
+  const [id, setId] = useState<string | null>(idInicial);
+  const huella = useMemo(() => JSON.stringify([normalizarDocumento(doc), clienteId]), [doc, clienteId]);
+  const [guardada, setGuardada] = useState(huella);
+  const [guardando, setGuardando] = useState(false);
+  const [errorAuto, setErrorAuto] = useState<string | null>(null);
+  const [guardadoEn, setGuardadoEn] = useState<string | null>(null);
+  /** La cola de guardados: uno a la vez, así el primero alcanza a crear el borrador antes de que otro lo actualice. */
+  const cola = useRef<Promise<void>>(Promise.resolve());
+  /** Mientras se guarda o emite a mano, el automático no corre. */
+  const aMano = useRef(false);
+  const hayAlgo = Boolean(clienteId) || doc.lineas.some((l) => l.nombre.trim() || l.precio > 0) || doc.referencias.some((r) => r.folio.trim());
+  const sinGuardar = huella !== guardada && (Boolean(id) || hayAlgo);
+
+  useEffect(() => {
+    if (huella === guardada || (!idRef.current && !hayAlgo)) return;
+    const json = JSON.stringify(normalizarDocumento(doc));
+    const reloj = setTimeout(() => {
+      cola.current = cola.current.then(async () => {
+        if (aMano.current) return;
+        setGuardando(true);
+        const r = await autoguardar(idRef.current, origenJson, json, clienteId).catch((e): Res => ({ ok: false, error: e instanceof Error ? e.message : "Sin conexión." }));
+        setGuardando(false);
+        if (!r.ok) return setErrorAuto(r.error);
+        if (!idRef.current && r.id) {
+          idRef.current = r.id;
+          setId(r.id);
+          // Si se recarga la página, abre el borrador (y no un documento nuevo en blanco).
+          window.history.replaceState(null, "", `/finanzas/facturacion/${r.id}`);
+        }
+        setGuardada(huella);
+        setErrorAuto(null);
+        setGuardadoEn(new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }));
+      });
+    }, ESPERA_AUTOGUARDADO);
+    return () => clearTimeout(reloj);
+  }, [huella, guardada, hayAlgo, doc, clienteId, autoguardar, origenJson]);
+
+  // Cerrar la pestaña con cambios que aún no alcanzan a guardarse: el navegador pregunta.
+  useEffect(() => {
+    if (!sinGuardar && !guardando) return;
+    const alSalir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", alSalir);
+    return () => window.removeEventListener("beforeunload", alSalir);
+  }, [sinGuardar, guardando]);
 
   const t = doc.tipo;
   const cliente = clientes.find((c) => c.id === clienteId) ?? null;
@@ -142,11 +205,17 @@ export default function EditorDte({
         });
         if (!ok) return;
       }
-      const r = await (modo === "emitir" ? emitir : guardar)(JSON.stringify(limpio), clienteId);
+      // Espera a que termine un guardado automático en curso: así se usa el borrador que ese creó y no se duplica.
+      aMano.current = true;
+      await cola.current;
+      const r = await (modo === "emitir" ? emitir : guardar)(idRef.current, origenJson, JSON.stringify(limpio), clienteId);
+      aMano.current = false;
       if (!r.ok) {
         setErrorServidor(r.error);
         return;
       }
+      if (r.id) idRef.current = r.id;
+      setGuardada(huella);
       if (r.mensaje) avisar(r.mensaje, r.mensaje.startsWith("No se emitió") ? "error" : modo === "emitir" ? "ok" : "info");
       // Recién emitido: la ficha abre sola la ventana para enviarlo al cliente.
       const salio = modo === "emitir" && !r.mensaje?.startsWith("No se emitió");
@@ -438,13 +507,14 @@ export default function EditorDte({
       )}
       {errorServidor && <p role="alert" className="rounded-xl bg-rose-500/[0.08] px-3 py-2.5 text-[13px] font-medium text-alerta">{errorServidor}</p>}
       {bloqueado && <p className="rounded-xl bg-amber-500/[0.08] px-3 py-2.5 text-[12px] text-aviso">{bloqueado}</p>}
-      <p className="px-1 text-[11px] leading-snug text-gris-suave max-lg:hidden">El borrador no sale del Core. Al emitir, el proveedor asigna el folio, lo firma y lo envía al SII; el cliente recibe la copia en su correo de intercambio.</p>
+      <p className="px-1 text-[11px] leading-snug text-gris-suave max-lg:hidden">Se guarda solo como borrador mientras escribes. El borrador no sale del Core. Al emitir, el proveedor asigna el folio, lo firma y lo envía al SII; el cliente recibe la copia en su correo de intercambio.</p>
 
       {/* En el celular la barra queda sobre el menú de abajo (h-16); en escritorio, al pie de la pantalla. Igual que en la OC. */}
       <div className="oculta-al-escribir sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-borde bg-superficie/95 px-3.5 py-2 sm:flex-wrap sm:px-4 sm:py-2.5 shadow-[0_12px_32px_-12px_rgba(23,20,17,0.35)] backdrop-blur lg:bottom-3">
         <div className="min-w-0">
           <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-gris"><span className="max-sm:hidden">{NOMBRE_DTE[t]} · </span>total{t !== 34 ? " con IVA" : ""}</p>
           <p className="font-condensed text-xl font-bold sm:text-2xl leading-tight tabular-nums text-tinta">{clp(totales.total)}</p>
+          <EstadoGuardado guardando={guardando} error={errorAuto} sinGuardar={sinGuardar} guardadoEn={guardadoEn} hayBorrador={Boolean(id)} />
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:flex-wrap">
           {!intento && problemas.length === 0 && <span className="hidden items-center gap-1 text-[12px] font-semibold text-ok sm:inline-flex"><IconCheck size={15} /> Listo para emitir</span>}
@@ -455,6 +525,28 @@ export default function EditorDte({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Cómo va el guardado automático, en una línea bajo el total. */
+function EstadoGuardado({ guardando, error, sinGuardar, guardadoEn, hayBorrador }: { guardando: boolean; error: string | null; sinGuardar: boolean; guardadoEn: string | null; hayBorrador: boolean }) {
+  const [texto, tono] = guardando
+    ? ["Guardando…", "text-gris"]
+    : error
+      ? [`No se guardó solo: ${error}`, "text-alerta"]
+      : sinGuardar
+        ? ["Cambios sin guardar…", "text-gris"]
+        : guardadoEn
+          ? [`Borrador guardado ${guardadoEn}`, "text-ok"]
+          : hayBorrador
+            ? ["Borrador guardado", "text-gris"]
+            : [null, ""];
+  if (!texto) return null;
+  return (
+    <p className={`flex max-w-[16rem] items-center gap-1 truncate text-[11px] font-semibold sm:max-w-sm ${tono}`} title={texto} aria-live="polite">
+      {guardando ? <IconLoader2 size={12} className="shrink-0 animate-spin" /> : !error && !sinGuardar ? <IconCheck size={12} className="shrink-0" /> : null}
+      <span className="truncate">{texto}</span>
+    </p>
   );
 }
 

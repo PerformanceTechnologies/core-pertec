@@ -13,6 +13,7 @@ import { guardarArchivo } from "@/lib/archivos/almacen";
 import { nombreUnico } from "@/lib/archivos/sharepoint-core";
 import { carpetaVentaCliente } from "@/lib/archivos/carpetas";
 import { crearEnlaceCotizacion, urlEnlaceCotizacion } from "@/lib/fin/cotizacion-enlace";
+import { registrarCorreo } from "@/lib/correos-historial";
 
 export const runtime = "nodejs";
 // Levanta Chromium, imprime y manda: el paso más largo del módulo.
@@ -105,6 +106,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     console.error("[leads] el correo salió pero no se pudo registrar:", e instanceof Error ? e.message : e);
     problemas.push("El correo salió, pero no se pudo registrar el cambio de estado. Márcala «Enviada» a mano.");
   }
+
+  // El historial del cliente: la próxima vez se proponen estas mismas copias.
+  await registrarCorreo({
+    empresaId: ctx.empresa.id, contactoId: datos.clienteId, tipo: "cotizacion", registroId: id, referencia: `Cotización ${d.numero}${d.version > 1 ? ` V${d.version}` : ""}`,
+    para: destinatarios, copias, asunto, enviadoPor: ctx.usuario.correo,
+  });
 
   // Respaldo: el PDF exacto que recibió el cliente (como cualquier adjunto de Finanzas).
   try {

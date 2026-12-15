@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { IconX } from "@tabler/icons-react";
 
 /**
- * Una ventana emergente: título, cuerpo con su propio desplazamiento y cierre con Escape,
- * con la X o haciendo clic fuera.
+ * Una ventana emergente: título, cuerpo con su propio desplazamiento y cierre SOLO con la X
+ * (o con los botones propios del formulario: «Cancelar», o al guardar).
  *
  * Existe para que lo que se hace de vez en cuando —agregar un cargo, corregir un
  * documento— no ocupe la página todo el tiempo. En la configuración, cada formulario
@@ -17,8 +17,8 @@ import { IconX } from "@tabler/icons-react";
  *    animación de opacidad rellenando crea un contexto de apilamiento donde el z-50 del
  *    diálogo deja de ganarle a la barra lateral (mismo motivo que VisorDeDocumento).
  *  · El fondo no se desplaza mientras está abierta, y se devuelve el foco a quien la abrió.
- *  · El clic fuera cierra solo si EMPEZÓ fuera (onMouseDown): seleccionar texto de un campo y
- *    soltar el botón sobre el fondo no debe cerrar una ventana con un formulario a medias.
+ *  · No se cierra con un clic en el fondo ni con Escape: un toque fuera de lugar o un Esc
+ *    por reflejo botaba un formulario a medias. Para salir hay que apretar la X.
  *  · El cuerpo se renderiza solo mientras está abierta: al cerrar, los formularios se
  *    desmontan y la próxima vez nacen con sus valores iniciales, sin arrastrar lo tipeado.
  */
@@ -39,26 +39,17 @@ export default function VentanaModal({
   children: React.ReactNode;
 }) {
   const cerrar = useRef<HTMLButtonElement>(null);
-  const alCerrarRef = useRef(alCerrar);
-  useEffect(() => {
-    alCerrarRef.current = alCerrar;
-  });
 
   useEffect(() => {
     if (!abierta) return;
 
     const quienAbrio = document.activeElement as HTMLElement | null;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape") alCerrarRef.current();
-    };
-    document.addEventListener("keydown", alTeclear);
 
     const overflowPrevio = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     cerrar.current?.focus();
 
     return () => {
-      document.removeEventListener("keydown", alTeclear);
       document.body.style.overflow = overflowPrevio;
       quienAbrio?.focus?.();
     };
@@ -69,9 +60,6 @@ export default function VentanaModal({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/60 p-3 sm:p-8"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) alCerrar();
-      }}
       role="dialog"
       aria-modal="true"
       aria-label={titulo}

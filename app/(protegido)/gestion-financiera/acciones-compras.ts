@@ -1,5 +1,6 @@
 "use server";
 
+import { historialParaEnviar, type HistorialEnvio } from "@/lib/correos-historial";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { borrarArchivos } from "@/lib/archivos/almacen";
@@ -893,6 +894,8 @@ export interface PreparacionEnvioOc {
   /** Datos de la empresa que faltan para que el PDF salga completo (aviso, no bloquea). */
   faltantes: string[];
   remitente: string;
+  /** Las copias de los envíos anteriores a este proveedor (se proponen en «Con copia») y esos envíos. */
+  historial: HistorialEnvio;
 }
 
 /** Lo que el diálogo «Enviar OC por correo» propone: destinatario, asunto y mensaje salen de la propia OC. */
@@ -915,6 +918,7 @@ export async function prepararEnvioOcAction(id: string): Promise<{ ok: true; env
       envio: {
         numero: String(c.oc_numero), total: formatoMonto(t.total, documento.moneda), para, correosRegistrados, asunto: asuntoDeOc(documento), mensaje: mensajeDeOc(documento, { nombre }),
         yaEnviadaA: (c.oc_enviada_a as string | null) ?? null, faltantes: faltantesDelPerfil(await perfilDeEmpresa(ctx.empresa.id)), remitente: ctx.usuario.correo,
+        historial: await historialParaEnviar(ctx.empresa.id, (c.proveedor_id as string | null) ?? null, para),
       },
     };
   } catch (e) {

@@ -198,16 +198,17 @@ function FilaGastoRow({
       {error && <p className="mt-1 text-[11px] text-red-600">{error}</p>}
 
       {lightbox && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
-          onClick={() => setLightbox(null)}
-        >
-          <img
-            src={lightbox}
-            alt="Adjunto"
-            className="max-h-[85vh] max-w-full rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+          {/* Se cierra solo con la X: un toque fuera de la foto no la bota. */}
+          <button
+            type="button"
+            onClick={() => setLightbox(null)}
+            aria-label="Cerrar"
+            className="absolute right-3 top-[max(env(safe-area-inset-top),12px)] grid h-11 w-11 place-items-center rounded-full bg-white/15 text-2xl leading-none text-white transition hover:bg-white/25"
+          >
+            ×
+          </button>
+          <img src={lightbox} alt="Adjunto" className="max-h-[85vh] max-w-full rounded-lg" />
         </div>
       )}
     </li>
@@ -277,9 +278,8 @@ export default function FormularioGastosModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0">
       <div
-        onClick={(e) => e.stopPropagation()}
         className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between border-b border-borde px-6 py-4">

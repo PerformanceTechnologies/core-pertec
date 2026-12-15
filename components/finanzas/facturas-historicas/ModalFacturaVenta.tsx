@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
 import HojaInferior from "@/components/HojaInferior";
 import { useEsMovil } from "@/components/movil/use-es-movil";
@@ -36,13 +35,6 @@ function formatearFecha(valor: string | null): string {
 export default function ModalFacturaVenta({ factura, onCerrar }: { factura: FacturaVentaFila; onCerrar: () => void }) {
   // Celular: hoja desde abajo con el PDF en una pestaña nueva (un PDF embebido en el teléfono se ve a medias).
   const movil = useEsMovil();
-  useEffect(() => {
-    const alPresionarTecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCerrar();
-    };
-    window.addEventListener("keydown", alPresionarTecla);
-    return () => window.removeEventListener("keydown", alPresionarTecla);
-  }, [onCerrar]);
 
   const urlPdf = `/api/finanzas/facturas-venta/pdf?id=${encodeURIComponent(factura.id)}`;
   // El mismo proxy de archivos del sitio de Finanzas que usan las compras, para bajar el XML.
@@ -52,7 +44,7 @@ export default function ModalFacturaVenta({ factura, onCerrar }: { factura: Fact
   return (
     <>
     {movil ? (
-      <HojaInferior abierta alCerrar={onCerrar} etiqueta={`${tipo} ${factura.folio ?? ""}`}>
+      <HojaInferior soloConX abierta alCerrar={onCerrar} etiqueta={`${tipo} ${factura.folio ?? ""}`}>
         <div className="space-y-4 pb-2">
           <CabeceraDetalleMovil
             antetitulo={`${tipo}${factura.folio ? ` N° ${factura.folio}` : ""}`}
@@ -66,8 +58,8 @@ export default function ModalFacturaVenta({ factura, onCerrar }: { factura: Fact
         </div>
       </HojaInferior>
     ) : (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden" onClick={onCerrar}>
-      <div className="flex h-[85vh] w-full max-w-3xl flex-col rounded-xl border border-borde bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:hidden">
+      <div className="flex h-[85vh] w-full max-w-3xl flex-col rounded-xl border border-borde bg-white shadow-xl">
         <div className="flex items-start justify-between border-b border-borde p-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-tinta/50">

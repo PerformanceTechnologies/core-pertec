@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { PostulacionGuardada } from "@/lib/reclutamiento";
 import { IconFileText, IconPhone } from "@tabler/icons-react";
 import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
@@ -39,14 +39,6 @@ export default function ModalPostulante({
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
-  useEffect(() => {
-    const alTeclado = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", alTeclado);
-    return () => window.removeEventListener("keydown", alTeclado);
-  }, [onClose]);
-
   const otrosDocumentos = postulante.otrosDocumentosUrl
     ? postulante.otrosDocumentosUrl
         .split(";")
@@ -77,9 +69,8 @@ export default function ModalPostulante({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4 max-lg:items-end max-lg:p-0">
       <div
-        onClick={(e) => e.stopPropagation()}
         className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg max-lg:max-h-[92dvh] max-lg:rounded-b-none max-lg:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-borde px-6 py-4 max-lg:px-4">

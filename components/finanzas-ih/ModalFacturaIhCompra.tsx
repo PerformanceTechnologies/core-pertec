@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { IconDownload, IconFileTypePdf } from "@tabler/icons-react";
 import HojaInferior from "@/components/HojaInferior";
 import { useEsMovil } from "@/components/movil/use-es-movil";
@@ -45,13 +44,6 @@ export default function ModalFacturaIhCompra({
 }) {
   // Celular: hoja desde abajo y el PDF en una pestaña nueva (embebido en el teléfono se ve a medias o se descarga).
   const movil = useEsMovil();
-  useEffect(() => {
-    const alPresionarTecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCerrar();
-    };
-    window.addEventListener("keydown", alPresionarTecla);
-    return () => window.removeEventListener("keydown", alPresionarTecla);
-  }, [onCerrar]);
 
   const urlPreview = documento.pdf_sharepoint_item_id
     ? `/api/finanzas-ih/archivo?id=${encodeURIComponent(documento.pdf_sharepoint_item_id)}`
@@ -66,7 +58,7 @@ export default function ModalFacturaIhCompra({
   return (
     <>
     {movil ? (
-      <HojaInferior abierta alCerrar={onCerrar} etiqueta={`Documento folio ${documento.folio}`}>
+      <HojaInferior soloConX abierta alCerrar={onCerrar} etiqueta={`Documento folio ${documento.folio}`}>
         <div className="space-y-4 pb-2">
           <CabeceraDetalleMovil
             antetitulo={`${ETIQUETAS_TIPO_DOCUMENTO[documento.tipo_documento] ?? documento.tipo_documento} N° ${documento.folio}`}
@@ -84,11 +76,8 @@ export default function ModalFacturaIhCompra({
         </div>
       </HojaInferior>
     ) : (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4" onClick={onCerrar}>
-      <div
-        className="flex h-[92vh] w-full max-w-5xl flex-col rounded-xl border border-borde bg-white shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4">
+      <div className="flex h-[92vh] w-full max-w-5xl flex-col rounded-xl border border-borde bg-white shadow-xl">
         <div className="flex items-start justify-between border-b border-borde p-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-tinta/50">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconAlertTriangle, IconExternalLink, IconLoader2, IconMail, IconPaperclip, IconSend, IconUserPlus } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import RemitenteCorreo from "@/components/correo/RemitenteCorreo";
+import EnviosAnteriores, { NotaCopiasAnteriores } from "@/components/correo/EnviosAnteriores";
 import { IconoTile } from "@/components/contactos/Visual";
 import { prepararEnvioOcAction, type PreparacionEnvioOc } from "@/app/(protegido)/gestion-financiera/acciones-compras";
 import { BOTON, BOTON_SEC, CAMPO, Campo } from "@/components/fin/ui";
@@ -45,6 +46,8 @@ function ContenidoEnvio({ id, alCerrar }: { id: string; alCerrar: () => void }) 
       if (!r.ok) return setErrorCarga(r.error);
       setPrep(r.envio);
       setPara(r.envio.para);
+      // Si a este proveedor ya se le envió algo, van las mismas copias que la última vez.
+      setCopias(r.envio.historial.copias.join(", "));
       setAsunto(r.envio.asunto);
       setMensaje(r.envio.mensaje);
     });
@@ -100,8 +103,10 @@ function ContenidoEnvio({ id, alCerrar }: { id: string; alCerrar: () => void }) 
                   <IconUserPlus size={13} className="shrink-0" /> Traer el correo del proveedor ({porTraer.join(", ")})
                 </button>
               )}
+              <NotaCopiasAnteriores cuantas={prep.historial.copias.filter((c) => copias.toLowerCase().includes(c)).length} />
             </Campo>
           </div>
+          <EnviosAnteriores anteriores={prep.historial.anteriores} />
           <Campo etiqueta="Asunto *"><input value={asunto} onChange={(e) => setAsunto(e.target.value)} className={CAMPO} maxLength={200} /></Campo>
           <Campo etiqueta="Mensaje *"><textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={12} className={`${CAMPO} leading-relaxed`} /></Campo>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borde bg-tinta/[0.02] px-3 py-2.5 text-xs text-gris">

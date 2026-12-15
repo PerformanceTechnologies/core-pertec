@@ -92,18 +92,18 @@ export default function VisorComprobante({
     });
   }, []);
 
-  // Escape para cerrar y +/- para el zoom. El visor tapa la página entera, así que
-  // el teclado tiene que alcanzar para manejarlo sin tocar el mouse.
+  // +/- para el zoom. El visor tapa la página entera, así que el teclado tiene que
+  // alcanzar para manejarlo sin tocar el mouse. Cerrar, en cambio, solo con la X:
+  // ni Esc ni un clic en el fondo.
   useEffect(() => {
     const alTeclado = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCerrar();
       if (e.key === "+" || e.key === "=") cambiarZoom(PASO);
       if (e.key === "-") cambiarZoom(-PASO);
       if (e.key === "0") ajustar();
     };
     window.addEventListener("keydown", alTeclado);
     return () => window.removeEventListener("keydown", alTeclado);
-  }, [onCerrar, cambiarZoom, ajustar]);
+  }, [cambiarZoom, ajustar]);
 
   // Sin esto, la rueda del mouse sobre el visor mueve la página de atrás, y al
   // cerrar uno aparece en otro lugar del formulario.
@@ -132,12 +132,9 @@ export default function VisorComprobante({
       role="dialog"
       aria-modal="true"
       aria-label={`Comprobante: ${comprobante.nombre}`}
-      onClick={onCerrar}
       className={`fixed inset-0 ${Z_SOBRE_LA_BARRA} flex flex-col bg-tinta/80 p-4 backdrop-blur-sm sm:p-8`}
     >
       <div
-        // El clic dentro del visor no cierra; solo el del fondo.
-        onClick={(e) => e.stopPropagation()}
         className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-crema/15 bg-superficie"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-borde px-4 py-2.5">
@@ -199,7 +196,7 @@ export default function VisorComprobante({
               type="button"
               onClick={onCerrar}
               aria-label="Cerrar el visor"
-              className="rounded-md px-2 py-1 text-lg leading-none text-tinta/50 transition hover:bg-crema hover:text-tinta focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo"
+              className="rounded-md px-2 py-1 text-lg leading-none text-tinta/50 transition max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:text-2xl hover:bg-crema hover:text-tinta focus-visible:outline focus-visible:outline-2 focus-visible:outline-naranjo"
             >
               ×
             </button>

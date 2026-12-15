@@ -72,6 +72,20 @@ export async function guardarBorradorDteAction(id: string | null, origenJson: st
   }
 }
 
+/**
+ * El guardado automático del editor: lo mismo que «Guardar borrador», pero sin refrescar la pantalla ni avisar (corre
+ * solo, unos segundos después de cada cambio). La primera vez crea el borrador; después actualiza ese mismo.
+ */
+export async function autoguardarDteAction(id: string | null, origenJson: string | null, json: string, clienteId: string | null): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "ventas_facturador", { accion: "preparar documentos tributarios" });
+    return { ok: true, id: await guardarComun(ctx, uuid(id), json, clienteId, origenJson) };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
 /** Guarda y emite en un paso (el botón «Emitir» del editor). */
 export async function emitirDteAction(id: string | null, origenJson: string | null, json: string, clienteId: string | null): Promise<Resultado> {
   let emisionId: string | null = null;

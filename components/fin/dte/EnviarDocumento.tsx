@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { IconAlertTriangle, IconFileTypePdf, IconFileTypeXml, IconLoader2, IconMail, IconPaperclip, IconSend, IconTrash, IconUserPlus } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import RemitenteCorreo from "@/components/correo/RemitenteCorreo";
+import EnviosAnteriores, { NotaCopiasAnteriores } from "@/components/correo/EnviosAnteriores";
 import { IconoTile } from "@/components/contactos/Visual";
 import { BOTON_SEC, CAMPO, Campo } from "@/components/fin/ui";
 import { BOTON as BOTON_PRIMARIO } from "@/components/fin/estilos";
@@ -57,6 +58,8 @@ function Contenido({ fuente, alCerrar }: { fuente: FuenteEnvio; alCerrar: () => 
         const p = r.envio as PreparacionEnvioDte;
         setPrep(p);
         setPara(p.para);
+        // Si a este cliente ya se le envió algo, van las mismas copias que la última vez.
+        setCopias(p.historial.copias.join(", "));
         setAsunto(p.asunto);
         setMensaje(p.mensaje);
         setPdf(p.tienePdf);
@@ -122,8 +125,10 @@ function Contenido({ fuente, alCerrar }: { fuente: FuenteEnvio; alCerrar: () => 
               <IconUserPlus size={13} className="shrink-0" /> Enviarme una copia ({prep.correoPropio})
             </button>
           )}
+          <NotaCopiasAnteriores cuantas={prep.historial.copias.filter((c) => copias.toLowerCase().includes(c)).length} />
         </Campo>
       </div>
+      <EnviosAnteriores anteriores={prep.historial.anteriores} />
       <Campo etiqueta="Asunto *"><input value={asunto} onChange={(e) => setAsunto(e.target.value)} className={CAMPO} maxLength={200} /></Campo>
       <Campo etiqueta="Mensaje *"><textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={8} className={`${CAMPO} leading-relaxed`} /></Campo>
 

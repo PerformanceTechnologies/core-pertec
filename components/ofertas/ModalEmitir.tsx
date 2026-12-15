@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RuedaCarga from "@/components/RuedaCarga";
 import RemitenteCorreo from "@/components/correo/RemitenteCorreo";
@@ -60,16 +60,6 @@ Saludos cordiales.`,
   const [resultado, setResultado] = useState<RegistroEmision | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const alPresionarTecla = (e: KeyboardEvent) => {
-      // Con el trabajo en curso no se cierra: cancelar a mitad de camino dejaría la
-      // pantalla sin saber si el correo salió.
-      if (e.key === "Escape" && !emitiendo) onCerrar();
-    };
-    window.addEventListener("keydown", alPresionarTecla);
-    return () => window.removeEventListener("keydown", alPresionarTecla);
-  }, [onCerrar, emitiendo]);
-
   const emitir = async () => {
     setEmitiendo(true);
     setError(null);
@@ -93,14 +83,10 @@ Saludos cordiales.`,
   const cuantos = destinatarios.split(/[,;\s]+/).filter(Boolean).length;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/40 p-4 sm:items-center"
-      onClick={() => !emitiendo && onCerrar()}
-    >
-      <div
-        className="w-full max-w-lg rounded-xl border border-borde bg-white p-5 shadow-xl max-lg:p-4"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // Se cierra solo con la X (ni clic fuera ni Esc). Con el trabajo en curso la X se apaga:
+    // cancelar a mitad de camino dejaría la pantalla sin saber si el correo salió.
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/40 p-4 sm:items-center">
+      <div className="w-full max-w-lg rounded-xl border border-borde bg-white p-5 shadow-xl max-lg:p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-condensed text-lg font-bold uppercase text-tinta">

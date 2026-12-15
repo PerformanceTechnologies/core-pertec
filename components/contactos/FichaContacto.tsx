@@ -29,7 +29,10 @@ export default function FichaContacto({
   empresa = null,
   vinculados = [],
   pago = null,
+  correos = null,
 }: {
+  /** Los correos que se le han enviado desde el Core (facturas, cotizaciones, OC). */
+  correos?: React.ReactNode;
   /** Cómo paga este cliente (solo si quien mira tiene Gestión financiera). Ver components/fin/PagoCliente.tsx. */
   pago?: React.ReactNode;
   contacto: ContactoConPersonas;
@@ -112,6 +115,7 @@ export default function FichaContacto({
       {pago}
 
       <div className="space-y-2.5">
+        {correos}
         <PlegableMovil titulo="Personas de contacto" resumen={c.personas.length || "Nadie"}>
           {c.personas.length > 0 && (
             <ul className="-mt-1 divide-y divide-borde">
@@ -307,6 +311,8 @@ export default function FichaContacto({
           </section>
 
           {pago}
+
+          {correos}
 
           {c.notas && (
             <section className={`${HOJA} p-5`}>

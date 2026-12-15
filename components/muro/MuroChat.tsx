@@ -337,7 +337,7 @@ export default function MuroChat({
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-naranjo text-white"><IconPencil size={19} /></span>
             </button>
           </div>
-          <HojaInferior abierta={escribiendo} alCerrar={() => setEscribiendo(false)} etiqueta="Nueva publicación" titulo="Nueva publicación">
+          <HojaInferior soloConX abierta={escribiendo} alCerrar={() => setEscribiendo(false)} etiqueta="Nueva publicación" titulo="Nueva publicación">
             <div className="pb-3">
               {escribiendo && (
                 <Compositor

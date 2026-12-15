@@ -4,7 +4,7 @@ import { cargarVista, contextoFin, productosInventario } from "@/lib/fin/datos";
 import { clientesParaDte, configuracionDte, cotizacionesDe, cotizacionesParaLineas, emisionDeDocumento, guiasDeHitos, obtenerEmision } from "@/lib/fin/dte/servicio";
 import { documentoVacio, esTipoEmitible, NOMBRE_DTE, referenciasDeHitos, vencimientoDesde, type DocumentoDte, type LineaDte, type TipoEmitible } from "@/lib/fin/dte/modelo";
 import { lineasDeHito } from "@/lib/fin/dte/lineas-hito";
-import { guardarBorradorDteAction, emitirDteAction } from "@/app/(protegido)/gestion-financiera/acciones-dte";
+import { autoguardarDteAction, guardarBorradorDteAction, emitirDteAction } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import EditorDte from "@/components/fin/dte/EditorDte";
 import { avisoBloqueo } from "@/components/fin/dte/aviso";
 
@@ -133,8 +133,10 @@ export default async function NuevoDtePage({ searchParams }: { searchParams: Pro
         activo={cfg.configurado && cfg.emisionHabilitada && cfg.activo}
         tipoFijo={tipoFijo}
         contexto={contexto}
-        guardar={guardarBorradorDteAction.bind(null, null, origenJson)}
-        emitir={emitirDteAction.bind(null, null, origenJson)}
+        origenJson={origenJson}
+        guardar={guardarBorradorDteAction}
+        emitir={emitirDteAction}
+        autoguardar={autoguardarDteAction}
         bloqueado={avisoBloqueo(cfg)}
       />
     </div>

@@ -11,6 +11,7 @@ import { NOMBRE_DTE } from "./modelo";
 import { filaDelArchivo } from "./archivo";
 import { archivoEmitido, obtenerEmision } from "./servicio";
 import { enviarConAdjuntos, type AdjuntoCorreo } from "./correo-dte";
+import { historialParaEnviar, registrarCorreo, type HistorialEnvio } from "../../correos-historial";
 
 // -----------------------------------------------------------------------------
 //  «Enviar» un documento emitido al cliente: PDF y XML (los que se elijan), otros archivos y copia a quien se quiera.
@@ -35,6 +36,8 @@ export interface PreparacionEnvioDte {
   nombreXml: string;
   prueba: boolean;
   yaEnviadoA: string | null;
+  /** Las copias de los envíos anteriores a este cliente (se proponen en «Con copia a») y esos envíos. */
+  historial: HistorialEnvio;
 }
 
 interface Resuelto {
@@ -84,19 +87,23 @@ async function resolver(ctx: ContextoFin, f: FuenteDte): Promise<Resuelto> {
   };
 }
 
-/** El correo de facturación (DTE) del contacto; si no tiene, su correo general; si no, el que traía la factura. */
-async function correoDelCliente(r: Resuelto): Promise<string> {
-  let c: { correo_dte: string | null; correo: string | null } | null = null;
-  if (r.contraparteId) c = (await supabaseAdmin.from("finanzas_contactos").select("correo_dte, correo").eq("id", r.contraparteId).maybeSingle()).data;
-  else if (r.receptorRut) c = (await supabaseAdmin.from("finanzas_contactos").select("correo_dte, correo").eq("rut", normalizarRut(r.receptorRut)).limit(1).maybeSingle()).data;
-  return c?.correo_dte || c?.correo || r.correoDoc || "";
+/**
+ * El cliente en Contactos (por su id o, en un documento del archivo, por el RUT) y su correo: el de facturación (DTE);
+ * si no tiene, su correo general; si no, el que traía la factura.
+ */
+async function clienteDe(r: Resuelto): Promise<{ id: string | null; correo: string }> {
+  let c: { id: string; correo_dte: string | null; correo: string | null } | null = null;
+  if (r.contraparteId) c = (await supabaseAdmin.from("finanzas_contactos").select("id, correo_dte, correo").eq("id", r.contraparteId).maybeSingle()).data;
+  else if (r.receptorRut) c = (await supabaseAdmin.from("finanzas_contactos").select("id, correo_dte, correo").eq("rut", normalizarRut(r.receptorRut)).limit(1).maybeSingle()).data;
+  return { id: c?.id ?? r.contraparteId, correo: c?.correo_dte || c?.correo || r.correoDoc || "" };
 }
 
 const nombreDoc = (r: Resuelto) => NOMBRE_DTE[r.tipoDte as keyof typeof NOMBRE_DTE] ?? `Documento ${r.tipoDte}`;
 
 export async function prepararEnvio(ctx: ContextoFin, f: FuenteDte): Promise<PreparacionEnvioDte> {
   const r = await resolver(ctx, f);
-  const [para, historial] = await Promise.all([correoDelCliente(r), historialDe(ctx.empresa.id, r.registro.id)]);
+  const [cliente, historial] = await Promise.all([clienteDe(r), historialDe(ctx.empresa.id, r.registro.id)]);
+  const para = cliente.correo;
   const previo = historial.find((h) => h.accion === "enviado_correo");
   const doc = nombreDoc(r);
   const detalle = [r.fecha ? `emitida el ${fechaCl(r.fecha)}` : null, r.total !== null ? `por un total de ${clp(r.total)}` : null].filter(Boolean).join(", ");
@@ -107,6 +114,7 @@ export async function prepararEnvio(ctx: ContextoFin, f: FuenteDte): Promise<Pre
     tienePdf: r.hayArchivo.pdf, tieneXml: r.hayArchivo.xml,
     nombrePdf: `DTE${r.tipoDte}-${r.folio}.pdf`, nombreXml: `DTE${r.tipoDte}-${r.folio}.xml`, prueba: r.prueba,
     yaEnviadoA: previo ? previo.detalle?.replace(/^Enviado a /, "") ?? "el cliente" : null,
+    historial: await historialParaEnviar(ctx.empresa.id, cliente.id, para),
   };
 }
 
@@ -154,5 +162,11 @@ export async function enviarDocumento(ctx: ContextoFin, f: FuenteDte, d: DatosEn
   } catch {
     problemas.push("El correo salió, pero no quedó anotado en el historial.");
   }
+  // El historial del cliente: la próxima vez se proponen estas mismas copias.
+  const cliente = await clienteDe(r).catch(() => ({ id: r.contraparteId }));
+  await registrarCorreo({
+    empresaId: ctx.empresa.id, contactoId: cliente.id, tipo: "factura", registroId: r.registro.id, referencia: `${nombreDoc(r)} N° ${r.folio}`,
+    para: destinatarios, copias, asunto, enviadoPor: ctx.usuario.correo,
+  });
   return { enviadoA: destinatarios, problemas };
 }

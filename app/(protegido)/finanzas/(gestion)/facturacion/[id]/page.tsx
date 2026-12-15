@@ -10,7 +10,7 @@ import MenuOpciones from "@/components/MenuOpciones";
 import { DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 import { Palabra, palabraEmision } from "@/components/fin/dte/movil";
 import {
-  consultarEstadoDteAction, descartarBorradorAction, ligarGuiaAction, emitirDteAction, guardarBorradorDteAction, resolverEnvioAction, verificarEnvioAction,
+  autoguardarDteAction, consultarEstadoDteAction, descartarBorradorAction, ligarGuiaAction, emitirDteAction, guardarBorradorDteAction, resolverEnvioAction, verificarEnvioAction,
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import EditorDte from "@/components/fin/dte/EditorDte";
 import BotonEnviarDte from "@/components/fin/dte/EnviarDocumento";
@@ -79,8 +79,11 @@ export default async function EmisionPage({ params, searchParams }: { params: Pr
           activo={cfg.configurado && cfg.emisionHabilitada && cfg.activo}
           tipoFijo={Boolean(em.hitoIds.length || em.documentoReferenciadoId)}
           contexto={hitos.length ? `Hitos ${hitos.map((h) => h.codigo).join(", ")}` : ref ? `Corrige la factura N° ${ref.folio}` : null}
-          guardar={guardarBorradorDteAction.bind(null, em.id, origenJson)}
-          emitir={emitirDteAction.bind(null, em.id, origenJson)}
+          idInicial={em.id}
+          origenJson={origenJson}
+          guardar={guardarBorradorDteAction}
+          emitir={emitirDteAction}
+          autoguardar={autoguardarDteAction}
           bloqueado={avisoBloqueo(cfg) ?? (em.ambiente !== cfg.ambiente ? "Este borrador es de otro ambiente: cópialo como uno nuevo." : null)}
         />
       </div>

@@ -62,13 +62,11 @@ export default function MisGastos({
   const cerrarPopup = () => { setAbierto(false); setIdsEdicion([]); panel.current?.reiniciar(); };
   useEffect(() => {
     if (!abierto) return;
+    // Se cierra solo con «Cerrar» (ni Esc ni clic fuera): un gasto a medias no se bota por un toque.
     const previo = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && cerrarPopup();
-    document.addEventListener("keydown", alTeclear);
     return () => {
       document.body.style.overflow = previo;
-      document.removeEventListener("keydown", alTeclear);
     };
   }, [abierto]);
   // Para quitar un borrador desde el listado: lo hace el panel (que guarda solo).
@@ -302,7 +300,6 @@ export default function MisGastos({
       {montado && createPortal(
         <div
           className={abierto ? "fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-tinta/50 p-3 sm:p-6 max-lg:!p-0 lg:z-50" : "hidden"}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) cerrarPopup(); }}
         >
           <div role="dialog" aria-label="Agregar gasto" className="w-full max-w-4xl rounded-2xl border border-borde bg-crema p-4 shadow-2xl sm:p-5 max-lg:min-h-full max-lg:rounded-none max-lg:border-0 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
             <div className="mb-3 flex items-start justify-between gap-3">

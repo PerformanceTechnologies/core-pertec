@@ -6,11 +6,14 @@ import { puedeVerApp } from "@/lib/autorizacion";
 import { exigirAccesoContactos, listarContactos, obtenerContacto } from "@/lib/contactos";
 import { SLUG_APP_FIN } from "@/lib/fin/datos";
 import { pagoDeCliente, type PagoDeEmpresa } from "@/lib/fin/comportamiento-pago-datos";
+import { correosDeContacto } from "@/lib/correos-historial";
+import { listarEmpresas } from "@/lib/empresas";
+import CorreosDelContacto from "@/components/correo/CorreosDelContacto";
 
 export default async function FichaContactoPage({ params }: { params: Promise<{ id: string }> }) {
   const usuario = await exigirAccesoContactos();
   const { id } = await params;
-  const [contacto, todos, verPagos] = await Promise.all([obtenerContacto(id), listarContactos(), puedeVerApp(usuario, SLUG_APP_FIN)]);
+  const [contacto, todos, verPagos, correos, listaEmpresas] = await Promise.all([obtenerContacto(id), listarContactos(), puedeVerApp(usuario, SLUG_APP_FIN), correosDeContacto(id, { limite: 20 }), listarEmpresas()]);
   if (!contacto) notFound();
   const mandantes = todos.filter((c) => c.activo).filter((c) => c.esMandante).map((c) => ({ id: c.id, razonSocial: c.razonSocial, rut: c.rut, esMandante: true, sigla: c.sigla }));
   const empresas = todos.filter((c) => c.tipoPersona === "empresa" && c.activo).map((c) => ({ id: c.id, razonSocial: c.razonSocial, rut: c.rut, esMandante: c.esMandante, sigla: c.sigla }));
@@ -39,6 +42,7 @@ export default async function FichaContactoPage({ params }: { params: Promise<{ 
           </div>
         ) : null
       }
+      correos={<CorreosDelContacto correos={correos} empresas={new Map(listaEmpresas.map((e) => [e.id, e.nombre]))} />}
     />
   );
 }

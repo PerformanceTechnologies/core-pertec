@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconAlertTriangle, IconExternalLink, IconLoader2, IconMail, IconPaperclip, IconSend } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import RemitenteCorreo from "@/components/correo/RemitenteCorreo";
+import EnviosAnteriores, { NotaCopiasAnteriores } from "@/components/correo/EnviosAnteriores";
 import { IconoTile } from "@/components/contactos/Visual";
 import { prepararEnvioCotizacionAction, type PreparacionEnvio } from "@/app/(protegido)/leads/acciones";
 import { BOTON, CAMPO, Campo } from "@/components/fin/ui";
@@ -44,6 +45,8 @@ function ContenidoEnvio({ id, alCerrar, alEnviar }: { id: string; alCerrar: () =
       if (!r.ok) return setErrorCarga(r.error);
       setPrep(r.envio);
       setPara(r.envio.para);
+      // Si a este cliente ya se le envió algo, van las mismas copias que la última vez.
+      setCopias(r.envio.historial.copias.join(", "));
       setAsunto(r.envio.asunto);
       setMensaje(r.envio.mensaje);
     });
@@ -88,8 +91,12 @@ function ContenidoEnvio({ id, alCerrar, alEnviar }: { id: string; alCerrar: () =
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta="Para *" ayuda="Varios correos, separados por coma"><input value={para} onChange={(e) => setPara(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="cliente@empresa.cl" /></Campo>
-            <Campo etiqueta="Con copia"><input value={copias} onChange={(e) => setCopias(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="opcional" /></Campo>
+            <Campo etiqueta="Con copia">
+              <input value={copias} onChange={(e) => setCopias(e.target.value)} className={CAMPO} type="text" inputMode="email" autoComplete="off" placeholder="opcional" />
+              <NotaCopiasAnteriores cuantas={prep.historial.copias.filter((c) => copias.toLowerCase().includes(c)).length} />
+            </Campo>
           </div>
+          <EnviosAnteriores anteriores={prep.historial.anteriores} />
           <Campo etiqueta="Asunto *"><input value={asunto} onChange={(e) => setAsunto(e.target.value)} className={CAMPO} maxLength={200} /></Campo>
           <Campo etiqueta="Mensaje *"><textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={12} className={`${CAMPO} leading-relaxed max-lg:min-h-48`} /></Campo>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borde bg-tinta/[0.02] px-3 py-2.5 text-xs text-gris">

@@ -77,18 +77,7 @@ function diasDesde(iso: string): number {
 export default function DetalleCotizaciones({ cotizaciones }: { cotizaciones: CotizacionResumen[] }) {
   const [abierto, setAbierto] = useState(false);
 
-  // Escape cierra: es lo que espera cualquiera con un modal abierto, y con el
-  // foco en el fondo no hay ningún botón que apretar con el teclado.
-  useEffect(() => {
-    if (!abierto) return;
-    const alTeclado = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAbierto(false);
-    };
-    window.addEventListener("keydown", alTeclado);
-    return () => window.removeEventListener("keydown", alTeclado);
-  }, [abierto]);
-
-  // El fondo no scrollea detrás del modal.
+  // El fondo no scrollea detrás del modal. Se cierra solo con la X (ni Esc ni clic fuera).
   useEffect(() => {
     if (!abierto) return;
     const previo = document.body.style.overflow;
@@ -164,14 +153,9 @@ export default function DetalleCotizaciones({ cotizaciones }: { cotizaciones: Co
           role="dialog"
           aria-modal="true"
           aria-label="Detalle del portafolio de cotizaciones"
-          onClick={() => setAbierto(false)}
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/70 p-4 backdrop-blur-sm max-sm:p-2 sm:p-8"
         >
-          <div
-            // El clic dentro no cierra; solo el del fondo.
-            onClick={(e) => e.stopPropagation()}
-            className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-borde bg-superficie shadow-2xl"
-          >
+          <div className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-borde bg-superficie shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-borde px-5 py-4">
               <div>
                 <span className="etiqueta-seccion">Cotizador</span>

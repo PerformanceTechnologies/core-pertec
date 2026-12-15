@@ -506,14 +506,8 @@ export default function PanelFacturasIh({
       </div>
 
       {resumenAbierto && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4"
-          onClick={() => setResumenAbierto(null)}
-        >
-          <div
-            className="w-full max-w-sm rounded-xl border border-borde bg-white p-4 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4">
+          <div className="w-full max-w-sm rounded-xl border border-borde bg-white p-4 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <div className="inline-flex items-center gap-1 text-[11px] uppercase text-tinta/50">
                 {resumenAbierto === "tipo" && (
@@ -537,7 +531,12 @@ export default function PanelFacturasIh({
                 )}
                 {resumenAbierto === "empresa" && <>Documentos por empresa · {direccion === "venta" ? "Venta" : "Compra"}</>}
               </div>
-              <button onClick={() => setResumenAbierto(null)} className="text-tinta/40 hover:text-tinta">
+              <button
+                type="button"
+                onClick={() => setResumenAbierto(null)}
+                aria-label="Cerrar"
+                className="-m-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-tinta/40 hover:text-tinta"
+              >
                 <IconX size={16} stroke={2} />
               </button>
             </div>
