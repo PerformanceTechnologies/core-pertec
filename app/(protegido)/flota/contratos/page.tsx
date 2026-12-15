@@ -5,8 +5,10 @@ import FormularioContrato from "@/components/flota/FormularioContrato";
 import { AccionesContrato } from "@/components/flota/AccionesFila";
 import { ChipVencimiento, Patente } from "@/components/flota/Visual";
 import { listarContratos, listarVehiculos } from "@/lib/flota";
-import { ETIQUETA_FRECUENCIA, ETIQUETA_TIPO_CONTRATO, formatearMonto, nombreVehiculo } from "@/lib/flota-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { ETIQUETA_FRECUENCIA, ETIQUETA_TIPO_CONTRATO, diasHasta, estadoVencimiento, formatearMonto, nombreVehiculo } from "@/lib/flota-modelo";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { AccionesContratoMovil } from "@/components/flota/AccionesMovil";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, FilaPendiente, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +25,59 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
     .filter((c) => !c.cerrado)
     .reduce((s, c) => s + (c.frecuencia === "mensual" ? c.costoRecurrente : c.frecuencia === "anual" ? c.costoRecurrente / 12 : 0), 0);
 
+  const activos = todos.filter((c) => !c.cerrado);
+  const porVencer = activos.filter((c) => ["vencido", "por_vencer"].includes(estadoVencimiento(c.fin)));
+  const fechaCorta = (f: string) => new Date(f + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "2-digit" });
+  const palabraVence = (fin: string | null) => {
+    const e = estadoVencimiento(fin);
+    const d = diasHasta(fin);
+    if (e === "vencido") return <span className="text-rose-700">Vencido</span>;
+    if (e === "por_vencer") return <span className="text-amber-700">{d === 0 ? "Vence hoy" : `En ${d} d`}</span>;
+    if (e === "sin_fecha") return <span className="text-gris">Abierto</span>;
+    return <span className="text-emerald-700">Vigente</span>;
+  };
+
   return (
-    <div className="space-y-4">
+    <>
+    {/* ── Celular ── */}
+    <div className="space-y-5 lg:hidden">
+      {porVencer.length > 0 && (
+        <FilaPendiente
+          cantidad={porVencer.length}
+          texto={porVencer.length === 1 ? "1 contrato vencido o por vencer" : `${porVencer.length} contratos vencidos o por vencer`}
+          href={cerrados ? "/flota/contratos#contratos-movil" : "#contratos-movil"}
+          tono="alerta"
+        />
+      )}
+      <CifraMovil etiqueta="Compromiso mensual" valor={formatearMonto(mensual)} detalle={`${activos.length} contrato${activos.length === 1 ? "" : "s"} activo${activos.length === 1 ? "" : "s"}`} />
+      {enServicio.length > 0 && <FormularioContrato vehiculos={enServicio} claseBoton={BOTON_MOVIL} texto="Nuevo contrato" />}
+      <div id="contratos-movil" className="scroll-mt-20 space-y-2.5">
+        <ChipsMovil
+          opciones={[
+            { href: "/flota/contratos", texto: "Activos", activo: !cerrados },
+            { href: "/flota/contratos?ver=cerrados", texto: "Cerrados", activo: cerrados },
+          ]}
+        />
+        <ListaMovil vacio={cerrados ? "No hay contratos cerrados." : "Sin contratos activos."}>
+          {contratos.map((c) => {
+            const v = vehiculo.get(c.vehiculoId);
+            return (
+              <TarjetaMovil
+                key={c.id}
+                href={`/flota/vehiculos/${c.vehiculoId}`}
+                titulo={`${ETIQUETA_TIPO_CONTRATO[c.tipo]}${c.proveedor ? ` · ${c.proveedor}` : ""}`}
+                derecha={formatearMonto(c.costoRecurrente)}
+                estado={c.cerrado ? <span className="text-gris">Cerrado</span> : palabraVence(c.fin)}
+                meta={[v?.patente, c.fin ? `hasta ${fechaCorta(c.fin)}` : null].filter(Boolean).join(" · ")}
+                pie={<AccionesContratoMovil id={c.id} vehiculoId={c.vehiculoId} cerrado={c.cerrado} />}
+              />
+            );
+          })}
+        </ListaMovil>
+      </div>
+    </div>
+
+    <div className="space-y-4 max-lg:hidden">
       <IntroSeccion
         Icono={IconFileText}
         tono="bg-indigo-500/10 text-indigo-600"
@@ -53,27 +106,6 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>{cerrados ? "No hay contratos cerrados." : "Sin contratos activos."}</div>
       ) : (
         <>
-        {/* Celular: una tarjeta por contrato; cerrar/reabrir a la derecha. */}
-        <ul className={LISTA_MOVIL}>
-          {contratos.map((c) => {
-            const v = vehiculo.get(c.vehiculoId);
-            return (
-              <li key={c.id} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{ETIQUETA_TIPO_CONTRATO[c.tipo]}{c.proveedor ? ` · ${c.proveedor}` : ""}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(c.costoRecurrente)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">
-                  {v ? `${v.patente} · ` : ""}{ETIQUETA_FRECUENCIA[c.frecuencia].toLowerCase()} · {fechaCl(c.inicio)} → {c.fin ? fechaCl(c.fin) : "indefinido"}
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="min-w-0 flex-1">{c.cerrado ? <span className="text-xs text-gris">Cerrado</span> : <ChipVencimiento fecha={c.fin} corto />}</span>
-                  <AccionesContrato id={c.id} vehiculoId={c.vehiculoId} cerrado={c.cerrado} />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -120,5 +152,6 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
         </>
       )}
     </div>
+    </>
   );
 }

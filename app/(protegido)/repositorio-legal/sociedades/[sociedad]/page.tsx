@@ -7,6 +7,7 @@ import { HOJA, IconoEnTile } from "@/components/repositorio-legal/Resumen";
 import TablaDocumentos from "@/components/repositorio-legal/TablaDocumentos";
 import { claseClave, ETIQUETA_CLAVE } from "@/components/repositorio-legal/Visual";
 import { IconBuildingBank } from "@tabler/icons-react";
+import { CifraMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 import { datosDePagina } from "@/lib/repositorio-legal/pagina";
 import { antiguedad, documentosClave, formatearFecha, resumirSociedad, RUTA_REPOSITORIO_LEGAL } from "@/lib/repositorio-legal/modelo";
 
@@ -22,9 +23,43 @@ export default async function FichaDeSociedad({ params }: { params: Promise<{ so
   const ok = clave.filter((c) => c.estado === "ok").length;
   const filtro = (estado: string) => `${RUTA_REPOSITORIO_LEGAL}/documentos?estado=${estado}&sociedad=${s.slug}`;
 
+  const colorClave = { ok: "text-ok", por_vencer: "text-aviso", vencido: "text-alerta", falta: "text-gris" } as const;
+  const filaClave = (c: (typeof clave)[number]) => (
+    <TarjetaMovil
+      key={c.tipo.id}
+      titulo={c.tipo.nombre}
+      estado={<span className={colorClave[c.estado]}>{ETIQUETA_CLAVE[c.estado]}</span>}
+      meta={c.documento ? `emitido ${formatearFecha(c.documento.emision)}${c.documento.vence ? ` · vence ${formatearFecha(c.documento.vence)}` : ""}` : "No hay uno de este tipo"}
+    />
+  );
+  const pendientesClave = clave.filter((c) => c.estado !== "ok");
+
   return (
-    <div className="space-y-7">
-      <section className={`${HOJA} p-5 max-lg:p-4`}>
+    <div className="space-y-7 max-lg:space-y-6">
+      {/* Celular: nombre, cómo está (una cifra) y lo que falta de los documentos clave. */}
+      <div className="space-y-5 lg:hidden">
+        <h2 className="text-xl font-semibold leading-tight text-tinta [overflow-wrap:anywhere]">{s.nombre}</h2>
+        <CifraMovil
+          etiqueta="Documentos clave al día"
+          valor={`${ok}/${clave.length}`}
+          tono={ok === clave.length ? "text-ok" : ""}
+          secundarias={[
+            { etiqueta: "Vencidos", valor: r.vencidos, tono: r.vencidos ? "text-alerta" : "" },
+            { etiqueta: "Por vencer", valor: r.porVencer, tono: r.porVencer ? "text-aviso" : "" },
+          ]}
+        />
+        {pendientesClave.length > 0 && (
+          <section className="space-y-2.5">
+            <h3 className="text-[15px] font-semibold text-tinta">Lo que falta</h3>
+            <ListaMovil>{pendientesClave.map(filaClave)}</ListaMovil>
+          </section>
+        )}
+        <PlegableMovil titulo="Todos los documentos clave" resumen={`${clave.length}`}>
+          <ListaMovil tambienEscritorio>{clave.map(filaClave)}</ListaMovil>
+        </PlegableMovil>
+      </div>
+
+      <section className={`${HOJA} p-5 max-lg:hidden`}>
         <Link href={RUTA_REPOSITORIO_LEGAL} className="inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11">
           <IconArrowLeft size={13} /> Resumen
         </Link>
@@ -37,7 +72,7 @@ export default async function FichaDeSociedad({ params }: { params: Promise<{ so
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 max-lg:hidden">
         <Kpi etiqueta="Documentos clave" valor={`${ok}/${clave.length}`} detalle="al día" tono={ok === clave.length ? "text-ok" : "text-tinta"} />
         <Kpi etiqueta="Vencidos" valor={String(r.vencidos)} tono={r.vencidos ? "text-alerta" : "text-tinta"} href={filtro("vencido")} detalle="ver cuáles" />
         <Kpi etiqueta="Por vencer" valor={String(r.porVencer)} tono={r.porVencer ? "text-aviso" : "text-tinta"} href={filtro("por_vencer")} detalle="en 30 días" />
@@ -45,6 +80,7 @@ export default async function FichaDeSociedad({ params }: { params: Promise<{ so
         <Kpi etiqueta="Última emisión" valor={r.ultimaEmision ? formatearFecha(r.ultimaEmision) : "—"} detalle={r.ultimaEmision ? antiguedad(r.ultimaEmision) : undefined} />
       </div>
 
+      <div className="max-lg:hidden">
       <Seccion titulo="Documentos clave" icono={<IconChecklist size={15} />}>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {clave.map((c) => (
@@ -60,6 +96,7 @@ export default async function FichaDeSociedad({ params }: { params: Promise<{ so
           ))}
         </div>
       </Seccion>
+      </div>
 
       <Seccion titulo={`Documentos · ${r.documentos}`} icono={<IconFiles size={15} />}>
         <TablaDocumentos documentos={repo.documentos.filter((d) => d.sociedad === s.slug && d.area !== "revisar")} sociedades={repo.sociedades} carpetas={repo.carpetas} permisos={{ subir: permisos.subir, editar: permisos.editar }} sociedadFija={s.slug} />

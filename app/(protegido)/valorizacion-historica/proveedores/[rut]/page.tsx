@@ -4,7 +4,9 @@ import { IconArrowLeft, IconBuildingStore, IconCalendarStats, IconCategory, Icon
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, anioDe, armarCatalogo, fechaCorta, monto, montoCorto, pct } from "@/lib/valorizacion-historica-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { FilasMovil, Palabra } from "@/components/valorizacion-historica/Movil";
 import { Barra, COLORES, ChipCategoria, ChipTipoDoc, Cifra, EnlacePdf, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +35,80 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
   const colorCat = new Map(vista.resumen.porCategoria.map((c, i) => [c.nombre, COLORES[i % COLORES.length]]));
 
   return (
-    <div className="space-y-6">
+    <>
+    {/* ── Celular: quién es, cuánto se le compró; lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <div>
+        <h2 className="text-lg font-bold leading-snug text-tinta">{p.razonSocial}</h2>
+        <p className="mt-0.5 truncate text-xs tabular-nums text-gris">RUT {p.rut}{p.comuna && ` · ${p.comuna}`}</p>
+      </div>
+      <CifraMovil
+        etiqueta="Comprado"
+        valor={monto(p.monto)}
+        tono="text-naranjo"
+        detalle={`#${ranking} · ${pct(p.participacion)} del total`}
+        secundarias={[
+          { etiqueta: "Documentos", valor: String(p.documentos) },
+          { etiqueta: "Última compra", valor: fechaCorta(p.ultimaCompra) },
+        ]}
+      />
+      <Link href={`${RUTA_VH}/buscador?proveedor=${encodeURIComponent(p.rut)}&ver=items`} className={BOTON_MOVIL}>
+        <IconPackages size={18} /> Ver lo que se le compró
+      </Link>
+      <DatosMovil
+        filas={[
+          ["Categoría", p.categoriaPrincipal],
+          ["Ítems distintos", String(p.items)],
+          ["Primera compra", fechaCorta(p.primeraCompra)],
+          ["Recibe en PERTEC", p.contactoPertec],
+          ["Correo", p.email ? <a key="mail" href={`mailto:${p.email}`} className="break-all text-naranjo">{p.email}</a> : null],
+        ]}
+      />
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Por año" resumen={String(porAnio.size)}>
+          <FilasMovil filas={[...porAnio.entries()].sort((a, b) => b[0] - a[0]).map(([a, m]) => ({ clave: String(a), texto: a, valor: montoCorto(m) }))} />
+        </PlegableMovil>
+        <PlegableMovil titulo="Qué se le compra" resumen={String(categorias.length)}>
+          <FilasMovil
+            filas={categorias.map(([c, m]) => ({
+              clave: c,
+              texto: c,
+              meta: pct(p.monto ? m / p.monto : 0),
+              valor: montoCorto(m),
+              color: colorCat.get(c) ?? "#94a3b8",
+              href: `${RUTA_VH}/buscador?proveedor=${encodeURIComponent(p.rut)}&categoria=${encodeURIComponent(c)}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Ítems principales" resumen={String(Math.min(items.length, 12))}>
+          <FilasMovil
+            filas={items.slice(0, 12).map((i) => ({
+              clave: i.clave,
+              texto: i.clave,
+              meta: `último ${i.ultimoCosto === null ? "—" : monto(i.ultimoCosto)}`,
+              valor: montoCorto(i.monto),
+              href: `${RUTA_VH}/item?c=${encodeURIComponent(i.clave)}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Documentos" resumen={String(documentos.length)}>
+          <ListaMovil>
+            {documentos.map((d) => (
+              <TarjetaMovil
+                key={d.n}
+                href={`${RUTA_VH}/documentos/${d.n}`}
+                titulo={`N° ${d.folio}`}
+                derecha={monto(d.montoAlcance)}
+                estado={/cr[eé]dito/i.test(d.tipo) ? <Palabra texto="NC" tono="alerta" /> : undefined}
+                meta={fechaCorta(d.fecha)}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <Link href={`${RUTA_VH}/proveedores`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Proveedores
       </Link>
@@ -99,22 +174,6 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
         icono={<IconPackages size={15} />}
         accion={<Link href={`${RUTA_VH}/buscador?proveedor=${encodeURIComponent(p.rut)}&ver=items`} className="text-xs font-semibold text-naranjo hover:underline">Ver los {items.length}</Link>}
       >
-        {/* Celular: una tarjeta por ítem que lleva a su ficha. */}
-        <ul className={LISTA_MOVIL}>
-          {items.slice(0, 12).map((i) => (
-            <li key={i.clave}>
-              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(i.clave)}`} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta">{i.clave}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{monto(i.monto)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">
-                  {i.compras} {i.compras === 1 ? "compra" : "compras"} · último {i.ultimoCosto === null ? "—" : monto(i.ultimoCosto)}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-sm">
@@ -144,20 +203,6 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
       </Seccion>
 
       <Seccion titulo={`Documentos (${documentos.length})`} icono={<IconFileInvoice size={15} />}>
-        {/* Celular: una tarjeta por documento que lleva a su ficha (ahí está el PDF). */}
-        <ul className={LISTA_MOVIL}>
-          {documentos.map((d) => (
-            <li key={d.n}>
-              <Link href={`${RUTA_VH}/documentos/${d.n}`} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="inline-flex min-w-0 items-center gap-1.5 font-semibold tabular-nums text-tinta"><ChipTipoDoc tipo={d.tipo} /> N° {d.folio}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{monto(d.montoAlcance)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">{fechaCorta(d.fecha)} · en alcance de {monto(d.total)}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
         <ul className={`${TABLA_ESCRITORIO} ${TARJETA} divide-y divide-borde`}>
           {documentos.map((d) => (
             <li key={d.n} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -176,5 +221,6 @@ export default async function ProveedorPage({ params }: { params: Promise<{ rut:
         </ul>
       </Seccion>
     </div>
+    </>
   );
 }

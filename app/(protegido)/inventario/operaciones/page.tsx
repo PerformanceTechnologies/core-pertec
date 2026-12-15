@@ -3,8 +3,11 @@ import { IconArrowsExchange, IconPlus } from "@tabler/icons-react";
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import { listarTransferencias } from "@/lib/inventario";
 import { ETIQUETA_CLASE, type ClaseOperacion } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import { ChipEstado, IconoClase } from "@/components/inventario/Visual";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_MOVIL, PalabraEstado } from "@/components/inventario/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +19,55 @@ const FILTROS: { clave: string; etiqueta: string }[] = [
   { clave: "ajuste", etiqueta: "Ajustes" },
 ];
 
-export default async function OperacionesPage({ searchParams }: { searchParams: Promise<{ clase?: string }> }) {
-  const { clase } = await searchParams;
+export default async function OperacionesPage({ searchParams }: { searchParams: Promise<{ clase?: string; ver?: string }> }) {
+  const { clase, ver } = await searchParams;
   const transferencias = await listarTransferencias(clase ? { clase: clase as ClaseOperacion } : {});
+  // Celular: «Por validar» es un chip más (solo filtra la lista del celular).
+  const porValidar = transferencias.filter((t) => t.estado === "borrador" || t.estado === "listo");
+  const soloPendientes = ver === "pendientes";
+  const listaMovil = soloPendientes ? porValidar : transferencias;
+  const chips = [
+    { href: "/inventario/operaciones", texto: "Todas", activo: !clase && !soloPendientes },
+    { href: `/inventario/operaciones?ver=pendientes${clase ? `&clase=${clase}` : ""}`, texto: "Por validar", activo: soloPendientes, cantidad: porValidar.length },
+    { href: "/inventario/operaciones?clase=recepcion", texto: "Entradas", activo: clase === "recepcion" && !soloPendientes },
+    { href: "/inventario/operaciones?clase=entrega", texto: "Salidas", activo: clase === "entrega" && !soloPendientes },
+    { href: "/inventario/operaciones?clase=interna", texto: "Internas", activo: clase === "interna" && !soloPendientes },
+  ];
 
   return (
-    <div className="space-y-4">
+    <>
+    {/* ── Celular: una acción, chips y la lista ── */}
+    <div className="space-y-5 lg:hidden">
+      <div className="flex items-center gap-2">
+        <Link href={`/inventario/operaciones/nueva${clase ? `?clase=${clase}` : ""}`} className={`${BOTON_MOVIL} flex-1`}>
+          <IconPlus size={18} /> Nueva operación
+        </Link>
+        <MenuOpciones className="shrink-0">
+          <Link href="/inventario/operaciones/nueva?clase=recepcion" className={OPCION_MOVIL}>Recepción (entra)</Link>
+          <Link href="/inventario/operaciones/nueva?clase=entrega" className={OPCION_MOVIL}>Entrega (sale)</Link>
+          <Link href="/inventario/operaciones/nueva?clase=interna" className={OPCION_MOVIL}>Transferencia interna</Link>
+          <Link href="/inventario/ajustes" className={OPCION_MOVIL}>Ajuste de stock</Link>
+          <Link href="/inventario/operaciones?clase=ajuste" className={OPCION_MOVIL}>Ver solo ajustes</Link>
+        </MenuOpciones>
+      </div>
+      <div className="space-y-2.5">
+        <ChipsMovil opciones={chips} />
+        <ListaMovil vacio={soloPendientes ? "Nada por validar." : `No hay operaciones${clase ? " de este tipo" : ""} todavía.`}>
+          {listaMovil.map((t) => (
+            <TarjetaMovil
+              key={t.id}
+              href={`/inventario/operaciones/${t.id}`}
+              titulo={<span className="font-mono">{t.referencia}</span>}
+              derecha={<span className="text-xs font-semibold text-gris">{new Date(t.creadoEn).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</span>}
+              estado={<PalabraEstado estado={t.estado} />}
+              meta={`${ETIQUETA_CLASE[t.clase]}${t.contraparte ? ` · ${t.contraparte}` : ""}`}
+            />
+          ))}
+        </ListaMovil>
+      </div>
+    </div>
+
+    <div className="space-y-4 max-lg:hidden">
       <IntroSeccion compacto
         Icono={IconArrowsExchange}
         tono="bg-violet-500/10 text-violet-600"
@@ -57,25 +103,6 @@ export default async function OperacionesPage({ searchParams }: { searchParams: 
         </div>
       ) : (
         <>
-        {/* Celular: una tarjeta por operación; toca para abrirla. */}
-        <ul className={LISTA_MOVIL}>
-          {transferencias.map((t) => (
-            <li key={t.id}>
-              <Link href={`/inventario/operaciones/${t.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3`}>
-                <IconoClase clase={t.clase} chico />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 truncate font-mono font-bold text-tinta">{t.referencia}</span>
-                    <ChipEstado estado={t.estado} />
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-gris">
-                    {ETIQUETA_CLASE[t.clase]}{t.contraparte ? ` · ${t.contraparte}` : ""} · {new Date(t.creadoEn).toLocaleDateString("es-CL")}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -111,5 +138,6 @@ export default async function OperacionesPage({ searchParams }: { searchParams: 
         </>
       )}
     </div>
+    </>
   );
 }

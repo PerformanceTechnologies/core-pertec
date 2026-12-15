@@ -10,6 +10,7 @@ import { puedeEnCotizador, type RolCotizador } from "@/lib/permisos-cotizador";
 import { marcarEmitidaAction, crearNuevaVersionAction } from "@/app/(protegido)/cotizador/acciones";
 import { TARJETA } from "@/lib/estilos";
 import { useEditorObra } from "./useEditorObra";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, CifraMovil } from "@/components/movil/piezas";
 
 /**
  * Editor de una obra (SPOT por turnos).
@@ -86,14 +87,43 @@ export default function EditorObra({
 
   return (
     <div className="animar-entrada max-w-[1500px]">
+      {/* ── Celular: qué es, la cifra que importa y la acción; lo demás sigue abajo ── */}
+      <div className="space-y-4 lg:hidden">
+        <header>
+          <p className="text-xs font-semibold">
+            <span className={cotizacion.emitida ? "text-teal" : "text-gris"}>{cotizacion.emitida ? "Emitida" : "Borrador"}</span>
+            <span className="text-gris"> · Obra · {cotizacion.rev}</span>
+            {!cotizacion.emitida && <span className={`ml-1.5 ${COLOR_GUARDADO[saveState]}`}>· {ETIQUETA_GUARDADO[saveState]}</span>}
+          </p>
+          <h1 className="mt-1 text-lg font-bold leading-snug text-tinta [overflow-wrap:anywhere]">{cotizacion.nombre}</h1>
+          <p className="text-sm text-gris">{cotizacion.cliente ?? "Sin cliente"}{cotizacion.faena ? ` · ${cotizacion.faena}` : ""}</p>
+        </header>
+        <CifraMovil
+          etiqueta="Total neto"
+          valor={money(result.totalNeto)}
+          tono="text-naranjo"
+          detalle={`${result.hhTotal} horas-hombre · ${result.personasTotales} personas`}
+          secundarias={[
+            { etiqueta: "Margen", valor: pct(result.margenEfectivo), tono: "text-teal" },
+            { etiqueta: "Costo total", valor: money(result.costoTotal) },
+          ]}
+        />
+        {!cotizacion.emitida && puedeEnCotizador(rol, "marcar_emitida") && (
+          <button type="button" disabled={pendiente} onClick={() => iniciarTransicion(() => void marcarEmitidaAction(cotizacion.id))} className={BOTON_MOVIL}>Marcar emitida</button>
+        )}
+        {cotizacion.emitida && puedeEnCotizador(rol, "crear_nueva_version") && (
+          <button type="button" disabled={pendiente} onClick={() => iniciarTransicion(() => void crearNuevaVersionAction(cotizacion.id))} className={BOTON_MOVIL_SEC}>Nueva revisión</button>
+        )}
+      </div>
+
       <Link
         href="/cotizador"
-        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:hidden hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Cotizaciones
       </Link>
 
-      <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mt-3 flex flex-col gap-4 max-lg:hidden lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <span className="etiqueta-seccion">Obra · {cotizacion.rev}</span>
           <h1 className="mt-2 max-w-[28ch] font-condensed text-3xl max-lg:text-2xl max-lg:[overflow-wrap:anywhere] font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
@@ -137,7 +167,7 @@ export default function EditorObra({
       </div>
 
       {/* ── Cifras, arriba y siempre visibles ───────────────────────────── */}
-      <dl className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-borde max-lg:mt-4 sm:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-borde max-lg:hidden sm:grid-cols-4">
         <Cifra
           titulo="Horas-hombre"
           valor={String(result.hhTotal)}

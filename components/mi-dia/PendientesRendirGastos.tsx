@@ -34,7 +34,7 @@ export default function PendientesRendirGastos({ pendientes, titulo = "Pendiente
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-tinta/50">{titulo}</h2>
         <span className="h-px flex-1 bg-borde" />
       </div>
-      <p className="mt-4 text-sm text-tinta/70">
+      <p className="mt-4 text-sm text-tinta/70 max-lg:hidden">
         <IconReceipt2 size={15} className="mr-1 inline text-naranjo" />
         Tienes <strong className="text-tinta">{total}</strong> {total === 1 ? "cosa pendiente" : "cosas pendientes"}
         {pendientes.length > 1 ? ` en ${pendientes.length} empresas` : ` en ${pendientes[0]?.empresa}`}.

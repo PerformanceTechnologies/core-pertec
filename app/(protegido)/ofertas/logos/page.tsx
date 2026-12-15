@@ -38,12 +38,13 @@ export default async function LogosPage() {
     <div className="animar-entrada max-w-[900px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:hidden hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
 
-      <div className="mt-3">
+      {/* En el celular el título ya lo pone el encabezado fijo. */}
+      <div className="mt-3 max-lg:hidden">
         <span className="etiqueta-seccion">Ofertas técnicas</span>
         <h1 className="mt-2 max-w-[24ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
           Logos
@@ -51,10 +52,11 @@ export default async function LogosPage() {
         </h1>
       </div>
 
-      <div className={`mt-6 ${TARJETA} p-5 max-lg:mt-4 max-lg:p-4`}>
+      <div className={`mt-6 ${TARJETA} p-5 max-lg:mt-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none`}>
         <p className="max-w-[70ch] text-sm text-pretty text-tinta/60 max-lg:text-xs">
-          El logo va en la celda izquierda del encabezado, en todas las páginas, y grande en la portada. Sin
-          logo sale el nombre de la empresa en texto, que es como salía hasta ahora.
+          <span className="lg:hidden">Un PNG con fondo transparente y tinta oscura. Sale en el encabezado de cada oferta.</span>
+          <span className="max-lg:hidden">El logo va en la celda izquierda del encabezado, en todas las páginas, y grande en la portada. Sin
+          logo sale el nombre de la empresa en texto, que es como salía hasta ahora.</span>
         </p>
         <p className="mt-2 max-w-[70ch] text-xs text-pretty text-tinta/45 max-lg:hidden">
           Esto es aparte del maestro de formato: el maestro aporta la paleta y las tipografías, el logo aporta

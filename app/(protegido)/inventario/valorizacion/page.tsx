@@ -20,7 +20,10 @@ import {
   type GrupoValor,
   type ProductoValor,
 } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ChipsMovil, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_MOVIL, TituloMovil } from "@/components/inventario/Movil";
 import { HOJA, IconoTile, type TonoIcono } from "@/components/contactos/Visual";
 
 export const dynamic = "force-dynamic";
@@ -85,8 +88,102 @@ export default async function ValorizacionPage({
   const conValor = r.porCategoria.filter((c) => c.valor > 0);
   const nombreCategoria = categoria ? general.porCategoria.find((c) => c.id === categoria)?.nombre ?? categoria : null;
 
+  const archivoCsv = `data:text/csv;charset=utf-8,${encodeURIComponent(csv(r.productos, bodegasVisibles))}`;
+
   return (
-    <div className="space-y-4">
+    <>
+    {/* ── Celular: cuánto vale, los que más valen y lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <ChipsMovil
+            opciones={[
+              { href: enlace({ bodega: null }), texto: "Todas", activo: !bodega },
+              ...general.porBodega.map((b) => ({ href: enlace({ bodega: bodega === b.id ? null : b.id }), texto: b.nombre.replace(/^Bodega\s+/i, ""), activo: bodega === b.id })),
+            ]}
+          />
+      {nombreCategoria && (
+        <Link href={enlace({ categoria: null })} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta px-4 text-sm font-semibold text-crema">
+          {nombreCategoria} <IconX size={14} />
+        </Link>
+      )}
+
+      <CifraMovil
+        etiqueta={bodega || categoria ? "Valor filtrado" : "Valor del inventario"}
+        valor={formatearMonto(r.total)}
+        secundarias={[
+          { etiqueta: "Productos", valor: r.productos.length.toLocaleString("es-CL") },
+          { etiqueta: "Unidades", valor: formatearCantidad(r.unidades) },
+        ]}
+      />
+
+      {r.sinCosto > 0 && (
+        <p className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-800 dark:text-amber-300">
+          <IconAlertTriangle size={18} className="shrink-0" />
+          {r.sinCosto} {r.sinCosto === 1 ? "producto con costo $0" : "productos con costo $0"}
+        </p>
+      )}
+
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <TituloMovil>Los que más valen</TituloMovil>
+          <MenuOpciones className="shrink-0">
+            <a href={archivoCsv} download="valorizacion-inventario.csv" className={OPCION_MOVIL}>
+              <IconDownload size={18} className="text-gris" /> Exportar CSV
+            </a>
+          </MenuOpciones>
+        </div>
+        <ListaMovil>
+          {top.map((p) => (
+            <TarjetaMovil
+              key={p.productoId}
+              href={`/inventario/productos/${p.productoId}`}
+              titulo={p.nombre}
+              derecha={montoCorto(p.valor)}
+              meta={`${pct(p.participacion)} del total · ${formatearCantidad(p.cantidad)} un.`}
+            />
+          ))}
+        </ListaMovil>
+      </section>
+
+      <div className="space-y-2.5">
+        {r.porBodega.length > 1 && (
+          <PlegableMovil titulo="Por bodega" resumen={String(r.porBodega.length)}>
+            <DatosMovil
+              tambienEscritorio
+              filas={r.porBodega.map((b) => [b.nombre, <Link key={b.id} href={enlace({ bodega: b.id })} className="inline-flex min-h-9 items-center tabular-nums">{montoCorto(b.valor)} · {pct(b.participacion)}</Link>] as [string, React.ReactNode])}
+            />
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Por categoría" resumen={String(conValor.length)}>
+          <DatosMovil
+            tambienEscritorio
+            filas={conValor.map((c) => [c.nombre, <Link key={c.id} href={enlace({ categoria: categoria === c.id ? null : c.id })} className="inline-flex min-h-9 items-center tabular-nums">{montoCorto(c.valor)} · {pct(c.participacion)}</Link>] as [string, React.ReactNode])}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Concentración ABC" resumen={`A: ${r.abc.A.productos}`}>
+          <DatosMovil
+            tambienEscritorio
+            filas={(["A", "B", "C"] as const).map((k) => [`Clase ${k}`, `${r.abc[k].productos} · ${montoCorto(r.abc[k].valor)}`] as [string, React.ReactNode])}
+          />
+          <p className="mt-2 text-xs text-gris">Los A juntan el 80% del valor.</p>
+        </PlegableMovil>
+        <PlegableMovil titulo="Todos los productos" resumen={String(r.productos.length)}>
+          <ListaMovil>
+            {r.productos.map((p) => (
+              <TarjetaMovil
+                key={p.productoId}
+                href={`/inventario/productos/${p.productoId}`}
+                titulo={p.nombre}
+                derecha={formatearMonto(p.valor)}
+                estado={p.costo <= 0 ? <span className="text-amber-700 dark:text-amber-300">Costo $0</span> : undefined}
+                meta={`${formatearCantidad(p.cantidad)} × ${formatearMonto(p.costo)} · ${p.categoria}`}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="space-y-4 max-lg:hidden">
       {/* ── Filtro: la bodega. La categoría se elige tocándola en «Por categoría». ── */}
       <div className="flex flex-wrap items-center gap-2 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
         <Filtros
@@ -207,7 +304,7 @@ export default async function ValorizacionPage({
         icono={<IconPackage size={15} />}
         accion={
           <a
-            href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv(r.productos, bodegasVisibles))}`}
+            href={archivoCsv}
             download="valorizacion-inventario.csv"
             className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
           >
@@ -215,29 +312,6 @@ export default async function ValorizacionPage({
           </a>
         }
       >
-        {/* Celular: una tarjeta por producto con su valor; el reparto por bodega queda para el escritorio y el CSV. */}
-        <ul className={LISTA_MOVIL}>
-          {r.productos.map((p) => (
-            <li key={p.productoId}>
-              <Link href={`/inventario/productos/${p.productoId}`} className={TARJETA_MOVIL}>
-                <span className="flex items-start justify-between gap-3">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-bold text-white" style={{ background: COLOR_ABC[p.clase] }}>{p.clase}</span>
-                    <span className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</span>
-                  </span>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(p.valor)}</span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-gris">
-                  {p.categoria} · {formatearCantidad(p.cantidad)} × <span className={p.costo <= 0 ? "font-semibold text-amber-600" : ""}>{formatearMonto(p.costo)}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-          <li className="flex items-center justify-between gap-3 px-3.5 pt-1 text-sm font-bold text-tinta">
-            <span>Total · {formatearCantidad(r.unidades)} un.</span>
-            <span className="tabular-nums">{formatearMonto(r.total)}</span>
-          </li>
-        </ul>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full text-sm">
@@ -296,6 +370,7 @@ export default async function ValorizacionPage({
         <p className="mt-2 text-[11px] text-gris-suave max-lg:hidden">Valor = cantidad a mano × costo del producto (promedio o estándar, según el producto).</p>
       </Seccion>
     </div>
+    </>
   );
 }
 

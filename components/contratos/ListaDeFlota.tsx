@@ -7,6 +7,7 @@ import BotonEliminarVehiculo from "./BotonEliminarVehiculo";
 import ChipDeEtapaDeVehiculo from "./ChipDeEtapaDeVehiculo";
 import { CAMPO_COMPACTO, TARJETA } from "@/lib/contratos/estilos";
 import { ETIQUETAS_ETAPA_VEHICULO, formatearPatente, type EtapaVehiculo } from "@/lib/contratos/vehiculos-modelo";
+import { BUSCAR_MOVIL, ChipsBoton, EstadoMovil, TarjetaC } from "./movil/piezas";
 
 export interface FilaDeFlota {
   id: string;
@@ -78,8 +79,68 @@ export default function ListaDeFlota({
     });
   }, [filas, busqueda, categoria, etapa, conAlertas, conBajas]);
 
+  // Celular: un buscador y chips en vez de desplegables. Cada chip deja UN filtro puesto.
+  const activos = filas.filter((f) => f.activo);
+  const elegir = (alertas: boolean, et: EtapaVehiculo | "", bajas: boolean) => () => {
+    setConAlertas(alertas);
+    setEtapa(et);
+    setConBajas(bajas);
+    setCategoria("");
+  };
+  const chips = [
+    { clave: "todos", texto: "Todos", activo: !conAlertas && !etapa && !conBajas, alTocar: elegir(false, "", false) },
+    { clave: "avisos", texto: "Con avisos", activo: conAlertas, cantidad: activos.filter((f) => f.vencidos + f.porVencer > 0).length, alTocar: elegir(true, "", false) },
+    { clave: "docs", texto: "Faltan documentos", activo: etapa === "documentacion", alTocar: elegir(false, "documentacion", false) },
+    { clave: "ok", texto: "Acreditados", activo: etapa === "acreditado", alTocar: elegir(false, "acreditado", false) },
+    { clave: "bajas", texto: "Con bajas", activo: conBajas && !conAlertas && !etapa, alTocar: elegir(false, "", true) },
+  ];
+
   return (
     <div>
+      <div className="space-y-3 lg:hidden">
+        <label className="relative block">
+          <span className="sr-only">Buscar por patente, marca o conductor</span>
+          <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris-suave" />
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar patente o conductor" className={BUSCAR_MOVIL} />
+        </label>
+        <ChipsBoton opciones={chips} />
+        {visibles.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">
+            {filas.length === 0 ? "Todavía no hay vehículos." : "Ninguno coincide."}
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            {visibles.map((f) => {
+              const faltan = f.total - f.subidos;
+              return (
+                <TarjetaC
+                  key={f.id}
+                  href={`/contratos/acreditacion-vehiculos/${f.id}`}
+                  apagada={!f.activo}
+                  titulo={formatearPatente(f.patente)}
+                  derecha={f.total > 0 ? `${f.porcentaje}%` : undefined}
+                  estado={
+                    !f.activo ? (
+                      <EstadoMovil texto="Baja" tono="gris" />
+                    ) : f.vencidos > 0 ? (
+                      <EstadoMovil texto={`${f.vencidos} ${f.vencidos === 1 ? "vencido" : "vencidos"}`} tono="alerta" />
+                    ) : f.etapa === "acreditado" ? (
+                      <EstadoMovil texto="Acreditado" tono="ok" />
+                    ) : f.etapa === "documentacion" ? (
+                      <EstadoMovil texto={`Faltan ${faltan}`} tono="aviso" />
+                    ) : (
+                      <EstadoMovil texto={ETIQUETAS_ETAPA_VEHICULO[f.etapa]} tono="info" />
+                    )
+                  }
+                  meta={[f.descripcion || f.categoria, f.conductor].filter(Boolean).join(" · ")}
+                />
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="max-lg:hidden">
       {/* Todos los filtros en UNA fila (se parte en dos en el celular): el buscador, los dos
           desplegables y los dos interruptores en línea. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -250,6 +311,7 @@ export default function ListaDeFlota({
           })}
         </ul>
       )}
+    </div>
     </div>
   );
 }

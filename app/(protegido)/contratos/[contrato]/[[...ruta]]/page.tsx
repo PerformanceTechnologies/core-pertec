@@ -78,6 +78,7 @@ import {
   registrarSubidaAction,
 } from "../acciones";
 import { SoloSi } from "@/components/contratos/PermisosDelUsuario";
+import { BOTON_MOVIL, CifraMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,10 @@ export default async function ContratosPage({ params, searchParams }: { params: 
   return (
     <div className="animar-entrada">
       <Migas partes={resto} />
+      {/* Celular: sin migas (el shell pone volver); el nombre de la carpeta en la que uno está. */}
+      {resto.length > 0 && (
+        <h2 className="text-[17px] font-semibold leading-snug text-tinta [overflow-wrap:anywhere] lg:hidden">{resto[resto.length - 1]}</h2>
+      )}
 
       {!conectado ? (
         <ConectarSharePoint />
@@ -416,11 +421,26 @@ async function PortadaDeSeccion({
         </div>
       ) : (
         <>
-          <ResumenDeArranque resumen={resumen} titulo={seccion.nombre} />
+          <div className="max-lg:hidden">
+            <ResumenDeArranque resumen={resumen} titulo={seccion.nombre} />
+          </div>
+          {/* Celular: cómo vamos, en una cifra; abajo cada módulo como fila de lista. */}
+          <CifraMovil
+            etiqueta="Carpeta de arranque"
+            valor={`${resumen.porcentaje}%`}
+            tono={resumen.total > 0 && resumen.subidos === resumen.total ? "text-ok" : ""}
+            detalle={
+              resumen.total === 0
+                ? "Todavía no hay requisitos."
+                : resumen.pendientes === 0
+                  ? "Todos los requisitos están subidos."
+                  : `Faltan ${resumen.pendientes} ${resumen.pendientes === 1 ? "documento" : "documentos"}`
+            }
+          />
 
           {/* Cuatro por fila en pantalla ancha: las tarjetas son chicas a propósito
               (ver TarjetaDeCarpeta) y los cuatro módulos caben sin desplazarse. */}
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 max-lg:gap-2.5">
             {porCarpeta.map((datos) => (
               <li key={datos.carpeta.id}>
                 <TarjetaDeCarpeta
@@ -662,10 +682,39 @@ async function Carpeta({
       {/* Arriba del todo: el avance de esta carpeta, con el mismo cálculo que la
           tarjeta de la portada. En una carpeta de requisito no aparece —no tiene
           hijas que contar— y en su lugar va el selector de estado. */}
-      {!esRequisito && <BarraDeAvance avance={avance} etapas={etapasDeLaCarpeta} />}
+      {!esRequisito && (
+        <div className="max-lg:hidden">
+          <BarraDeAvance avance={avance} etapas={etapasDeLaCarpeta} />
+        </div>
+      )}
+      {!esRequisito && (avance.total > 0 || avance.noAplican > 0) && (
+        <div className="mt-4 lg:hidden">
+          <CifraMovil
+            etiqueta="Avance de esta carpeta"
+            valor={`${avance.porcentaje}%`}
+            tono={avance.total > 0 && avance.subidos === avance.total ? "text-ok" : ""}
+            detalle={avance.pendientes > 0 ? `Faltan ${avance.pendientes} de ${avance.total}` : `${avance.subidos} de ${avance.total} subidos`}
+          />
+        </div>
+      )}
 
+      {esRequisito && propia && (
+        <div className="mt-4 lg:hidden">
+          <SubidaEnLinea
+            seccion={seccion.slug}
+            nombre={nombreDe(rutaRelativa)}
+            ruta={rutaRelativa}
+            itemId={propia.id}
+            claseBoton={BOTON_MOVIL}
+            textoBoton="Subir documento"
+            prepararSubida={prepararSubidaAction}
+            registrarSubida={registrarSubidaAction}
+            refrescar={refrescarAction}
+          />
+        </div>
+      )}
       {esRequisito && (
-        <div className={`${TARJETA} mt-6 flex flex-wrap items-center justify-between gap-4 p-5 max-lg:p-4`}>
+        <div className={`${TARJETA} mt-6 max-lg:mt-4 flex flex-wrap items-center justify-between gap-4 p-5 max-lg:p-4`}>
           <div className="max-lg:w-full">
             <p className="text-xs font-bold uppercase tracking-wide text-gris">
               Estado de este requisito
@@ -679,7 +728,7 @@ async function Carpeta({
             <div className="flex flex-wrap items-center gap-3 max-lg:w-full">
               {/* El botón compacto que reemplaza a la zona grande de arrastrar
                   archivos: abre el mismo cuadro de subida que el «Subir» de la lista. */}
-              <span className="inline-flex items-center text-xs font-bold uppercase tracking-wide text-azul">
+              <span className="inline-flex items-center text-xs font-bold uppercase tracking-wide text-azul max-lg:hidden">
                 <SubidaEnLinea
                   seccion={seccion.slug}
                   nombre={nombreDe(rutaRelativa)}
@@ -754,6 +803,45 @@ async function Carpeta({
                 revision={datos.revision}
                 responsable={responsableDe(seccion, datos, responsables)}
                 acreditacion={filaDeAcreditacion(carpeta.ruta, acreditacion)}
+                principalMovil={
+                  datos.esRequisito && !esCarpetaDeAcreditacion(carpeta.ruta) ? (
+                    <SubidaEnLinea
+                      seccion={seccion.slug}
+                      nombre={carpeta.nombre}
+                      ruta={carpeta.ruta}
+                      itemId={carpeta.id}
+                      claseBoton="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 text-sm font-semibold text-tinta"
+                      prepararSubida={prepararSubidaAction}
+                      registrarSubida={registrarSubidaAction}
+                      refrescar={refrescarAction}
+                    />
+                  ) : undefined
+                }
+                masMovil={
+                  <>
+                    {responsableDe(seccion, datos, responsables)}
+                    {!carpetaProtegida(carpeta.ruta) && (
+                      <span className="flex min-h-11 items-center gap-2 px-2 text-sm text-tinta">
+                        <BotonRenombrarCarpeta
+                          seccion={seccion.slug}
+                          itemId={carpeta.id}
+                          nombre={carpeta.nombre}
+                          rutaPadre={rutaRelativa}
+                        />
+                        Renombrar
+                      </span>
+                    )}
+                    <a
+                      href={carpeta.webUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-11 items-center gap-2 px-2 text-sm text-tinta"
+                    >
+                      <IconExternalLink size={15} className="text-gris" />
+                      Abrir en SharePoint
+                    </a>
+                  </>
+                }
                 accion={
                   <>
                     {/* «Subir» solo en un REQUISITO: la carga se hace dentro de la carpeta. Una
@@ -866,7 +954,7 @@ function Migas({ partes }: { partes: string[] }) {
 
   // Celular: las migas en una sola fila que se desliza de lado.
   return (
-    <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:whitespace-nowrap [scrollbar-width:none]" aria-label="Ruta">
+    <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:hidden" aria-label="Ruta">
       <Miga href="/contratos" activo={partes.length === 0}>
         {TITULO}
       </Miga>

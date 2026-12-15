@@ -3,6 +3,7 @@ import { IconCar, IconFiles, IconSettings } from "@tabler/icons-react";
 import IntroSeccion from "@/components/inventario/IntroSeccion";
 import ConfigDocumentos from "@/components/flota/ConfigDocumentos";
 import ConfigMarcas from "@/components/flota/ConfigMarcas";
+import { ChipsMovil } from "@/components/movil/piezas";
 import { listarMarcas, listarModelos, listarTiposDocumento } from "@/lib/flota";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +19,18 @@ export default async function ConfiguracionFlotaPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-5 max-lg:space-y-3">
+      {/* Celular: dos chips en vez de la cabecera y las dos tarjetas. */}
+      <ChipsMovil opciones={pestanas.map((p) => ({ href: p.href, texto: p.texto === "Marcas y modelos" ? "Marcas" : p.texto, activo: p.on }))} />
+      <div className="max-lg:hidden">
       <IntroSeccion
         Icono={IconSettings}
         tono="bg-slate-500/10 text-slate-600"
         titulo="Configuración"
         bajada="Qué documentos se le piden a cada vehículo, y las marcas y modelos que se eligen al crearlo."
       />
+      </div>
 
-      <div className="grid grid-cols-2 gap-3 max-lg:gap-2">
+      <div className="grid grid-cols-2 gap-3 max-lg:hidden">
         {pestanas.map((p) => (
           <Link
             key={p.href}

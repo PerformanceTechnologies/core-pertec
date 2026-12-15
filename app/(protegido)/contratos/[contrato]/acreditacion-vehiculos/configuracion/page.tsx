@@ -35,13 +35,13 @@ export default async function ConfiguracionDeVehiculosPage({
     <div className="animar-entrada">
       <Link
         href="/contratos/acreditacion-vehiculos"
-        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="max-lg:hidden inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
       >
         <IconArrowLeft size={14} />
         Flota
       </Link>
 
-      <h1 className="titular mt-1 text-3xl text-azul">Configuración</h1>
+      <h1 className="titular mt-1 text-3xl text-azul max-lg:mt-0 max-lg:text-xl">Configuración</h1>
       <p className="mt-1 max-w-3xl text-sm text-gris max-lg:hidden">
         Los tipos de vehículo y los documentos que pide cada uno. Un cambio acá se aplica de inmediato a todos
         los vehículos de ese tipo. El nombre, la fecha de inicio y el administrador del contrato son los mismos

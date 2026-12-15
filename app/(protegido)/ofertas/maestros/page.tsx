@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlegableMovil } from "@/components/movil/piezas";
 import MasAcciones from "@/components/fin/MasAcciones";
 import { exigirAccesoOfertas } from "@/lib/ofertas/datos";
 import { listarMaestros } from "@/lib/ofertas/maestros";
@@ -49,16 +50,64 @@ export default async function MaestrosPage() {
   await exigirAccesoOfertas();
   const maestros = await listarMaestros();
 
+  const formulario = (m: (typeof maestros)[number]) => (
+              <form action={guardarMaestroAction} className="mt-4 border-t border-borde pt-4 max-lg:mt-0 max-lg:border-0 max-lg:pt-0">
+                <input type="hidden" name="id" value={m.id} />
+                <label className="block max-w-md">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
+                    Nombre
+                  </span>
+                  <input
+                    name="nombre"
+                    defaultValue={m.nombre}
+                    className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none max-lg:min-h-11 focus:border-naranjo/50"
+                  />
+                </label>
+
+                {GRUPOS.map((grupo) => (
+                  <div key={grupo.titulo} className="mt-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
+                      {grupo.titulo}
+                    </p>
+                    <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {grupo.campos.map((campo) => (
+                        <label key={campo} className="block">
+                          <span className="block text-[10px] text-tinta/50">{ROTULOS[campo] ?? campo}</span>
+                          <input
+                            name={campo}
+                            defaultValue={String(m.estilo[campo])}
+                            className="mt-0.5 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm tabular-nums max-lg:min-h-11 text-tinta outline-none focus:border-naranjo/50"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                <button
+                  type="submit"
+                  className="mt-4 rounded-lg border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition max-lg:min-h-11 max-lg:w-full hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+                >
+                  Guardar cambios
+                </button>
+                <p className="mt-2 text-[11px] text-pretty text-tinta/45 max-lg:hidden">
+                  Un valor que no sea un hex de 6 dígitos, o un tamaño fuera de rango, se descarta y queda el
+                  de PERTEC: el documento no se puede romper desde acá.
+                </p>
+              </form>
+  );
+
   return (
     <div className="animar-entrada max-w-[1200px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:hidden hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
 
-      <div className="mt-3">
+      {/* En el celular el título ya lo pone el encabezado fijo. */}
+      <div className="mt-3 max-lg:hidden">
         <span className="etiqueta-seccion">Ofertas técnicas</span>
         <h1 className="mt-2 max-w-[24ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
           Maestros de formato
@@ -169,50 +218,11 @@ export default async function MaestrosPage() {
                 </p>
               )}
 
-              <form action={guardarMaestroAction} className="mt-4 border-t border-borde pt-4">
-                <input type="hidden" name="id" value={m.id} />
-                <label className="block max-w-md">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
-                    Nombre
-                  </span>
-                  <input
-                    name="nombre"
-                    defaultValue={m.nombre}
-                    className="mt-1 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm text-tinta outline-none max-lg:min-h-11 focus:border-naranjo/50"
-                  />
-                </label>
-
-                {GRUPOS.map((grupo) => (
-                  <div key={grupo.titulo} className="mt-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-tinta/45">
-                      {grupo.titulo}
-                    </p>
-                    <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {grupo.campos.map((campo) => (
-                        <label key={campo} className="block">
-                          <span className="block text-[10px] text-tinta/50">{ROTULOS[campo] ?? campo}</span>
-                          <input
-                            name={campo}
-                            defaultValue={String(m.estilo[campo])}
-                            className="mt-0.5 w-full rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-sm tabular-nums max-lg:min-h-11 text-tinta outline-none focus:border-naranjo/50"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-
-                <button
-                  type="submit"
-                  className="mt-4 rounded-lg border border-borde px-4 py-2 text-xs font-semibold uppercase tracking-wide text-tinta transition max-lg:min-h-11 max-lg:w-full hover:border-naranjo/50 hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
-                >
-                  Guardar cambios
-                </button>
-                <p className="mt-2 text-[11px] text-pretty text-tinta/45 max-lg:hidden">
-                  Un valor que no sea un hex de 6 dígitos, o un tamaño fuera de rango, se descarta y queda el
-                  de PERTEC: el documento no se puede romper desde acá.
-                </p>
-              </form>
+              <div className="max-lg:hidden">{formulario(m)}</div>
+              {/* Celular: la edición fina, plegada. */}
+              <div className="mt-3 lg:hidden">
+                <PlegableMovil titulo="Editar formato">{formulario(m)}</PlegableMovil>
+              </div>
             </section>
           ))}
         </div>

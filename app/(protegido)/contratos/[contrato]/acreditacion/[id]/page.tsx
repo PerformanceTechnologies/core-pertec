@@ -12,6 +12,8 @@ import BotonEliminarPersona from "@/components/contratos/BotonEliminarPersona";
 import BotonEnviar from "@/components/contratos/BotonEnviar";
 import ChecklistAcreditacion from "@/components/contratos/ChecklistAcreditacion";
 import ChipDeEtapa from "@/components/contratos/ChipDeEtapa";
+import CabeceraFichaMovil from "@/components/contratos/movil/CabeceraFichaMovil";
+import { ChipsC, EstadoMovil } from "@/components/contratos/movil/piezas";
 import ConectarSharePoint from "@/components/contratos/ConectarSharePoint";
 import FormularioDatosPersona from "@/components/contratos/FormularioDatosPersona";
 import FormularioSeguimiento from "@/components/contratos/FormularioSeguimiento";
@@ -24,6 +26,7 @@ import { leerFacturasConArchivos } from "@/lib/contratos/capacitaciones-gastos";
 import type { DocumentoDelCurso } from "@/components/contratos/DocumentoYFacturaDeCurso";
 import { TARJETA } from "@/lib/contratos/estilos";
 import {
+  ETIQUETAS_ETAPA,
   ETIQUETAS_WEB_CONTROL,
   avanceDePersona,
   contarVencimientos,
@@ -156,8 +159,48 @@ export default async function FichaPage({
         )
       : { facturas: {}, archivos: {}, errorDeArchivos: false };
 
+  // Celular: los avisos en frases cortas.
+  const avisosMovil = [
+    vencidos > 0 && `${vencidos} ${vencidos === 1 ? "documento vencido" : "documentos vencidos"}`,
+    porVencer > 0 && `${porVencer} por vencer en 30 días`,
+    diasTermino !== null &&
+      diasTermino <= 30 &&
+      (diasTermino < 0 ? "El contrato ya terminó" : diasTermino === 0 ? "El contrato termina hoy" : `El contrato termina en ${diasTermino} ${diasTermino === 1 ? "día" : "días"}`),
+  ].filter((a): a is string => Boolean(a));
+
   return (
     <div className="animar-entrada">
+      <CabeceraFichaMovil
+        titulo={persona.nombre}
+        estado={
+          !persona.activo ? (
+            <EstadoMovil texto="De baja" tono="gris" />
+          ) : (
+            <EstadoMovil texto={ETIQUETAS_ETAPA[etapa]} tono={etapa === "acreditada" ? "ok" : etapa === "documentacion" ? "aviso" : "info"} />
+          )
+        }
+        meta={`${cargo?.nombre ?? "Sin cargo"} · ${formatearRut(persona.rut)}`}
+        avance={avance}
+        avisos={avisosMovil}
+        datos={[
+          ["Web Control", persona.wcAcreditado ? "Acreditado" : ETIQUETAS_WEB_CONTROL[persona.estadoWebControl]],
+          ["BUK", persona.creadoEnBuk ? "Creado" : "Pendiente"],
+          ["Cursos y exámenes", resumenCursos.texto],
+          ["Pase", persona.numeroPase ? `N.º ${persona.numeroPase}` : "Sin pase"],
+          ["Contrato", persona.activo && !estaContratada(persona) ? "Sin contrato aún" : null],
+          [
+            "Carpeta",
+            persona.carpetaUrl ? (
+              <a href={persona.carpetaUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-azul">
+                SharePoint <IconExternalLink size={13} />
+              </a>
+            ) : null,
+          ],
+        ]}
+        pestanas={PESTANAS.map((p) => ({ href: p.clave === "documentos" ? "?" : `?tab=${p.clave}`, texto: p.etiqueta, activo: pestana === p.clave }))}
+      />
+
+      <div className="max-lg:hidden">
       <Link
         href="/contratos/acreditacion"
         className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
@@ -267,14 +310,24 @@ export default async function FichaPage({
           </Link>
         ))}
       </nav>
+      </div>
 
-      <div className="mt-6">
+      <div className="mt-6 max-lg:mt-4">
         {pestana === "documentos" && (
           <>
             {!conectado && <ConectarSharePoint accion={conectarSharePointAction} />}
             {pedirFechaIngreso && <PedirFechaIngreso personaId={persona.id} hoy={hoy} guardar={guardarFechaIngresoAction} />}
 
-            <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 ${conectado ? "" : "mt-6"}`}>
+            {/* Celular: primero lo que falta; la carpeta en SharePoint como un enlace más. */}
+            <div className={`mb-4 space-y-3 lg:hidden ${conectado ? "" : "mt-4"}`}>
+              <ChipsC
+                opciones={[
+                  { href: "?ver=pendientes", texto: "Lo que falta", activo: soloPendientes },
+                  { href: "?", texto: "Todos", activo: !soloPendientes },
+                ]}
+              />
+            </div>
+            <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 max-lg:hidden ${conectado ? "" : "mt-6"}`}>
               <div className="flex gap-1 rounded-lg border border-borde p-0.5 text-[11px] font-bold uppercase tracking-wide">
                 <Link
                   href="?"

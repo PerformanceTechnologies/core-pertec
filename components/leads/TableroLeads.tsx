@@ -11,7 +11,10 @@ import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
 import type { Oportunidad } from "@/lib/fin/datos";
 import { CAMPO, type OpcionContacto } from "@/components/fin/ui";
 import { avisar, pedirTexto } from "@/components/fin/dialogos";
-import { LISTA_MOVIL, TABLA_ESCRITORIO } from "@/lib/estilos";
+import { TABLA_ESCRITORIO } from "@/lib/estilos";
+import { ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import MasAcciones from "@/components/fin/MasAcciones";
+import { BuscadorMovil, ChipsBoton, Palabra } from "@/components/leads/piezas-movil";
 
 /** Color de cada etapa: la franja de la columna y la pastilla de la tabla. */
 const TONO: Record<string, { franja: string; chip: string }> = {
@@ -30,7 +33,7 @@ const cerrada = (e: string) => e === "ganada" || e === "perdida";
  * Panel de leads: tablero (se arrastra de etapa en etapa; en el celular, con el selector de cada tarjeta)
  * o tabla, con búsqueda y filtro por responsable. Todo movimiento queda registrado en Finanzas.
  */
-export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, esAdmin = false }: { oportunidades: Oportunidad[]; clientes: OpcionContacto[]; hoy: string; vista: "tablero" | "tabla"; yo: string; esAdmin?: boolean }) {
+export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, esAdmin = false, foco }: { oportunidades: Oportunidad[]; clientes: OpcionContacto[]; hoy: string; vista: "tablero" | "tabla"; yo: string; esAdmin?: boolean; /** Celular: abrir directo en «Atrasados» (desde el pendiente de arriba). */ foco?: "atrasados" }) {
   const router = useRouter();
   const [ops, setOps] = useState(oportunidades);
   const [base, setBase] = useState(oportunidades);
@@ -73,13 +76,84 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
     });
   };
 
+  // ── Celular: una etapa a la vez ──────────────────────────────────────────
+  const atrasado = (o: Oportunidad) => !cerrada(o.etapa) && Boolean(o.proximoPasoFecha && o.proximoPasoFecha < hoy);
+  const [soloMios, setSoloMios] = useState(false);
+  const visiblesMovil = visibles.filter((o) => !soloMios || o.responsable === yo);
+  const nAtrasados = visiblesMovil.filter(atrasado).length;
+  const primeraConLeads = ETAPAS_OPORTUNIDAD.find((e) => !cerrada(e.clave) && oportunidades.some((o) => o.etapa === e.clave))?.clave ?? ETAPAS_OPORTUNIDAD[0].clave;
+  const [etapaMovil, setEtapaMovil] = useState<string>(foco === "atrasados" ? "atrasados" : primeraConLeads);
+  const delaEtapa = etapaMovil === "atrasados" ? visiblesMovil.filter(atrasado) : visiblesMovil.filter((o) => o.etapa === etapaMovil);
+  const siguiente = (etapa: string) => {
+    const abiertas = ETAPAS_OPORTUNIDAD.filter((e) => !cerrada(e.clave));
+    const i = abiertas.findIndex((e) => e.clave === etapa);
+    return i >= 0 ? abiertas[i + 1] ?? ETAPAS_OPORTUNIDAD.find((e) => e.clave === "ganada") : undefined;
+  };
+  const ITEM = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-tinta hover:bg-tinta/[0.05]";
+
   const tarjeta = (o: Oportunidad, arrastrable: boolean) => (
     <TarjetaLead key={o.id} o={o} cliente={nombre(o.clienteId)} hoy={hoy} clientes={clientes} esAdmin={esAdmin} arrastrable={arrastrable} arrastrando={arrastrada === o.id}
       alArrastrar={() => setArrastrada(o.id)} alSoltar={() => setArrastrada(null)} alMover={(e) => mover(o.id, e)} />
   );
 
   return (
-    <div className="space-y-3">
+    <>
+    {/* ── Celular: buscador, chips de etapa con su contador y las tarjetas de esa etapa ── */}
+    <div className="space-y-3 lg:hidden">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><BuscadorMovil valor={q} alCambiar={setQ} placeholder="Buscar lead o cliente" /></div>
+        {responsables.includes(yo) && responsables.length > 1 && (
+          <button type="button" aria-pressed={soloMios} onClick={() => setSoloMios((x) => !x)} className={`min-h-12 shrink-0 rounded-xl border px-3.5 text-sm font-semibold ${soloMios ? "border-tinta bg-tinta text-crema" : "border-borde bg-superficie text-tinta/75"}`}>Míos</button>
+        )}
+      </div>
+      <ChipsBoton
+        valor={etapaMovil}
+        alElegir={setEtapaMovil}
+        opciones={[
+          ...(nAtrasados > 0 || etapaMovil === "atrasados" ? [{ clave: "atrasados", texto: "Atrasados", cantidad: nAtrasados }] : []),
+          ...ETAPAS_OPORTUNIDAD.map((e) => ({ clave: e.clave as string, texto: e.etiqueta, cantidad: visiblesMovil.filter((o) => o.etapa === e.clave).length })),
+        ]}
+      />
+      <ListaMovil vacio={q ? "Ningún lead coincide con la búsqueda." : "No hay leads en esta etapa."}>
+        {delaEtapa.map((o) => {
+          const sig = siguiente(o.etapa);
+          const ref = diaChile(o.ultimaActividad ?? o.actualizadoEn);
+          const quieta = !cerrada(o.etapa) && diasEntre(ref, hoy) > 7;
+          const estado = atrasado(o)
+            ? <Palabra texto="Atrasado" tono="alerta" />
+            : o.etapa === "ganada" ? <Palabra texto="Ganado" tono="ok" />
+            : o.etapa === "perdida" ? <Palabra texto="Perdido" tono="alerta" />
+            : quieta ? <Palabra texto="Quieto" tono="aviso" /> : undefined;
+          const meta = o.proximoPaso && !cerrada(o.etapa)
+            ? `${o.proximoPaso}${o.proximoPasoFecha ? ` · ${fechaCl(o.proximoPasoFecha)}` : ""}`
+            : nombre(o.clienteId);
+          return (
+            <TarjetaMovil
+              key={o.id}
+              href={`/leads/${o.id}`}
+              titulo={o.nombre}
+              derecha={clpCorto(o.montoEstimado)}
+              estado={estado}
+              meta={etapaMovil === "atrasados" ? `${nombre(o.clienteId)} · ${meta}` : meta}
+              pie={!cerrada(o.etapa) ? (
+                <>
+                  {sig && <button type="button" onClick={() => void mover(o.id, sig.clave)} className="min-h-11 flex-1 rounded-lg bg-tinta/[0.06] px-3 text-sm font-semibold text-tinta active:scale-[.99]">Pasar a {sig.etiqueta}</button>}
+                  <MasAcciones>
+                    {o.contactoTelefono && <a href={`tel:${o.contactoTelefono.replace(/[^\d+]/g, "")}`} className={ITEM}><IconPhone size={15} className="text-gris" /> Llamar</a>}
+                    <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} className={ITEM}><IconFileText size={15} className="text-gris" /> Crear cotización</Link>
+                    <label className="block px-1 pt-1 text-xs text-gris">Mover a
+                      <SelectorEtapa o={o} alMover={(e) => mover(o.id, e)} className="mt-1 w-full min-h-11 text-sm" />
+                    </label>
+                  </MasAcciones>
+                </>
+              ) : undefined}
+            />
+          );
+        })}
+      </ListaMovil>
+    </div>
+
+    <div className="space-y-3 max-lg:hidden">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <IconSearch size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-suave" />
@@ -97,15 +171,6 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
 
       {vista === "tablero" ? (
         <>
-        {/* Celular: chips de etapa que llevan a su columna; las columnas se deslizan de lado, una a la vez. */}
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
-          {ETAPAS_OPORTUNIDAD.map((e) => (
-            <button key={e.clave} type="button" onClick={() => document.getElementById(`etapa-${e.clave}`)?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold ${TONO[e.clave].chip}`}>
-              {e.etiqueta} <span className="tabular-nums opacity-70">{visibles.filter((o) => o.etapa === e.clave).length}</span>
-            </button>
-          ))}
-        </div>
         <div className="-mx-4 overflow-x-auto px-4 pb-3 max-lg:scroll-px-4 max-lg:[scrollbar-width:none] sm:-mx-1 sm:px-1">
           <div className="flex snap-x snap-mandatory gap-3 lg:grid lg:min-w-[72rem] lg:snap-none lg:grid-cols-6">
             {ETAPAS_OPORTUNIDAD.map((e) => {
@@ -151,8 +216,6 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
         </>
       ) : (
         <>
-          {/* Celular: tarjetas apiladas; la tabla de 9 columnas no se lee en una pantalla angosta. */}
-          <div className={LISTA_MOVIL}>{visibles.map((o) => tarjeta(o, false))}</div>
           <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[60rem] text-sm">
               <thead>
@@ -187,6 +250,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
         </>
       )}
     </div>
+    </>
   );
 }
 

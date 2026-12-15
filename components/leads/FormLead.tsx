@@ -38,11 +38,11 @@ function NecesitaCompra({ leadId, inicial }: { leadId: string | null; inicial: b
 }
 
 /** Crear o editar un lead: lo que se pide primero es lo mínimo (nombre), lo demás se completa a medida que avanza. */
-export function FormLead({ o, clientes, alOk, etapaInicial, responsableInicial, esAdmin = false, abrirAlCrear = false }: { o?: Oportunidad; clientes: OpcionContacto[]; alOk?: () => void; etapaInicial?: string; responsableInicial?: string; esAdmin?: boolean; abrirAlCrear?: boolean }) {
+export function FormLead({ o, clientes, alOk, etapaInicial, responsableInicial, esAdmin = false, abrirAlCrear = false, soloFormulario = false }: { o?: Oportunidad; clientes: OpcionContacto[]; alOk?: () => void; etapaInicial?: string; responsableInicial?: string; esAdmin?: boolean; abrirAlCrear?: boolean; /** Sin los botones de arriba ni el historial (el celular los muestra aparte). */ soloFormulario?: boolean }) {
   const router = useRouter();
   return (
     <div className="space-y-4">
-      {o && (
+      {o && !soloFormulario && (
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/leads/cotizaciones/nueva?oportunidad=${o.id}`} className={`${BOTON_SEC} max-lg:min-h-11 max-lg:flex-1`}><IconFileText size={14} /> Crear cotización para este lead</Link>
           {o.proyectoId && <Link href={`/gestion-financiera/proyectos/${o.proyectoId}`} className={`${BOTON_SEC} max-lg:min-h-11`}>Ver proyecto</Link>}
@@ -54,7 +54,7 @@ export function FormLead({ o, clientes, alOk, etapaInicial, responsableInicial, 
           )}
         </div>
       )}
-      {o && <HistorialLead id={o.id} />}
+      {o && !soloFormulario && <HistorialLead id={o.id} />}
       <FormAccion accion={guardarOportunidadAction.bind(null, o?.id ?? null)} textoBoton={o ? "Guardar" : "Crear lead"} alOk={(r) => { alOk?.(); if (!o && abrirAlCrear && r.id) router.push(`/leads/${r.id}`); }}>
         <Campo etiqueta="¿Qué se quiere vender? *"><input name="nombre" required defaultValue={o?.nombre} autoFocus={!o} className={CAMPO} placeholder="Mantención anual planta X" /></Campo>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -91,7 +91,7 @@ const ICONO_TIPO: Record<string, typeof IconNote> = { nota: IconNote, llamada: I
 const ETIQUETA_TIPO: Record<string, string> = { nota: "Nota", llamada: "Llamada", reunion: "Reunión", correo: "Correo", tarea: "Tarea" };
 
 /** Historial del lead: se carga al abrirlo, y se anota ahí mismo. */
-function HistorialLead({ id }: { id: string }) {
+export function HistorialLead({ id }: { id: string }) {
   const [lista, setLista] = useState<Actividad[] | null>(null);
   const [tipo, setTipo] = useState("nota");
   const [texto, setTexto] = useState("");

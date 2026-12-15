@@ -10,7 +10,7 @@ export default async function LayoutFlota({ children }: { children: React.ReactN
 
   return (
     <div className="animar-entrada">
-      <header className="mb-5 flex items-center gap-3 max-lg:mb-3">
+      <header className="mb-5 flex items-center gap-3 max-lg:hidden">
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-naranjo text-white shadow-sm">
           <IconTruck size={23} stroke={1.75} />
         </span>

@@ -147,10 +147,11 @@ export default function FormularioAplicacion({
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-borde pt-5">
+      {/* Celular: «Guardar» queda pegado abajo, sobre la barra de navegación. */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-borde pt-5 max-lg:sticky max-lg:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-lg:z-10 max-lg:-mx-4 max-lg:flex-nowrap max-lg:bg-superficie/95 max-lg:px-4 max-lg:pb-3 max-lg:pt-3 max-lg:backdrop-blur">
         <BotonEnviar
           cargando="Guardando..."
-          className="min-h-11 rounded-lg bg-naranjo px-5 py-2.5 max-lg:flex-1 font-condensed text-sm font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+          className="min-h-11 rounded-lg bg-naranjo px-5 py-2.5 max-lg:min-h-12 max-lg:flex-1 max-lg:rounded-xl max-lg:text-[15px] font-condensed text-sm font-bold uppercase tracking-wide text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
         >
           {textoBoton}
         </BotonEnviar>

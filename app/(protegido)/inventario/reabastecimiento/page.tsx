@@ -8,7 +8,8 @@ import {
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import { reporteReabastecimiento } from "@/lib/inventario";
 import { formatearCantidad } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL, CifraMovil, ListaMovil, TarjetaMovil, TodoAlDia } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function ReabastecimientoPage() {
   const filas = await reporteReabastecimiento();
 
   const intro = (
+    <div className="max-lg:hidden">
     <IntroSeccion compacto
       Icono={IconRefreshAlert}
       tono="bg-rose-500/10 text-rose-600"
@@ -39,14 +41,16 @@ export default async function ReabastecimientoPage() {
         ]}
       />
     </IntroSeccion>
+    </div>
   );
 
   if (filas.length === 0) {
     return (
       <div className="space-y-4">
         {intro}
+        <TodoAlDia texto="Todo con stock suficiente. Nada bajo el mínimo." />
         <div
-          className={`${TARJETA} flex flex-col items-center gap-2 p-10 text-center`}
+          className={`${TARJETA} flex flex-col items-center gap-2 p-10 text-center max-lg:hidden`}
         >
           <IconCircleCheck size={32} className="text-emerald-500" />
           <p className="text-sm font-semibold text-tinta">
@@ -64,27 +68,30 @@ export default async function ReabastecimientoPage() {
   return (
     <div className="space-y-4">
       {intro}
-      <p className="flex items-center gap-2 text-sm text-amber-700">
+      {/* ── Celular: cuántos faltan, recibir lo que llegó y la lista ── */}
+      <div className="space-y-5 lg:hidden">
+        <CifraMovil etiqueta="Por reponer" valor={filas.length} tono="text-rose-600" detalle={filas.length === 1 ? "producto bajo su mínimo" : "productos bajo su mínimo"} />
+        <Link href="/inventario/operaciones/nueva?clase=recepcion" className={BOTON_MOVIL}>
+          <IconPackageImport size={18} /> Registrar recepción
+        </Link>
+        <ListaMovil>
+          {filas.map((f) => (
+            <TarjetaMovil
+              key={`${f.producto.id}-${f.ubicacion?.id ?? "general"}`}
+              href={`/inventario/productos/${f.producto.id}`}
+              titulo={f.producto.nombre}
+              derecha={`+${formatearCantidad(f.sugerido)}`}
+              estado={<span className="text-amber-700 dark:text-amber-300">Hay {formatearCantidad(f.disponible)}</span>}
+              meta={`mín. ${formatearCantidad(f.minimo)} · ${f.ubicacion ? f.ubicacion.nombre : "todas las bodegas"}`}
+            />
+          ))}
+        </ListaMovil>
+      </div>
+      <p className="flex items-center gap-2 text-sm text-amber-700 max-lg:hidden">
         <IconAlertTriangle size={18} /> {filas.length}{" "}
         {filas.length === 1 ? "producto necesita" : "productos necesitan"}{" "}
         reposición.
       </p>
-      {/* Celular: una tarjeta por producto; a la derecha cuánto reponer. */}
-      <ul className={LISTA_MOVIL}>
-        {filas.map((f) => (
-          <li key={`${f.producto.id}-${f.ubicacion?.id ?? "general"}`}>
-            <Link href={`/inventario/productos/${f.producto.id}`} className={TARJETA_MOVIL}>
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-tinta">{f.producto.nombre}</span>
-                <span className="shrink-0 font-bold tabular-nums text-tinta">+{formatearCantidad(f.sugerido)}</span>
-              </span>
-              <span className="mt-0.5 block truncate text-xs text-gris">
-                {f.ubicacion ? f.ubicacion.nombre : "Todas las bodegas"} · hay <b className="font-semibold text-amber-600">{formatearCantidad(f.disponible)}</b> · mín. {formatearCantidad(f.minimo)} · máx. {formatearCantidad(f.maximo)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
       <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

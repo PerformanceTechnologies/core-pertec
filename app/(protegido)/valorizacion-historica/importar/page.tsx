@@ -6,6 +6,8 @@ import { RUTA_VH, SLUG_APP_VH, fechaCorta, monto } from "@/lib/valorizacion-hist
 import { TARJETA } from "@/lib/estilos";
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import { Seccion } from "@/components/valorizacion-historica/Piezas";
+import { ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra } from "@/components/valorizacion-historica/Movil";
 import { SubirRegistro, VolverAnterior } from "@/components/valorizacion-historica/ImportadorRegistro";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export default async function ImportarPage() {
 
   return (
     <div className="space-y-6">
+      <div className="max-lg:hidden">
       <IntroSeccion
         Icono={IconTableImport}
         tono="bg-emerald-500/10 text-emerald-600"
@@ -28,6 +31,7 @@ export default async function ImportarPage() {
       >
         <Pistas items={["Sube el Excel tal como viene", "El Core lo valida y lo guarda", "Reemplaza a la versión anterior, que queda de respaldo"]} />
       </IntroSeccion>
+      </div>
 
       <SubirRegistro />
 
@@ -35,7 +39,20 @@ export default async function ImportarPage() {
         {cargas.length === 0 ? (
           <p className={`${TARJETA} p-6 text-center text-sm text-gris`}>Todavía no hay ninguna carga.</p>
         ) : (
-          <ul className={`${TARJETA} divide-y divide-borde`}>
+          <>
+          <ListaMovil>
+            {cargas.map((c) => (
+              <TarjetaMovil
+                key={c.id}
+                titulo={c.archivo}
+                derecha={monto(c.montoTotal)}
+                estado={c.estado === "activa" ? <Palabra texto="En uso" tono="ok" /> : <Palabra texto="Anterior" tono="gris" />}
+                meta={hora(c.creadoEn)}
+                pie={c.estado === "reemplazada" ? <VolverAnterior id={c.id} /> : undefined}
+              />
+            ))}
+          </ListaMovil>
+          <ul className={`${TARJETA} divide-y divide-borde max-lg:hidden`}>
             {cargas.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${c.estado === "activa" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-tinta/[0.05] text-gris"}`}>
@@ -51,6 +68,7 @@ export default async function ImportarPage() {
               </li>
             ))}
           </ul>
+          </>
         )}
       </Seccion>
     </div>

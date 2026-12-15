@@ -3,6 +3,7 @@ import { IconAlertTriangle, IconCircleCheck, IconFileTypePdf, IconPencil } from 
 import { marcarVistoOc, ocPublica } from "@/lib/fin/oc-enlace";
 import { formatoMonto, netoLineaOc, totalesOc } from "@/lib/fin/oc-modelo";
 import RespuestaOc from "@/components/fin/RespuestaOc";
+import { BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Orden de compra", robots: { index: false, follow: false } };
@@ -38,8 +39,28 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
   const puedeResponder = !oc.anulada && !oc.respuestaOc.respuesta && oc.estado === "vigente";
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-sm:space-y-4 max-sm:px-3 max-sm:py-4 sm:py-12">
-      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-sm:gap-3 max-sm:p-4 sm:p-6`}>
+    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-lg:space-y-4 max-lg:py-5 sm:py-12">
+      {/* ── Celular: de quién es, cuánto es y para cuándo; después el detalle y la respuesta ── */}
+      <header className={`${HOJA} space-y-4 p-4 lg:hidden`}>
+        <div className="flex items-center justify-between gap-3">
+          {d.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
+            <img src={d.logo} alt={d.empresa.nombre} className="h-10 w-auto max-w-[9rem] object-contain" />
+          ) : (
+            <span className="text-base font-extrabold text-tinta">{d.empresa.nombre}</span>
+          )}
+          <span className="text-xs font-bold uppercase tracking-wide text-naranjo">OC {d.numero}</span>
+        </div>
+        <div>
+          <p className="text-[15px] font-semibold leading-snug text-tinta">{d.titulo}</p>
+          <p className="mt-2 font-condensed text-[2.4rem] font-bold leading-none tabular-nums text-tinta">{formatoMonto(t.total, d.moneda)}</p>
+          <p className="mt-1 text-xs text-gris">IVA incluido{d.fechaRequerida ? ` · se necesita el ${fechaCl(d.fechaRequerida)}` : ` · emitida el ${fechaCl(d.fecha)}`}</p>
+        </div>
+        <a href={`/oc/${token}/pdf`} target="_blank" rel="noopener" className={BOTON_MOVIL_SEC}>
+          <IconFileTypePdf size={18} /> Ver PDF
+        </a>
+      </header>
+      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-lg:hidden sm:p-6`}>
         {d.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
           <img src={d.logo} alt={d.empresa.nombre} className="h-12 w-auto max-w-[10rem] object-contain" />
@@ -71,7 +92,45 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
         <Aviso tono="aviso" titulo="Este enlace ya no está vigente">Hay una versión más nueva de esta orden de compra, o el enlace venció. Revisa el último correo que te llegó o pide que te la reenvíen.</Aviso>
       )}
 
-      <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+      {/* Celular: los datos en filas, las líneas en tarjetas y las observaciones plegadas. */}
+      <section className="space-y-3 lg:hidden">
+        <DatosMovil
+          filas={[
+            ["Proveedor", d.proveedor?.nombre ?? "—"],
+            ["Atención", d.atencion],
+            ["Entrega en", d.entregaLugar],
+            ["Plazo", d.entregaPlazo],
+            ["Pago", (d.formaPago || d.condicionPagoDias !== null) && [d.formaPago, d.condicionPagoDias !== null ? (d.condicionPagoDias === 0 ? "contado" : `a ${d.condicionPagoDias} días`) : null].filter(Boolean).join(" · ")],
+          ]}
+        />
+        <ul className="space-y-2.5">
+          {d.lineas.map((l, i) => (
+            <li key={i} className="rounded-xl border border-borde bg-superficie p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words text-[15px] font-semibold text-tinta">{l.descripcion}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{formatoMonto(netoLineaOc(l, d.moneda), d.moneda)}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">{l.cantidad.toLocaleString("es-CL")}{l.unidad ? ` ${l.unidad}` : ""} · {formatoMonto(l.precioUnitario, d.moneda)} c/u</p>
+              {l.nota && <p className="mt-1 whitespace-pre-line text-xs text-gris">{l.nota}</p>}
+            </li>
+          ))}
+        </ul>
+        <DatosMovil
+          filas={[
+            [t.exento > 0 ? "Neto afecto" : "Neto", formatoMonto(t.neto, d.moneda)],
+            ["Exento", t.exento > 0 && formatoMonto(t.exento, d.moneda)],
+            [`IVA ${Math.round(d.tasaIva * 100)}%`, formatoMonto(t.iva, d.moneda)],
+            ["Total", <span key="t" className="text-base font-extrabold tabular-nums">{formatoMonto(t.total, d.moneda)}</span>],
+          ]}
+        />
+        {d.observaciones && (
+          <PlegableMovil titulo="Observaciones">
+            <p className="whitespace-pre-line text-sm text-tinta/80">{d.observaciones}</p>
+          </PlegableMovil>
+        )}
+      </section>
+
+      <section className={`${HOJA} p-5 max-lg:hidden sm:p-6`}>
         <div className="grid gap-4 max-sm:gap-3 sm:grid-cols-2">
           <Dato titulo="Proveedor" valor={d.proveedor ? `${d.proveedor.nombre}${d.proveedor.rut ? ` · ${d.proveedor.rut}` : ""}` : "—"} />
           <Dato titulo="Atención" valor={d.atencion ?? "—"} />
@@ -132,9 +191,10 @@ export default async function OcPublicaPage({ params }: { params: Promise<{ toke
       </section>
 
       {puedeResponder && (
-        <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+        <section className={`${HOJA} p-5 max-lg:p-4 sm:p-6`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-tinta"><IconCircleCheck size={19} className="text-naranjo" /> ¿Confirmas esta orden de compra?</h2>
-          <p className="mt-1 text-sm text-gris">
+          <p className="mt-1 text-sm text-gris lg:hidden">Confírmala o pide un cambio: le avisamos a quien te la envió.</p>
+          <p className="mt-1 text-sm text-gris max-lg:hidden">
             Al confirmarla le avisamos a quien te la envió. Si algo no calza (precios, cantidades, plazos), usa <IconPencil size={13} className="inline" /> «Pedir modificación» y cuéntanos qué cambiar.
           </p>
           <RespuestaOc token={token} />

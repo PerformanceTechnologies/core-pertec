@@ -8,11 +8,12 @@ export default async function LayoutLeads({ children }: { children: React.ReactN
   const { empresa } = await contextoLeads();
   return (
     <div className="animar-entrada">
-      <header className="mb-3 flex flex-wrap items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-naranjo text-white shadow-sm">
+      <header className="mb-3 flex flex-wrap items-center gap-3 max-lg:mb-4">
+        {/* En el celular el título ya lo pone el encabezado fijo: aquí queda solo la empresa. */}
+        <span className="grid h-10 w-10 max-lg:hidden place-items-center rounded-xl bg-naranjo text-white shadow-sm">
           <IconTargetArrow size={21} stroke={1.75} />
         </span>
-        <div className="min-w-0 flex-1 lg:min-w-[13rem]">
+        <div className="min-w-0 flex-1 max-lg:hidden lg:min-w-[13rem]">
           <h1 className="font-condensed text-xl font-bold uppercase leading-tight tracking-tight text-tinta">Leads</h1>
           <p className="text-sm text-gris max-lg:hidden">Del primer contacto a la cotización aceptada: cada paso queda en Gestión financiera</p>
         </div>

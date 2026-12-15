@@ -47,6 +47,7 @@ import {
 import {
   MODULOS,
   esAlerta,
+  formatearPesos,
   etiquetaDeEstadoDePartida,
   resumir,
   type ModuloArranque,
@@ -61,6 +62,7 @@ import {
   conectarLogisticaAction,
 } from "../acciones-partidas";
 import { Protegido, SoloSi } from "@/components/contratos/PermisosDelUsuario";
+import { BOTON_MOVIL, CifraMovil, PlegableMovil } from "@/components/movil/piezas";
 
 // Las pantallas de Logística y Gastos de arranque son las mismas con otras etiquetas,
 // así que viven acá una sola vez y cada ruta (logistica/, gastos-arranque/) es un
@@ -100,20 +102,23 @@ async function Cabecera({
       {atras ? (
         <Link
           href={atras.href}
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+          className="max-lg:hidden inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
         >
           <IconArrowLeft size={14} />
           {atras.texto}
         </Link>
       ) : (
-        <span className="etiqueta-seccion">{(await contratoActual()).nombre}</span>
+        <span className="etiqueta-seccion max-lg:hidden">{(await contratoActual()).nombre}</span>
       )}
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        {conDescripcion ? (
-          <TituloConDescripcion titulo={config.titulo} descripcion={config.descripcion} />
-        ) : (
-          <h1 className="titular text-3xl text-azul">{config.titulo}</h1>
-        )}
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 max-lg:mt-0">
+        {/* Celular: el título lo pone el shell. */}
+        <div className="max-lg:hidden">
+          {conDescripcion ? (
+            <TituloConDescripcion titulo={config.titulo} descripcion={config.descripcion} />
+          ) : (
+            <h1 className="titular text-3xl text-azul">{config.titulo}</h1>
+          )}
+        </div>
         {acciones && <div className="flex items-center gap-2 max-lg:w-full">{acciones}</div>}
       </div>
     </>
@@ -241,12 +246,16 @@ export async function PaginaDelModulo({ modulo }: { modulo: ModuloArranque }) {
         conDescripcion
         acciones={
           <>
-            <Link href={`${config.ruta}/nueva`} className={`${BOTON_PRINCIPAL} max-lg:flex-1 max-lg:justify-center`}>
+            <Link href={`${config.ruta}/nueva`} className={`${BOTON_MOVIL} flex-1 lg:hidden`}>
+              <IconPlus size={18} />
+              Nuevo {config.singular}
+            </Link>
+            <Link href={`${config.ruta}/nueva`} className={`${BOTON_PRINCIPAL} max-lg:hidden`}>
               <IconPlus size={16} />
               Nuevo {config.singular}
             </Link>
             {/* Celular: Excel y categorías van en «Opciones» (hoja inferior). */}
-            <MenuOpciones className="shrink-0 lg:hidden [&>button]:min-h-11">
+            <MenuOpciones className="shrink-0 lg:hidden [&>button]:min-h-12">
               <AnclaDeContrato href={`${config.ruta}/exportar`} className={ITEM_MENU}>
                 <IconFileSpreadsheet size={17} className="shrink-0 text-gris" />
                 Exportar a Excel
@@ -279,12 +288,57 @@ export async function PaginaDelModulo({ modulo }: { modulo: ModuloArranque }) {
       />
 
       {/* La descripción del módulo ya no ocupa una línea fija: aparece al pasar el mouse por el título. */}
-      <div className="mt-3">
+      <div className="mt-3 max-lg:hidden">
         <PlazoDeCabecera modulo={modulo} />
       </div>
 
+      {/* Celular: cómo vamos en UNA cifra; el detalle, plegado. */}
       {modulo === "gastos" && presupuesto && (
-        <div className="mt-5">
+        <div className="mt-5 space-y-3 lg:hidden">
+          <CifraMovil
+            etiqueta="Comprometido · neto"
+            valor={formatearPesos(presupuesto.resumen.comprometido)}
+            tono={presupuesto.resumen.enRiesgo ? "text-alerta" : ""}
+            detalle={presupuesto.resumen.total !== null ? `de ${formatearPesos(presupuesto.resumen.total)} de presupuesto` : "Presupuesto sin definir"}
+            secundarias={[
+              { etiqueta: "Pagado", valor: formatearPesos(presupuesto.resumen.pagado) },
+              {
+                etiqueta: "Disponible",
+                valor: presupuesto.resumen.disponible === null ? "—" : formatearPesos(presupuesto.resumen.disponible),
+                tono: presupuesto.resumen.disponible !== null && presupuesto.resumen.disponible < 0 ? "text-alerta" : "",
+              },
+            ]}
+          />
+          <PlegableMovil titulo="Presupuesto por ítem">
+            <PanelDePresupuesto
+              resumen={presupuesto.resumen}
+              pendientes={presupuesto.resumen.pendientes}
+              cambios={presupuesto.cambios}
+              puedeEditar={presupuesto.puedeEditar}
+              aprobadores={presupuesto.aprobadores}
+              candidatosAAprobar={presupuesto.candidatos}
+              esAdmin={presupuesto.esAdmin}
+            />
+          </PlegableMovil>
+        </div>
+      )}
+      {modulo === "logistica" && (
+        <div className="mt-5 lg:hidden">
+          <CifraMovil
+            etiqueta="Ejecutados"
+            valor={`${avance.porcentaje}%`}
+            tono={avance.porcentaje === 100 && avance.total > 0 ? "text-ok" : ""}
+            detalle={`${avance.subidos} de ${avance.total} requerimientos`}
+            secundarias={[
+              { etiqueta: "Atrasados", valor: resumen.alertas, tono: resumen.alertas > 0 ? "text-alerta" : "" },
+              { etiqueta: "Por solicitar", valor: resumen.porIniciar },
+            ]}
+          />
+        </div>
+      )}
+
+      {modulo === "gastos" && presupuesto && (
+        <div className="mt-5 max-lg:hidden">
           <PanelDePresupuesto
             resumen={presupuesto.resumen}
             pendientes={presupuesto.resumen.pendientes}
@@ -298,7 +352,7 @@ export async function PaginaDelModulo({ modulo }: { modulo: ModuloArranque }) {
       )}
 
       {modulo === "logistica" && (
-        <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 max-lg:hidden">
           <Dato etiqueta="Requerimientos" valor={avance.total} ayuda={`${avance.noAplican} cancelados`} />
           <Dato
             etiqueta="Ejecutados"
@@ -322,6 +376,12 @@ export async function PaginaDelModulo({ modulo }: { modulo: ModuloArranque }) {
           filas={filas}
           categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))}
         />
+      </div>
+
+      <div className="mt-6 lg:hidden">
+        <PlegableMovil titulo="Fecha límite y responsables">
+          <PlazoDeCabecera modulo={modulo} />
+        </PlegableMovil>
       </div>
     </div>
   );
@@ -356,7 +416,7 @@ export async function PaginaNuevaPartida({ modulo }: { modulo: ModuloArranque })
   return (
     <div className="animar-entrada">
       <Cabecera modulo={modulo} atras={{ href: config.ruta, texto: config.titulo }} />
-      <p className="mt-3 text-sm text-gris">Nuevo {config.singular}.</p>
+      <p className="mt-3 text-sm text-gris max-lg:mt-0 max-lg:text-xl max-lg:font-semibold max-lg:text-tinta">Nuevo {config.singular}.</p>
 
       {categorias.filter((c) => c.activo).length === 0 ? (
         <div className={`${TARJETA} mt-6 p-6 text-sm text-gris`}>
@@ -519,7 +579,8 @@ export async function PaginaDeLaPartida({
   return (
     <div className="animar-entrada">
       <Cabecera modulo={modulo} atras={{ href: config.ruta, texto: config.titulo }} />
-      <p className="mt-3 text-sm text-gris">
+      <h2 className="text-xl font-semibold leading-tight text-tinta [overflow-wrap:anywhere] lg:hidden">{partida.descripcion}</h2>
+      <p className="mt-3 text-sm text-gris max-lg:mt-1 max-lg:text-xs">
         Creado {partida.creadoPor ? `por ${partida.creadoPor} ` : ""}el{" "}
         {new Date(partida.creadoEn).toLocaleDateString("es-CL")}.
       </p>

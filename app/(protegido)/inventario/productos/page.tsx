@@ -4,6 +4,7 @@ import { textoArriendo, type ArriendoVigente } from "@/lib/fin/arriendos-modelo"
 import TablaDeProductos from "@/components/inventario/TablaDeProductos";
 import { bodegasConStockPorProducto, contarProductosArchivados, listarAlmacenes, listarCategorias, listarProductosConStock, listarUbicaciones, listarUnidades, miniaturasDeProductos } from "@/lib/inventario";
 import { TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function ProductosPage() {
           productos={productos}
           archivados={archivados}
           nuevo={<FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} chico />}
+          nuevoMovil={<FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} claseBoton={`${BOTON_MOVIL} flex-1`} />}
           categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))}
           unidades={Object.fromEntries(unidades.map((u) => [u.id, u.abreviacion]))}
           ubicaciones={Object.fromEntries(ubicaciones.map((u) => [u.id, u.nombre]))}

@@ -15,6 +15,9 @@ import {
 } from "@/lib/pagina-web-modelo";
 import { eliminarEquipoAction, guardarEquipoAction } from "@/app/(protegido)/pagina-web/acciones";
 import { useSubidas } from "./subidas";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { ChipsBoton, TarjetaBoton } from "./MovilPaginaWeb";
 
 type Filtro = CategoriaEquipo | "todos";
 type Borrador = Omit<Equipo, "id">;
@@ -29,8 +32,52 @@ export default function Catalogo({ equipos }: { equipos: Equipo[] }) {
 
   return (
     <div className="space-y-4">
-      {/* Celular: filtros en una fila deslizable y el botón «Nuevo» a todo el ancho debajo. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:flex-col max-lg:items-stretch">
+      {/* ── Celular: UNA acción (nuevo) a lo ancho, la categoría como chips y una tarjeta por equipo. ── */}
+      <div className="space-y-3 lg:hidden">
+        <button
+          type="button"
+          className={BOTON_MOVIL}
+          onClick={() => setEditando({ id: null, datos: equipoVacio(filtro === "servicio" ? "servicio" : "producto") })}
+        >
+          <IconPlus size={19} stroke={2.25} aria-hidden />
+          {filtro === "servicio" ? "Nuevo servicio" : "Nuevo producto"}
+        </button>
+        <ChipsBoton<Filtro>
+          valor={filtro}
+          alCambiar={setFiltro}
+          opciones={[
+            { valor: "producto", texto: `Productos ${cuenta("producto")}` },
+            { valor: "servicio", texto: `Servicios ${cuenta("servicio")}` },
+            { valor: "todos", texto: `Todos ${equipos.length}` },
+          ]}
+        />
+        {visibles.length > 0 && (
+          <ul className="space-y-2.5">
+            {visibles.map((e) => (
+              <TarjetaBoton
+                key={e.id}
+                titulo={e.nombre}
+                miniatura={
+                  e.imagen_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- imagen del storage del sitio
+                    <img src={e.imagen_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <IconPhoto size={20} stroke={1.5} aria-hidden />
+                  )
+                }
+                estado={
+                  !e.disponible ? <span className="text-gris">Oculto</span> : e.destacado ? <span className="text-naranjo">Destacado</span> : <span className="text-ok">Visible</span>
+                }
+                meta={e.tipo || (e.categoria === "servicio" ? "Servicio" : "Producto")}
+                apagada={!e.disponible}
+                alAbrir={() => setEditando({ id: e.id, datos: { ...e } })}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:hidden">
         <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
           {(
             [
@@ -64,7 +111,7 @@ export default function Catalogo({ equipos }: { equipos: Equipo[] }) {
       {visibles.length === 0 ? (
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>No hay nada en esta categoría todavía.</div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 max-lg:hidden sm:grid-cols-2 xl:grid-cols-3">
           {visibles.map((e) => (
             <button
               key={e.id}
@@ -166,14 +213,16 @@ function FormularioEquipo({ id, inicial, alCerrar }: { id: string | null; inicia
   };
 
   const esProducto = f.categoria === "producto";
+  const movil = useEsMovil();
 
   return (
     <VentanaModal
       abierta
       alCerrar={cerrar}
       titulo={id ? `Editar ${esProducto ? "producto" : "servicio"}` : `Nuevo ${esProducto ? "producto" : "servicio"}`}
-      descripcion="Los cambios se ven en pertec.cl apenas se guardan."
+      descripcion={movil ? undefined : "Los cambios se ven en pertec.cl apenas se guardan."}
       ancho="max-w-3xl"
+      completaEnMovil
     >
       <div className="space-y-5 px-5 py-4">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -320,7 +369,7 @@ export function Campo({ etiqueta, ayuda, ancho, children }: { etiqueta: string; 
     <label className={`block ${ancho ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-xs font-semibold text-tinta/80">{etiqueta}</span>
       {children}
-      {ayuda && <span className="mt-1 block text-[11px] text-gris">{ayuda}</span>}
+      {ayuda && <span className="mt-1 block text-[11px] text-gris max-lg:hidden">{ayuda}</span>}
     </label>
   );
 }
@@ -338,8 +387,8 @@ function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; 
   return (
     <section className="border-t border-borde pt-4">
       <h3 className="text-xs font-bold uppercase tracking-wide text-tinta/70">{titulo}</h3>
-      {ayuda && <p className="mb-2 mt-0.5 text-[11px] text-gris">{ayuda}</p>}
-      <div className={ayuda ? "" : "mt-2"}>{children}</div>
+      {ayuda && <p className="mb-2 mt-0.5 text-[11px] text-gris max-lg:hidden">{ayuda}</p>}
+      <div className={ayuda ? "max-lg:mt-2" : "mt-2"}>{children}</div>
     </section>
   );
 }
@@ -403,17 +452,18 @@ export function PieFormulario({
   textoOcupado: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-borde px-5 py-3">
+    // Celular: fijo abajo de la ventana (que ocupa la pantalla), con «Guardar» a lo ancho.
+    <div className="flex flex-wrap items-center gap-2 border-t border-borde px-5 py-3 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:-mx-5 max-lg:-mb-5 max-lg:flex-nowrap max-lg:bg-superficie max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {eliminar && (
         <button type="button" onClick={eliminar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition max-lg:min-h-11 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
           Eliminar
         </button>
       )}
-      <span className="flex-1" />
+      <span className="flex-1 max-lg:hidden" />
       <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg px-3 py-2 text-xs font-semibold text-gris transition max-lg:min-h-11 hover:bg-borde/60 hover:text-tinta disabled:opacity-50">
         Cancelar
       </button>
-      <button type="button" onClick={guardar} disabled={ocupado} className={`${BOTON_PRIMARIO} disabled:opacity-60 max-lg:min-h-11`}>
+      <button type="button" onClick={guardar} disabled={ocupado} className={`${BOTON_PRIMARIO} disabled:opacity-60 max-lg:min-h-12 max-lg:flex-1 max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
         {ocupado ? textoOcupado : "Guardar"}
       </button>
     </div>

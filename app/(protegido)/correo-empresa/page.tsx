@@ -8,6 +8,8 @@ import { conexionDeCorreo, rutaParaConectar } from "@/lib/correo-empresa";
 import type { CodigoErrorConexion } from "@/lib/correo-empresa-oauth";
 import type { Empresa } from "@/lib/empresas-modelo";
 import { BOTON_C, BOTON_SUAVE_C, HOJA, IconoTile } from "@/components/contactos/Visual";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import MasAcciones from "@/components/fin/MasAcciones";
 import CerrarPestana from "@/components/correo/CerrarPestana";
 import { desconectarCorreoAction } from "./acciones";
 
@@ -50,7 +52,7 @@ export default async function CorreoEmpresaPage({ searchParams }: { searchParams
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 max-lg:px-0 max-lg:py-2 sm:px-6 sm:py-10">
-      <header className="mb-6 flex items-start gap-3">
+      <header className="mb-6 flex items-start gap-3 max-lg:hidden">
         <IconoTile Icono={IconMail} tono="marca" />
         <div>
           <h1 className="text-xl font-bold tracking-tight text-tinta sm:text-2xl">Correo por empresa</h1>
@@ -80,7 +82,49 @@ export default async function CorreoEmpresaPage({ searchParams }: { searchParams
           Ninguna de tus empresas envía desde un correo propio. Tus correos salen desde {usuario.correo}.
         </div>
       ) : (
-        <div className="space-y-4">
+        <>
+        {/* Celular: una tarjeta por empresa (estado en una palabra y la cuenta), con UNA acción a la vista. */}
+        <ListaMovil>
+          {conCorreo.map((empresa, i) => {
+            const c = conexiones[i];
+            const estado = !c ? <span className="text-aviso">Sin conectar</span> : c.error ? <span className="text-alerta">Falla</span> : <span className="text-ok">Conectado</span>;
+            return (
+              <TarjetaMovil
+                key={empresa.id}
+                icono={<IconBuilding size={20} aria-hidden />}
+                titulo={empresa.nombre}
+                estado={estado}
+                meta={c ? c.cuenta : "Conéctalo para enviar"}
+                pie={
+                  <>
+                    {(!c || c.error) && (
+                      // <a> y no <Link>: es una ruta de API que redirige a Microsoft, no una página.
+                      <a href={rutaParaConectar(empresa.id)} className={`${BOTON_MOVIL} flex-1`}>
+                        {c ? <IconRefresh size={18} /> : <IconPlugConnected size={18} />} {c ? "Volver a conectar" : "Conectar"}
+                      </a>
+                    )}
+                    {c && (
+                      <MasAcciones>
+                        {!c.error && (
+                          <a href={rutaParaConectar(empresa.id)} className={BOTON_MOVIL_SEC}>
+                            <IconRefresh size={18} /> Cambiar cuenta
+                          </a>
+                        )}
+                        <form action={desconectarCorreoAction}>
+                          <input type="hidden" name="empresa" value={empresa.id} />
+                          <button type="submit" className={BOTON_MOVIL_SEC}>
+                            <IconUnlink size={18} /> Desconectar
+                          </button>
+                        </form>
+                      </MasAcciones>
+                    )}
+                  </>
+                }
+              />
+            );
+          })}
+        </ListaMovil>
+        <div className="space-y-4 max-lg:hidden">
           {conCorreo.map((empresa, i) => {
             const c = conexiones[i];
             return (
@@ -124,9 +168,19 @@ export default async function CorreoEmpresaPage({ searchParams }: { searchParams
             );
           })}
         </div>
+        </>
       )}
 
-      <div className="mt-6 space-y-2 text-xs text-gris">
+      <div className="mt-4 lg:hidden">
+        <PlegableMovil titulo="¿Qué puede hacer el Core?">
+          <p className="text-sm text-gris">
+            Solo <b className="font-semibold text-tinta">enviar</b> desde esa cuenta. No lee tu bandeja, tu calendario ni tus archivos.
+            {restantes.length > 0 && ` En ${restantes.join(", ")} los correos salen desde ${usuario.correo}.`}
+          </p>
+        </PlegableMovil>
+      </div>
+
+      <div className="mt-6 space-y-2 text-xs text-gris max-lg:hidden">
         <p className="flex items-start gap-2">
           <IconLock size={14} className="mt-px shrink-0" />
           <span>

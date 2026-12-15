@@ -47,6 +47,7 @@ export default function FormularioProducto({
   ubicaciones,
   producto,
   chico = false,
+  claseBoton,
 }: {
   categorias: Categoria[];
   unidades: Unidad[];
@@ -55,6 +56,8 @@ export default function FormularioProducto({
   producto?: Producto;
   /** El botón «Nuevo producto» en tamaño de barra (la cartilla de la lista). */
   chico?: boolean;
+  /** Celular: la clase del botón que abre la ventana (a lo ancho). Sin ella, el botón de siempre. */
+  claseBoton?: string;
 }) {
   const editar = Boolean(producto);
   const [abierta, setAbierta] = useState(false);
@@ -183,14 +186,16 @@ export default function FormularioProducto({
       <button
         onClick={abrir}
         className={
-          editar
+          claseBoton
+            ? claseBoton
+            : editar
             ? "inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian"
             : chico
               ? "inline-flex max-lg:min-h-11 items-center gap-1 rounded-lg bg-naranjo px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-naranjo-suave"
               : "inline-flex max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
         }
       >
-        {editar ? <IconPencil size={16} /> : <IconPlus size={chico ? 14 : 16} />}
+        {editar ? <IconPencil size={claseBoton ? 18 : 16} /> : <IconPlus size={claseBoton ? 18 : chico ? 14 : 16} />}
         {editar ? "Editar datos" : "Nuevo producto"}
       </button>
 

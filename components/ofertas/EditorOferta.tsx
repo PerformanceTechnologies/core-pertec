@@ -19,6 +19,10 @@ import CajonDeFotos from "@/components/ofertas/CajonDeFotos";
 import ModalEmitir from "@/components/ofertas/ModalEmitir";
 import { duplicarOfertaAction, marcarRevisadaAction } from "@/app/(protegido)/ofertas/acciones";
 import { conLaMarca, conRevision, cuantasPendientes } from "@/lib/ofertas/revisiones";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
+import { BARRA_GUARDAR_MOVIL } from "@/components/leads/piezas-movil";
 
 /**
  * Paso 2: revisar y corregir antes de emitir.
@@ -226,7 +230,34 @@ export default function EditorOferta({
         />
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+      {/* ── Celular: la acción principal fija abajo (Guardar, o Descargar si ya se emitió) y lo demás en «Opciones» ── */}
+      <div className={BARRA_GUARDAR_MOVIL}>
+        {(mensaje || error) && (
+          <p className={`mb-2 rounded-lg bg-superficie px-3 py-2 text-xs font-medium shadow ${error ? "text-red-600" : "text-teal"}`}>{error ?? mensaje}</p>
+        )}
+        <div className="flex items-center gap-2 rounded-2xl border border-borde bg-superficie/95 p-2 shadow-[0_-8px_24px_-16px_rgba(23,20,17,0.35)] backdrop-blur">
+          {emitida ? (
+            <a href={`/api/ofertas/${id}/pdf?descargar=1`} className={BOTON_MOVIL}>Descargar PDF</a>
+          ) : (
+            <button type="button" onClick={guardar} disabled={guardando} className={BOTON_MOVIL}>
+              {guardando && <RuedaCarga />}
+              {guardando ? "Guardando…" : "Guardar"}
+            </button>
+          )}
+          <MenuOpciones className="shrink-0">
+            <a href={`/api/ofertas/${id}/pdf`} target="_blank" rel="noopener noreferrer" className={ITEM_MENU}>Ver el PDF</a>
+            {!emitida && <button type="button" onClick={() => setEmitiendo(true)} className={ITEM_MENU}>Emitir (guarda antes)</button>}
+            {emitida && (
+              <form action={duplicarOfertaAction}>
+                <input type="hidden" name="id" value={id} />
+                <button type="submit" className={ITEM_MENU}>Duplicar para una nueva</button>
+              </form>
+            )}
+          </MenuOpciones>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 max-lg:mt-4 max-lg:pb-24 lg:grid-cols-[1fr_340px]">
         {/* min-w-0: sin esto, una columna 1fr no se achica más allá del ancho mínimo
           de su contenido, y el cajón de fotos —once miniaturas de 104px en una tira
           horizontal— la estiraba a 1250px. La rejilla pasaba a medir 1614 y se salía
@@ -959,7 +990,7 @@ export default function EditorOferta({
             propia tarjeta se ven al entrar, y los tres se leen como botones: el que
             guarda pintado, el del PDF con fondo, y emitir en teal, que es el color
             con el que este core marca lo que cierra un proceso. */}
-          <section className={`${TARJETA} flex flex-col gap-2 p-4`}>
+          <section className={`${TARJETA} flex flex-col gap-2 p-4 max-lg:hidden`}>
             {!emitida && (
               <button
                 type="button"

@@ -3,7 +3,10 @@ import { IconDownload } from "@tabler/icons-react";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, fechaCorta, filtrarProveedores, monto, montoCorto, pct, type ProveedorConCifras } from "@/lib/valorizacion-historica-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { CifraMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_HOJA } from "@/components/valorizacion-historica/Movil";
 import FiltrosUrl from "@/components/valorizacion-historica/FiltrosUrl";
 import Resaltar from "@/components/valorizacion-historica/Resaltar";
 import { ChipCategoria, CifraBanda, Orden, SinRegistro, conParametros } from "@/components/valorizacion-historica/Piezas";
@@ -47,7 +50,16 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-5">
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
+      <CifraMovil
+        etiqueta="Comprado"
+        valor={montoCorto(lista.reduce((s, p) => s + p.monto, 0))}
+        detalle="Neto, en alcance"
+        secundarias={[
+          { etiqueta: "Proveedores", valor: n(lista.length) },
+          { etiqueta: "Juntan el 80%", valor: `${al80}` },
+        ]}
+      />
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8 max-lg:hidden">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
@@ -75,29 +87,27 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         <a
           href={conParametros("/api/valorizacion-historica/exportar", { q: sp.q, categoria: sp.categoria }, { que: "proveedores" })}
           aria-label="Exportar CSV"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
+          className="max-lg:hidden inline-flex items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3 py-2.5 text-xs font-semibold text-tinta transition hover:border-naranjo/50 max-lg:min-h-11"
         >
           <IconDownload size={14} /> <span className="max-lg:hidden">Exportar CSV</span>
         </a>
+        <MenuOpciones className="shrink-0 lg:hidden">
+          <a href={conParametros("/api/valorizacion-historica/exportar", { q: sp.q, categoria: sp.categoria }, { que: "proveedores" })} className={OPCION_HOJA}><IconDownload size={17} className="text-gris" /> Exportar a Excel (CSV)</a>
+        </MenuOpciones>
       </div>
 
       {/* Celular: una tarjeta por proveedor que lleva a su ficha. */}
-      <ul className={LISTA_MOVIL}>
+      <ListaMovil vacio="Ningún proveedor calza con esa búsqueda.">
         {ordenados.map((p) => (
-          <li key={p.rut}>
-            <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`} className={TARJETA_MOVIL}>
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 truncate font-semibold text-tinta"><Resaltar texto={p.razonSocial} q={sp.q} /></p>
-                <span className="shrink-0 font-bold tabular-nums text-tinta">{montoCorto(p.monto)}</span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-gris">
-                #{ranking.get(p.rut)} · <span className="tabular-nums">{p.rut}</span> · {pct(p.participacion)} · última {fechaCorta(p.ultimaCompra)}
-              </p>
-            </Link>
-          </li>
+          <TarjetaMovil
+            key={p.rut}
+            href={`${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`}
+            titulo={<Resaltar texto={p.razonSocial} q={sp.q} />}
+            derecha={montoCorto(p.monto)}
+            meta={`#${ranking.get(p.rut)} · ${pct(p.participacion)} · última ${fechaCorta(p.ultimaCompra)}`}
+          />
         ))}
-        {ordenados.length === 0 && <li className={`${TARJETA_MOVIL} text-center text-sm text-gris`}>Ningún proveedor calza con esa búsqueda.</li>}
-      </ul>
+      </ListaMovil>
       <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[58rem] text-sm">

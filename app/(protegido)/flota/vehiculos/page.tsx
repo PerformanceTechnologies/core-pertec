@@ -2,7 +2,7 @@ import Link from "next/link";
 import { IconCar, IconChevronRight, IconSearch, IconSteeringWheel } from "@tabler/icons-react";
 import IntroSeccion from "@/components/inventario/IntroSeccion";
 import FormularioVehiculo from "@/components/flota/FormularioVehiculo";
-import { ChipEstado, IconoVehiculo, Patente } from "@/components/flota/Visual";
+import { ChipEstado, IconoVehiculo, PALABRA_ESTADO, Patente } from "@/components/flota/Visual";
 import { listarDocumentos, listarMarcas, listarModelos, listarTiposDocumento, listarVehiculos } from "@/lib/flota";
 import {
   ETIQUETA_ESTADO,
@@ -13,7 +13,10 @@ import {
   nombreVehiculo,
   type EstadoVehiculo,
 } from "@/lib/flota-modelo";
-import { CAMPO, LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { CAMPO, TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +45,57 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
     return { ...avanceDocumentos(filas), vencidos: filas.filter((f) => f.estado === "vencido").length, porVencer: filas.filter((f) => f.estado === "por_vencer").length };
   };
 
+  // Celular: 4 chips (en servicio, con conductor, libres, en taller); «fuera de servicio» y «de baja» en Opciones.
+  const cuenta = (e: EstadoVehiculo) => todos.filter((v) => v.estado === e).length;
+  const chips = [
+    { href: url(""), texto: "Todos", activo: filtro === "" },
+    { href: url("disponible"), texto: "Libres", activo: filtro === "disponible" },
+    { href: url("asignado"), texto: "En uso", activo: filtro === "asignado" },
+    { href: url("en_taller"), texto: "En taller", activo: filtro === "en_taller", cantidad: cuenta("en_taller") },
+  ];
+
   return (
-    <div className="space-y-4">
+    <>
+    {/* ── Celular: buscar, chips y una tarjeta por vehículo ── */}
+    <div className="space-y-4 lg:hidden">
+      <div className="flex items-center gap-2">
+        <FormularioVehiculo marcas={marcas} modelos={modelos} claseBoton={`${BOTON_MOVIL} flex-1`} texto="Nuevo vehículo" />
+        <MenuOpciones className="shrink-0">
+          <Link href={url("fuera_servicio")} className={ITEM_MENU}>Fuera de servicio · {cuenta("fuera_servicio")}</Link>
+          <Link href={url("baja")} className={ITEM_MENU}>De baja · {cuenta("baja")}</Link>
+          <Link href="/flota/configuracion" className={ITEM_MENU}>Documentos que se piden</Link>
+        </MenuOpciones>
+      </div>
+      <form className="relative">
+        {filtro && <input type="hidden" name="estado" value={filtro} />}
+        <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
+        <input name="q" type="search" defaultValue={q ?? ""} placeholder="Buscar patente o conductor" className={`${CAMPO} min-h-12 pl-10 text-[15px]`} />
+      </form>
+      <ChipsMovil opciones={chips} />
+      <ListaMovil vacio={todos.length === 0 ? "Todavía no hay vehículos." : "Ningún vehículo coincide."}>
+        {vehiculos.map((v) => {
+          const { vencidos, porVencer } = docsDe(v);
+          const { texto: palabra, color } = PALABRA_ESTADO[v.estado];
+          return (
+            <TarjetaMovil
+              key={v.id}
+              href={`/flota/vehiculos/${v.id}`}
+              icono={<IconCar size={20} stroke={1.75} />}
+              titulo={nombreVehiculo(v)}
+              derecha={<span className="font-mono text-sm">{v.patente}</span>}
+              estado={
+                vencidos > 0 ? <span className="text-rose-700">Doc. vencido</span>
+                : porVencer > 0 ? <span className="text-amber-700">Doc. por vencer</span>
+                : <span className={color}>{palabra}</span>
+              }
+              meta={v.conductor ?? "Sin conductor"}
+            />
+          );
+        })}
+      </ListaMovil>
+    </div>
+
+    <div className="space-y-4 max-lg:hidden">
       <IntroSeccion
         Icono={IconCar}
         tono="bg-naranjo/12 text-naranjo"
@@ -81,35 +133,6 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <>
-        {/* Celular: una tarjeta por vehículo; toca para abrir la ficha. */}
-        <ul className={LISTA_MOVIL}>
-          {vehiculos.map((v) => {
-            const { listos, total, vencidos, porVencer } = docsDe(v);
-            return (
-              <li key={v.id}>
-                <Link href={`/flota/vehiculos/${v.id}`} className={`${TARJETA_MOVIL} flex items-center gap-3`}>
-                  <IconoVehiculo categoria={v.categoria} estado={v.estado} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 truncate font-semibold text-tinta">{nombreVehiculo(v)}{v.anio ? ` · ${v.anio}` : ""}</span>
-                      <ChipEstado estado={v.estado} />
-                    </span>
-                    <span className="mt-1 flex items-center gap-2">
-                      <Patente patente={v.patente} chica />
-                      <span className="min-w-0 truncate text-xs text-gris">
-                        {v.conductor ?? "Sin conductor"}{v.odometro !== null ? ` · ${formatearNumero(v.odometro)} ${v.unidadOdometro}` : ""}
-                      </span>
-                    </span>
-                    <span className="mt-1 block text-xs text-gris">
-                      Documentos {listos}/{total}
-                      {vencidos > 0 ? <b className="font-semibold text-rose-700"> · {vencidos} vencido{vencidos > 1 ? "s" : ""}</b> : porVencer > 0 ? <b className="font-semibold text-amber-700"> · {porVencer} por vencer</b> : null}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -169,6 +192,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
         </>
       )}
     </div>
+    </>
   );
 }
 

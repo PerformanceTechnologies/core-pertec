@@ -4,6 +4,7 @@ import {
   IconAlertTriangle,
   IconArrowRight,
   IconBuildingSkyscraper,
+  IconChevronRight,
   IconCircleCheck,
   IconClock,
   IconTools,
@@ -170,8 +171,24 @@ export default function VistaDeModulo({
         <span className="font-medium text-tinta/80">{grupo.titulo}</span>
       </nav>
 
+      {/* ── Celular: lo que pide atención y los submódulos como filas grandes. Nada más. ── */}
+      <div className="space-y-4 lg:hidden">
+        {conCifras && !empresaSinDatos && (
+          <Suspense fallback={null}>
+            <AvisosMovil cartillas={cartillas} resumenes={resumenes} />
+          </Suspense>
+        )}
+        <ul className={`${TARJETA} divide-y divide-borde overflow-hidden`} aria-label="Submódulos">
+          {cartillas.map((c) => (
+            <li key={c.clave}>
+              <FilaDeSubmodulo cartilla={c} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
       {/* ── Banda del módulo ── */}
-      <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-lg:px-5 max-lg:py-5 sm:px-8">
+      <header className="banda-contraste overflow-hidden max-lg:hidden rounded-2xl px-6 py-7 max-lg:px-5 max-lg:py-5 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div className="flex items-start gap-4">
             <FichaDelModulo icono={iconoDeModulo(grupo.slug)} />
@@ -209,7 +226,7 @@ export default function VistaDeModulo({
 
       {/* ── Lo que pide atención, de todos los submódulos juntos ── */}
       {conCifras && !empresaSinDatos && (
-        <section aria-labelledby="atencion">
+        <section aria-labelledby="atencion" className="max-lg:hidden">
           <Encabezado id="atencion" icono={<IconAlertTriangle size={15} aria-hidden />} titulo="Requiere atención" />
           <Suspense fallback={<div className={`${TARJETA} h-[76px] animate-pulse motion-reduce:animate-none`} aria-hidden />}>
             <FranjaDeAtencion cartillas={cartillas} resumenes={resumenes} />
@@ -218,7 +235,7 @@ export default function VistaDeModulo({
       )}
 
       {/* ── Un panel por submódulo ── */}
-      <section aria-labelledby="submodulos">
+      <section aria-labelledby="submodulos" className="max-lg:hidden">
         <Encabezado id="submodulos" titulo="Submódulos" />
         <ul className={`grid grid-cols-1 gap-4 ${ancho === "mitad" ? "lg:grid-cols-2" : ""}`}>
           {cartillas.map((c) => (
@@ -233,6 +250,55 @@ export default function VistaDeModulo({
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Celular: un submódulo como fila grande (ícono, nombre, chevron), sin descripción. */
+function FilaDeSubmodulo({ cartilla: c }: { cartilla: Cartilla }) {
+  const { icono: Icono } = c;
+  const cuerpo = (
+    <>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${c.href ? "bg-naranjo/10 text-naranjo" : "bg-gris/10 text-gris"}`}>
+        <Icono size={21} stroke={1.75} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-tinta">{c.nombre}</span>
+      {c.etiqueta && <span className="shrink-0 text-xs font-semibold text-gris">{c.etiqueta.texto}</span>}
+      {c.href && <IconChevronRight size={20} className="shrink-0 text-gris" aria-hidden />}
+    </>
+  );
+  const clases = "flex min-h-14 items-center gap-3.5 px-4 py-2.5";
+  if (!c.href) return <div className={`${clases} opacity-60`}>{cuerpo}</div>;
+  return c.externo ? (
+    <a href={c.href} className={`${clases} active:bg-tinta/[0.04]`}>{cuerpo}</a>
+  ) : (
+    <Link href={c.href} className={`${clases} active:bg-tinta/[0.04]`}>{cuerpo}</Link>
+  );
+}
+
+/** Celular: los avisos del módulo como filas que llevan a resolverlos. Sin avisos, nada. */
+async function AvisosMovil({ cartillas, resumenes }: { cartillas: Cartilla[]; resumenes: Resumenes }) {
+  const avisos = await reunirAvisos(cartillas, resumenes);
+  if (avisos.length === 0) return null;
+  return (
+    <section aria-label="Requiere atención" className="space-y-2">
+      <p className="etiqueta-seccion">Requiere atención</p>
+      <ul className="space-y-2">
+        {avisos.map(({ aviso }, i) => {
+          const clase = aviso.tono === "alerta" ? "tono-alerta" : "tono-aviso";
+          return (
+            <li key={`${aviso.href}-${i}`}>
+              <Link href={aviso.href} className={`${TARJETA} flex min-h-14 items-center gap-3.5 px-4 py-3 active:scale-[.99]`}>
+                <span className={`${clase} fondo-tono grid size-10 shrink-0 place-items-center rounded-xl`}>
+                  <IconoDeTono tono={aviso.tono} tamano={19} />
+                </span>
+                <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-tinta">{aviso.texto}</span>
+                <IconChevronRight size={20} className="shrink-0 text-gris" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -263,7 +329,7 @@ function AvisoSinDatos({ empresa }: { empresa: string }) {
       </span>
       <div>
         <p className="text-sm font-semibold text-tinta">Sin cifras para {empresa}</p>
-        <p className="mt-0.5 text-sm text-tinta/60">
+        <p className="mt-0.5 text-sm text-tinta/60 max-lg:hidden">
           Los módulos todavía no tienen información de esta empresa. Cambia de empresa arriba del menú para ver la de otra.
         </p>
       </div>
@@ -469,7 +535,7 @@ async function CifrasDelSubmodulo({ resumen, ancho }: { resumen: Promise<Resumen
     <div className="mt-5">
       <ul className={`grid gap-3 ${REJILLA[ancho]}`}>
         {datos.metricas.map((m) => (
-          <li key={m.etiqueta}>
+          <li key={m.etiqueta} className="min-w-0">
             <Cifra metrica={m} />
           </li>
         ))}
@@ -484,15 +550,16 @@ function Cifra({ metrica: m }: { metrica: Metrica }) {
   const cuerpo = (
     <>
       <span className="block text-[11px] font-semibold uppercase leading-tight tracking-[0.08em] text-tinta/65">{m.etiqueta}</span>
-      <span className={`mt-1.5 flex items-center gap-1.5 font-condensed text-[1.85rem] font-bold leading-none tabular-nums ${CLASE_DE_TONO[tono]}`}>
-        {m.valor}
+      {/* El número se ajusta al ancho de la tarjeta: montos largos ($2.337.028) no se salen en celular. */}
+      <span className={`mt-1.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap font-condensed text-[clamp(1.05rem,15cqi,1.85rem)] font-bold leading-none tabular-nums ${CLASE_DE_TONO[tono]}`}>
+        <span className="min-w-0 truncate">{m.valor}</span>
         <IconoDeTono tono={tono} tamano={17} />
         {TEXTO_DE_TONO[tono] && <span className="sr-only">{TEXTO_DE_TONO[tono]}</span>}
       </span>
       {m.detalle && <span className="mt-1.5 block text-xs leading-snug text-tinta/60">{m.detalle}</span>}
     </>
   );
-  const base = "block h-full min-h-[92px] rounded-xl border border-borde bg-crema/50 p-3.5";
+  const base = "block h-full min-h-[92px] min-w-0 rounded-xl border border-borde bg-crema/50 p-3.5 [container-type:inline-size]";
   return m.href ? (
     <Link
       href={m.href}

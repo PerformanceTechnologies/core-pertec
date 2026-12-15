@@ -1,5 +1,5 @@
 import Link from "@/components/contratos/Enlace";
-import { IconArrowRight, IconCalendarEvent, IconFolder } from "@tabler/icons-react";
+import { IconArrowRight, IconCalendarEvent, IconChevronRight, IconFolder } from "@tabler/icons-react";
 import type { Avance } from "@/lib/contratos/contratos-estado";
 import { estadoDeAvance, etiquetaDeEstado } from "@/lib/contratos/estado-de-avance";
 import { textoDePlazo, type LecturaDePlazo } from "@/lib/contratos/plazos-modelo";
@@ -52,12 +52,46 @@ export default function TarjetaDeCarpeta({
   const estado = estadoDeAvance(avance, alertas);
   const sinRequisitos = estado === "vacia";
 
+  // Celular: una fila de lista (como TarjetaMovil): nombre y % arriba, y abajo el estado en una
+  // palabra con color y un dato gris (la fecha límite si aprieta, si no la descripción).
+  const palabra =
+    estado === "alerta"
+      ? { texto: etiquetaDeEstado(estado, alertas), clase: "text-red-600" }
+      : estado === "completa"
+        ? { texto: "Completa", clase: "text-emerald-700" }
+        : estado === "vacia"
+          ? { texto: "Sin datos", clase: "text-gris" }
+          : { texto: `Faltan ${avance.pendientes}`, clase: "text-amber-700" };
+  const plazoQueAprieta = plazo && estado !== "completa" && plazo.estado !== "al_dia" ? plazo : null;
+  const datoGris = plazoQueAprieta ? `Límite ${fechaCorta(plazoQueAprieta.fecha)} · ${textoDePlazo(plazoQueAprieta)}` : descripcion || (sinRequisitos ? null : `${avance.subidos} de ${avance.total} ${unidad}`);
+
   return (
-    // La tarjeta es un <div> y el enlace se estira sobre ella con after:inset-0:
-    // así toda la superficie es clicable sin anidar nada interactivo dentro de un <a>.
+    <>
+    <div className="relative rounded-xl border border-borde bg-superficie lg:hidden">
+      <Link href={href} prefetch={false} className={`flex items-center gap-3 p-3.5 active:bg-tinta/[0.03] ${accion ? "pr-14" : ""}`}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-naranjo/10 text-naranjo" aria-hidden>
+          {icono ?? <IconFolder size={20} stroke={1.75} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{nombre}</span>
+            {!sinRequisitos && <span className="shrink-0 font-bold tabular-nums text-tinta">{avance.porcentaje}%</span>}
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+            <span className={`shrink-0 font-semibold ${palabra.clase}`}>{palabra.texto}</span>
+            {datoGris && <span aria-hidden>·</span>}
+            {datoGris && <span className={`min-w-0 truncate ${plazoQueAprieta?.estado === "vencido" ? "font-semibold text-red-600" : ""}`}>{datoGris}</span>}
+          </span>
+        </span>
+        {!accion && <IconChevronRight size={18} className="shrink-0 text-gris" aria-hidden />}
+      </Link>
+      {accion && <span className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center text-gris">{accion}</span>}
+    </div>
+    {/* La tarjeta es un <div> y el enlace se estira sobre ella con after:inset-0:
+        así toda la superficie es clicable sin anidar nada interactivo dentro de un <a>. */}
     <div
       data-estado={estado}
-      className="tarjeta-estado group relative flex h-full flex-col overflow-hidden rounded-xl border border-borde p-4"
+      className="tarjeta-estado group relative flex h-full flex-col overflow-hidden rounded-xl border border-borde p-4 max-lg:hidden"
     >
       <span className="tarjeta-franja" aria-hidden />
 
@@ -143,5 +177,6 @@ export default function TarjetaDeCarpeta({
         </div>
       </div>
     </div>
+    </>
   );
 }

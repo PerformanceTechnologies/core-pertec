@@ -14,6 +14,8 @@ import {
 import { SOMBRA_CALIDA } from "@/lib/estilos";
 import FormularioProyectoModal from "./FormularioProyectoModal";
 import CargaPertec from "@/components/CargaPertec";
+import { BOTON_MOVIL, CifraMovil } from "@/components/movil/piezas";
+import { TarjetaBoton } from "@/components/trabajo-movil/piezas";
 
 interface ResumenObjetivo {
   proyecto_id: string;
@@ -154,7 +156,51 @@ export default function SelectorProyectos({
           Antes tenía dos gradientes radiales encima de la banda, y sobre el crema
           se veían como una mancha detrás del título en vez de como una
           iluminación. */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      {/* ── Celular: cómo voy (una cifra), el botón para crear y la lista de proyectos. ── */}
+      <div className="space-y-4 lg:hidden">
+        {proyectos && proyectos.length > 0 && (
+          <CifraMovil
+            etiqueta="Objetivos cumplidos"
+            valor={totales.objetivos > 0 ? `${Math.round((totales.hechos / totales.objetivos) * 100)}%` : "—"}
+            detalle={`${totales.hechos} de ${totales.objetivos} · ${totales.enCurso} ${totales.enCurso === 1 ? "proyecto en curso" : "proyectos en curso"}`}
+            secundarias={totales.vencen > 0 ? [{ etiqueta: "Vencen en 7 días", valor: totales.vencen, tono: "text-naranjo" }] : []}
+          />
+        )}
+        {puedeCrear && (
+          <button type="button" onClick={() => setEditando("nuevo")} className={BOTON_MOVIL}>
+            + Nuevo proyecto
+          </button>
+        )}
+        {proyectos && proyectos.length > 0 && (
+          <ul className="space-y-2.5">
+            {proyectos.map((p) => {
+              const s = stats[p.id] ?? { total: 0, hechos: 0, vencen: 0, minIni: null, maxFin: null };
+              const pct = s.total > 0 ? Math.round((s.hechos / s.total) * 100) : 0;
+              return (
+                <TarjetaBoton
+                  key={p.id}
+                  onClick={() => onElegir(p.id)}
+                  apagada={p.estado === "terminado"}
+                  marca={<span className="block size-2.5 rounded-sm" style={{ background: colorDe(p.color).bg }} />}
+                  titulo={p.nombre}
+                  derecha={`${pct}%`}
+                  estado={<span style={{ color: ESTADO_PROYECTO_COLOR[p.estado].texto }}>{ESTADO_PROYECTO_LABEL[p.estado]}</span>}
+                  accion={
+                    puedeCrear ? (
+                      <button type="button" onClick={() => setEditando(p)} aria-label="Editar proyecto" className="grid size-11 place-items-center rounded-xl text-gris active:bg-tinta/[0.05]">
+                        ✎
+                      </button>
+                    ) : undefined
+                  }
+                  meta={s.vencen > 0 ? `${s.vencen} ${s.vencen === 1 ? "objetivo vence" : "objetivos vencen"} esta semana` : `${s.hechos} de ${s.total} objetivos`}
+                />
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4 max-lg:hidden lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <span className="etiqueta-seccion">PERTEC · {mesAnio()}</span>
           <h1 className="mt-2 max-w-[24ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
@@ -180,7 +226,7 @@ export default function SelectorProyectos({
       {/* Cinta de cifras, igual que en los otros módulos. Reemplaza al
           "N proyectos activos" que era un h2 solo, y además llena el ancho que
           quedaba vacío arriba de las tarjetas cuando hay pocos proyectos. */}
-      <dl className="mt-8 grid grid-cols-1 overflow-hidden max-lg:mt-5 max-sm:grid-cols-3 rounded-2xl border border-borde sm:grid-cols-3">
+      <dl className="mt-8 grid grid-cols-1 overflow-hidden max-lg:hidden max-sm:grid-cols-3 rounded-2xl border border-borde sm:grid-cols-3">
         <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 sm:border-b-0 sm:border-r max-sm:border-b-0 max-sm:border-r max-sm:px-3 max-sm:py-3">
           <dt className="text-xs font-medium text-tinta/55">Proyectos</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-tinta sm:text-3xl">
@@ -221,7 +267,7 @@ export default function SelectorProyectos({
             <button
               type="button"
               onClick={() => setEditando("nuevo")}
-              className="mt-4 rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white transition hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+              className="mt-4 rounded-lg bg-naranjo px-4 py-2 text-sm font-semibold text-white transition max-lg:hidden hover:bg-naranjo-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
             >
               Crear el primero
             </button>
@@ -234,7 +280,7 @@ export default function SelectorProyectos({
           tarjeta quedaba con más aire que contenido. Ahora crecen hasta un ancho
           de tarjeta y se alinean a la izquierda. */}
       <div
-        className="mt-6 grid gap-4 max-sm:[grid-template-columns:minmax(0,1fr)]!"
+        className="mt-6 grid gap-4 max-lg:hidden max-sm:[grid-template-columns:minmax(0,1fr)]!"
         style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 340px))" }}
       >
         {(proyectos ?? []).map((p, i) => {

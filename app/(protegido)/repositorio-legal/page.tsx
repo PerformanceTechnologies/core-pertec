@@ -3,6 +3,7 @@ import { IconAlertTriangle, IconBuildingBank, IconCalendarClock, IconCalendarQue
 import { Seccion } from "@/components/fin/piezas";
 import ErrorSharePoint from "@/components/repositorio-legal/ErrorSharePoint";
 import { HOJA, IconoEnTile, ParaHoy, SaludDelGrupo, TarjetaGrupo, type ItemAtencion, type Linea } from "@/components/repositorio-legal/Resumen";
+import { CifraMovil, FilaPendiente, ListaMovil, PlegableMovil, TarjetaMovil, TodoAlDia } from "@/components/movil/piezas";
 import { datosDePagina } from "@/lib/repositorio-legal/pagina";
 import { antiguedad, cifrasDe, cuentaParaCifras, documentosClave, formatearFecha, requierenAtencion, resumirSociedad, RUTA_REPOSITORIO_LEGAL } from "@/lib/repositorio-legal/modelo";
 
@@ -52,8 +53,66 @@ export default async function ResumenRepositorioLegal() {
     if (faltan.length) items.push({ n: faltan.length, texto: `${faltan.length === 1 ? "documento clave falta" : "documentos clave faltan"} en ${s.nombre}`, detalle: faltan.map((c) => c.tipo.nombre).join(" · "), href: rutaSociedad(s.slug), tono: "gris" });
   }
 
+  const pendiente = (it: ItemAtencion) => (
+    <FilaPendiente key={`${it.href}-${it.texto}`} cantidad={it.n} texto={it.texto} href={it.href} tono={it.tono === "alerta" ? "alerta" : it.tono === "aviso" ? "naranjo" : "info"} />
+  );
+
   return (
-    <div className="space-y-7">
+    <>
+    {/* Celular: cómo estamos (una cifra), qué hay que hacer (pendientes) y las sociedades. */}
+    <div className="space-y-6 lg:hidden">
+      <CifraMovil
+        etiqueta="Documentos clave al día"
+        valor={`${claveOk}/${claveTotal}`}
+        tono={claveTotal > 0 && claveOk === claveTotal ? "text-ok" : ""}
+        secundarias={[
+          { etiqueta: "Vencidos", valor: cifras.vencidos, tono: cifras.vencidos ? "text-alerta" : "" },
+          { etiqueta: "Por vencer", valor: cifras.porVencer, tono: cifras.porVencer ? "text-aviso" : "" },
+        ]}
+      />
+      <section className="space-y-2.5">
+        <h2 className="text-[15px] font-semibold text-tinta">¿Qué hay que hacer?</h2>
+        {items.length === 0 ? (
+          <TodoAlDia texto="Todo al día. Nada vencido ni faltante." />
+        ) : (
+          <>
+            {items.slice(0, 4).map(pendiente)}
+            {items.length > 4 && (
+              <PlegableMovil titulo={`Ver ${items.length - 4} más`}>
+                <div className="space-y-2.5">{items.slice(4).map(pendiente)}</div>
+              </PlegableMovil>
+            )}
+          </>
+        )}
+      </section>
+      <section className="space-y-2.5">
+        <h2 className="text-[15px] font-semibold text-tinta">Sociedades</h2>
+        <ListaMovil vacio="No hay sociedades.">
+          {orden.map(({ s, r, clave }) => (
+            <TarjetaMovil
+              key={s.slug}
+              href={rutaSociedad(s.slug)}
+              titulo={s.nombre}
+              derecha={`${clave.filter((c) => c.estado === "ok").length}/${clave.length}`}
+              estado={
+                r.vencidos ? (
+                  <span className="text-alerta">{r.vencidos} {r.vencidos === 1 ? "vencido" : "vencidos"}</span>
+                ) : r.porVencer ? (
+                  <span className="text-aviso">{r.porVencer} por vencer</span>
+                ) : r.faltantes ? (
+                  <span className="text-naranjo">Faltan {r.faltantes}</span>
+                ) : (
+                  <span className="text-ok">Al día</span>
+                )
+              }
+              meta={`${r.documentos} documentos`}
+            />
+          ))}
+        </ListaMovil>
+      </section>
+    </div>
+
+    <div className="space-y-7 max-lg:hidden">
       <SaludDelGrupo
         ok={claveOk}
         total={claveTotal}
@@ -81,7 +140,7 @@ export default async function ResumenRepositorioLegal() {
       <Seccion titulo={`Sociedades · ${repo.sociedades.length}`} icono={<IconBuildingBank size={15} />}>
         <div className="escalonar grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {orden.map(({ s, r, clave }) => (
-            <Link key={s.slug} href={rutaSociedad(s.slug)} className={`${HOJA} group flex flex-col p-5 max-lg:p-4 transition duration-300 hover:-translate-y-1 hover:border-naranjo/40`}>
+            <Link key={s.slug} href={rutaSociedad(s.slug)} className={`${HOJA} group flex flex-col p-5 transition duration-300 hover:-translate-y-1 hover:border-naranjo/40`}>
               <div className="flex items-center gap-3">
                 <IconoEnTile Icono={IconBuildingBank} tono={r.vencidos ? "alerta" : r.porVencer ? "aviso" : r.faltantes ? "naranjo" : "cian"} chico />
                 <p className="min-w-0 flex-1 truncate font-semibold text-tinta">{s.nombre}</p>
@@ -115,5 +174,6 @@ export default async function ResumenRepositorioLegal() {
         </div>
       </Seccion>
     </div>
+    </>
   );
 }

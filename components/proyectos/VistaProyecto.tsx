@@ -19,6 +19,8 @@ import GastosHeroMini from "./GastosHeroMini";
 import SeccionMantencion from "@/components/mantencion/SeccionMantencion";
 import { BOTON_PRIMARIO, TARJETA } from "@/lib/estilos";
 import CargaPertec from "@/components/CargaPertec";
+import { BOTON_MOVIL, CifraMovil, PlegableMovil } from "@/components/movil/piezas";
+import { CabeceraMovil, SegmentosMovil } from "@/components/trabajo-movil/piezas";
 
 export default function VistaProyecto({
   proyectoId,
@@ -171,8 +173,31 @@ export default function VistaProyecto({
   return (
     // Mismo tope de ancho que el listado y que el resto del core: sin esto el
     // Gantt y las dos tarjetas del hero se estiran a todo el monitor.
-    <div className="flex max-w-[1500px] flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex max-w-[1500px] flex-col gap-6 max-lg:gap-4">
+      {/* ── Celular: volver, el nombre con su estado y las secciones como chips. ── */}
+      <div className="space-y-3 lg:hidden">
+        <button type="button" onClick={onVolver} className="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-gris">
+          ← Proyectos
+        </button>
+        {proyecto && (
+          <CabeceraMovil
+            titulo={proyecto.nombre}
+            estado={<span style={{ color: ESTADO_PROYECTO_COLOR[proyecto.estado].texto }}>{ESTADO_PROYECTO_LABEL[proyecto.estado]}</span>}
+            meta={`${hechos} de ${total} objetivos`}
+          />
+        )}
+        <SegmentosMovil
+          opciones={[
+            { clave: "objetivos" as const, texto: "Objetivos", cantidad: total - hechos },
+            { clave: "mantencion" as const, texto: "Mantención" },
+            ...(puedeVerGastosProyecto ? [{ clave: "gastos" as const, texto: "Gastos" }] : []),
+          ]}
+          actual={seccion}
+          alElegir={setSeccion}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -241,7 +266,7 @@ export default function VistaProyecto({
           También se fueron los dos gradientes radiales del fondo: sobre el crema
           se leían como una mancha, no como una iluminación. */}
           <div
-            className={`animar-revelar grid grid-cols-1 gap-4 ${
+            className={`animar-revelar grid grid-cols-1 gap-4 max-lg:hidden ${
               puedeVerGastosProyecto ? "lg:grid-cols-2" : "max-w-md"
             }`}
           >
@@ -330,7 +355,32 @@ export default function VistaProyecto({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Celular: cuánto va (una cifra), el botón para sumar un objetivo y la lista como checklist. */}
+          <div className="space-y-4 lg:hidden">
+            <CifraMovil
+              etiqueta="Avance"
+              valor={`${pct}%`}
+              detalle={`${hechos} de ${total} objetivos hechos`}
+              secundarias={vencen > 0 ? [{ etiqueta: "Vencen en 7 días", valor: vencen, tono: "text-naranjo" }] : []}
+            />
+            {puedeCrear && (
+              <button type="button" onClick={() => setEditando("nuevo")} className={BOTON_MOVIL}>
+                + Nuevo objetivo
+              </button>
+            )}
+            {objetivos && objetivosTop.length > 0 && (
+              <ChecklistObjetivos
+                objetivos={objetivosTop}
+                objetivosPorPadre={objetivosPorPadre}
+                puedeAlternar={puedeAlternar}
+                puedeEditar={puedeEditar}
+                onAlternar={alternarHecho}
+                onEditar={(o) => setEditando(o)}
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 max-lg:hidden">
             <div className="flex gap-1 rounded-lg border border-borde bg-superficie p-1 max-lg:w-full">
               <button
                 onClick={() => setVista("gantt")}
@@ -362,12 +412,14 @@ export default function VistaProyecto({
             <div className="rounded-xl border border-dashed border-borde p-8 text-center">
               <p className="text-sm text-pretty text-tinta/60">Aún no hay objetivos cargados.</p>
               {puedeCrear && (
-                <button onClick={() => setEditando("nuevo")} className={`mt-4 ${BOTON_PRIMARIO}`}>
+                <button onClick={() => setEditando("nuevo")} className={`mt-4 max-lg:hidden ${BOTON_PRIMARIO}`}>
                   Crear el primero
                 </button>
               )}
             </div>
           ) : vista === "gantt" ? (
+            // En el celular va la checklist de arriba; el Gantt y el tablero son de pantalla grande.
+            <div className="max-lg:hidden lg:contents">
             <Gantt
               objetivos={objetivosTop}
               gastosPorObjetivo={gastosPorObjetivo}
@@ -377,7 +429,9 @@ export default function VistaProyecto({
               onAlternar={alternarHecho}
               onEditar={(o) => puedeEditar && setEditando(o)}
             />
+            </div>
           ) : (
+            <div className="max-lg:hidden lg:contents">
             <TableroObjetivos
               objetivos={objetivosTop}
               objetivosPorPadre={objetivosPorPadre}
@@ -390,6 +444,7 @@ export default function VistaProyecto({
               onEliminar={eliminarObjetivo}
               onAgregarSub={agregarSub}
             />
+            </div>
           )}
 
           {editando && (
@@ -412,6 +467,75 @@ export default function VistaProyecto({
             />
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Celular: los objetivos como checklist grande. Casillero a la izquierda (lo da por hecho), y el resto
+ * de la fila abre el objetivo. Los pendientes primero, por fecha; los hechos, plegados.
+ */
+function ChecklistObjetivos({
+  objetivos,
+  objetivosPorPadre,
+  puedeAlternar,
+  puedeEditar,
+  onAlternar,
+  onEditar,
+}: {
+  objetivos: Objetivo[];
+  objetivosPorPadre: Record<string, Objetivo[]>;
+  puedeAlternar: boolean;
+  puedeEditar: boolean;
+  onAlternar: (o: Objetivo) => void;
+  onEditar: (o: Objetivo) => void;
+}) {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const porFecha = (a: Objetivo, b: Objetivo) => a.fecha_fin.localeCompare(b.fecha_fin);
+  const pendientes = objetivos.filter((o) => !o.hecho).sort(porFecha);
+  const hechos = objetivos.filter((o) => o.hecho).sort(porFecha);
+
+  const fila = (o: Objetivo) => {
+    const fin = parseFecha(o.fecha_fin);
+    const dias = diasEntre(hoy, fin);
+    const subs = objetivosPorPadre[o.id] ?? [];
+    const aviso = o.hecho ? null : dias < 0 ? { t: "Atrasado", c: "text-alerta" } : dias <= 7 ? { t: dias === 0 ? "Vence hoy" : `Vence en ${dias} d`, c: "text-naranjo" } : null;
+    return (
+      <li key={o.id} className={`flex items-stretch rounded-xl border border-borde bg-superficie ${o.hecho ? "opacity-60" : ""}`}>
+        <button
+          type="button"
+          onClick={() => puedeAlternar && onAlternar(o)}
+          disabled={!puedeAlternar}
+          aria-pressed={o.hecho}
+          aria-label={o.hecho ? `Marcar «${o.titulo}» como pendiente` : `Dar «${o.titulo}» por hecho`}
+          className="grid w-14 shrink-0 place-items-center"
+        >
+          <span className={`grid size-7 place-items-center rounded-lg border-2 transition ${o.hecho ? "border-teal bg-teal text-white" : "border-borde text-transparent"}`}>✓</span>
+        </button>
+        <button type="button" onClick={() => puedeEditar && onEditar(o)} disabled={!puedeEditar} className="min-h-14 min-w-0 flex-1 py-3 pr-3.5 text-left disabled:cursor-default">
+          <span className={`block truncate text-[15px] font-semibold ${o.hecho ? "text-gris line-through decoration-gris/50" : "text-tinta"}`}>{o.titulo}</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-gris">
+            {aviso && <span className={`font-semibold ${aviso.c}`}>{aviso.t}</span>}
+            {aviso && <span aria-hidden>·</span>}
+            <span className="truncate">
+              hasta {fin.toLocaleDateString("es-CL", { day: "numeric", month: "short" })}
+              {subs.length > 0 ? ` · ${subs.filter((x) => x.hecho).length}/${subs.length} sub` : ""}
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {pendientes.length > 0 ? <ul className="space-y-2">{pendientes.map(fila)}</ul> : <p className="rounded-xl border border-dashed border-borde px-4 py-6 text-center text-sm text-gris">Todos los objetivos están hechos.</p>}
+      {hechos.length > 0 && (
+        <PlegableMovil titulo="Hechos" resumen={hechos.length}>
+          <ul className="space-y-2">{hechos.map(fila)}</ul>
+        </PlegableMovil>
       )}
     </div>
   );

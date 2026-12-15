@@ -150,15 +150,15 @@ export default function ExploradorDeArchivos({
         {elementos.map((elemento) => {
           const autor = elemento.subidoPor ?? elemento.modificadoPor;
           return (
-            <li key={elemento.id} className="px-4 py-2.5">
+            <li key={elemento.id} className="px-4 py-3">
               <div className="flex items-center gap-2">
                 {elemento.esCarpeta ? (
                   <Link
                     href={elemento.href!}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 font-semibold text-tinta"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-tinta"
                   >
-                    <IconFolder size={18} className="shrink-0 text-cian" />
-                    <span className="min-w-0 line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]">{elemento.nombre}</span>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cian-lavado text-azul"><IconFolder size={20} /></span>
+                    <span className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug [overflow-wrap:anywhere]">{elemento.nombre}</span>
                   </Link>
                 ) : (
                   <button
@@ -167,12 +167,10 @@ export default function ExploradorDeArchivos({
                     disabled={cargando === elemento.id}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
                   >
-                    {cargando === elemento.id ? (
-                      <RuedaCarga className="h-[18px] w-[18px] shrink-0 text-cian" />
-                    ) : (
-                      <IconFile size={18} className="shrink-0 text-gris-suave" />
-                    )}
-                    <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-snug text-tinta [overflow-wrap:anywhere]">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tinta/[0.05] text-gris">
+                      {cargando === elemento.id ? <RuedaCarga className="h-[18px] w-[18px] text-cian" /> : <IconFile size={20} />}
+                    </span>
+                    <span className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-tinta [overflow-wrap:anywhere]">
                       {elemento.nombre}
                     </span>
                   </button>
@@ -208,7 +206,7 @@ export default function ExploradorDeArchivos({
                   )}
                 </MasAcciones>
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-7">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-[3.125rem]">
                 {elemento.estadoDeArchivo && (
                   <SelectorDeEstadoDeArchivo
                     key={`${elemento.id}-${elemento.estadoDeArchivo}`}
@@ -220,11 +218,11 @@ export default function ExploradorDeArchivos({
                   />
                 )}
                 <p className="min-w-0 truncate text-xs text-gris">
-                  {[elemento.detalle, elemento.modificado, autor].filter(Boolean).join(" · ")}
+                  {[elemento.detalle, elemento.modificado?.split(" ")[0]?.replace(/,$/, ""), autor].filter(Boolean).join(" · ")}
                 </p>
               </div>
               {elemento.comentario && (
-                <p className="mt-1 flex items-start gap-1.5 pl-7 text-[11px] leading-relaxed text-gris">
+                <p className="mt-1 flex items-start gap-1.5 pl-[3.125rem] text-[11px] leading-relaxed text-gris">
                   <IconMessage size={13} className="mt-px shrink-0 text-cian" />
                   <span>
                     {elemento.comentario}

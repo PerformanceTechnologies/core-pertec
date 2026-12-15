@@ -16,9 +16,12 @@ const ETIQUETA = "mb-1 block text-[11px] font-bold uppercase tracking-wide text-
 export default function EditarContrato({
   slug,
   valores,
+  claseBoton,
 }: {
   slug: string;
   valores: { nombre: string; cliente: string | null; numero: string | null; carpeta: string };
+  /** Celular: el botón como fila de «Opciones», con su texto a la vista. */
+  claseBoton?: string;
 }) {
   const [abierta, setAbierta] = useState(false);
   const router = useRouter();
@@ -37,10 +40,10 @@ export default function EditarContrato({
         type="button"
         onClick={() => setAbierta(true)}
         title="Editar contrato"
-        className="toque inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
+        className={claseBoton ?? "toque inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"}
       >
         <IconPencil size={14} />
-        <span className="max-sm:sr-only">Editar contrato</span>
+        <span className={claseBoton ? "" : "max-sm:sr-only"}>Editar contrato</span>
       </button>
 
       <VentanaModal abierta={abierta} alCerrar={() => setAbierta(false)} titulo="Editar contrato">

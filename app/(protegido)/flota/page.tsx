@@ -26,6 +26,9 @@ import {
   type Alerta,
 } from "@/lib/flota-modelo";
 import { SOMBRA_CALIDA, TARJETA } from "@/lib/estilos";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, FilaPendiente, ListaMovil, PlegableMovil, TarjetaMovil, TodoAlDia } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -65,8 +68,145 @@ export default async function TableroFlotaPage() {
     .filter((x) => x.listos < x.total)
     .sort((a, b) => a.listos / a.total - b.listos / b.total);
 
+  const pendientesMovil = urgentes.length + programados.length;
+  const vencidos = urgentes.filter((as) => as[0].estado === "vencido").length;
+
   return (
-    <div className="space-y-7 max-lg:space-y-5">
+    <>
+    {/* ── Celular: qué hay que hacer, la cifra, una acción y lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      {pendientesMovil === 0 ? (
+        <TodoAlDia texto="Todo en orden. Sin documentos por vencer ni servicios pendientes." />
+      ) : (
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">¿Qué hay que hacer?</h2>
+          {urgentes.length > 0 && (
+            <FilaPendiente
+              cantidad={urgentes.length}
+              texto={urgentes.length === 1 ? (vencidos ? "1 vehículo con un documento vencido" : "1 vehículo con documentos por vencer") : `${urgentes.length} vehículos con documentos ${vencidos ? "vencidos o " : ""}por vencer`}
+              href={urgentes.length === 1 ? `/flota/vehiculos/${urgentes[0][0].vehiculoId}` : "#por-vencer"}
+              tono="alerta"
+            />
+          )}
+          {programados.length > 0 && (
+            <FilaPendiente
+              cantidad={programados.length}
+              texto={programados.length === 1 ? "1 servicio por terminar" : `${programados.length} servicios por terminar`}
+              href="/flota/servicios?ver=pendientes"
+              tono="info"
+            />
+          )}
+        </section>
+      )}
+
+      <CifraMovil
+        etiqueta="Flota en uso"
+        valor={vehiculos.length === 0 ? "0%" : `${Math.round((enUso / vehiculos.length) * 100)}%`}
+        detalle={`${enUso} de ${vehiculos.length} con conductor`}
+        secundarias={[
+          { etiqueta: "Gasto del mes", valor: formatearMonto(costoMes) },
+          { etiqueta: "Vehículos", valor: vehiculos.length },
+        ]}
+      />
+
+      <div className="flex items-center gap-2">
+        {vehiculos.length > 0 ? (
+          <FormularioServicio vehiculos={minimos} claseBoton={`${BOTON_MOVIL} flex-1`} texto="Registrar servicio" />
+        ) : (
+          <FormularioVehiculo marcas={marcas} modelos={modelos} claseBoton={`${BOTON_MOVIL} flex-1`} texto="Nuevo vehículo" />
+        )}
+        <MenuOpciones className="shrink-0">
+          {vehiculos.length > 0 && (
+            <>
+              <FormularioServicio vehiculos={minimos} tipoInicial="combustible" claseBoton={ITEM_MENU} texto="Cargar combustible" />
+              <FormularioVehiculo marcas={marcas} modelos={modelos} claseBoton={ITEM_MENU} texto="Nuevo vehículo" />
+              <FormularioContrato vehiculos={minimos} claseBoton={ITEM_MENU} texto="Nuevo contrato" />
+            </>
+          )}
+          <Link href="/flota/costos" className={ITEM_MENU}><IconChartBar size={16} /> Ver costos</Link>
+        </MenuOpciones>
+      </div>
+
+      {urgentes.length > 0 && (
+        <section id="por-vencer" className="scroll-mt-20 space-y-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">Documentos por vencer</h2>
+          <ListaMovil>
+            {urgentes.map((as) => {
+              const peor = as[0];
+              const v = vehiculo.get(peor.vehiculoId);
+              return (
+                <TarjetaMovil
+                  key={peor.vehiculoId}
+                  href={`/flota/vehiculos/${peor.vehiculoId}`}
+                  titulo={v ? (modeloDe(v) ?? v.patente) : peor.patente}
+                  derecha={<span className="font-mono text-sm">{peor.patente}</span>}
+                  estado={
+                    peor.estado === "vencido" ? <span className="text-rose-700">Vencido</span>
+                    : <span className="text-amber-700">{peor.dias === 0 ? "Vence hoy" : `En ${peor.dias} d`}</span>
+                  }
+                  meta={as.map((a) => a.que).join(", ")}
+                />
+              );
+            })}
+          </ListaMovil>
+        </section>
+      )}
+
+      {vehiculos.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">Sin vehículos todavía.</p>
+      ) : (
+        <div className="space-y-2.5">
+          <PlegableMovil titulo="Servicios por terminar" resumen={programados.length || "Ninguno"}>
+            <ListaMovil vacio="No hay servicios pendientes.">
+              {programados.slice(0, 8).map((s) => (
+                <TarjetaMovil
+                  key={s.id}
+                  href={`/flota/vehiculos/${s.vehiculoId}`}
+                  titulo={ETIQUETA_TIPO_SERVICIO[s.tipo]}
+                  derecha={<span className="font-mono text-sm">{vehiculo.get(s.vehiculoId)?.patente ?? "—"}</span>}
+                  meta={fechaCorta(s.fecha)}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+          {incompletos.length > 0 && (
+            <PlegableMovil titulo="Documentos sin cargar" resumen={`${incompletos.length} vehículo${incompletos.length === 1 ? "" : "s"}`}>
+              <ListaMovil>
+                {incompletos.slice(0, 10).map(({ v, listos, total }) => (
+                  <TarjetaMovil
+                    key={v.id}
+                    href={`/flota/vehiculos/${v.id}`}
+                    titulo={modeloDe(v) ?? v.patente}
+                    derecha={<span className="text-sm">{listos}/{total}</span>}
+                    meta={`${v.patente} · faltan ${total - listos}`}
+                  />
+                ))}
+              </ListaMovil>
+            </PlegableMovil>
+          )}
+          <PlegableMovil titulo="Últimos servicios" resumen={recientes.length || "Ninguno"}>
+            <ListaMovil vacio="Todavía no hay servicios.">
+              {recientes.map((s) => (
+                <TarjetaMovil
+                  key={s.id}
+                  href={`/flota/vehiculos/${s.vehiculoId}`}
+                  titulo={ETIQUETA_TIPO_SERVICIO[s.tipo]}
+                  derecha={formatearMonto(s.costo)}
+                  meta={`${vehiculo.get(s.vehiculoId)?.patente ?? ""} · ${fechaCorta(s.fecha)}`}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+          <PlegableMovil titulo="Estado de la flota" resumen={`${vehiculos.length} vehículos`}>
+            <DatosMovil
+              filas={ESTADOS_TABLERO.map((e) => [ETIQUETA_ESTADO[e], <Link key={e} href={`/flota/vehiculos?estado=${e}`} className="inline-flex min-h-9 items-center tabular-nums">{vehiculos.filter((v) => v.estado === e).length}</Link>] as [string, React.ReactNode])}
+            />
+          </PlegableMovil>
+        </div>
+      )}
+    </div>
+
+    <div className="space-y-7 max-lg:space-y-5 max-lg:hidden">
       {/* ── Banda principal ── */}
       <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-sm:px-5 max-lg:py-5 sm:px-8">
         <div className="grid gap-8 max-lg:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -263,6 +403,7 @@ export default async function TableroFlotaPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

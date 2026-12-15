@@ -155,7 +155,8 @@ export default function SelectorDeAcceso({
             ayuda={`${cuantas} de ${todas.length} marcadas. Toca el nombre de un módulo para marcar todas las suyas.`}
             extra={
               todas.length > 0 && (
-                <span className="flex gap-1">
+                <span className="flex items-center gap-1">
+                  <span className="mr-1 text-xs font-semibold tabular-nums text-gris lg:hidden">{cuantas}/{todas.length}</span>
                   <button type="button" onClick={() => poner(todas.map((a) => a.id), true)} className={BOTON_TEXTO}>Todas</button>
                   <button type="button" onClick={() => poner(todas.map((a) => a.id), false)} className={BOTON_TEXTO}>Ninguna</button>
                 </span>
@@ -224,7 +225,7 @@ export default function SelectorDeAcceso({
                       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <label htmlFor={`rol-extra-${app.id}`} className="min-w-0">
                           <span className="block text-sm font-semibold text-tinta">{app.nombre}</span>
-                          <span className="block text-xs leading-snug text-tinta/55">{interno.ayuda}</span>
+                          <span className="block text-xs leading-snug text-tinta/55 max-lg:hidden">{interno.ayuda}</span>
                         </label>
                         <select
                           id={`rol-extra-${app.id}`}
@@ -241,7 +242,7 @@ export default function SelectorDeAcceso({
                     {app.slug === "finanzas" && (
                       <fieldset>
                         <legend className="text-sm font-semibold text-tinta">{app.nombre}: subpaneles</legend>
-                        <p className="mb-1.5 text-xs leading-snug text-tinta/55">
+                        <p className="mb-1.5 text-xs leading-snug text-tinta/55 max-lg:hidden">
                           Sin marcar ninguno ve Facturas de Compra y Venta e Históricas. «SII Documentos IH - IL» es sensible: solo lo ve quien lo tenga marcado.
                         </p>
                         <div className="flex flex-wrap gap-1.5">

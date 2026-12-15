@@ -126,14 +126,15 @@ export default function PanelCatalogos({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:hidden">
         ← Cotizaciones
       </Link>
 
-      <div className="mt-2">
+      {/* En el celular el título ya lo pone el encabezado fijo. */}
+      <div className="mt-2 max-lg:hidden">
         <span className="etiqueta-seccion">Cotizador</span>
       </div>
-      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Catálogos de precios</h1>
+      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta max-lg:hidden">Catálogos de precios</h1>
       <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         Biblioteca de referencia — los cargos se pueden agregar, editar y ocultar aquí, y sirven como punto de
         partida al agregar dotación en una cotización nueva (siempre editable por proyecto después).
@@ -145,7 +146,9 @@ export default function PanelCatalogos({
         </div>
       )}
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {/* Celular: una línea en vez de seis cifras. */}
+      <p className="text-sm text-gris lg:hidden"><b className="font-bold text-tinta tabular-nums">{cargos.length}</b> cargos en el catálogo</p>
+      <div className="mt-5 grid grid-cols-2 gap-3 max-lg:hidden sm:grid-cols-3 lg:grid-cols-6">
         <div className="rounded-xl border border-borde bg-white p-3.5">
           <div className="font-condensed text-2xl font-bold tabular-nums text-naranjo">{cargos.length}</div>
           <div className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-tinta/60">Cargos</div>

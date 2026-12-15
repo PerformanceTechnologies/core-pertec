@@ -81,8 +81,28 @@ export default function Documentacion({
 
   return (
     <div className="space-y-5 max-lg:space-y-3">
+      {/* ── Celular: chips de filtro en una fila (en vez de las 4 tarjetas) ── */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+        {FILTROS.map((f) => {
+          const n = todas.filter((x) => cumple(f.k, x.estado)).length;
+          const on = filtro === f.k;
+          return (
+            <button
+              key={f.k}
+              type="button"
+              onClick={() => setFiltro(f.k)}
+              aria-pressed={on}
+              className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${on ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}
+            >
+              {f.k === "atencion" ? "Por vencer" : f.texto}
+              {n > 0 && f.k !== "todos" && <span className={`rounded-full px-1.5 text-[11px] ${on ? "bg-crema/20" : f.k === "atencion" ? "bg-alerta text-white" : "bg-tinta/10"}`}>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+
       {/* ── Resumen: los contadores también filtran ── */}
-      <div className="grid grid-cols-3 gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+      <div className="max-lg:hidden grid grid-cols-3 gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
         <div className="banda-contraste rounded-2xl p-5 max-sm:col-span-3 max-sm:p-4">
           <p className="texto-banda-45 text-[10px] font-semibold uppercase tracking-[0.14em]">Documentación al día</p>
           <p className="texto-banda mt-1 font-condensed text-4xl font-bold tabular-nums">{pct}%</p>
@@ -132,7 +152,7 @@ export default function Documentacion({
           })}
         </div>
         {filtro !== "todos" && (
-          <button type="button" onClick={() => setFiltro("todos")} className="inline-flex items-center gap-1 rounded-full bg-naranjo/10 px-3 py-1 max-lg:min-h-11 text-xs font-semibold text-naranjo">
+          <button type="button" onClick={() => setFiltro("todos")} className="max-lg:hidden inline-flex items-center gap-1 rounded-full bg-naranjo/10 px-3 py-1 max-lg:min-h-11 text-xs font-semibold text-naranjo">
             {FILTROS.find((f) => f.k === filtro)!.texto} <IconX size={13} />
           </button>
         )}

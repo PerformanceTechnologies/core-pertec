@@ -26,6 +26,7 @@ import {
   cargarVehiculos,
 } from "@/lib/contratos/dashboard";
 import { TARJETA } from "@/lib/contratos/estilos";
+import { BOTON_MOVIL_SEC } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +79,7 @@ export default async function PanelPage() {
 
   return (
     <div className="animar-entrada space-y-5">
-      <header>
+      <header className="max-lg:hidden">
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="titular text-2xl text-azul sm:text-3xl">Dashboard</h1>
 
@@ -128,6 +129,13 @@ export default async function PanelPage() {
             />
           </Suspense>
 
+          {/* Celular: los widgets detallados son solo de escritorio; arriba ya está lo esencial. */}
+          <AnclaDeContrato href="/contratos/reporte/pdf" className={`${BOTON_MOVIL_SEC} lg:hidden`}>
+            <IconFileTypePdf size={18} className="text-cian" />
+            Descargar reporte PDF
+          </AnclaDeContrato>
+
+          <div className="space-y-5 max-lg:hidden">
           {(acceso.documentos || acceso.acreditacion) && (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               {acceso.documentos && (
@@ -179,6 +187,7 @@ export default async function PanelPage() {
           )}
 
           <AplicacionesRapidas apps={apps} />
+          </div>
         </>
       ) : (
         <div className={`${TARJETA} p-8 text-center`}>

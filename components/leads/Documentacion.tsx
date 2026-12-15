@@ -11,9 +11,8 @@ export const OPCIONES_DOCUMENTACION = [
 
 const ETIQUETA: Record<string, string> = { respaldo: "Respaldo", oc_cliente: "OC", cotizacion_cliente: "Respaldo", otro: "Respaldo" };
 
-export function ListaDocumentacion({ adjuntos }: { adjuntos: { id: string; nombre: string; tipo: string }[] }) {
-  return (
-    <Seccion titulo="Documentación">
+export function ListaDocumentacion({ adjuntos, sinTitulo = false }: { adjuntos: { id: string; nombre: string; tipo: string }[]; /** Sin el título de sección (dentro de un plegable del celular, que ya lo lleva). */ sinTitulo?: boolean }) {
+  const lista = (
       <ul className={`${TARJETA} divide-y divide-borde text-sm`}>
         {adjuntos.map((a) => (
           <li key={a.id} className="flex items-center gap-2 px-4 py-2 max-lg:min-h-11">
@@ -24,6 +23,6 @@ export function ListaDocumentacion({ adjuntos }: { adjuntos: { id: string; nombr
         ))}
         {adjuntos.length === 0 && <li className="px-4 py-3 text-xs text-gris">Sin documentación.</li>}
       </ul>
-    </Seccion>
   );
+  return sinTitulo ? lista : <Seccion titulo="Documentación">{lista}</Seccion>;
 }

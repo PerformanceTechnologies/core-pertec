@@ -5,6 +5,7 @@ import { vigenteHasta } from "@/lib/fin/cotizacion-documento";
 import { lineaNeta, totalesCotizacion } from "@/lib/fin/modelo";
 import { clp } from "@/lib/fin/reglas";
 import RespuestaCotizacion from "@/components/fin/RespuestaCotizacion";
+import { BOTON_MOVIL_SEC, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Cotización", robots: { index: false, follow: false } };
@@ -46,8 +47,28 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
   const arriendo = d.tipo === "arriendo";
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-sm:space-y-4 max-sm:px-3 max-sm:py-4 sm:py-12">
-      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-sm:gap-3 max-sm:p-4 sm:p-6`}>
+    <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-8 max-lg:space-y-4 max-lg:py-5 sm:py-12">
+      {/* ── Celular: de quién es, cuánto es y hasta cuándo; después el detalle y la respuesta ── */}
+      <header className={`${HOJA} space-y-4 p-4 lg:hidden`}>
+        <div className="flex items-center justify-between gap-3">
+          {d.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
+            <img src={d.logo} alt={d.empresa.nombre} className="h-10 w-auto max-w-[9rem] object-contain" />
+          ) : (
+            <span className="text-base font-extrabold text-tinta">{d.empresa.nombre}</span>
+          )}
+          <span className="text-xs font-bold uppercase tracking-wide text-naranjo">Cotización {numero}</span>
+        </div>
+        <div>
+          <p className="text-[15px] font-semibold leading-snug text-tinta">{d.titulo}</p>
+          <p className="mt-2 font-condensed text-[2.4rem] font-bold leading-none tabular-nums text-tinta">{clp(t.total)}</p>
+          <p className="mt-1 text-xs text-gris">IVA incluido · válida hasta el {fechaCl(hasta)}</p>
+        </div>
+        <a href={`/cotizacion/${token}/pdf`} target="_blank" rel="noopener" className={BOTON_MOVIL_SEC}>
+          <IconFileTypePdf size={18} /> Ver PDF
+        </a>
+      </header>
+      <header className={`${HOJA} flex flex-wrap items-center gap-4 p-5 max-lg:hidden sm:p-6`}>
         {d.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URI del logo de la empresa, armado por el servidor
           <img src={d.logo} alt={d.empresa.nombre} className="h-12 w-auto max-w-[10rem] object-contain" />
@@ -76,7 +97,52 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
       )}
       {puedeResponder && vencida && <Aviso tono="aviso" titulo="La vigencia de esta cotización ya pasó">Igual puedes aceptarla o pedir una modificación: quien te la envió confirmará los valores.</Aviso>}
 
-      <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+      {/* Celular: los datos en filas, las líneas en tarjetas y la letra chica plegada. */}
+      <section className="space-y-3 lg:hidden">
+        <DatosMovil
+          filas={[
+            ["Cliente", d.cliente?.nombre ?? "—"],
+            ["Atención", d.atencion],
+            ["Cotiza", d.emisor.nombre],
+            ["Entrega", d.plazoEntrega],
+            ["Pago", (d.formaPago || d.condicionPagoDias !== null) && (d.formaPago || (d.condicionPagoDias === 0 ? "Contado" : `A ${d.condicionPagoDias} días`))],
+          ]}
+        />
+        <ul className="space-y-2.5">
+          {d.lineas.map((l, i) => (
+            <li key={i} className="rounded-xl border border-borde bg-superficie p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words text-[15px] font-semibold text-tinta">{l.descripcion}{l.exento && <span className="ml-1 text-xs font-normal text-gris">(exento)</span>}</span>
+                <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(lineaNeta(l))}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-gris">
+                {l.cantidad.toLocaleString("es-CL")}{l.unidad ? ` ${l.unidad}` : ""}
+                {arriendo && ` × ${l.meses ?? "—"} ${d.arriendoUnidad === "dia" ? "días" : "meses"}`} · {clp(l.precioUnitario)} c/u
+              </p>
+              {l.nota && <p className="mt-1 whitespace-pre-line text-xs text-gris">{l.nota}</p>}
+            </li>
+          ))}
+        </ul>
+        <DatosMovil
+          filas={[
+            ["Descuento", t.descuento > 0 && `−${clp(t.descuento)}`],
+            [t.exento > 0 ? "Neto afecto" : "Neto", clp(t.neto)],
+            ["Exento", t.exento > 0 && clp(t.exento)],
+            [`IVA ${Math.round(d.tasaIva * 100)}%`, clp(t.iva)],
+            ["Total", <span key="t" className="text-base font-extrabold tabular-nums">{clp(t.total)}</span>],
+          ]}
+        />
+        {(d.condicionesGenerales || d.notas) && (
+          <PlegableMovil titulo="Condiciones y observaciones">
+            <div className="space-y-3 text-sm text-tinta/80">
+              {d.notas && <p className="whitespace-pre-line">{d.notas}</p>}
+              {d.condicionesGenerales && <p className="whitespace-pre-line text-xs leading-relaxed text-gris">{d.condicionesGenerales}</p>}
+            </div>
+          </PlegableMovil>
+        )}
+      </section>
+
+      <section className={`${HOJA} p-5 max-lg:hidden sm:p-6`}>
         <div className="grid gap-4 max-sm:gap-3 sm:grid-cols-2">
           <Dato titulo="Cliente" valor={d.cliente ? `${d.cliente.nombre}${d.cliente.rut ? ` · ${d.cliente.rut}` : ""}` : "—"} />
           <Dato titulo="Atención" valor={d.atencion ?? "—"} />
@@ -142,9 +208,10 @@ export default async function CotizacionPublicaPage({ params }: { params: Promis
       </section>
 
       {puedeResponder && (
-        <section className={`${HOJA} p-5 max-sm:p-4 sm:p-6`}>
+        <section className={`${HOJA} p-5 max-lg:p-4 sm:p-6`}>
           <h2 className="flex items-center gap-2 text-base font-bold text-tinta"><IconCircleCheck size={19} className="text-naranjo" /> ¿Aceptas esta cotización?</h2>
-          <p className="mt-1 text-sm text-gris">
+          <p className="mt-1 text-sm text-gris lg:hidden">Acéptala o pide un cambio: le avisamos a quien te la envió.</p>
+          <p className="mt-1 text-sm text-gris max-lg:hidden">
             Al aceptarla le avisamos a quien te la envió{d.requiereOc ? "; si ya tienes tu orden de compra, escribe su número" : ""}. Si algo no calza (valores, cantidades, plazos), usa <IconPencil size={13} className="inline" /> «Pedir modificación» y cuéntanos qué cambiar.
           </p>
           <RespuestaCotizacion token={token} pideOc={d.requiereOc} />

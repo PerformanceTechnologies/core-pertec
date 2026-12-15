@@ -8,7 +8,8 @@ import PanelCotizador from "@/components/cotizador/PanelCotizador";
  * `listarCotizaciones` recibe el guard completo justamente para que el filtro no
  * se pueda omitir acá por descuido — ver su comentario en lib/cotizador.ts.
  */
-export default async function CotizadorPage() {
+export default async function CotizadorPage({ searchParams }: { searchParams: Promise<{ nueva?: string }> }) {
+  const { nueva } = await searchParams;
   const quien = await exigirAccesoCotizador();
   const cotizaciones = await listarCotizaciones(quien);
 
@@ -20,5 +21,5 @@ export default async function CotizadorPage() {
     for (const u of await listarUsuarios()) autores[u.id] = u.nombre ?? u.correo;
   }
 
-  return <PanelCotizador cotizaciones={cotizaciones} rol={quien.rol} autores={autores} />;
+  return <PanelCotizador cotizaciones={cotizaciones} rol={quien.rol} autores={autores} nueva={nueva === "1"} />;
 }

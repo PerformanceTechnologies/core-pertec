@@ -5,7 +5,9 @@ import AccionesTransferencia from "@/components/inventario/AccionesTransferencia
 import { ChipEstado } from "@/components/inventario/Visual";
 import { listarUbicaciones, nombresDeProductos, obtenerTransferencia } from "@/lib/inventario";
 import { ETIQUETA_CLASE, formatearCantidad } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { PalabraEstado, TituloMovil } from "@/components/inventario/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +21,62 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
   const nombreProd = await nombresDeProductos(movimientos.map((m) => m.productoId));
   const nombreUbi = new Map(ubicaciones.map((u) => [u.id, u.nombre]));
 
+  const lineasPendientes = movimientos
+    .filter((m) => m.estado === "borrador")
+    .map((m) => ({ id: m.id, nombre: nombreProd.get(m.productoId) ?? "Producto", cantidad: m.cantidad }));
+  const abierta = t.estado === "borrador" || t.estado === "listo";
+
   return (
-    <div className="space-y-5">
+    <>
+    {/* ── Celular: qué es y cómo está, lo que falta, los datos y las líneas ── */}
+    <div className="space-y-5 lg:hidden">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-wide text-gris">{ETIQUETA_CLASE[t.clase]}</p>
+        <h2 className="mt-0.5 font-mono text-2xl font-extrabold text-tinta">{t.referencia}</h2>
+        <p className="mt-1 text-lg font-bold"><PalabraEstado estado={t.estado} /></p>
+      </header>
+
+      {abierta && (
+        <section className="space-y-2.5 rounded-xl border border-naranjo/30 bg-naranjo/[0.04] p-4">
+          <TituloMovil>Falta validarla</TituloMovil>
+          <AccionesTransferencia id={t.id} estado={t.estado} lineas={lineasPendientes} />
+        </section>
+      )}
+
+      <DatosMovil
+        filas={[
+          ["Desde", nombreUbi.get(t.ubicacionOrigenId) ?? "—"],
+          ["Hacia", nombreUbi.get(t.ubicacionDestinoId) ?? "—"],
+          ["Contraparte", t.contraparte],
+          ["Creada", new Date(t.creadoEn).toLocaleDateString("es-CL")],
+          ["Validada", t.fechaValidacion ? new Date(t.fechaValidacion).toLocaleDateString("es-CL") : null],
+          ["Saldo de", t.backorderDe ? <Link href={`/inventario/operaciones/${t.backorderDe}`} className="inline-flex min-h-9 items-center text-cian">Ver original</Link> : null],
+        ]}
+      />
+
+      <section className="space-y-2.5">
+        <TituloMovil>Productos · {movimientos.length}</TituloMovil>
+        <ListaMovil vacio="Sin productos.">
+          {movimientos.map((m) => (
+            <TarjetaMovil
+              key={m.id}
+              href={`/inventario/productos/${m.productoId}`}
+              titulo={nombreProd.get(m.productoId) ?? "Producto"}
+              derecha={formatearCantidad(m.cantidad)}
+              meta={m.cantidadHecha != null ? `hecho ${formatearCantidad(m.cantidadHecha)}` : undefined}
+            />
+          ))}
+        </ListaMovil>
+      </section>
+
+      {(t.nota || t.creadoPor) && (
+        <PlegableMovil titulo="Más datos">
+          <DatosMovil tambienEscritorio filas={[["Por", t.creadoPor], ["Nota", t.nota], ["Creada", new Date(t.creadoEn).toLocaleString("es-CL")]]} />
+        </PlegableMovil>
+      )}
+    </div>
+
+    <div className="space-y-5 max-lg:hidden">
       <Link href="/inventario/operaciones" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a operaciones
       </Link>
@@ -41,20 +97,6 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
       <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-[1fr_320px]">
         <section className={`${TARJETA} overflow-hidden`}>
           <h3 className="border-b border-borde px-4 py-3 text-sm font-bold text-tinta">Líneas</h3>
-          {/* Celular: una fila por producto, sin columnas. */}
-          <ul className={`${LISTA_MOVIL} divide-y divide-borde !space-y-0`}>
-            {movimientos.map((m) => (
-              <li key={m.id}>
-                <Link href={`/inventario/productos/${m.productoId}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5">
-                  <span className="min-w-0 truncate font-semibold text-tinta">{nombreProd.get(m.productoId) ?? "Producto"}</span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-bold tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</span>
-                    {m.cantidadHecha != null && <span className="block text-xs tabular-nums text-gris">hecho {formatearCantidad(m.cantidadHecha)}</span>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
           <table className={`${TABLA_ESCRITORIO} w-full text-sm`}>
             <thead>
               <tr className="border-b border-borde text-left text-xs font-semibold uppercase tracking-wide text-gris">
@@ -85,9 +127,7 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
             <AccionesTransferencia
               id={t.id}
               estado={t.estado}
-              lineas={movimientos
-                .filter((m) => m.estado === "borrador")
-                .map((m) => ({ id: m.id, nombre: nombreProd.get(m.productoId) ?? "Producto", cantidad: m.cantidad }))}
+              lineas={lineasPendientes}
             />
           </section>
           <section className={`${TARJETA} space-y-2 p-4 text-sm`}>
@@ -105,6 +145,7 @@ export default async function DetalleOperacionPage({ params }: { params: Promise
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

@@ -2,11 +2,14 @@ import Link from "next/link";
 import { IconAlertTriangle, IconArchive, IconArrowLeft, IconChevronRight, IconHammer, IconTools } from "@tabler/icons-react";
 import IntroSeccion, { Pistas } from "@/components/inventario/IntroSeccion";
 import FormularioFabricacion from "@/components/inventario/FormularioFabricacion";
-import { ChipEstadoFabricacion } from "@/components/inventario/VisualFabricacion";
+import { ChipEstadoFabricacion, PalabraEstadoFabricacion } from "@/components/inventario/VisualFabricacion";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_MOVIL } from "@/components/inventario/Movil";
 import { contarFabricacionesArchivadas, fabricacionDisponible, listarFabricaciones, MIGRACION_FABRICACION } from "@/lib/fabricacion";
 import { formatearMontoFino, formatearPct } from "@/lib/fabricacion-modelo";
 import { listarUnidades } from "@/lib/inventario";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,24 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-4">
+      {/* ── Celular: una acción y la lista ── */}
+      {archivadas ? (
+        <Link href="/inventario/fabricacion" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gris lg:hidden">
+          <IconArrowLeft size={16} /> Archivados · volver a la lista
+        </Link>
+      ) : (
+        <div className="flex items-center gap-2 lg:hidden">
+          <div className="min-w-0 flex-1">
+            <FormularioFabricacion unidades={unidades} claseBoton={BOTON_MOVIL} />
+          </div>
+          <MenuOpciones className="shrink-0">
+            <Link href="/inventario/fabricacion?ver=archivadas" className={OPCION_MOVIL}>
+              <IconArchive size={18} className="text-gris" /> Archivados{cuentaArchivadas > 0 ? ` (${cuentaArchivadas})` : ""}
+            </Link>
+          </MenuOpciones>
+        </div>
+      )}
+      <div className="max-lg:hidden">
       <IntroSeccion compacto
         Icono={IconTools}
         tono="bg-naranjo/12 text-naranjo"
@@ -48,9 +69,10 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
           </div>
         )}
       </IntroSeccion>
+      </div>
 
       {visibles.length === 0 ? (
-        <div className={`${TARJETA} p-10 text-center`}>
+        <div className={`${TARJETA} p-10 text-center max-lg:p-6`}>
           <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-naranjo/12 text-naranjo"><IconHammer size={24} stroke={1.75} /></span>
           <p className="text-sm text-gris">
             {archivadas ? "No hay productos fabricados archivados." : "Todavía no hay productos fabricados. Crea el primero con «Nuevo producto»."}
@@ -99,32 +121,19 @@ export default async function FabricacionPage({ searchParams }: { searchParams: 
             </div>
           </div>
 
-          {/* Tarjetas: celular */}
-          <ul className={LISTA_MOVIL}>
+          {/* Celular: nombre y costo; estado en una palabra; código e ítems en gris. */}
+          <ListaMovil>
             {visibles.map((f) => (
-              <li key={f.id}>
-                <Link href={`/inventario/fabricacion/${f.id}`} className={`${TARJETA_MOVIL} transition active:bg-tinta/[0.02]`}>
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold leading-snug text-tinta">{f.nombre}</p>
-                      <p className="text-xs text-gris">{f.codigo ? <span className="font-mono">{f.codigo}</span> : "sin código"} · {f.cantidadItems} {f.cantidadItems === 1 ? "ítem" : "ítems"}</p>
-                    </div>
-                    <ChipEstadoFabricacion estado={f.estado} />
-                  </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-lg bg-naranjo/[0.07] px-3 py-2">
-                      <dt className="text-[11px] text-gris">Costo de fabricación</dt>
-                      <dd className="font-extrabold tabular-nums text-tinta">{formatearMontoFino(f.resumen.costo)}</dd>
-                    </div>
-                    <div className="rounded-lg bg-tinta/[0.03] px-3 py-2">
-                      <dt className="text-[11px] text-gris">Con margen {formatearPct(f.margenPct)}</dt>
-                      <dd className="font-bold tabular-nums text-tinta">{f.resumen.precioConMargen === null ? "—" : formatearMontoFino(f.resumen.precioConMargen)}</dd>
-                    </div>
-                  </dl>
-                </Link>
-              </li>
+              <TarjetaMovil
+                key={f.id}
+                href={`/inventario/fabricacion/${f.id}`}
+                titulo={f.nombre}
+                derecha={formatearMontoFino(f.resumen.costo)}
+                estado={<PalabraEstadoFabricacion estado={f.estado} />}
+                meta={`${f.codigo ?? "sin código"} · ${f.cantidadItems} ${f.cantidadItems === 1 ? "ítem" : "ítems"}`}
+              />
             ))}
-          </ul>
+          </ListaMovil>
         </>
       )}
     </div>

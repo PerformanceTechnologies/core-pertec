@@ -9,6 +9,7 @@ import { BOTON_C, CAMPO_C, HOJA, IconoTile, type TonoIcono } from "@/components/
 import { AvatarUsuario, CHIP } from "@/components/admin/VisualUsuarios";
 import DistintivoEmpresa from "@/components/DistintivoEmpresa";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 
 export type EmpresaDeFila = Pick<Empresa, "id" | "slug" | "logo" | "nombre" | "color">;
 
@@ -77,8 +78,22 @@ export default function ListaDeUsuarios({
 
   return (
     <div className="space-y-3">
+      {/* ── Celular: lo que hay que arreglar (gente que entra pero no ve nada) y UNA acción. ── */}
+      <div className="space-y-3 lg:hidden">
+        {cuantos("sin-apps") > 0 && filtro !== "sin-apps" && (
+          <button type="button" onClick={() => setFiltro("sin-apps")} className={`${HOJA} flex min-h-16 w-full items-center gap-4 px-4 py-3 text-left transition active:scale-[.99]`}>
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-aviso/10 font-condensed text-2xl font-bold tabular-nums text-aviso">{cuantos("sin-apps")}</span>
+            <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-tinta">{cuantos("sin-apps") === 1 ? "Persona sin aplicaciones" : "Personas sin aplicaciones"}</span>
+            <IconChevronRight size={20} className="shrink-0 text-gris" aria-hidden />
+          </button>
+        )}
+        <Link href="/usuarios/nuevo" className={BOTON_MOVIL}>
+          <IconPlus size={19} stroke={2.2} /> Nuevo usuario
+        </Link>
+      </div>
+
       {/* ── Resumen: cada cifra es también el filtro ── */}
-      <section className={`${HOJA} grid w-full grid-cols-3 gap-1.5 p-1.5`} aria-label="Resumen de usuarios">
+      <section className={`${HOJA} max-lg:hidden grid w-full grid-cols-3 gap-1.5 p-1.5`} aria-label="Resumen de usuarios">
         {cifras.map((m) => (
           <button
             key={m.clave}
@@ -104,7 +119,7 @@ export default function ListaDeUsuarios({
         <label className="relative w-full sm:w-72">
           <span className="sr-only">Buscar usuarios</span>
           <IconSearch size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o correo…" autoComplete="off" className={`${CAMPO_C} rounded-full pl-9 pr-9`} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o correo…" autoComplete="off" className={`${CAMPO_C} rounded-full pl-9 pr-9 max-lg:min-h-11 max-lg:rounded-xl max-lg:text-[15px]`} />
           {q && (
             <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-gris hover:bg-tinta/[0.06] hover:text-tinta">
               <IconX size={14} />
@@ -119,13 +134,13 @@ export default function ListaDeUsuarios({
               type="button"
               onClick={() => setFiltro(p.clave)}
               aria-pressed={filtro === p.clave}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 max-lg:min-h-11 max-lg:px-4 ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-10 max-lg:px-4 max-lg:text-sm ${filtro === p.clave ? "bg-tinta text-superficie" : "bg-tinta/[0.05] text-gris hover:bg-tinta/[0.09] hover:text-tinta"}`}
             >
               {p.etiqueta} <span className="opacity-60">{p.n}</span>
             </button>
           ))}
         </div>
-        <Link href="/usuarios/nuevo" className={`${BOTON_C} ml-auto max-lg:min-h-11 max-lg:w-full max-lg:justify-center`}>
+        <Link href="/usuarios/nuevo" className={`${BOTON_C} ml-auto max-lg:hidden`}>
           <IconPlus size={17} stroke={2.2} /> Nuevo usuario
         </Link>
       </div>
@@ -191,9 +206,8 @@ function TarjetaUsuario({ f }: { f: FilaUsuario }) {
           <span className={`shrink-0 text-xs font-semibold ${tono}`}>{estado}</span>
         </span>
         <span className="mt-0.5 block truncate text-xs text-gris">
-          {f.nombre ? `${f.correo} · ` : ""}
           {f.invitado ? "Invitado · " : ""}
-          {f.ultimoIngreso}
+          {f.ultimoIngreso === "Nunca" ? "Nunca ha entrado" : `Entró ${f.ultimoIngreso}`}
         </span>
       </span>
       <IconChevronRight size={18} className="shrink-0 text-gris-suave" />

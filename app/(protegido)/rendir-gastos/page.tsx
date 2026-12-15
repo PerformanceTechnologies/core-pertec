@@ -31,6 +31,9 @@ import { AsignarFondo, BotonAccion, CargarFondo, SolicitarFondo } from "@/compon
 import ConfiguracionFondos from "@/components/rendidor/fondos/ConfiguracionFondos";
 import { FilaFondo, Vacio } from "@/components/rendidor/fondos/Vistas";
 import TablaFondos from "@/components/rendidor/fondos/TablaFondos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL_SEC, CifraMovil, FilaPendiente } from "@/components/movil/piezas";
+import { ITEM_HOJA } from "@/components/trabajo-movil/piezas";
 import {
   anularFondoAction,
   conciliarAction,
@@ -78,6 +81,9 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
   const faltaSql = lecturaFondos.error;
   const misFondos = fondos.filter((f) => f.rendidorCorreo === yo);
   const misInformes = rendiciones.filter((r) => r.esMia);
+  // Celular: «lo que tengo por rendir» = el saldo de mis fondos activos.
+  const fondosActivos = misFondos.filter((f) => f.estado === "activo");
+  const porRendir = fondosActivos.reduce((s, f) => s + Math.max(0, f.saldo), 0);
 
   // Las bandejas de cada rol (lo propio no se resuelve uno mismo).
   const porValidar = fondos.filter((f) => f.estado === "en_validacion" && f.rendidorCorreo !== yo);
@@ -127,7 +133,7 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
 
   return (
     <div className="animar-entrada space-y-6">
-      <header className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3 max-lg:hidden">
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-naranjo text-white shadow-sm">
           <IconReceipt2 size={23} stroke={1.75} />
         </span>
@@ -139,7 +145,32 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
 
       {faltaSql && <p className="rounded-xl border border-rose-300/60 bg-rose-500/[0.06] px-4 py-3 text-sm text-rose-700">{faltaSql}</p>}
 
-      <nav className="desliza -mx-1 overflow-x-auto px-1 pb-1">
+      {/* Celular: en vez de la fila de pestañas, «Inicio» a la vista y el resto de las secciones en una hoja. */}
+      <div className="flex items-center gap-2 lg:hidden">
+        {actual !== "inicio" ? (
+          <Link href="/rendir-gastos" className={`${BOTON_MOVIL_SEC} flex-1`}>
+            <IconHome size={18} /> Inicio de Rendir gastos
+          </Link>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <MenuOpciones texto={actual === "inicio" ? "Más" : "Secciones"} className="shrink-0">
+          {actual === "inicio" && (
+            <div className="mb-2 grid gap-2 border-b border-borde pb-3">
+              <SolicitarFondo comoTarjeta />
+              <NuevaRendicion empresa={activa?.nombre} fondos={fondosParaInforme} comoTarjeta />
+            </div>
+          )}
+          {pestanas.map((p) => (
+            <Link key={p.id} href={hrefPestana(p.id)} className={`${ITEM_HOJA} ${p.id === pestanaMarcada ? "bg-naranjo/[0.07]" : ""}`}>
+              <p.Icono size={19} className="text-gris" /> <span className="flex-1">{p.texto}</span>
+              {!!p.cuenta && <span className="rounded-full bg-naranjo px-2 text-xs font-bold text-white">{p.cuenta}</span>}
+            </Link>
+          ))}
+        </MenuOpciones>
+      </div>
+
+      <nav className="desliza -mx-1 overflow-x-auto px-1 pb-1 max-lg:hidden">
         <div className="inline-flex min-w-full gap-1 rounded-2xl border border-borde bg-superficie p-1">
           {pestanas.map((p) => {
             const on = p.id === pestanaMarcada;
@@ -161,11 +192,21 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
 
       {actual === "inicio" && (
         <div className="space-y-6">
-          {/* Celular: subir la boleta es lo más usado en terreno, va primero y grande. */}
-          <Link href="/rendir-gastos/gastos?escanear=1" className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-naranjo px-4 text-base font-bold text-white shadow-sm lg:hidden">
-            <IconCamera size={24} stroke={1.9} /> Escanear o subir boleta
-          </Link>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 max-lg:sm:grid-cols-2">
+          {/* ── Celular: 1) subir la boleta (lo más usado en terreno), 2) cuánto tengo por rendir, 3) lo pendiente, 4) las listas. ── */}
+          <div className="space-y-3 lg:hidden">
+            <Link href="/rendir-gastos/gastos?escanear=1" className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-naranjo px-4 text-base font-bold text-white shadow-sm active:scale-[.99]">
+              <IconCamera size={24} stroke={1.9} /> Escanear o subir boleta
+            </Link>
+            <CifraMovil
+              etiqueta="Por rendir"
+              valor={pesos(porRendir)}
+              detalle={fondosActivos.length === 0 ? "No tienes fondos activos" : `${fondosActivos.length === 1 ? "1 fondo activo" : `${fondosActivos.length} fondos activos`}`}
+            />
+            {pestanas.filter((p) => p.cuenta).map((p) => (
+              <FilaPendiente key={p.id} cantidad={p.cuenta!} texto={p.texto} href={`/rendir-gastos?ver=${p.id}`} />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-3 max-lg:hidden sm:grid-cols-3 max-lg:sm:grid-cols-2">
             <Link href="/rendir-gastos/gastos" className="max-lg:hidden flex items-center gap-3 rounded-2xl border border-borde bg-superficie p-3.5 transition hover:border-naranjo/40">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-600"><IconReceipt size={20} /></span>
               <span className="min-w-0">
@@ -190,7 +231,7 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
           </Seccion>
 
           {pestanas.some((p) => p.cuenta) && (
-            <Seccion titulo="Pendiente para ti" Icono={IconListDetails}>
+            <Seccion titulo="Pendiente para ti" Icono={IconListDetails} clase="max-lg:hidden">
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {pestanas.filter((p) => p.cuenta).map((p) => (
                   <li key={p.id}>
@@ -442,11 +483,11 @@ async function Libro({ empresaId, fondos }: { empresaId: string; fondos: Fondo[]
   );
 }
 
-function Seccion({ titulo, Icono, enlace, accion, children }: { titulo: string; Icono: typeof IconHome; enlace?: { href: string; texto: string }; accion?: React.ReactNode; children: React.ReactNode }) {
+function Seccion({ titulo, Icono, enlace, accion, clase, children }: { titulo: string; Icono: typeof IconHome; enlace?: { href: string; texto: string }; accion?: React.ReactNode; clase?: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section className={clase}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Icono size={18} className="text-naranjo" />
+        <Icono size={18} className="text-naranjo max-lg:hidden" />
         <h2 className="flex-1 text-base font-bold text-tinta">{titulo}</h2>
         {enlace && <Link href={enlace.href} className="text-sm font-semibold text-naranjo">{enlace.texto} →</Link>}
         {accion}

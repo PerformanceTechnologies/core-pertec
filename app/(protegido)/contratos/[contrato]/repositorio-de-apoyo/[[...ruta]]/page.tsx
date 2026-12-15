@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "@/components/contratos/Enlace";
 import { IconAlertTriangle, IconBooks, IconChevronRight, IconFolder } from "@tabler/icons-react";
 import ConectarSharePoint from "@/components/contratos/ConectarSharePoint";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 import ExploradorDeArchivos, { type ElementoDeLista } from "@/components/contratos/ExploradorDeArchivos";
 import { SoloSi } from "@/components/contratos/PermisosDelUsuario";
 import SubidaEnLinea from "@/components/contratos/SubidaEnLinea";
@@ -106,7 +107,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
   return (
     <div className="animar-entrada">
       {/* Celular: las migas en una sola fila que se desliza de lado. */}
-      <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:whitespace-nowrap [scrollbar-width:none] [&>*]:shrink-0" aria-label="Ruta">
+      <nav className="flex flex-wrap items-center gap-1 text-xs max-lg:hidden [&>*]:shrink-0" aria-label="Ruta">
         <Miga href="/contratos">Resumen</Miga>
         <IconChevronRight size={13} className="text-gris-suave" />
         <Miga href={`/contratos/${encodeURIComponent("DOCUMENTOS GENERALES")}`}>DOCUMENTOS GENERALES</Miga>
@@ -144,7 +145,25 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
           <p className="mt-1.5 text-xs leading-relaxed text-amber-700/90">{error}</p>
         </div>
       ) : (
-        <div className={`${TARJETA} mt-6 overflow-hidden`}>
+        <>
+        {/* Celular: subir es LA acción, a lo ancho, arriba de la lista. */}
+        <SoloSi capacidad="configurar">
+          <div className="lg:hidden">
+            <SubidaEnLinea
+              seccion={seccion.slug}
+              nombre={titulo}
+              ruta={rutaRelativa}
+              itemId={null}
+              conComentario={false}
+              claseBoton={BOTON_MOVIL}
+              textoBoton="Subir documento"
+              prepararSubida={prepararSubidaAlRepositorioAction}
+              registrarSubida={registrarSubidaAlRepositorioAction}
+              refrescar={refrescarRepositorioAction}
+            />
+          </div>
+        </SoloSi>
+        <div className={`${TARJETA} mt-6 overflow-hidden max-lg:mt-4`}>
           <div className="flex items-center justify-between gap-3 border-b border-borde px-5 py-4 max-lg:px-4 max-lg:py-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="tarjeta-icono" aria-hidden>
@@ -156,6 +175,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
             </div>
 
             <SoloSi capacidad="configurar">
+              <span className="max-lg:hidden">
               <SubidaEnLinea
                 seccion={seccion.slug}
                 nombre={titulo}
@@ -168,6 +188,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
                 registrarSubida={registrarSubidaAlRepositorioAction}
                 refrescar={refrescarRepositorioAction}
               />
+              </span>
             </SoloSi>
           </div>
 
@@ -179,6 +200,7 @@ export default async function RepositorioDeApoyoPage({ params }: { params: Promi
             </p>
           )}
         </div>
+        </>
       )}
     </div>
   );

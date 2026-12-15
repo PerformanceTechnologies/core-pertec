@@ -24,6 +24,9 @@ import {
 } from "@/lib/inventario-modelo";
 import { SOMBRA_CALIDA, TARJETA } from "@/lib/estilos";
 import { ChipEstado, IconoClase } from "@/components/inventario/Visual";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, CifraMovil, FilaPendiente, ListaMovil, PlegableMovil, TarjetaMovil, TodoAlDia } from "@/components/movil/piezas";
+import { OPCION_MOVIL, PalabraEstado, TituloMovil } from "@/components/inventario/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +54,113 @@ export default async function TableroInventarioPage() {
     .sort((a, b) => a.dias - b.dias);
   const alertas = reab.length + certificados.length + vencimientos.length;
 
+  const sinCertificado = certificados.length;
+  const porVencer = vencimientos.length;
+
   return (
-    <div className="space-y-7 max-lg:space-y-5">
+    <>
+    {/* ── Celular: qué hay que hacer, cuánto vale, una acción y lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      {reab.length + t.transferenciasPendientes + sinCertificado + porVencer === 0 ? (
+        <TodoAlDia texto="Todo en orden. Nada bajo el mínimo ni por vencer." />
+      ) : (
+        <section className="space-y-2.5">
+          <TituloMovil>¿Qué hay que hacer?</TituloMovil>
+          {reab.length > 0 && (
+            <FilaPendiente cantidad={reab.length} texto={reab.length === 1 ? "producto bajo el mínimo" : "productos bajo el mínimo"} href="/inventario/reabastecimiento" tono="alerta" />
+          )}
+          {t.transferenciasPendientes > 0 && (
+            <FilaPendiente cantidad={t.transferenciasPendientes} texto={t.transferenciasPendientes === 1 ? "operación por validar" : "operaciones por validar"} href="/inventario/operaciones?ver=pendientes" />
+          )}
+          {sinCertificado > 0 && (
+            <FilaPendiente cantidad={sinCertificado} texto={sinCertificado === 1 ? "certificado por revisar" : "certificados por revisar"} href="#atencion-movil" tono="info" />
+          )}
+          {porVencer > 0 && (
+            <FilaPendiente cantidad={porVencer} texto={porVencer === 1 ? "producto por vencer" : "productos por vencer"} href="#atencion-movil" tono="info" />
+          )}
+        </section>
+      )}
+
+      <CifraMovil
+        etiqueta="Inventario a costo"
+        valor={formatearMonto(t.valorInventario)}
+        secundarias={[
+          { etiqueta: "Productos", valor: String(t.productos) },
+          { etiqueta: "Bodegas", valor: String(valor.porBodega.length) },
+        ]}
+      />
+
+      <div className="flex items-center gap-2">
+        <Link href="/inventario/operaciones/nueva" className={`${BOTON_MOVIL} flex-1`}>
+          <IconArrowsExchange size={18} /> Nueva operación
+        </Link>
+        <MenuOpciones className="shrink-0">
+          {ACCIONES.map(({ href, titulo, Icono }) => (
+            <Link key={href} href={href} className={OPCION_MOVIL}>
+              <Icono size={18} className="text-gris" /> {titulo}
+            </Link>
+          ))}
+        </MenuOpciones>
+      </div>
+
+      <div className="space-y-2.5">
+        {(certificados.length > 0 || vencimientos.length > 0) && (
+          <div id="atencion-movil" className="scroll-mt-20">
+            <PlegableMovil titulo="Certificados y vencimientos" resumen={String(certificados.length + vencimientos.length)}>
+              <ListaMovil>
+                {certificados.slice(0, 8).map(({ p, estado }) => (
+                  <TarjetaMovil
+                    key={`c-${p.id}`}
+                    href={`/inventario/productos/${p.id}`}
+                    titulo={p.nombre}
+                    estado={<span className="text-amber-700 dark:text-amber-300">{ETIQUETA_CERTIFICADO[estado]!.texto}</span>}
+                    meta="Certificado"
+                  />
+                ))}
+                {vencimientos.slice(0, 8).map(({ p, dias }) => (
+                  <TarjetaMovil
+                    key={`v-${p.id}`}
+                    href={`/inventario/productos/${p.id}`}
+                    titulo={p.nombre}
+                    derecha={formatearCantidad(p.aMano)}
+                    estado={<span className={dias < 0 ? "text-rose-700 dark:text-rose-300" : "text-amber-700 dark:text-amber-300"}>{dias < 0 ? "Vencido" : dias === 0 ? "Vence hoy" : `En ${dias} d`}</span>}
+                    meta="a mano"
+                  />
+                ))}
+              </ListaMovil>
+            </PlegableMovil>
+          </div>
+        )}
+        <PlegableMovil titulo="Bodegas" resumen={String(valor.porBodega.length)}>
+          <ListaMovil vacio="Sin stock cargado todavía.">
+            {valor.porBodega.map((b) => (
+              <TarjetaMovil
+                key={b.id}
+                href={`/inventario/valorizacion?bodega=${b.id}`}
+                titulo={b.nombre}
+                derecha={formatearMonto(b.valor)}
+                meta={`${b.productos} ${b.productos === 1 ? "producto" : "productos"} · ${(b.participacion * 100).toLocaleString("es-CL", { maximumFractionDigits: 0 })}%`}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+        <PlegableMovil titulo="Últimas operaciones" resumen={String(t.recientes.length)}>
+          <ListaMovil vacio="Todavía no hay operaciones.">
+            {t.recientes.map((r) => (
+              <TarjetaMovil
+                key={r.id}
+                href={`/inventario/operaciones/${r.id}`}
+                titulo={<span className="font-mono">{r.referencia}</span>}
+                estado={<PalabraEstado estado={r.estado} />}
+                meta={`${ETIQUETA_CLASE[r.clase]}${r.contraparte ? ` · ${r.contraparte}` : ""}`}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="space-y-7 max-lg:hidden">
       {/* ── Banda principal ── */}
       <header className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 max-sm:px-5 max-lg:py-5 sm:px-8">
         <div className="grid gap-8 max-lg:gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -217,6 +325,7 @@ export default async function TableroInventarioPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

@@ -30,13 +30,18 @@ export default async function ArriendosPage() {
 
   return (
     <div className="space-y-4">
-      <IntroSeccion Icono={IconTruckDelivery} tono="bg-naranjo/12 text-naranjo" titulo="Arriendos" bajada="Los equipos que están con clientes, los que se devuelven primero arriba. Registra cómo salen y cómo vuelven, con fotos, y valida la devolución para que el stock regrese al inventario." />
+      {!error && paneles.length > 0 && (
+        <p className="text-xs text-gris lg:hidden">
+          {paneles.length} {paneles.length === 1 ? "arriendo abierto" : "arriendos abiertos"} · los que vuelven primero, arriba
+        </p>
+      )}
+      <div className="max-lg:hidden"><IntroSeccion Icono={IconTruckDelivery} tono="bg-naranjo/12 text-naranjo" titulo="Arriendos" bajada="Los equipos que están con clientes, los que se devuelven primero arriba. Registra cómo salen y cómo vuelven, con fotos, y valida la devolución para que el stock regrese al inventario." /></div>
       {conAviso > 0 && <p className="flex items-center gap-2 px-1 text-sm text-tinta"><IconBellRinging size={16} className="text-sky-600" /> {conAviso} {conAviso === 1 ? "arriendo tiene" : "arriendos tienen"} una devolución anunciada.</p>}
       {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta"><IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />{error}</p>}
       {!error && paneles.length === 0 && <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>No hay arriendos abiertos.</div>}
       {paneles.map(({ h, p, error: e }) => (
         <section key={h.id} className="space-y-2">
-          <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm font-bold text-tinta">
+          <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm font-bold text-tinta max-lg:text-[15px]">
             {h.codigo}{h.cliente ? ` · ${h.cliente}` : ""}<span className="text-xs font-normal text-gris">{h.cotizacion ?? ""}</span>
             {h.fechaAviso ? (
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${diasHastaFecha(hoy, h.fechaAviso) < 0 ? "bg-rose-500/12 text-rose-700 dark:text-rose-300" : "bg-sky-500/12 text-sky-700 dark:text-sky-300"}`}>Se devuelve el {fechaCl(h.fechaAviso)} · {etiquetaDevolucion(diasHastaFecha(hoy, h.fechaAviso))}</span>

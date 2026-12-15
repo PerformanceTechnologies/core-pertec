@@ -33,14 +33,14 @@ export function AvatarUsuario({ nombre, correo, tipo, grande = false }: { nombre
 /** Una tarjeta del formulario: ícono y título arriba (con algo a la derecha si hace falta), una línea de ayuda y el contenido. */
 export function Tarjeta({ Icono, titulo, ayuda, extra, children }: { Icono: Icon; titulo: string; ayuda?: string; extra?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className={`${HOJA} p-5`}>
+    <section className={`${HOJA} p-5 max-lg:p-4`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-tinta">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-tinta max-lg:text-[15px] max-lg:font-semibold">
           <Icono size={18} className="text-naranjo" /> {titulo}
         </h3>
         {extra && <div className="ml-auto">{extra}</div>}
       </div>
-      {ayuda && <p className="mt-1 text-xs leading-snug text-gris">{ayuda}</p>}
+      {ayuda && <p className="mt-1 text-xs leading-snug text-gris max-lg:hidden">{ayuda}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );

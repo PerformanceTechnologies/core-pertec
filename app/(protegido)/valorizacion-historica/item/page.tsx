@@ -17,7 +17,9 @@ import {
   variacionDeCosto,
   type LineaCompra,
 } from "@/lib/valorizacion-historica-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { FilasMovil, Palabra } from "@/components/valorizacion-historica/Movil";
 import MasAcciones from "@/components/fin/MasAcciones";
 import GraficoCostos from "@/components/valorizacion-historica/GraficoCostos";
 import { ChipCategoria, ChipTipoDoc, Cifra, EnlacePdf, OPCION_MOVIL, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
@@ -47,8 +49,93 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
         .slice(0, 8)
     : [];
 
+  const compras = (
+    <ListaMovil>
+      {lineas.map((l) => {
+        const doc = vista.numeroDeDocumento.get(claveDocumento(l));
+        return (
+          <TarjetaMovil
+            key={l.n}
+            titulo={l.proveedor}
+            derecha={<span className={l.valorAjustado < 0 ? "text-rose-600" : ""}>{monto(l.valorAjustado)}</span>}
+            estado={(l.cantidad ?? 0) < 0 ? <Palabra texto="Devolución" tono="alerta" /> : undefined}
+            meta={`${fechaCorta(l.fecha)} · ${cantidad(l.cantidad)} ${unidadLegible(l.unidad)} · ${l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}`}
+            pie={
+              <MasAcciones>
+                <Link href={doc ? `${RUTA_VH}/documentos/${doc}` : `${RUTA_VH}/documentos?q=${l.folio}`} className={OPCION_MOVIL}><IconFileInvoice size={16} /> Documento {l.folio}</Link>
+                <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(l.rut)}`} className={OPCION_MOVIL}><IconBuildingStore size={16} /> Ver proveedor</Link>
+                {l.pdf && <a href={`/api/valorizacion-historica/pdf?linea=${l.n}`} target="_blank" rel="noopener" className={OPCION_MOVIL}><IconFileTypePdf size={16} className="text-rose-500" /> Abrir PDF</a>}
+              </MasAcciones>
+            }
+          />
+        );
+      })}
+    </ListaMovil>
+  );
+
   return (
-    <div className="space-y-6">
+    <>
+    {/* ── Celular: el ítem, cuánto costó la última vez, valorizarlo; el resto plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <div>
+        <h2 className="text-lg font-bold leading-snug text-tinta">{item.clave}</h2>
+        <p className="mt-0.5 truncate text-xs text-gris">{[item.subcategoria, item.marca && `Marca ${item.marca}`, item.modelo].filter(Boolean).join(" · ")}</p>
+      </div>
+      <CifraMovil
+        etiqueta="Último costo"
+        valor={item.ultimoCosto === null ? "—" : monto(item.ultimoCosto)}
+        detalle={item.ultimaFecha ? `${fechaCorta(item.ultimaFecha)} · ${item.ultimoProveedor ?? ""}` : undefined}
+        tono="text-naranjo"
+        secundarias={[
+          { etiqueta: "Promedio", valor: item.costoPromedio === null ? "—" : monto(item.costoPromedio) },
+          { etiqueta: "Variación", valor: variacion === null ? "—" : `${variacion > 0 ? "+" : ""}${pct(variacion)}`, tono: variacion === null ? "" : variacion > 0.005 ? "text-rose-600" : variacion < -0.005 ? "text-emerald-600" : "" },
+        ]}
+      />
+      <Link href={`${RUTA_VH}/conteo?agregar=${encodeURIComponent(item.clave)}`} className={BOTON_MOVIL}>
+        <IconCalculator size={18} /> Valorizar en un conteo
+      </Link>
+      <DatosMovil
+        filas={[
+          ["Mín. – máx.", item.costoMin === null ? "—" : item.costoMin === item.costoMax ? monto(item.costoMin) : `${monto(item.costoMin)} – ${monto(item.costoMax!)}`],
+          ["Cantidad neta", `${cantidad(item.cantidad)} ${unidadLegible(item.unidad)}`],
+          ["Monto neto", monto(item.monto)],
+          ["Compras", String(item.compras)],
+          ["Categoría", item.categoria],
+          ["Tipo", item.tipoItem],
+        ]}
+      />
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="A quién se le compró" resumen={String(proveedores.length)}>
+          <FilasMovil
+            filas={proveedores.map((p) => ({
+              clave: p.rut,
+              texto: p.nombre,
+              meta: p.r.ultimoCosto !== null ? `último ${monto(p.r.ultimoCosto)} · ${fechaCorta(p.r.ultimaFecha)}` : `${p.r.lineas} ${p.r.lineas === 1 ? "compra" : "compras"}`,
+              valor: monto(p.r.monto),
+              href: `${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Todas las compras" resumen={String(lineas.length)}>
+          {compras}
+        </PlegableMovil>
+        {parecidos.length > 0 && (
+          <PlegableMovil titulo="Para comparar" resumen={String(parecidos.length)}>
+            <FilasMovil
+              filas={parecidos.map((p) => ({
+                clave: p.clave,
+                texto: p.clave,
+                meta: fechaCorta(p.ultimaFecha),
+                valor: monto(p.ultimoCosto!),
+                href: `${RUTA_VH}/item?c=${encodeURIComponent(p.clave)}`,
+              }))}
+            />
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <Link href={`${RUTA_VH}/catalogo`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Catálogo
       </Link>
@@ -131,30 +218,6 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
       </div>
 
       <Seccion titulo={`Todas las compras (${lineas.length})`} icono={<IconListDetails size={15} />}>
-        {/* Celular: una tarjeta por compra; documento, proveedor y PDF en «⋯». */}
-        <ul className={LISTA_MOVIL}>
-          {lineas.map((l) => {
-            const doc = vista.numeroDeDocumento.get(claveDocumento(l));
-            return (
-              <li key={l.n} className={`${TARJETA_MOVIL} ${(l.cantidad ?? 0) < 0 ? "bg-rose-500/[0.03]" : ""}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{l.proveedor}</p>
-                  <span className={`shrink-0 font-bold tabular-nums ${l.valorAjustado < 0 ? "text-rose-600" : "text-tinta"}`}>{monto(l.valorAjustado)}</span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-2">
-                  <p className="min-w-0 flex-1 truncate text-xs text-gris">
-                    {fechaCorta(l.fecha)} · {cantidad(l.cantidad)} {unidadLegible(l.unidad)} · {l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}
-                  </p>
-                  <MasAcciones>
-                    <Link href={doc ? `${RUTA_VH}/documentos/${doc}` : `${RUTA_VH}/documentos?q=${l.folio}`} className={OPCION_MOVIL}><IconFileInvoice size={16} /> Documento {l.folio}</Link>
-                    <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(l.rut)}`} className={OPCION_MOVIL}><IconBuildingStore size={16} /> Ver proveedor</Link>
-                    {l.pdf && <a href={`/api/valorizacion-historica/pdf?linea=${l.n}`} target="_blank" rel="noopener" className={OPCION_MOVIL}><IconFileTypePdf size={16} className="text-rose-500" /> Abrir PDF</a>}
-                  </MasAcciones>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
@@ -215,5 +278,6 @@ export default async function ItemPage({ searchParams }: { searchParams: Promise
         </Seccion>
       )}
     </div>
+    </>
   );
 }

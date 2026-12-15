@@ -25,6 +25,8 @@ export default function SubidaEnLinea({
   registrarSubida,
   refrescar,
   conComentario = true,
+  claseBoton,
+  textoBoton = "Subir",
 }: {
   seccion: string;
   nombre: string;
@@ -33,6 +35,9 @@ export default function SubidaEnLinea({
   itemId: string | null;
   /** Si el diálogo pide un comentario. Ver SubidorDeArchivos. */
   conComentario?: boolean;
+  /** Otro aspecto para el botón (p. ej. el principal del celular, a lo ancho). */
+  claseBoton?: string;
+  textoBoton?: string;
   prepararSubida: (seccion: string, rutaCarpeta: string, nombre: string) => Promise<{ url: string }>;
   registrarSubida: (datos: {
     seccion: string;
@@ -70,10 +75,10 @@ export default function SubidaEnLinea({
       <button
         onClick={() => setAbierto(true)}
         title={`Subir a ${nombre}`}
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris-suave transition hover:text-azul max-lg:min-h-11 max-lg:px-1"
+        className={claseBoton ?? "inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris-suave transition hover:text-azul max-lg:min-h-11 max-lg:px-1"}
       >
-        <IconUpload size={14} />
-        Subir
+        <IconUpload size={claseBoton ? 18 : 14} />
+        {textoBoton}
       </button>
 
       {abierto &&

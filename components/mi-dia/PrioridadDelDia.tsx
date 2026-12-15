@@ -42,13 +42,13 @@ export default function PrioridadDelDia({
 
   return (
     <li
-      className={`flex items-start gap-3 rounded-xl border border-borde bg-superficie p-3.5 transition sm:block sm:p-5 ${SOMBRA_CALIDA} ${
+      className={`flex items-start gap-3 rounded-xl border border-borde bg-superficie p-3.5 transition sm:block sm:p-5 max-lg:flex! max-lg:min-h-14 max-lg:items-center! max-lg:p-2! max-lg:pr-3.5! ${SOMBRA_CALIDA} ${
         hecha ? "opacity-55" : ""
       }`}
     >
-      <div className="contents sm:flex sm:items-start sm:justify-between sm:gap-3">
+      <div className="contents sm:flex sm:items-start sm:justify-between sm:gap-3 max-lg:contents!">
         <span
-          className={`font-condensed text-xl font-bold sm:text-2xl leading-none tabular-nums ${
+          className={`font-condensed text-xl font-bold sm:text-2xl leading-none tabular-nums max-lg:hidden ${
             hecha ? "text-tinta/30" : "text-naranjo"
           }`}
         >
@@ -64,18 +64,18 @@ export default function PrioridadDelDia({
           aria-pressed={hecha}
           aria-label={hecha ? `Marcar "${texto}" como pendiente` : `Dar "${texto}" por hecha`}
           title={hecha ? "Volver a dejarla pendiente" : "Darla por hecha: no vuelve a aparecer"}
-          className={`order-last grid h-6 w-6 shrink-0 place-items-center rounded-md border transition sm:order-none disabled:opacity-40 ${
+          className={`order-last grid h-6 w-6 shrink-0 place-items-center rounded-md border transition sm:order-none disabled:opacity-40 max-lg:order-first! max-lg:size-10 max-lg:rounded-xl max-lg:border-2 ${
             hecha
               ? "border-teal bg-teal text-white"
               : "border-borde text-transparent hover:border-teal hover:text-teal/40"
           }`}
         >
-          <IconCheck size={14} stroke={2.5} />
+          <IconCheck size={14} stroke={2.5} className="max-lg:size-5" />
         </button>
       </div>
 
       <p
-        className={`min-w-0 flex-1 text-sm leading-relaxed sm:mt-4 sm:text-[15px] text-pretty transition ${
+        className={`min-w-0 flex-1 text-sm leading-relaxed sm:mt-4 sm:text-[15px] text-pretty transition max-lg:mt-0! max-lg:text-[15px] max-lg:leading-snug ${
           hecha ? "text-tinta/45 line-through decoration-tinta/30" : "text-tinta"
         }`}
       >

@@ -10,8 +10,9 @@ export default async function ReclutamientoPage() {
     // Mismo encabezado y mismo tope de ancho que Cotizador, Rendir Gastos y
     // Proyectos: etiqueta, título condensado en dos líneas y una bajada corta.
     <div className="max-w-[1500px]">
-      <span className="etiqueta-seccion">Postulaciones Web</span>
-      <h1 className="mt-2 max-w-[24ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
+      {/* En el celular el título ya lo muestra el encabezado fijo. */}
+      <span className="etiqueta-seccion max-lg:hidden">Postulaciones Web</span>
+      <h1 className="mt-2 max-w-[24ch] max-lg:sr-only font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
         Postulaciones
         <span className="block text-tinta/40">Formulario público</span>
       </h1>

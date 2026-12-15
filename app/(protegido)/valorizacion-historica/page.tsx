@@ -18,6 +18,8 @@ import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, fechaCorta, monto, montoCorto, pct, productosFrecuentes } from "@/lib/valorizacion-historica-modelo";
 import { SOMBRA_CALIDA, TARJETA } from "@/lib/estilos";
 import { Barra, COLORES, CifraBanda, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, FilaPendiente, PlegableMovil } from "@/components/movil/piezas";
+import { FilasMovil } from "@/components/valorizacion-historica/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +48,98 @@ export default async function ResumenHistoricoPage() {
   const maxHeat = Math.max(...r.porCategoria.flatMap((c) => Object.values(c.porAnio)), 1);
 
   return (
-    <div className="space-y-7">
+    <>
+    {/* ── Celular: cuánto se compró, qué revisar, buscar; el resto plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <CifraMovil
+        etiqueta="Total comprado"
+        valor={monto(r.total)}
+        detalle={`${fechaCorta(r.desde)} – ${fechaCorta(r.hasta)} · neto sin IVA`}
+        secundarias={[
+          { etiqueta: "Documentos", valor: n(r.documentos) },
+          { etiqueta: "Proveedores", valor: n(r.proveedores) },
+        ]}
+      />
+
+      {r.porRevisar.lineas > 0 && (
+        <FilaPendiente
+          cantidad={r.porRevisar.lineas > 999 ? `${Math.round(r.porRevisar.lineas / 1000)}k` : r.porRevisar.lineas}
+          texto={r.porRevisar.lineas === 1 ? "línea por revisar" : "líneas por revisar"}
+          href={`${RUTA_VH}/buscador?revisar=1`}
+          tono="alerta"
+        />
+      )}
+
+      <form action={`${RUTA_VH}/buscador`} className="space-y-2.5">
+        <label className="relative block">
+          <IconSearch size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
+          <input
+            name="q"
+            type="search"
+            placeholder="¿Cuánto costó…? taladro, guante…"
+            aria-label="Buscar un producto, marca o proveedor"
+            className="min-h-12 w-full rounded-xl border border-borde bg-superficie pl-11 pr-3 text-base text-tinta outline-none placeholder:text-gris-suave focus:border-naranjo/60 focus:ring-4 focus:ring-naranjo/10"
+          />
+        </label>
+        <button className={BOTON_MOVIL}>
+          <IconSearch size={18} /> Buscar
+        </button>
+      </form>
+      {sugerencias.length > 0 && <ChipsMovil opciones={sugerencias.map((s) => ({ href: `${RUTA_VH}/buscador?q=${encodeURIComponent(s)}`, texto: s, activo: false }))} />}
+
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Por año" resumen={`${r.porAnio.length} años`}>
+          <FilasMovil
+            filas={r.porAnio.map((a) => ({
+              clave: String(a.anio),
+              texto: a.anio,
+              meta: rango(a.desde, a.hasta) ?? `${n(a.documentos)} doc.`,
+              valor: montoCorto(a.monto),
+              href: `${RUTA_VH}/buscador?anio=${a.anio}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Por categoría" resumen={`${r.porCategoria.length}`}>
+          <FilasMovil
+            filas={r.porCategoria.map((c) => ({
+              clave: c.nombre,
+              texto: c.nombre,
+              meta: pct(c.participacion),
+              valor: montoCorto(c.monto),
+              color: colorCat.get(c.nombre),
+              href: `${RUTA_VH}/catalogo?categoria=${encodeURIComponent(c.nombre)}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Por tipo de ítem" resumen={`${r.porTipoItem.length}`}>
+          <FilasMovil
+            filas={r.porTipoItem.map((t) => ({
+              clave: t.nombre,
+              texto: t.nombre,
+              meta: pct(t.participacion),
+              valor: montoCorto(t.monto),
+              href: `${RUTA_VH}/buscador?tipo=${encodeURIComponent(t.nombre)}`,
+            }))}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Principales proveedores" resumen="Top 10">
+          <FilasMovil
+            filas={top.slice(0, 10).map((p, i) => ({
+              clave: p.rut,
+              texto: `${i + 1}. ${p.razonSocial}`,
+              meta: pct(p.participacion),
+              valor: montoCorto(p.monto),
+              href: `${RUTA_VH}/proveedores/${encodeURIComponent(p.rut)}`,
+            }))}
+          />
+          <Link href={`${RUTA_VH}/proveedores`} className="mt-3 flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold text-naranjo">
+            Ver los {n(vista.proveedores.length)}
+          </Link>
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="space-y-7 max-lg:hidden">
       {/* ── Banda principal ── */}
       <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-7 sm:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -281,6 +374,7 @@ export default async function ResumenHistoricoPage() {
         </div>
       </Seccion>
     </div>
+    </>
   );
 }
 

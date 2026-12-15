@@ -64,17 +64,23 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
     <div className="animar-entrada max-w-[1300px]">
       <Link
         href="/ofertas"
-        className="text-xs font-medium text-tinta/50 transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
+        className="text-xs font-medium text-tinta/50 transition-colors max-lg:hidden hover:text-naranjo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranjo"
       >
         ← Ofertas
       </Link>
 
-      <div className="mt-3">
-        <span className="etiqueta-seccion">
+      <div className="mt-3 max-lg:mt-0">
+        <span className="etiqueta-seccion max-lg:hidden">
           {oferta.estado === "emitida" ? "Emitida" : "Borrador"}
           {oferta.numeroOferta && ` · ${oferta.numeroOferta}`}
         </span>
-        <h1 className="mt-2 max-w-[34ch] font-condensed text-2xl max-lg:text-xl max-lg:[overflow-wrap:anywhere] font-bold uppercase leading-[0.98] tracking-tight text-tinta sm:text-3xl">
+        {/* Celular: el estado en una palabra con color. */}
+        <p className="text-xs font-semibold lg:hidden">
+          <span className={oferta.estado === "emitida" ? "text-teal" : "text-gris"}>{oferta.estado === "emitida" ? "Emitida" : "Borrador"}</span>
+          {oferta.numeroOferta && <span className="text-gris"> · {oferta.numeroOferta}</span>}
+          {oferta.emision && <span className="text-gris"> · el {oferta.emision.emitidaEn.slice(0, 10).split("-").reverse().join("-")}{oferta.emision.enviadoA.length > 0 ? `, a ${oferta.emision.enviadoA[0]}` : ""}</span>}
+        </p>
+        <h1 className="mt-2 max-w-[34ch] font-condensed text-2xl max-lg:mt-1 max-lg:text-xl max-lg:[overflow-wrap:anywhere] font-bold uppercase leading-[0.98] tracking-tight text-tinta sm:text-3xl">
           {oferta.contenido.titulo}
         </h1>
         {oferta.cliente && (
@@ -110,7 +116,7 @@ export default async function OfertaPage({ params }: { params: Promise<{ id: str
           de contenido y no como los ajustes que son. Ahora van juntos bajo un rótulo,
           más apretados y sin sombra: un bloque, no tres cosas. */}
       <div className="mt-6 max-lg:mt-4">
-        <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-tinta/40">
+        <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-tinta/40 max-lg:hidden">
           Preparación
         </p>
         <div className="flex flex-col gap-1.5">

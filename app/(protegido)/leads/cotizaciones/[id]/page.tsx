@@ -6,7 +6,9 @@ import { arriendosParaCliente } from "@/lib/fin/arriendos";
 import { RUTA_FIN, RUTA_LEADS, adjuntosDe, cargarComercial, cargarVistaLeads, contextoLeads, historialDe, infoProyecto, lineasDeCotizacion, productosInventario, RUTA_VENTAS } from "@/lib/fin/datos";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA, lineaNeta } from "@/lib/fin/modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { BOTON_MOVIL, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
+import { Palabra } from "@/components/leads/piezas-movil";
 
 const RELACION = "inline-flex max-w-full items-center gap-1 rounded-md bg-tinta/[0.04] px-2 py-1 text-tinta/85 transition hover:bg-naranjo/10";
 import { aceptarCotizacionAction, cambiarEstadoCotizacionAction, nuevaVersionCotizacionAction } from "../../../gestion-financiera/acciones-ventas";
@@ -42,11 +44,143 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
   const cliente = c.clienteId ? v.nombreDe.get(c.clienteId) : null;
   // Cotización de una extensión de arriendo: al aceptarla no crea proyecto ni hitos, confirma el hito de la extensión.
   const hitoExtension = c.extensionHitoId ? v.hitos.find((h) => h.id === c.extensionHitoId) ?? null : null;
+  const destino = `Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`;
+  // Lo secundario: va en «Opciones», igual en el escritorio y en el celular.
+  const opciones = (
+    <>
+          <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> Ver PDF</a>
+          <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
+          {editable && <div data-quedar><EnlaceOc id={id} ruta={`/api/leads/cotizaciones/${id}/enlace`} texto="Copiar enlace de aceptación" className={ITEM_MENU} ayuda="El enlace con que el cliente acepta la cotización o pide modificarla, para mandarlo por otro medio (por correo ya va como botón)" /></div>}
+          <SubirDocumentacion entidadTipo="cotizacion" entidadId={id} destino={destino} className={ITEM_MENU} />
+          <ConVentana boton={<><IconTargetArrow size={15} className="text-gris" /> {c.oportunidadId ? "Cambiar lead" : "Asignar a un lead"}</>} titulo={`Lead de ${c.numero}`} descripcion="Sirve para ver esta cotización dentro del lead. No cambia hitos ni montos." ancho="max-w-md" className={ITEM_MENU}>
+            {(
+              <FormAccion accion={asignarLeadACotizacionAction.bind(null, id)} textoBoton="Guardar">
+                <Campo etiqueta="Lead"><select name="oportunidadId" defaultValue={c.oportunidadId ?? ""} className={CAMPO}><option value="">Sin lead</option>{com.oportunidades.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}</select></Campo>
+              </FormAccion>
+            )}
+          </ConVentana>
+          {(c.estado === "borrador" || editable || (c.estado !== "aceptada" && c.estado !== "reemplazada")) && <hr className="my-1 border-borde" />}
+          {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={ITEM_MENU}><IconSend size={15} className="text-gris" /> Marcar enviada</BotonAccion>}
+          {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada." className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Nueva versión</BotonAccion>}
+          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?" className={ITEM_MENU}><IconThumbDown size={15} className="text-gris" /> Marcar rechazada</BotonAccion>}
+          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?" className={ITEM_MENU}><IconBan size={15} className="text-gris" /> Anular</BotonAccion>}
+          {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
+          {ctx.usuario.rol === "admin" && (
+            <>
+              <hr className="my-1 border-borde" />
+              <BotonAccion
+                accion={(hitos.length > 0 ? eliminarCotizacionConHitosAction : eliminarCotizacionAction).bind(null, id)}
+                motivo={hitos.length > 0 ? `¿Por qué se elimina? Se borrarán también sus ${hitos.length} hito(s) de venta` : "¿Por qué se elimina esta cotización?"}
+                titulo="Eliminar (solo administrador)"
+                volverA={`${RUTA_LEADS}?ver=cotizaciones`}
+                className={`${ITEM_MENU} !text-alerta hover:!bg-rose-500/[0.08]`}
+              >
+                <IconTrash size={15} /> {hitos.length > 0 ? "Eliminar cotización y sus hitos" : "Eliminar"}
+              </BotonAccion>
+            </>
+          )}
+    </>
+  );
+  // La ventana de aceptar: la misma en el escritorio (botón naranjo) y en el celular (botón a lo ancho u «Opciones»).
+  const aceptar = (className: string, boton: React.ReactNode) =>
+    c.extensionHitoId ? (
+      <ConVentana boton={boton} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={className}>
+            {(
+              <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar extensión">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Campo etiqueta="Fecha de aceptación *"><input name="fechaAceptacion" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
+                  <Campo etiqueta="N° de una OC nueva" ayuda={hitoExtension?.ocClienteNumero ? `Vacío = se sigue con la OC ${hitoExtension.ocClienteNumero} del arriendo. Si el cliente emitió otra, escríbela aquí.` : "Vacío = sin OC todavía: es requisito para facturar."}><input name="ocCliente" className={CAMPO} /></Campo>
+                </div>
+              </FormAccion>
+            )}
+          </ConVentana>
+    ) : (
+      <ConVentana boton={boton} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={className}>
+            {(
+              <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar y generar hitos">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Campo etiqueta="Fecha de aceptación *"><input name="fechaAceptacion" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
+                  <Campo etiqueta="N° OC del cliente" ayuda="Vacío = camino «sin OC»: llegará después y es requisito para facturar"><input name="ocCliente" className={CAMPO} /></Campo>
+                </div>
+                {!c.proyectoId && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Campo etiqueta="Proyecto">
+                      <select name="proyectoId" className={CAMPO} defaultValue=""><option value="">Crear uno nuevo</option>{v.proyectos.filter((p) => p.estado === "activo" && !p.esGeneral).map((p) => { const i = infoProyecto(p, v.contrapartes); return <option key={p.id} value={p.id} title={i.datos.map((d) => `${d.etiqueta}: ${d.valor}`).join("\n")}>{i.codigo} · {p.nombre}</option>; })}</select>
+                    </Campo>
+                    <Campo etiqueta="Nombre del proyecto nuevo"><input name="nombreProyecto" defaultValue={c.titulo} className={CAMPO} /></Campo>
+                    <Campo etiqueta="Tipo de proyecto"><select name="tipoProyecto" defaultValue={c.tipo === "arriendo" ? "arriendo" : c.tipo === "venta" ? "venta" : "contrato"} className={CAMPO}><option value="contrato">Contrato</option><option value="spot">Spot</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
+                  </div>
+                )}
+                <fieldset className="space-y-2 rounded-xl border border-borde p-3">
+                  <legend className="px-1 text-xs font-semibold text-gris">¿Cómo se factura?</legend>
+                  <label className="flex items-center gap-2 text-sm"><input type="radio" name="modo" value="unica" defaultChecked={c.tipo !== "arriendo" || c.arriendoUnidad === "dia"} /> Un solo hito («Única»)</label>
+                  <label className="flex flex-wrap items-center gap-2 text-sm"><input type="radio" name="modo" value="partes" /> En <input name="partes" defaultValue={3} className="w-14 rounded border border-borde px-1.5 py-0.5 text-center" /> hitos iguales</label>
+                  <label className="flex flex-wrap items-center gap-2 text-sm"><input type="radio" name="modo" value="mensual" defaultChecked={c.tipo === "arriendo" && c.arriendoUnidad !== "dia"} /> {c.tipo === "arriendo" ? "Un hito por mes de arriendo" : "EDP mensuales"} del <input name="desde" type="date" defaultValue={v.hoy} className="rounded border border-borde px-1.5 py-0.5" /> al <input name="hasta" type="date" className="rounded border border-borde px-1.5 py-0.5" /></label>
+                  <label className="ml-6 flex items-center gap-2 text-xs text-gris">Monto por mes (opcional; vacío = repartir el neto) <input name="montoMensual" className="w-32 rounded border border-borde px-1.5 py-0.5" /></label>
+                </fieldset>
+                <p className="text-[11px] text-gris">Adjunta la evidencia de aceptación (correo o firma del cliente) en «Documentación» después de aceptar.</p>
+              </FormAccion>
+            )}
+          </ConVentana>
+    );
+
+  const vence = new Date(Date.parse(`${c.fecha}T12:00:00Z`) + c.validezDias * 86_400_000).toISOString().slice(0, 10);
+  const vencida = c.estado === "enviada" && vence < v.hoy;
+  const correos = c.enviadaA ? c.enviadaA.split(/[,;]\s*/).filter(Boolean) : [];
+  const lead = c.oportunidadId ? com.oportunidades.find((o) => o.id === c.oportunidadId) : null;
+  const proyecto = c.proyectoId ? v.proyectos.find((p) => p.id === c.proyectoId) : null;
+  // Celular: la acción que toca según el estado; la otra (si hay), al menú.
+  const principalMovil =
+    editable && (c.extensionHitoId || c.estado === "enviada") ? aceptar(BOTON_MOVIL, <><IconCheck size={18} /> {c.extensionHitoId ? "Aceptar extensión" : "Aceptar cotización"}</>)
+    : c.estado === "borrador" ? <BotonEnviarCotizacion id={id} texto="Enviar al cliente" className={BOTON_MOVIL} />
+    : c.estado === "aceptada" ? <BotonEnviarCotizacion id={id} texto="Enviar copia" className={BOTON_MOVIL} />
+    : null;
+  const extraMovil =
+    c.estado === "borrador" && !c.extensionHitoId ? aceptar(ITEM_MENU, <><IconCheck size={15} className="text-gris" /> Aceptar cotización</>)
+    : editable ? <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} className={ITEM_MENU} />
+    : null;
 
   return (
+    <>
+    {/* ── Celular: qué es, cuánto y en qué está; la acción que sigue; los datos; lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <header className={`${TARJETA} p-4`}>
+        <p className="text-xs font-semibold">
+          <Palabra texto={vencida ? "Vencida" : ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={vencida ? "aviso" : c.estado === "aceptada" ? "ok" : c.estado === "enviada" ? "info" : c.estado === "rechazada" ? "alerta" : "gris"} />
+          <span className="text-gris"> · {c.numero}{c.version > 1 ? ` V${c.version}` : ""}</span>
+        </p>
+        <h2 className="mt-1 text-lg font-bold leading-snug text-tinta [overflow-wrap:anywhere]">{c.titulo}</h2>
+        <p className="text-sm text-gris">{cliente ?? "Sin cliente"}</p>
+        <p className="mt-2 font-condensed text-[2rem] font-bold leading-none tabular-nums text-tinta">{clp(c.total)}</p>
+        <p className="mt-1 text-xs text-gris">neto {clp(c.neto)} + IVA</p>
+      </header>
+      {enlace && estadoEnlaceCotizacion(enlace) === "vigente" && !enlace.respuesta && c.enviadaEn && (
+        <p className="text-sm text-gris">{enlace.vistoEn ? "El cliente ya la abrió, aún sin responder." : "El cliente aún no abre el enlace."}</p>
+      )}
+      <div className="flex items-center gap-2">
+        {principalMovil}
+        <MenuOpciones className={principalMovil ? "shrink-0" : "w-full"}>
+          {extraMovil}
+          {opciones}
+        </MenuOpciones>
+      </div>
+      <DatosMovil
+        filas={[
+          ["Tipo", ETIQUETA_TIPO_VENTA[c.tipo]],
+          ["Fecha", fechaCl(c.fecha)],
+          [c.estado === "aceptada" ? "Aceptada" : "Vence", c.estado === "aceptada" ? fechaCl(c.fechaAceptacion) : <span className={vencida ? "text-aviso" : ""}>{fechaCl(vence)}</span>],
+          ["Enviada a", correos.length > 0 && <span className="break-all">{correos[0]}{correos.length > 1 ? ` y ${correos.length - 1} más` : ""}</span>],
+          ["Lead", lead && <Link href={`${RUTA_LEADS}/${lead.id}`} className="text-naranjo">{lead.codigo}</Link>],
+          ["Proyecto", proyecto && <Link href={`${RUTA_FIN}/proyectos/${proyecto.id}`} className="text-naranjo">{infoProyecto(proyecto, v.contrapartes).codigo}</Link>],
+          ["Hitos", hitos.length > 0 && <Link href={RUTA_VENTAS} className="text-naranjo">{hitos.length}</Link>],
+          ["Motivo", c.motivo],
+        ]}
+      />
+    </div>
+
     <div className="space-y-5">
-      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:min-h-11"><IconArrowLeft size={14} /> Cotizaciones</Link>
-      <section className={TARJETA}>
+      <Link href={`${RUTA_LEADS}?ver=cotizaciones`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:hidden"><IconArrowLeft size={14} /> Cotizaciones</Link>
+      <section className={`${TARJETA} max-lg:hidden`}>
       <header className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
         <div className="min-w-[min(100%,16rem)] flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.numero}{c.version > 1 ? ` · versión ${c.version}` : ""} · {ETIQUETA_TIPO_VENTA[c.tipo]}</p>
@@ -80,81 +214,11 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         )}
         {/* Acciones: a la vista solo lo principal (naranjo); lo demás, en «Opciones». */}
         <div className="flex items-center gap-2 border-t border-borde px-4 py-3 sm:px-5">
-        {editable && c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> extensión</span></>} titulo={`Aceptar ${c.numero}`} descripcion={`Confirma el hito ${hitoExtension?.codigo ?? "de la extensión"}: no crea proyecto ni hitos nuevos.`} ancho="max-w-xl" className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`}>
-            {(
-              <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar extensión">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Campo etiqueta="Fecha de aceptación *"><input name="fechaAceptacion" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
-                  <Campo etiqueta="N° de una OC nueva" ayuda={hitoExtension?.ocClienteNumero ? `Vacío = se sigue con la OC ${hitoExtension.ocClienteNumero} del arriendo. Si el cliente emitió otra, escríbela aquí.` : "Vacío = sin OC todavía: es requisito para facturar."}><input name="ocCliente" className={CAMPO} /></Campo>
-                </div>
-              </FormAccion>
-            )}
-          </ConVentana>
-        )}
-        {editable && !c.extensionHitoId && (
-          <ConVentana boton={<><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> cotización</span></>} titulo={`Aceptar ${c.numero}`} descripcion="Crea el proyecto (si hace falta) y los hitos a facturar, en un solo paso." ancho="max-w-2xl" className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`}>
-            {(
-              <FormAccion accion={aceptarCotizacionAction.bind(null, id)} textoBoton="Aceptar y generar hitos">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Campo etiqueta="Fecha de aceptación *"><input name="fechaAceptacion" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>
-                  <Campo etiqueta="N° OC del cliente" ayuda="Vacío = camino «sin OC»: llegará después y es requisito para facturar"><input name="ocCliente" className={CAMPO} /></Campo>
-                </div>
-                {!c.proyectoId && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo etiqueta="Proyecto">
-                      <select name="proyectoId" className={CAMPO} defaultValue=""><option value="">Crear uno nuevo</option>{v.proyectos.filter((p) => p.estado === "activo" && !p.esGeneral).map((p) => { const i = infoProyecto(p, v.contrapartes); return <option key={p.id} value={p.id} title={i.datos.map((d) => `${d.etiqueta}: ${d.valor}`).join("\n")}>{i.codigo} · {p.nombre}</option>; })}</select>
-                    </Campo>
-                    <Campo etiqueta="Nombre del proyecto nuevo"><input name="nombreProyecto" defaultValue={c.titulo} className={CAMPO} /></Campo>
-                    <Campo etiqueta="Tipo de proyecto"><select name="tipoProyecto" defaultValue={c.tipo === "arriendo" ? "arriendo" : c.tipo === "venta" ? "venta" : "contrato"} className={CAMPO}><option value="contrato">Contrato</option><option value="spot">Spot</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
-                  </div>
-                )}
-                <fieldset className="space-y-2 rounded-xl border border-borde p-3">
-                  <legend className="px-1 text-xs font-semibold text-gris">¿Cómo se factura?</legend>
-                  <label className="flex items-center gap-2 text-sm"><input type="radio" name="modo" value="unica" defaultChecked={c.tipo !== "arriendo" || c.arriendoUnidad === "dia"} /> Un solo hito («Única»)</label>
-                  <label className="flex flex-wrap items-center gap-2 text-sm"><input type="radio" name="modo" value="partes" /> En <input name="partes" defaultValue={3} className="w-14 rounded border border-borde px-1.5 py-0.5 text-center" /> hitos iguales</label>
-                  <label className="flex flex-wrap items-center gap-2 text-sm"><input type="radio" name="modo" value="mensual" defaultChecked={c.tipo === "arriendo" && c.arriendoUnidad !== "dia"} /> {c.tipo === "arriendo" ? "Un hito por mes de arriendo" : "EDP mensuales"} del <input name="desde" type="date" defaultValue={v.hoy} className="rounded border border-borde px-1.5 py-0.5" /> al <input name="hasta" type="date" className="rounded border border-borde px-1.5 py-0.5" /></label>
-                  <label className="ml-6 flex items-center gap-2 text-xs text-gris">Monto por mes (opcional; vacío = repartir el neto) <input name="montoMensual" className="w-32 rounded border border-borde px-1.5 py-0.5" /></label>
-                </fieldset>
-                <p className="text-[11px] text-gris">Adjunta la evidencia de aceptación (correo o firma del cliente) en «Documentación» después de aceptar.</p>
-              </FormAccion>
-            )}
-          </ConVentana>
-        )}
+        {editable && aceptar(`${BOTON} max-lg:min-h-11 max-sm:flex-1`, <><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> {c.extensionHitoId ? "extensión" : "cotización"}</span></>)}
         {editable && <BotonEnviarCotizacion id={id} texto={<>{c.enviadaEn ? "Reenviar" : "Enviar"}<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
         {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
         <MenuOpciones className="ml-auto shrink-0">
-          <a href={`/api/leads/cotizaciones/${id}/pdf`} target="_blank" rel="noopener" className={ITEM_MENU}><IconFileTypePdf size={15} className="text-gris" /> Ver PDF</a>
-          <a href={`/api/leads/cotizaciones/${id}/pdf?descargar=1`} className={ITEM_MENU}><IconDownload size={15} className="text-gris" /> Descargar PDF</a>
-          {editable && <div data-quedar><EnlaceOc id={id} ruta={`/api/leads/cotizaciones/${id}/enlace`} texto="Copiar enlace de aceptación" className={ITEM_MENU} ayuda="El enlace con que el cliente acepta la cotización o pide modificarla, para mandarlo por otro medio (por correo ya va como botón)" /></div>}
-          <SubirDocumentacion entidadTipo="cotizacion" entidadId={id} destino={`Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`} className={ITEM_MENU} />
-          <ConVentana boton={<><IconTargetArrow size={15} className="text-gris" /> {c.oportunidadId ? "Cambiar lead" : "Asignar a un lead"}</>} titulo={`Lead de ${c.numero}`} descripcion="Sirve para ver esta cotización dentro del lead. No cambia hitos ni montos." ancho="max-w-md" className={ITEM_MENU}>
-            {(
-              <FormAccion accion={asignarLeadACotizacionAction.bind(null, id)} textoBoton="Guardar">
-                <Campo etiqueta="Lead"><select name="oportunidadId" defaultValue={c.oportunidadId ?? ""} className={CAMPO}><option value="">Sin lead</option>{com.oportunidades.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}</select></Campo>
-              </FormAccion>
-            )}
-          </ConVentana>
-          {(c.estado === "borrador" || editable || (c.estado !== "aceptada" && c.estado !== "reemplazada")) && <hr className="my-1 border-borde" />}
-          {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={ITEM_MENU}><IconSend size={15} className="text-gris" /> Marcar enviada</BotonAccion>}
-          {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada." className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Nueva versión</BotonAccion>}
-          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?" className={ITEM_MENU}><IconThumbDown size={15} className="text-gris" /> Marcar rechazada</BotonAccion>}
-          {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?" className={ITEM_MENU}><IconBan size={15} className="text-gris" /> Anular</BotonAccion>}
-          {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
-          {ctx.usuario.rol === "admin" && (
-            <>
-              <hr className="my-1 border-borde" />
-              <BotonAccion
-                accion={(hitos.length > 0 ? eliminarCotizacionConHitosAction : eliminarCotizacionAction).bind(null, id)}
-                motivo={hitos.length > 0 ? `¿Por qué se elimina? Se borrarán también sus ${hitos.length} hito(s) de venta` : "¿Por qué se elimina esta cotización?"}
-                titulo="Eliminar (solo administrador)"
-                volverA={`${RUTA_LEADS}?ver=cotizaciones`}
-                className={`${ITEM_MENU} !text-alerta hover:!bg-rose-500/[0.08]`}
-              >
-                <IconTrash size={15} /> {hitos.length > 0 ? "Eliminar cotización y sus hitos" : "Eliminar"}
-              </BotonAccion>
-            </>
-          )}
+          {opciones}
         </MenuOpciones>
         </div>
       </section>
@@ -196,8 +260,9 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         />
       ) : (
         <>
-        {/* Celular: una tarjeta por línea (solo lectura). */}
-        <ul className={LISTA_MOVIL}>
+        {/* Celular: el detalle, plegado (solo lectura). */}
+        <PlegableMovil titulo="Detalle" resumen={`${lineas.length} ${lineas.length === 1 ? "línea" : "líneas"}`}>
+        <ul className="space-y-2.5">
           {lineas.map((l, i) => (
             <li key={i} className={TARJETA_MOVIL}>
               <div className="flex items-start justify-between gap-3">
@@ -208,6 +273,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
             </li>
           ))}
         </ul>
+        </PlegableMovil>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-x-auto`}>
           <table className="w-full min-w-[40rem] text-sm">
             <thead><tr className="border-b border-borde text-left text-[11px] font-semibold uppercase tracking-wide text-gris"><th className="px-4 py-2.5">Descripción</th><th className="px-3 py-2.5 text-right">Cantidad</th><th className="px-3 py-2.5 text-right">Precio</th><th className="px-4 py-2.5 text-right">Neto</th></tr></thead>
@@ -223,12 +289,19 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         </Seccion>
       ))}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <PlegableMovil titulo="Documentos" resumen={adjuntos.length ? String(adjuntos.length) : "ninguno"}>
+        <ListaDocumentacion adjuntos={adjuntos} sinTitulo />
+      </PlegableMovil>
+      <PlegableMovil titulo="Historial">
+        <HistorialCotizacion historial={historial} />
+      </PlegableMovil>
+      <div className="grid gap-5 max-lg:hidden lg:grid-cols-2">
         <ListaDocumentacion adjuntos={adjuntos} />
         <Seccion titulo="Historial">
           <HistorialCotizacion historial={historial} />
         </Seccion>
       </div>
     </div>
+    </>
   );
 }

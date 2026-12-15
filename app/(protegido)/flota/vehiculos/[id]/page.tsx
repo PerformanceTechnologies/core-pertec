@@ -6,7 +6,11 @@ import FormularioServicio from "@/components/flota/FormularioServicio";
 import FormularioContrato from "@/components/flota/FormularioContrato";
 import { AsignarConductor, DarDeBaja, RegistrarLectura, SelectorEstado } from "@/components/flota/AccionesVehiculo";
 import { AccionesContrato, AccionesServicio } from "@/components/flota/AccionesFila";
-import { ChipEstado, ChipVencimiento, IconoVehiculo, Patente } from "@/components/flota/Visual";
+import { ChipEstado, ChipVencimiento, IconoVehiculo, PALABRA_ESTADO, Patente } from "@/components/flota/Visual";
+import { AccionesContratoMovil, AccionesServicioMovil } from "@/components/flota/AccionesMovil";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, DatosMovil, FilaPendiente, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 import Documentacion from "@/components/flota/Documentacion";
 import {
   listarAsignaciones,
@@ -22,6 +26,8 @@ import {
 import {
   armarDocumentos,
   avanceDocumentos,
+  diasHasta,
+  estadoVencimiento,
   ETIQUETA_CATEGORIA,
   ETIQUETA_COMBUSTIBLE,
   ETIQUETA_ESTADO_SERVICIO,
@@ -70,9 +76,30 @@ export default async function FichaVehiculoPage({
   const costoAnio = resumirCostos([v], servicios, contratos, `${anio}-01-01`, `${anio}-12-31`);
   const costoTotal = resumirCostos([v], servicios, contratos, "1950-01-01", new Date().toISOString().slice(0, 10));
   const baja = v.estado === "baja";
+  const porTerminar = servicios.filter((s) => s.estado === "programado" || s.estado === "en_curso").length;
+  const faltanDoc = avanceDoc.total - avanceDoc.listos;
+  const palabra = PALABRA_ESTADO[v.estado];
+  const fechaCorta = (f: string) => new Date(f + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "2-digit" });
 
   return (
     <div className="space-y-5 max-lg:space-y-3">
+      {/* ── Celular: el vehículo y su estado, grande; y la ficha o sus documentos ── */}
+      <div className="space-y-3 lg:hidden">
+        <CifraMovil
+          etiqueta={nombreVehiculo(v)}
+          valor={palabra.texto}
+          tono={palabra.color}
+          detalle={<span className="flex items-center gap-2"><Patente patente={v.patente} chica /> {v.conductor ?? "Sin conductor"}</span>}
+        />
+        <ChipsMovil
+          opciones={[
+            { href: `/flota/vehiculos/${v.id}`, texto: "Ficha", activo: !enDocumentos },
+            { href: `/flota/vehiculos/${v.id}?tab=documentos`, texto: "Documentos", activo: enDocumentos, cantidad: alertasDoc || undefined },
+          ]}
+        />
+      </div>
+
+      <div className="space-y-5 max-lg:hidden">
       <Link href="/flota/vehiculos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
         <IconArrowLeft size={16} /> Volver a vehículos
       </Link>
@@ -125,11 +152,138 @@ export default async function FichaVehiculoPage({
           </Link>
         ))}
       </nav>
+      </div>
 
       {enDocumentos ? (
         <Documentacion vehiculoId={v.id} secciones={documentacion} editable={!baja} />
       ) : (
       <>
+      {/* ── Celular: lo que falta, una acción, 6 datos y el resto plegado ── */}
+      <div className="space-y-5 lg:hidden">
+        {(alertasDoc > 0 || faltanDoc > 0 || porTerminar > 0) && (
+          <section className="space-y-2.5">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">Lo que falta</h2>
+            {alertasDoc > 0 && (
+              <FilaPendiente cantidad={alertasDoc} texto={alertasDoc === 1 ? "Documento vencido o por vencer" : "Documentos vencidos o por vencer"} href={`/flota/vehiculos/${v.id}?tab=documentos`} tono="alerta" />
+            )}
+            {faltanDoc > alertasDoc && (
+              <FilaPendiente cantidad={faltanDoc} texto={faltanDoc === 1 ? "Documento por cargar" : "Documentos por cargar"} href={`/flota/vehiculos/${v.id}?tab=documentos`} />
+            )}
+            {porTerminar > 0 && (
+              <FilaPendiente cantidad={porTerminar} texto={porTerminar === 1 ? "Servicio por terminar" : "Servicios por terminar"} href="#servicios-movil" tono="info" />
+            )}
+          </section>
+        )}
+
+        {!baja && (
+          <div className="flex items-center gap-2">
+            <FormularioServicio vehiculo={minimo} claseBoton={`${BOTON_MOVIL} flex-1`} texto="Registrar servicio" />
+            <MenuOpciones className="shrink-0">
+              <FormularioServicio vehiculo={minimo} tipoInicial="combustible" claseBoton={ITEM_MENU} texto="Cargar combustible" />
+              <FormularioContrato vehiculo={minimo} claseBoton={ITEM_MENU} texto="Nuevo contrato" />
+              <FormularioVehiculo marcas={marcas} modelos={modelos} vehiculo={v} claseBoton={ITEM_MENU} texto="Editar datos" />
+              <DarDeBaja id={v.id} />
+            </MenuOpciones>
+          </div>
+        )}
+
+        <DatosMovil
+          filas={[
+            ["Odómetro", v.odometro !== null ? `${formatearNumero(v.odometro)} ${v.unidadOdometro}` : "—"],
+            ["Conductor", v.conductor ?? "Sin asignar"],
+            ["Faena", v.faena],
+            ["Documentos", `${avanceDoc.listos} de ${avanceDoc.total}`],
+            [`Costo ${anio}`, formatearMonto(costoAnio.total)],
+            ["Costo total", formatearMonto(costoTotal.total)],
+          ]}
+        />
+
+        <div className="space-y-2.5">
+          <div id="servicios-movil" className="scroll-mt-20">
+            <PlegableMovil titulo="Servicios" resumen={servicios.length || "Ninguno"} abierto={porTerminar > 0}>
+              <ListaMovil vacio="Sin servicios registrados.">
+                {servicios.map((s) => (
+                  <TarjetaMovil
+                    key={s.id}
+                    apagada={s.estado === "cancelado"}
+                    titulo={ETIQUETA_TIPO_SERVICIO[s.tipo]}
+                    derecha={formatearMonto(s.costo)}
+                    estado={s.estado !== "hecho" ? <span className={s.estado === "cancelado" ? "text-gris" : "text-sky-700"}>{ETIQUETA_ESTADO_SERVICIO[s.estado]}</span> : undefined}
+                    meta={[fechaCorta(s.fecha), s.proveedor].filter(Boolean).join(" · ")}
+                    pie={<AccionesServicioMovil id={s.id} vehiculoId={v.id} estado={s.estado} />}
+                  />
+                ))}
+              </ListaMovil>
+            </PlegableMovil>
+          </div>
+          <PlegableMovil titulo="Contratos" resumen={contratos.length || "Ninguno"}>
+            <ListaMovil vacio="Sin contratos. Agrega el seguro o el leasing.">
+              {contratos.map((c) => (
+                <TarjetaMovil
+                  key={c.id}
+                  apagada={c.cerrado}
+                  titulo={`${ETIQUETA_TIPO_CONTRATO[c.tipo]}${c.proveedor ? ` · ${c.proveedor}` : ""}`}
+                  derecha={formatearMonto(c.costoRecurrente)}
+                  estado={c.cerrado ? <span className="text-gris">Cerrado</span> : <EstadoVence fecha={c.fin} />}
+                  meta={c.fin ? `hasta ${fechaCorta(c.fin)}` : "sin término"}
+                  pie={<AccionesContratoMovil id={c.id} vehiculoId={v.id} cerrado={c.cerrado} />}
+                />
+              ))}
+            </ListaMovil>
+          </PlegableMovil>
+          <PlegableMovil titulo="Conductor" resumen={v.conductor ?? "Sin asignar"}>
+            <div className="space-y-3">
+              {!baja && <div className="[&_button]:min-h-12 [&_button]:w-full [&_button]:justify-center"><AsignarConductor id={v.id} conductor={v.conductor} faena={v.faena} /></div>}
+              {asignaciones.length > 0 && (
+                <ul className="divide-y divide-borde text-sm">
+                  {asignaciones.slice(0, 6).map((a) => (
+                    <li key={a.id} className="flex min-h-11 items-center justify-between gap-2">
+                      <span className="truncate text-tinta">{a.conductor}</span>
+                      <span className="shrink-0 text-xs text-gris">{fechaCorta(a.desde)} – {a.hasta ? fechaCorta(a.hasta) : "hoy"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </PlegableMovil>
+          <PlegableMovil titulo="Odómetro" resumen={lecturas.length ? `${lecturas.length} lecturas` : "Sin lecturas"}>
+            <div className="space-y-3">
+              {!baja && <RegistrarLectura id={v.id} unidad={v.unidadOdometro} ultima={v.odometro} />}
+              <ul className="divide-y divide-borde text-sm">
+                {lecturas.slice(0, 8).map((l) => (
+                  <li key={l.id} className="flex min-h-11 items-center justify-between gap-3">
+                    <span className="text-xs text-gris">{fechaCorta(l.fecha)}</span>
+                    <span className="font-semibold tabular-nums text-tinta">{formatearNumero(l.valor)} {v.unidadOdometro}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </PlegableMovil>
+          {!baja && (
+            <PlegableMovil titulo="Cambiar estado" resumen={palabra.texto}>
+              <SelectorEstado id={v.id} estado={v.estado} />
+            </PlegableMovil>
+          )}
+          <PlegableMovil titulo="Más datos">
+            <DatosMovil
+              filas={[
+                ["Tipo", v.categoria ? ETIQUETA_CATEGORIA[v.categoria] : null],
+                ["Año", v.anio ? String(v.anio) : null],
+                ["Color", v.color],
+                ["Combustible", ETIQUETA_COMBUSTIBLE[v.combustible]],
+                ["Propiedad", ETIQUETA_PROPIEDAD[v.propiedad]],
+                ["Chasis", v.numeroChasis ? <span className="font-mono text-xs">{v.numeroChasis}</span> : null],
+                ["Motor", v.numeroMotor ? <span className="font-mono text-xs">{v.numeroMotor}</span> : null],
+                ["Adquirido", v.fechaAdquisicion ? fechaCl(v.fechaAdquisicion) : null],
+                ["Valor de compra", v.valorCompra > 0 ? formatearMonto(v.valorCompra) : null],
+              ]}
+            />
+            {v.notas && <p className="mt-3 whitespace-pre-line text-sm text-tinta">{v.notas}</p>}
+          </PlegableMovil>
+        </div>
+      </div>
+
+      <div className="space-y-5 max-lg:hidden">
       {!baja && (
         <div className="flex flex-wrap items-center gap-3">
           <SelectorEstado id={v.id} estado={v.estado} />
@@ -299,10 +453,21 @@ export default async function FichaVehiculoPage({
           )}
         </div>
       </div>
+      </div>
       </>
       )}
     </div>
   );
+}
+
+/** El vencimiento de un contrato como una palabra con color (celular). */
+function EstadoVence({ fecha }: { fecha: string | null }) {
+  const e = estadoVencimiento(fecha);
+  const d = diasHasta(fecha);
+  if (e === "vencido") return <span className="text-rose-700">Vencido</span>;
+  if (e === "por_vencer") return <span className="text-amber-700">{d === 0 ? "Vence hoy" : `En ${d} d`}</span>;
+  if (e === "sin_fecha") return <span className="text-gris">Abierto</span>;
+  return <span className="text-emerald-700">Vigente</span>;
 }
 
 function Bloque({ titulo, Icono, children }: { titulo: string; Icono: typeof IconTool; children: React.ReactNode }) {

@@ -16,8 +16,11 @@ import {
   unidadLegible,
   type LineaCompra,
 } from "@/lib/valorizacion-historica-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import MasAcciones from "@/components/fin/MasAcciones";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ChipsMovil, CifraMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_HOJA, Palabra } from "@/components/valorizacion-historica/Movil";
 import FiltrosUrl from "@/components/valorizacion-historica/FiltrosUrl";
 import Resaltar from "@/components/valorizacion-historica/Resaltar";
 import { ChipCategoria, ChipTipoDoc, EnlacePdf, OPCION_MOVIL, Orden, Paginacion, SinRegistro, conParametros } from "@/components/valorizacion-historica/Piezas";
@@ -62,7 +65,7 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-5">
-      <div className={`${TARJETA} space-y-3 p-4 sm:p-5`}>
+      <div className={`${TARJETA} space-y-3 p-4 sm:p-5 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none`}>
         <FiltrosUrl
           grande
           autoFocus={!hayBusqueda}
@@ -80,7 +83,10 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
           con <code className="rounded bg-tinta/[0.06] px-1 font-mono">*</code> exiges un orden: <code className="rounded bg-tinta/[0.06] px-1 font-mono">taladro*makita</code>.
         </p>
         {!sp.q && (
-          <div className="flex flex-wrap items-center gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
+          <ChipsMovil opciones={productosFrecuentes(vista.catalogo, 10).map((p) => ({ href: enlace({ q: p, pagina: null }), texto: p, activo: false }))} />
+        )}
+        {!sp.q && (
+          <div className="flex flex-wrap items-center gap-1.5 max-lg:hidden">
             <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-gris">Prueba con</span>
             {productosFrecuentes(vista.catalogo, 10).map((p) => (
               <Link key={p} href={enlace({ q: p, pagina: null })} scroll={false} className="shrink-0 rounded-full border border-borde bg-superficie px-3 py-1 text-xs font-semibold text-tinta transition hover:border-naranjo/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
@@ -91,8 +97,32 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
         )}
       </div>
 
+      {/* ── Celular: la cifra que importa. Con una búsqueda, el último costo; si no, cuánto se compró ── */}
+      {sp.q ? (
+        <CifraMovil
+          etiqueta="Último costo"
+          valor={r.ultimoCosto === null ? "—" : monto(r.ultimoCosto)}
+          detalle={r.ultimaFecha ? `${fechaCorta(r.ultimaFecha)} · ${r.ultimoProveedor}` : "Sin compras con precio"}
+          tono="text-naranjo"
+          secundarias={[
+            { etiqueta: "Comprado", valor: monto(r.monto) },
+            { etiqueta: r.unidades.length > 1 ? "Cantidad (mezcla)" : `Cantidad${r.unidades[0] ? ` (${r.unidades[0]})` : ""}`, valor: cantidad(r.cantidad) },
+          ]}
+        />
+      ) : (
+        <CifraMovil
+          etiqueta={hayBusqueda ? "Comprado con el filtro" : "Todo lo comprado"}
+          valor={monto(r.monto)}
+          detalle="Neto, sin IVA"
+          secundarias={[
+            { etiqueta: "Líneas", valor: n(r.lineas) },
+            { etiqueta: "Documentos", valor: n(r.documentos) },
+          ]}
+        />
+      )}
+
       {/* ── Lo que dice la búsqueda ── */}
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8 max-lg:hidden">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
           <div className="min-w-0">
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
@@ -150,7 +180,23 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
       </section>
 
       {/* ── Resultados ── */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Celular: compras o por ítem, y el CSV en «Opciones». */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex min-w-0 flex-1 gap-2">
+          <Link href={enlace({ ver: null, pagina: null })} scroll={false} aria-current={!porItem ? "page" : undefined} className={`flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${!porItem ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}>
+            Compras
+          </Link>
+          <Link href={enlace({ ver: "items", pagina: null })} scroll={false} aria-current={porItem ? "page" : undefined} className={`flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${porItem ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}>
+            Por ítem
+          </Link>
+        </div>
+        {encontradas.length > 0 && (
+          <MenuOpciones className="shrink-0">
+            <a href={exportar} className={OPCION_HOJA}><IconDownload size={17} className="text-gris" /> Exportar a Excel (CSV)</a>
+          </MenuOpciones>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <div className="inline-flex rounded-xl border border-borde bg-superficie p-1 max-lg:flex-1">
           <Link href={enlace({ ver: null, pagina: null })} scroll={false} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-10 max-lg:flex-1 max-lg:justify-center ${!porItem ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
             <IconListDetails size={15} /> Líneas de compra <span className="tabular-nums opacity-70">{n(r.lineas)}</span>
@@ -168,9 +214,9 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
       </div>
 
       {encontradas.length === 0 ? (
-        <div className={`${TARJETA} p-12 text-center`}>
+        <div className={`${TARJETA} p-12 text-center max-lg:p-6`}>
           <p className="text-sm font-semibold text-tinta">No se encontró nada con esa búsqueda</p>
-          <p className="mt-1 text-xs text-gris">Prueba con menos palabras, otra forma de escribirlo (p. ej. «guant» en vez de «guantes») o quita algún filtro.</p>
+          <p className="mt-1 text-xs text-gris max-lg:hidden">Prueba con menos palabras, otra forma de escribirlo (p. ej. «guant» en vez de «guantes») o quita algún filtro.</p>
         </div>
       ) : porItem ? (
         <TablaItems lineas={encontradas} q={sp.q} />
@@ -193,34 +239,29 @@ function TablaLineas({ lineas, sp, enlace, docs }: { lineas: LineaCompra[]; sp: 
 
   return (
     <div>
-      {/* Celular: una tarjeta por línea. Qué se compró y cuánto; abajo cuándo, a quién y a qué costo. */}
-      <ul className={LISTA_MOVIL}>
+      {/* Celular: una tarjeta por línea. Qué se compró y cuánto; abajo el costo, cuándo y a quién. Documento, proveedor y PDF en «⋯». */}
+      <ListaMovil>
         {visibles.map((l) => {
           const numero = docs.get(claveDocumento(l));
           return (
-            <li key={l.n} className={`${TARJETA_MOVIL} ${(l.cantidad ?? 0) < 0 ? "bg-rose-500/[0.03]" : ""}`}>
-              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(l.clave)}`} className="block">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta"><Resaltar texto={l.glosa} q={sp.q} /></p>
-                  <span className={`shrink-0 font-bold tabular-nums ${l.valorAjustado < 0 ? "text-rose-600" : "text-tinta"}`}>{monto(l.valorAjustado)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">{fechaCorta(l.fecha)} · {l.proveedor}</p>
-              </Link>
-              <div className="mt-1 flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-xs text-gris">
-                  {cantidad(l.cantidad)} {unidadLegible(l.unidad)} · {l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}
-                  {l.revisar && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Revisar</span>}
-                </p>
+            <TarjetaMovil
+              key={l.n}
+              href={`${RUTA_VH}/item?c=${encodeURIComponent(l.clave)}`}
+              titulo={<Resaltar texto={l.glosa} q={sp.q} />}
+              derecha={<span className={l.valorAjustado < 0 ? "text-rose-600" : ""}>{monto(l.valorAjustado)}</span>}
+              estado={l.revisar ? <Palabra texto="Revisar" tono="aviso" /> : (l.cantidad ?? 0) < 0 ? <Palabra texto="Devolución" tono="alerta" /> : undefined}
+              meta={`${l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`} · ${fechaCorta(l.fecha)} · ${l.proveedor}`}
+              pie={
                 <MasAcciones>
                   <Link href={numero ? `${RUTA_VH}/documentos/${numero}` : `${RUTA_VH}/documentos?q=${l.folio}`} className={OPCION_MOVIL}><IconFileInvoice size={16} /> Documento {l.folio}</Link>
                   <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(l.rut)}`} className={OPCION_MOVIL}><IconBuildingStore size={16} /> Ver proveedor</Link>
                   {l.pdf && <a href={`/api/valorizacion-historica/pdf?linea=${l.n}`} target="_blank" rel="noopener" className={OPCION_MOVIL}><IconFileTypePdf size={16} className="text-rose-500" /> Abrir PDF</a>}
                 </MasAcciones>
-              </div>
-            </li>
+              }
+            />
           );
         })}
-      </ul>
+      </ListaMovil>
       <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[60rem] text-sm">
@@ -320,23 +361,18 @@ function TablaItems({ lineas, q }: { lineas: LineaCompra[]; q?: string }) {
   return (
     <div>
     {/* Celular: una tarjeta por ítem, que lleva a su ficha. */}
-    <ul className={LISTA_MOVIL}>
+    <ListaMovil>
       {items.map(({ clave, r }) => (
-        <li key={clave}>
-          <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(clave)}`} className={TARJETA_MOVIL}>
-            <div className="flex items-start justify-between gap-3">
-              <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta"><Resaltar texto={clave} q={q} /></p>
-              <span className="shrink-0 font-bold tabular-nums text-tinta">{monto(r.monto)}</span>
-            </div>
-            <p className="mt-0.5 truncate text-xs text-gris">
-              {cantidad(r.cantidad)} {r.unidades.join("/")} · {r.lineas} {r.lineas === 1 ? "compra" : "compras"}
-              {r.ultimoCosto !== null && <> · último {monto(r.ultimoCosto)}</>}
-            </p>
-          </Link>
-        </li>
+        <TarjetaMovil
+          key={clave}
+          href={`${RUTA_VH}/item?c=${encodeURIComponent(clave)}`}
+          titulo={<Resaltar texto={clave} q={q} />}
+          derecha={monto(r.monto)}
+          meta={`${r.ultimoCosto !== null ? `último ${monto(r.ultimoCosto)} · ` : ""}${r.lineas} ${r.lineas === 1 ? "compra" : "compras"}`}
+        />
       ))}
-      {grupos.size > 300 && <li className="px-1 text-xs text-gris">Se muestran los 300 ítems de mayor monto de {n(grupos.size)}. Afina la búsqueda para ver el resto.</li>}
-    </ul>
+    </ListaMovil>
+    {grupos.size > 300 && <p className="mt-2.5 px-1 text-xs text-gris lg:hidden">Se muestran los 300 de mayor monto. Afina la búsqueda.</p>}
     <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[56rem] text-sm">

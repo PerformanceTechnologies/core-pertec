@@ -95,7 +95,7 @@ export default function MisTareas({ resumen: r, hoyIso, nombres }: { resumen: Re
         </p>
       ) : (
         <>
-          <p className="mt-4 text-sm text-tinta/70">
+          <p className="mt-4 text-sm text-tinta/70 max-lg:hidden">
             Tienes <strong className="text-tinta">{r.total}</strong> {r.total === 1 ? "tarea pendiente" : "tareas pendientes"}
             {urgentes > 0 && (
               <>

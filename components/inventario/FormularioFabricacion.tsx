@@ -15,7 +15,16 @@ import { actualizarFabricacionAction, crearFabricacionAction } from "@/app/(prot
  * los ítems de costo se cargan después, en la ficha. Al crear, abre la ficha recién hecha para
  * empezar a cargarlos.
  */
-export default function FormularioFabricacion({ unidades, ficha }: { unidades: Unidad[]; ficha?: ProductoFabricado }) {
+export default function FormularioFabricacion({
+  unidades,
+  ficha,
+  claseBoton,
+}: {
+  unidades: Unidad[];
+  ficha?: ProductoFabricado;
+  /** Celular: la clase del botón que abre la ventana (a lo ancho). Sin ella, el botón de siempre. */
+  claseBoton?: string;
+}) {
   const editar = Boolean(ficha);
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -44,7 +53,9 @@ export default function FormularioFabricacion({ unidades, ficha }: { unidades: U
           setAbierta(true);
         }}
         className={
-          editar
+          claseBoton
+            ? claseBoton
+            : editar
             ? "inline-flex h-9 items-center gap-1.5 rounded-lg border border-borde px-3 text-[13px] font-semibold text-azul transition hover:border-cian"
             : "inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
         }

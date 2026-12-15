@@ -5,7 +5,9 @@ import Link from "next/link";
 import type { CotizacionResumen } from "@/lib/cotizador";
 import { EMPRESAS } from "@/lib/cotizador/empresas";
 import { money, pct } from "@/lib/cotizador/formato";
-import { LISTA_MOVIL, SOMBRA_CALIDA, TARJETA_MOVIL } from "@/lib/estilos";
+import { SOMBRA_CALIDA } from "@/lib/estilos";
+import { ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { BuscadorMovil, ChipsBoton, Palabra } from "@/components/leads/piezas-movil";
 import MasAcciones from "@/components/fin/MasAcciones";
 import BotonEliminar from "@/components/BotonEliminar";
 import { eliminarCotizacionAction } from "@/app/(protegido)/cotizador/acciones";
@@ -31,9 +33,12 @@ export default function TablaCotizaciones({
   cotizaciones,
   puedeEliminar,
   autores,
+  opcionesMovil,
 }: {
   cotizaciones: CotizacionResumen[];
   puedeEliminar: boolean;
+  /** Celular: el botón «Opciones» que va junto al buscador. */
+  opcionesMovil?: React.ReactNode;
   /**
    * id de usuario → nombre, solo cuando el listado trae cotizaciones de más de
    * una persona (es decir, cuando mira el admin). Para el resto está vacío: todo
@@ -81,9 +86,62 @@ export default function TablaCotizaciones({
     fechaDesde !== "" ||
     fechaHasta !== "";
 
+  const cuenta = (e: string) => cotizaciones.filter((c) => c.estado === e).length;
+  const selMovil = "min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta";
+
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mt-6 max-lg:mt-5">
+      {/* ── Celular: buscador + «Opciones», chips de estado y la lista ─────── */}
+      <div className="space-y-3 lg:hidden">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1"><BuscadorMovil valor={busqueda} alCambiar={setBusqueda} placeholder="Buscar proyecto o cliente" /></div>
+          {opcionesMovil}
+        </div>
+        <ChipsBoton
+          valor={estadoFiltro}
+          alElegir={setEstadoFiltro}
+          opciones={[
+            { clave: "todos", texto: "Todas" },
+            { clave: "borrador", texto: "Borradores", cantidad: cuenta("borrador") },
+            { clave: "emitida", texto: "Emitidas", cantidad: cuenta("emitida") },
+            { clave: "adjudicada", texto: "Adjudicadas", cantidad: cuenta("adjudicada") },
+            { clave: "perdida", texto: "Perdidas" },
+          ]}
+        />
+        <PlegableMovil titulo="Más filtros" resumen={empresaFiltro !== "todas" || tipoFiltro !== "todos" ? "activos" : undefined}>
+          <div className="space-y-2.5">
+            <select value={empresaFiltro} onChange={(e) => setEmpresaFiltro(e.target.value)} className={selMovil} aria-label="Empresa">
+              <option value="todas">Todas las empresas</option>
+              {EMPRESAS.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+            <select value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)} className={selMovil} aria-label="Tipo">
+              <option value="todos">Todos los tipos</option>
+              <option value="spot">SPOT</option>
+              <option value="contrato_permanente">Contrato permanente</option>
+              <option value="spot_turnos">Obra por turnos</option>
+            </select>
+          </div>
+        </PlegableMovil>
+        <ListaMovil vacio={cotizaciones.length === 0 ? "Todavía no hay cotizaciones." : "Ninguna con ese filtro."}>
+          {filtradas.map((c) => (
+            <TarjetaMovil
+              key={c.id}
+              href={`/cotizador/${c.id}`}
+              titulo={c.nombre}
+              derecha={money(c.summary?.ecoTotalNeto ?? 0)}
+              estado={<Palabra texto={c.esDemo ? "Ejemplo" : etiquetaEstado(c.estado)} tono={c.esDemo ? "naranjo" : c.estado === "perdida" ? "alerta" : c.estado === "borrador" ? "gris" : "ok"} />}
+              meta={`${c.cliente ?? "Sin cliente"} · margen ${pct(c.summary?.margenEfectivoTotal ?? 0)}${autorDe(c) ? ` · ${autorDe(c)}` : ""}`}
+              pie={puedeEliminar ? (
+                <MasAcciones>
+                  <BotonEliminar accion={eliminarCotizacionAction} id={c.id} nombre={c.nombre} mensajeConfirmacion={`¿Eliminar "${c.nombre}"?`} />
+                </MasAcciones>
+              ) : undefined}
+            />
+          ))}
+        </ListaMovil>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <input
           type="search"
           value={busqueda}
@@ -260,37 +318,6 @@ export default function TablaCotizaciones({
         </table>
       </div>
 
-      {/* Tarjetas bajo xl. La única duplicación con la tabla son las etiquetas de
-          cada cifra, que en la tabla las da el encabezado y acá tienen que viajar
-          con el dato: un "$4.200.000" suelto no dice si es el monto o el costo. */}
-      {/* Celular: tarjeta corta; toda la tarjeta abre la cotización y «Eliminar» queda en «⋯». */}
-      <ul className={`mt-4 ${LISTA_MOVIL}`}>
-        {filtradas.map((c) => (
-          <li key={c.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
-            <Link href={`/cotizador/${c.id}`} className="block min-w-0 flex-1">
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 truncate font-semibold text-tinta">{c.nombre}</span>
-                <span className="shrink-0 font-bold tabular-nums text-tinta">{money(c.summary?.ecoTotalNeto ?? 0)}</span>
-              </span>
-              <span className="mt-0.5 block truncate text-xs text-gris">
-                {c.cliente ?? "Sin cliente"}{c.faena ? ` · ${c.faena}` : ""} · margen {pct(c.summary?.margenEfectivoTotal ?? 0)}
-              </span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <PastillaEstado estado={c.estado} />
-                <PastillaTipo tipo={c.tipoServicio} />
-                {c.esDemo && <span className="rounded-md bg-naranjo/10 px-2 py-0.5 text-[10px] font-bold uppercase text-naranjo">Ejemplo</span>}
-                {autorDe(c) && <span className="truncate text-[11px] text-gris">{autorDe(c)}</span>}
-              </span>
-            </Link>
-            {puedeEliminar && (
-              <MasAcciones>
-                <BotonEliminar accion={eliminarCotizacionAction} id={c.id} nombre={c.nombre} mensajeConfirmacion={`¿Eliminar "${c.nombre}"?`} />
-              </MasAcciones>
-            )}
-          </li>
-        ))}
-      </ul>
-
       {/* Entre lg y xl (escritorio angosto) siguen las tarjetas completas. */}
       <ul className="mt-4 flex flex-col gap-2 max-lg:hidden xl:hidden">
         {filtradas.map((c) => (
@@ -347,7 +374,7 @@ export default function TablaCotizaciones({
       </ul>
 
       {filtradas.length === 0 && (
-        <p className="mx-auto mt-4 max-w-[52ch] rounded-xl border border-dashed border-borde px-4 py-10 text-center text-sm text-pretty text-tinta/50">
+        <p className="mx-auto mt-4 max-lg:hidden max-w-[52ch] rounded-xl border border-dashed border-borde px-4 py-10 text-center text-sm text-pretty text-tinta/50">
           {cotizaciones.length === 0
             ? "Todavía no hay cotizaciones. Crea la primera con “Nueva cotización”."
             : hayFiltrosActivos

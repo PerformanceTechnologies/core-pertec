@@ -76,14 +76,15 @@ export default function PanelEmpresas({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:hidden">
         ← Cotizaciones
       </Link>
 
-      <div className="mt-2">
+      {/* En el celular el título ya lo pone el encabezado fijo. */}
+      <div className="mt-2 max-lg:hidden">
         <span className="etiqueta-seccion">Cotizador</span>
       </div>
-      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">Empresas emisoras</h1>
+      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta max-lg:hidden">Empresas emisoras</h1>
       <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
         Identidad legal que se imprime en el encabezado del ECO-1 y del PDF de cada cotización, según la
         empresa que la emite. Lo que quede en blanco simplemente no se muestra en el documento.
@@ -101,7 +102,7 @@ export default function PanelEmpresas({
         </div>
       )}
 
-      <div className="mt-5 space-y-4">
+      <div className="mt-5 space-y-4 max-lg:mt-0">
         {empresas.map((empresa) => {
           const vistaPrevia = lineaIdentidadEmpresa(empresa);
           const incompleta = !empresa.razonSocial.trim() || !empresa.rut.trim();
@@ -113,7 +114,7 @@ export default function PanelEmpresas({
                   <p className="font-condensed text-base font-bold uppercase tracking-wide text-tinta">
                     {empresa.nombre}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-tinta/45">
+                  <p className="mt-0.5 text-[11px] text-tinta/45 max-lg:hidden">
                     Clave interna — no editable, es la que guardan las cotizaciones ya emitidas.
                   </p>
                 </div>

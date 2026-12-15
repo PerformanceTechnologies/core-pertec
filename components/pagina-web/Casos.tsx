@@ -9,6 +9,9 @@ import { casoVacio, degradadoDe, COLORES_CASO, type Caso } from "@/lib/pagina-we
 import { eliminarCasoAction, guardarCasoAction } from "@/app/(protegido)/pagina-web/acciones";
 import { Campo, Casilla, ElegirImagenes, PieFormulario } from "./Catalogo";
 import { useSubidas } from "./subidas";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { TarjetaBoton } from "./MovilPaginaWeb";
 
 type Borrador = Omit<Caso, "id">;
 
@@ -19,7 +22,29 @@ export default function Casos({ casos }: { casos: Caso[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* ── Celular: UNA acción (nuevo caso) a lo ancho y una tarjeta por caso. ── */}
+      <div className="space-y-3 lg:hidden">
+        <button type="button" className={BOTON_MOVIL} onClick={() => setEditando({ id: null, datos: casoVacio() })}>
+          <IconPlus size={19} stroke={2.25} aria-hidden /> Nuevo caso
+        </button>
+        {casos.length > 0 && (
+          <ul className="space-y-2.5">
+            {casos.map((c) => (
+              <TarjetaBoton
+                key={c.id}
+                titulo={c.titulo}
+                derecha={c.ano || undefined}
+                miniatura={<span className="block h-full w-full" style={{ background: degradadoDe(c.color) }} aria-hidden />}
+                estado={c.visible_en_home ? <span className="text-ok">En home</span> : undefined}
+                meta={c.cliente || c.tag}
+                alAbrir={() => setEditando({ id: c.id, datos: { ...c } })}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:hidden">
         <p className="text-sm text-gris">
           {casos.length} {casos.length === 1 ? "caso" : "casos"} · {enHome} marcados para la home
         </p>
@@ -31,7 +56,7 @@ export default function Casos({ casos }: { casos: Caso[] }) {
       {casos.length === 0 ? (
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>Todavía no hay casos.</div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 max-lg:hidden sm:grid-cols-2 xl:grid-cols-3">
           {casos.map((c) => (
             <button
               key={c.id}
@@ -75,6 +100,7 @@ function FormularioCaso({ id, inicial, alCerrar }: { id: string | null; inicial:
   const subidas = useSubidas("casos");
   const cambiado = useMemo(() => JSON.stringify(f) !== JSON.stringify(inicial), [f, inicial]);
   const set = <K extends keyof Borrador>(k: K, v: Borrador[K]) => setF((x) => ({ ...x, [k]: v }));
+  const movil = useEsMovil();
 
   const cerrar = () => {
     if (cambiado && !confirm("Hay cambios sin guardar. ¿Cerrar igual?")) return;
@@ -105,7 +131,7 @@ function FormularioCaso({ id, inicial, alCerrar }: { id: string | null; inicial:
   };
 
   return (
-    <VentanaModal abierta alCerrar={cerrar} titulo={id ? "Editar caso" : "Nuevo caso"} descripcion="Los cambios se ven en pertec.cl apenas se guardan.">
+    <VentanaModal abierta alCerrar={cerrar} titulo={id ? "Editar caso" : "Nuevo caso"} descripcion={movil ? undefined : "Los cambios se ven en pertec.cl apenas se guardan."} completaEnMovil>
       <div className="space-y-5 px-5 py-4">
         {/* La tarjeta tal como se ve en el sitio, para elegir color e imagen mirando el resultado. */}
         <div className="relative flex h-40 flex-col justify-end overflow-hidden rounded-xl p-4 text-white" style={{ background: degradadoDe(f.color) }}>

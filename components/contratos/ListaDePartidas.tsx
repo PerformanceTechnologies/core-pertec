@@ -23,6 +23,7 @@ import {
 import { cambiarEstadoDePartidaAction } from "@/app/(protegido)/contratos/[contrato]/acciones-partidas";
 import { mensajeDeError } from "@/lib/contratos/errores-cliente";
 import { usePuede } from "./PermisosDelUsuario";
+import { BUSCAR_MOVIL, ChipsBoton, EstadoMovil, TarjetaC } from "./movil/piezas";
 
 export interface FilaDePartida {
   id: string;
@@ -79,6 +80,8 @@ export default function ListaDePartidas({
   const [categoria, setCategoria] = useState("");
   const [estado, setEstado] = useState("");
   const [soloAlertas, setSoloAlertas] = useState(false);
+  // Solo el celular: pendientes (ni terminados ni fuera) o terminados.
+  const [faseMovil, setFaseMovil] = useState<"" | "pendiente" | "final">("");
 
   // Los estados cambiados desde acá, por encima de lo que llegó del servidor: la fila
   // refleja el cambio al instante y no espera a que la página se vuelva a pedir.
@@ -94,12 +97,16 @@ export default function ListaDePartidas({
       if (categoria && f.categoriaId !== categoria) return false;
       if (estado && (cambiados[f.id] ?? f.estado) !== estado) return false;
       if (soloAlertas && !f.alerta) return false;
+      if (faseMovil) {
+        const fase = faseDe(modulo, cambiados[f.id] ?? f.estado);
+        if (faseMovil === "final" ? fase !== "final" : fase === "final" || fase === "fuera") return false;
+      }
       if (!q) return true;
       return [f.descripcion, f.proveedor, f.referencia, f.categoria, f.responsable]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [filas, cambiados, texto, categoria, estado, soloAlertas]);
+  }, [filas, cambiados, texto, categoria, estado, soloAlertas, faseMovil, modulo]);
 
   function cambiarEstado(fila: FilaDePartida, nuevo: string) {
     const anterior = estadoDe(fila);
@@ -117,10 +124,93 @@ export default function ListaDePartidas({
     });
   }
 
-  const hayFiltros = Boolean(texto || categoria || estado || soloAlertas);
+  const hayFiltros = Boolean(texto || categoria || estado || soloAlertas || faseMovil);
+
+  const elegir = (alertas: boolean, fase: "" | "pendiente" | "final") => () => {
+    setSoloAlertas(alertas);
+    setFaseMovil(fase);
+    setCategoria("");
+    setEstado("");
+  };
+  const etiquetaDe = (clave: string) => config.estados.find((e) => e.clave === clave)?.etiqueta ?? clave;
+  const alertaCorta = modulo === "gastos" ? "Sobre presupuesto" : "Atrasado";
 
   return (
     <div>
+      {/* Celular: un buscador, chips, y una tarjeta por partida con su estado como única acción. */}
+      <div className="space-y-3 lg:hidden">
+        <label className="relative block">
+          <span className="sr-only">Buscar</span>
+          <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris-suave" />
+          <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar" className={BUSCAR_MOVIL} />
+        </label>
+        <ChipsBoton
+          opciones={[
+            { clave: "todos", texto: "Todos", activo: !soloAlertas && !faseMovil && !categoria && !estado, alTocar: elegir(false, "") },
+            { clave: "alertas", texto: modulo === "gastos" ? "Sobre presupuesto" : "Atrasados", activo: soloAlertas, cantidad: filas.filter((f) => f.alerta).length, alTocar: elegir(true, "") },
+            { clave: "pendientes", texto: "Pendientes", activo: faseMovil === "pendiente", alTocar: elegir(false, "pendiente") },
+            { clave: "listos", texto: "Terminados", activo: faseMovil === "final", alTocar: elegir(false, "final") },
+          ]}
+        />
+        {error && (
+          <p role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-red-600">
+            <IconAlertTriangle size={15} className="shrink-0" />
+            {error}
+          </p>
+        )}
+        {visibles.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">
+            {hayFiltros ? "Nada con ese filtro." : `Todavía no hay ${config.plural}.`}
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            {visibles.map((f) => {
+              const actual = estadoDe(f);
+              const fase = faseDe(modulo, actual);
+              const conAlerta = f.alerta && fase !== "final" && fase !== "fuera";
+              const monto = f.montoReal ?? f.montoPresupuestado;
+              return (
+                <TarjetaC
+                  key={f.id}
+                  href={`${config.ruta}/${f.id}`}
+                  apagada={fase === "fuera"}
+                  titulo={f.descripcion}
+                  derecha={monto !== null ? formatearPesos(monto) : undefined}
+                  estado={
+                    conAlerta ? (
+                      <EstadoMovil texto={alertaCorta} tono="alerta" />
+                    ) : (
+                      <EstadoMovil
+                        texto={etiquetaDe(actual)}
+                        tono={fase === "final" ? "ok" : fase === "curso" ? "info" : fase === "fuera" ? "gris" : "aviso"}
+                      />
+                    )
+                  }
+                  meta={[f.categoria, f.fecha ? fechaCorta(f.fecha) : null].filter(Boolean).join(" · ")}
+                  pie={
+                    puedeEditar ? (
+                      <select
+                        value={actual}
+                        onChange={(e) => cambiarEstado(f, e.target.value)}
+                        aria-label={`Estado de ${f.descripcion}`}
+                        className="min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 text-sm font-semibold text-tinta focus:border-cian focus:outline-none"
+                      >
+                        {config.estados.map((e) => (
+                          <option key={e.clave} value={e.clave}>
+                            {e.etiqueta}
+                          </option>
+                        ))}
+                      </select>
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="max-lg:hidden">
       {/* Celular: buscador arriba y los dos selectores lado a lado. */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
         <label className="relative col-span-2 lg:col-span-1">
@@ -325,6 +415,7 @@ export default function ListaDePartidas({
           })}
         </ul>
       )}
+    </div>
     </div>
   );
 }

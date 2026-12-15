@@ -4,6 +4,14 @@ import { ETIQUETA_ESTADO_FONDO, TONO_ESTADO_FONDO, estaVencido, pesos, type Fond
 
 // Piezas de vista de Fondos que se usan en varias pantallas (sin estado: se renderizan en el servidor).
 
+/** Solo el color del texto de una pastilla («bg-x text-y» → «text-y»): el estado como una palabra con color. */
+export const soloTexto = (tono: string) => tono.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ");
+
+/** El estado del fondo como una palabra con color (celular). */
+export function PalabraFondo({ estado }: { estado: Fondo["estado"] }) {
+  return <span className={soloTexto(TONO_ESTADO_FONDO[estado])}>{ETIQUETA_ESTADO_FONDO[estado]}</span>;
+}
+
 export function ChipFondo({ estado }: { estado: Fondo["estado"] }) {
   return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${TONO_ESTADO_FONDO[estado]}`}>{ETIQUETA_ESTADO_FONDO[estado]}</span>;
 }
@@ -36,7 +44,22 @@ export function FilaFondo({ f, hoy, umbral, children }: { f: Fondo; hoy: string;
   const etiquetaMonto = f.estado === "activo" || f.estado === "cerrado_con_saldo" || f.estado === "devolucion_pendiente" ? "saldo" : f.montoAutorizado ? "autorizado" : "solicitado";
   return (
     <li className={`rounded-xl border bg-superficie p-3.5 ${vencido ? "border-rose-300/70" : "border-borde"}`}>
-      <Link href={`/rendir-gastos/fondos/${f.id}`} className="flex items-start gap-3">
+      {/* Celular: dos líneas. Código y monto; abajo el estado en una palabra y quién/para qué. */}
+      <Link href={`/rendir-gastos/fondos/${f.id}`} className="flex items-start gap-3 lg:hidden">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 truncate text-[15px] font-semibold text-tinta">{f.codigo}{f.esFijo ? " · fijo" : ""}</p>
+            <span className={`shrink-0 font-bold tabular-nums ${monto < 0 ? "text-orange-600" : "text-tinta"}`}>{pesos(monto)}</span>
+          </div>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+            <span className="shrink-0 font-semibold">{vencido ? <span className="text-alerta">Vencido</span> : <PalabraFondo estado={f.estado} />}</span>
+            <span aria-hidden>·</span>
+            <span className="min-w-0 truncate">{f.rendidorNombre}{f.motivo ? ` · ${f.motivo}` : ""}</span>
+          </p>
+        </div>
+        <IconChevronRight size={18} className="mt-0.5 shrink-0 text-gris" />
+      </Link>
+      <Link href={`/rendir-gastos/fondos/${f.id}`} className="flex items-start gap-3 max-lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-tinta">{f.codigo}</span>
@@ -52,8 +75,8 @@ export function FilaFondo({ f, hoy, umbral, children }: { f: Fondo; hoy: string;
         </div>
         <IconChevronRight size={16} className="mt-1.5 shrink-0 text-gris-suave" />
       </Link>
-      {f.estado === "activo" && <BarraUso f={f} umbral={umbral} />}
-      {children && <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-borde pt-3">{children}</div>}
+      {f.estado === "activo" && <div className="max-lg:hidden"><BarraUso f={f} umbral={umbral} /></div>}
+      {children && <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-borde pt-3 max-lg:[&>*]:min-h-11 max-lg:[&>*]:flex-1">{children}</div>}
     </li>
   );
 }

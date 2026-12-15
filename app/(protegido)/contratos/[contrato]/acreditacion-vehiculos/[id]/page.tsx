@@ -11,6 +11,8 @@ import BotonEliminarVehiculo from "@/components/contratos/BotonEliminarVehiculo"
 import BotonEnviar from "@/components/contratos/BotonEnviar";
 import ChecklistAcreditacion from "@/components/contratos/ChecklistAcreditacion";
 import ChipDeEtapaDeVehiculo from "@/components/contratos/ChipDeEtapaDeVehiculo";
+import CabeceraFichaMovil from "@/components/contratos/movil/CabeceraFichaMovil";
+import { ChipsC, EstadoMovil } from "@/components/contratos/movil/piezas";
 import ConectarSharePoint from "@/components/contratos/ConectarSharePoint";
 import FormularioDatosVehiculo from "@/components/contratos/FormularioDatosVehiculo";
 import FormularioSeguimientoVehiculo from "@/components/contratos/FormularioSeguimientoVehiculo";
@@ -20,6 +22,7 @@ import { fechaCorta, hoyEnChile } from "@/lib/contratos/acreditacion-modelo";
 import { TERMINOS_DE_VEHICULO } from "@/lib/contratos/acciones-de-documento";
 import { listarCategorias, listarHistorialDeVehiculo, listarTiposDeDocumento, obtenerVehiculo } from "@/lib/contratos/vehiculos";
 import {
+  ETIQUETAS_ETAPA_VEHICULO,
   ETIQUETAS_WEB_CONTROL_VEHICULO,
   analizarVehiculo,
   descripcionDeVehiculo,
@@ -100,6 +103,38 @@ export default async function FichaDeVehiculoPage({
 
   return (
     <div className="animar-entrada">
+      <CabeceraFichaMovil
+        titulo={patente}
+        estado={
+          !vehiculo.activo ? (
+            <EstadoMovil texto="De baja" tono="gris" />
+          ) : (
+            <EstadoMovil texto={ETIQUETAS_ETAPA_VEHICULO[etapa]} tono={etapa === "acreditado" ? "ok" : etapa === "documentacion" ? "aviso" : "info"} />
+          )
+        }
+        meta={[descripcion, categoria?.nombre ?? "Sin tipo"].filter(Boolean).join(" · ")}
+        avance={avance}
+        avisos={[
+          vencidos > 0 && `${vencidos} ${vencidos === 1 ? "documento vencido" : "documentos vencidos"}`,
+          porVencer > 0 && `${porVencer} por vencer en 30 días`,
+        ].filter((a): a is string => Boolean(a))}
+        datos={[
+          ["Web Control", vehiculo.wcAcreditado ? "Acreditado" : ETIQUETAS_WEB_CONTROL_VEHICULO[vehiculo.estadoWebControl]],
+          ["Conductor", vehiculo.datos.conductor ?? "Sin asignar"],
+          ["Faena", vehiculo.datos.faena],
+          [
+            "Carpeta",
+            vehiculo.carpetaUrl ? (
+              <a href={vehiculo.carpetaUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-azul">
+                SharePoint <IconExternalLink size={13} />
+              </a>
+            ) : null,
+          ],
+        ]}
+        pestanas={PESTANAS.map((p) => ({ href: p.clave === "documentos" ? "?" : `?tab=${p.clave}`, texto: p.etiqueta, activo: pestana === p.clave }))}
+      />
+
+      <div className="max-lg:hidden">
       <Link
         href={RAIZ}
         className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul max-lg:min-h-11"
@@ -197,13 +232,22 @@ export default async function FichaDeVehiculoPage({
           </Link>
         ))}
       </nav>
+      </div>
 
-      <div className="mt-6">
+      <div className="mt-6 max-lg:mt-4">
         {pestana === "documentos" && (
           <>
             {!conectado && <ConectarSharePoint accion={conectarSharePointAction} />}
 
-            <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 ${conectado ? "" : "mt-6"}`}>
+            <div className={`mb-4 lg:hidden ${conectado ? "" : "mt-4"}`}>
+              <ChipsC
+                opciones={[
+                  { href: "?ver=pendientes", texto: "Lo que falta", activo: soloPendientes },
+                  { href: "?", texto: "Todos", activo: !soloPendientes },
+                ]}
+              />
+            </div>
+            <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 max-lg:hidden ${conectado ? "" : "mt-6"}`}>
               <div className="flex gap-1 rounded-lg border border-borde p-0.5 text-[11px] font-bold uppercase tracking-wide">
                 <Link
                   href="?"

@@ -4,7 +4,8 @@ import { IconArchive, IconArrowLeft, IconFileTypePdf, IconLock, IconTools } from
 import AccionesFabricacion from "@/components/inventario/AccionesFabricacion";
 import EditorCostos from "@/components/inventario/EditorCostos";
 import FormularioFabricacion from "@/components/inventario/FormularioFabricacion";
-import { BarraComposicion, ChipEstadoFabricacion } from "@/components/inventario/VisualFabricacion";
+import { BarraComposicion, ChipEstadoFabricacion, PalabraEstadoFabricacion } from "@/components/inventario/VisualFabricacion";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, CifraMovil, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 import { IconoTile } from "@/components/contactos/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { fabricacionDisponible, obtenerFabricacion, productosParaMateriales } from "@/lib/fabricacion";
@@ -31,12 +32,54 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
 
   return (
     <div className="space-y-5 max-lg:space-y-3">
-      <Link href="/inventario/fabricacion" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
+      <Link href="/inventario/fabricacion" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:hidden">
         <IconArrowLeft size={16} /> Volver a Fabricación
       </Link>
 
+      {/* ── Celular: qué es y cuánto cuesta, el PDF, lo que falta y lo demás plegado. Los ítems (abajo) son los mismos. ── */}
+      <div className="space-y-5 lg:hidden">
+        {archivada && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[15px] font-semibold text-amber-700">Archivado: no se puede modificar</p>}
+        <header>
+          <h2 className="text-xl font-extrabold leading-tight tracking-tight text-tinta">{ficha.nombre}</h2>
+          <p className="mt-1 text-xs text-gris">
+            <span className="font-semibold"><PalabraEstadoFabricacion estado={ficha.estado} /></span>
+            {" · "}{ficha.codigo ? <span className="font-mono">{ficha.codigo}</span> : "sin código"}
+          </p>
+        </header>
+        <CifraMovil
+          etiqueta="Costo de fabricación"
+          valor={formatearMontoFino(r.costo)}
+          detalle={`${abrev ? `Por cada ${abrev}` : "Por unidad"} · ${items.length} ${items.length === 1 ? "ítem" : "ítems"}`}
+          secundarias={[
+            { etiqueta: `Con margen ${formatearPct(ficha.margenPct)}`, valor: r.precioConMargen === null ? "—" : formatearMontoFino(r.precioConMargen) },
+            ...(r.utilidad !== null && ficha.margenPct > 0 ? [{ etiqueta: "Utilidad", valor: formatearMontoFino(r.utilidad) }] : []),
+          ]}
+        />
+        {items.length > 0 && (
+          <a href={`/api/inventario/fabricacion/${ficha.id}/pdf`} target="_blank" rel="noopener" className={BOTON_MOVIL}>
+            <IconFileTypePdf size={18} /> PDF para proveedor
+          </a>
+        )}
+        <AccionesFabricacion id={ficha.id} nombre={ficha.nombre} estado={ficha.estado} hayEnlazados={items.some((i) => i.productoId)} puedeAdministrar={puedeAdministrar} />
+        <div className="space-y-2.5">
+          {items.length > 0 && (
+            <PlegableMovil titulo="De qué está hecho">
+              <BarraComposicion porGrupo={r.porGrupo} />
+            </PlegableMovil>
+          )}
+          <PlegableMovil titulo="Más datos">
+            <div className="space-y-3">
+              <DatosMovil tambienEscritorio filas={[["Unidad", abrev || "—"], ["Margen", formatearPct(ficha.margenPct)]]} />
+              {ficha.descripcion && <p className="text-sm leading-relaxed text-gris">{ficha.descripcion}</p>}
+              {ficha.notas && <p className="whitespace-pre-line text-sm leading-relaxed text-gris">{ficha.notas}</p>}
+              {!archivada && <FormularioFabricacion unidades={unidades} ficha={ficha} claseBoton={BOTON_MOVIL_SEC} />}
+            </div>
+          </PlegableMovil>
+        </div>
+      </div>
+
       {archivada && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta">
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-tinta max-lg:hidden">
           <IconArchive size={20} className="shrink-0 text-amber-600" />
           <p className="min-w-0 flex-1">
             <span className="font-bold text-amber-700">Este producto está archivado.</span> Se ve completo pero no se puede modificar.
@@ -46,7 +89,7 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
       )}
 
       {/* Cabecera: qué es, su estado y las acciones, en poco alto */}
-      <section className={`${TARJETA} px-4 py-3.5`}>
+      <section className={`${TARJETA} px-4 py-3.5 max-lg:hidden`}>
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -70,7 +113,7 @@ export default async function FichaFabricacionPage({ params }: { params: Promise
         <EditorCostos fabricacionId={ficha.id} items={items} catalogo={catalogo} editable={!archivada} />
 
         {/* El resultado: el costo (lo que se muestra afuera) y, aparte, lo interno. En el celular va primero. */}
-        <aside className="order-first space-y-4 lg:sticky lg:top-4 lg:order-last">
+        <aside className="order-first space-y-4 max-lg:hidden lg:sticky lg:top-4 lg:order-last">
           <section className={`${TARJETA} p-5 max-lg:p-4`}>
             <div className="flex items-center gap-2.5">
               <IconoTile Icono={IconTools} tono="marca" tamano="chico" />

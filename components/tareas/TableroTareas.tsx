@@ -6,6 +6,7 @@ import {
   IconAlertCircle,
   IconCalendarEvent,
   IconCheck,
+  IconDots,
   IconPlayerPlay,
   IconRotateClockwise,
   IconFile,
@@ -21,6 +22,10 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
+import HojaInferior from "@/components/HojaInferior";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
+import { GrupoMovil, ITEM_HOJA, PendienteBoton, SegmentosMovil, TarjetaBoton } from "@/components/trabajo-movil/piezas";
 import BotonGuardar from "@/components/inventario/BotonGuardar";
 import { CAMPO, SOMBRA_CALIDA } from "@/lib/estilos";
 import { LIMITE_SUBIDA, leerRespuesta } from "@/lib/subidas";
@@ -107,6 +112,9 @@ export default function TableroTareas({
   const [soloMias, setSoloMias] = useState(false);
   // En el celular se ve una columna a la vez (pestañas arriba); en pantallas grandes, las tres.
   const [columnaMovil, setColumnaMovil] = useState<string>(COLUMNAS[0].estado);
+  // Celular: solo las vencidas (desde el aviso de arriba) y la tarea cuyo «⋯» está abierto.
+  const [soloVencidas, setSoloVencidas] = useState(false);
+  const [menuDe, setMenuDe] = useState<Tarea | null>(null);
   const router = useRouter();
 
   const nombreDe = useMemo(() => new Map(responsables.map((r) => [r.correo.toLowerCase(), r.nombre])), [responsables]);
@@ -155,7 +163,7 @@ export default function TableroTareas({
   return (
     <div className="space-y-5">
       {/* Resumen y filtros */}
-      <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-borde bg-superficie px-5 py-4 ${SOMBRA_CALIDA}`}>
+      <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-borde bg-superficie px-5 py-4 max-lg:hidden ${SOMBRA_CALIDA}`}>
         <Dato valor={tareas.length} etiqueta="tareas" />
         <Dato valor={tareas.filter((t) => t.estado === "en_curso").length} etiqueta="en curso" />
         <Dato valor={vencidas} etiqueta={vencidas === 1 ? "vencida" : "vencidas"} alerta={vencidas > 0} />
@@ -202,37 +210,64 @@ export default function TableroTareas({
         </p>
       )}
 
-      {/* Celular: pestañas por estado, con cuántas tareas tiene cada una. */}
-      <div className="sticky top-2 z-10 grid grid-cols-3 gap-1 rounded-2xl border border-borde bg-superficie p-1 shadow-sm lg:hidden" role="tablist">
-        {COLUMNAS.map((col) => {
-          const on = columnaMovil === col.estado;
-          return (
+      {/* ── Celular: una columna a la vez. Arriba lo vencido, el botón de nueva tarea y los chips de estado. ── */}
+      <VistaMovil
+        tareas={visibles}
+        vencidas={visibles.filter((t) => estaVencida(t)).length}
+        soloVencidas={soloVencidas}
+        setSoloVencidas={setSoloVencidas}
+        columna={columnaMovil as EstadoTarea}
+        setColumna={(c) => setColumnaMovil(c)}
+        busqueda={busqueda}
+        setBusqueda={setBusqueda}
+        soloMias={soloMias}
+        setSoloMias={setSoloMias}
+        nombreDe={(c) => nombreDe.get(c.toLowerCase()) ?? c}
+        alNueva={() => setEdicion({ tipo: "nueva", estado: columnaMovil as EstadoTarea })}
+        alAbrir={(t) => setEdicion({ tipo: "editar", tarea: t })}
+        alMenu={setMenuDe}
+      />
+
+      <HojaInferior abierta={menuDe !== null} alCerrar={() => setMenuDe(null)} etiqueta="Mover tarea" titulo="Mover a">
+        {menuDe && (
+          <div className="space-y-1 pb-3">
+            <p className="mb-2 truncate px-3 text-sm text-gris">{menuDe.titulo}</p>
+            {COLUMNAS.map((c) => {
+              const actual = c.estado === menuDe.estado;
+              return (
+                <button
+                  key={c.estado}
+                  type="button"
+                  disabled={actual}
+                  onClick={() => {
+                    soltar(menuDe.id, c.estado, null);
+                    setMenuDe(null);
+                  }}
+                  className={`${ITEM_HOJA} ${actual ? "bg-tinta/[0.04]" : ""}`}
+                >
+                  <span className={`size-2.5 shrink-0 rounded-full ${c.punto}`} />
+                  <span className="flex-1">{c.titulo}</span>
+                  {actual && <span className="text-xs font-semibold text-gris">Ahora</span>}
+                </button>
+              );
+            })}
+            <div className="my-2 h-px bg-borde" />
             <button
-              key={col.estado}
               type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setColumnaMovil(col.estado)}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-1.5 py-2.5 text-[13px] font-bold transition ${
-                on ? "bg-naranjo text-white shadow-sm" : "text-gris"
-              }`}
+              onClick={() => {
+                const t = menuDe;
+                setMenuDe(null);
+                setEdicion({ tipo: "editar", tarea: t });
+              }}
+              className={ITEM_HOJA}
             >
-              <span className="whitespace-nowrap">{col.titulo}</span>
-              <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? "bg-white/25" : "bg-tinta/[0.06]"}`}>{deColumna(visibles, col.estado).length}</span>
+              <IconNotes size={19} className="text-gris" /> Abrir la tarea
             </button>
-          );
-        })}
-      </div>
+          </div>
+        )}
+      </HojaInferior>
 
-      <button
-        type="button"
-        onClick={() => setEdicion({ tipo: "nueva", estado: columnaMovil as EstadoTarea })}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-naranjo text-sm font-bold text-white shadow-sm active:scale-[0.99] lg:hidden"
-      >
-        <IconPlus size={19} /> Nueva tarea en «{COLUMNAS.find((c) => c.estado === columnaMovil)?.titulo}»
-      </button>
-
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 max-lg:hidden lg:grid-cols-3">
         {COLUMNAS.map((col) => {
           const lista = deColumna(visibles, col.estado);
           const activa = arrastrada !== null && destino?.estado === col.estado;
@@ -345,6 +380,154 @@ export default function TableroTareas({
           />
         )}
       </VentanaModal>
+    </div>
+  );
+}
+
+/** «AAAA-MM-DD» de hoy más `dias`, en la hora local del teléfono. */
+function isoDeHoy(dias = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d.toLocaleDateString("en-CA");
+}
+
+/**
+ * El tablero en el celular: una columna a la vez (chips con su contador), agrupada por cuándo vence
+ * (Vencidas · Hoy · Esta semana · Después · Sin fecha). Cada tarjeta: punto de prioridad, título,
+ * responsables y fecha en gris; tocarla la abre y el «⋯» la mueve de estado.
+ */
+function VistaMovil({
+  tareas,
+  vencidas,
+  soloVencidas,
+  setSoloVencidas,
+  columna,
+  setColumna,
+  busqueda,
+  setBusqueda,
+  soloMias,
+  setSoloMias,
+  nombreDe,
+  alNueva,
+  alAbrir,
+  alMenu,
+}: {
+  tareas: Tarea[];
+  vencidas: number;
+  soloVencidas: boolean;
+  setSoloVencidas: (v: boolean) => void;
+  columna: EstadoTarea;
+  setColumna: (c: EstadoTarea) => void;
+  busqueda: string;
+  setBusqueda: (v: string) => void;
+  soloMias: boolean;
+  setSoloMias: (v: boolean) => void;
+  nombreDe: (correo: string) => string;
+  alNueva: () => void;
+  alAbrir: (t: Tarea) => void;
+  alMenu: (t: Tarea) => void;
+}) {
+  const hoy = isoDeHoy();
+  const enSemana = isoDeHoy(7);
+  const orden = (a: Tarea, b: Tarea) => (a.fechaLimite ?? "9999").localeCompare(b.fechaLimite ?? "9999") || a.orden - b.orden;
+  const deColumna = (estado: EstadoTarea) => tareas.filter((t) => t.estado === estado);
+  const lista = soloVencidas ? tareas.filter((t) => estaVencida(t)).sort(orden) : deColumna(columna).sort(orden);
+
+  const grupos: { titulo: string; tono?: string; tareas: Tarea[] }[] =
+    soloVencidas || columna === "hecho"
+      ? [{ titulo: soloVencidas ? "Vencidas" : "Hechas", tono: soloVencidas ? "text-alerta" : undefined, tareas: lista }]
+      : [
+          { titulo: "Vencidas", tono: "text-alerta", tareas: lista.filter((t) => estaVencida(t)) },
+          { titulo: "Hoy", tono: "text-naranjo", tareas: lista.filter((t) => t.fechaLimite === hoy) },
+          { titulo: "Esta semana", tareas: lista.filter((t) => t.fechaLimite && t.fechaLimite > hoy && t.fechaLimite <= enSemana) },
+          { titulo: "Después", tareas: lista.filter((t) => t.fechaLimite && t.fechaLimite > enSemana) },
+          { titulo: "Sin fecha", tareas: lista.filter((t) => !t.fechaLimite) },
+        ];
+
+  const primerNombre = (c: string) => nombreDe(c).split(/\s+/)[0];
+
+  return (
+    <div className="space-y-4 lg:hidden">
+      {vencidas > 0 && !soloVencidas && (
+        <PendienteBoton cantidad={vencidas} texto={vencidas === 1 ? "Tarea vencida" : "Tareas vencidas"} tono="alerta" onClick={() => setSoloVencidas(true)} />
+      )}
+
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={alNueva} className={`${BOTON_MOVIL} flex-1`}>
+          <IconPlus size={19} /> Nueva tarea
+        </button>
+        <MenuOpciones texto="Filtrar" className="shrink-0">
+          <label className="relative mb-2 block" data-quedar>
+            <IconSearch size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-suave" />
+            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar tarea" className={`${CAMPO} min-h-12 pl-10 text-base`} aria-label="Buscar tarea" />
+          </label>
+          <button type="button" onClick={() => setSoloMias(false)} className={ITEM_HOJA}>
+            <span className="flex-1">Todas las tareas</span> {!soloMias && <IconCheck size={18} className="text-naranjo" />}
+          </button>
+          <button type="button" onClick={() => setSoloMias(true)} className={ITEM_HOJA}>
+            <span className="flex-1">Solo las mías</span> {soloMias && <IconCheck size={18} className="text-naranjo" />}
+          </button>
+        </MenuOpciones>
+      </div>
+
+      {(soloVencidas || busqueda || soloMias) && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            soloVencidas && { t: "Solo vencidas", quitar: () => setSoloVencidas(false) },
+            soloMias && { t: "Solo mías", quitar: () => setSoloMias(false) },
+            busqueda && { t: `«${busqueda}»`, quitar: () => setBusqueda("") },
+          ]
+            .filter((x): x is { t: string; quitar: () => void } => Boolean(x))
+            .map((f) => (
+              <button key={f.t} type="button" onClick={f.quitar} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-naranjo/10 px-3.5 text-sm font-semibold text-naranjo">
+                {f.t} <IconX size={15} />
+              </button>
+            ))}
+        </div>
+      )}
+
+      {!soloVencidas && (
+        <SegmentosMovil
+          opciones={COLUMNAS.map((c) => ({ clave: c.estado as EstadoTarea, texto: c.titulo, cantidad: deColumna(c.estado).length }))}
+          actual={columna}
+          alElegir={setColumna}
+        />
+      )}
+
+      {lista.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">
+          {busqueda || soloMias ? "Nada que coincida." : "No hay tareas aquí."}
+        </p>
+      ) : (
+        grupos
+          .filter((g) => g.tareas.length > 0)
+          .map((g) => (
+            <GrupoMovil key={g.titulo} titulo={g.titulo} cantidad={g.tareas.length} tono={g.tono}>
+              {g.tareas.map((t) => {
+                const prioridad = PRIORIDADES.find((p) => p.valor === t.prioridad);
+                const fechas = etiquetaFechas(t);
+                const vencida = estaVencida(t);
+                const quienes = t.responsables.map(primerNombre);
+                return (
+                  <TarjetaBoton
+                    key={t.id}
+                    onClick={() => alAbrir(t)}
+                    marca={<span className={`block size-2.5 rounded-full ${prioridad?.barra ?? "bg-borde"}`} title={prioridad ? `Prioridad ${prioridad.etiqueta.toLowerCase()}` : undefined} />}
+                    titulo={t.titulo}
+                    tachada={t.estado === "hecho"}
+                    estado={fechas ? <span className={vencida ? "text-alerta" : undefined}>{fechas}</span> : undefined}
+                    meta={quienes.length ? (quienes.length > 2 ? `${quienes.slice(0, 2).join(", ")} +${quienes.length - 2}` : quienes.join(", ")) : "Sin responsable"}
+                    accion={
+                      <button type="button" onClick={() => alMenu(t)} aria-label="Mover de estado" className="grid size-11 place-items-center rounded-xl text-gris active:bg-tinta/[0.05]">
+                        <IconDots size={20} />
+                      </button>
+                    }
+                  />
+                );
+              })}
+            </GrupoMovil>
+          ))
+      )}
     </div>
   );
 }

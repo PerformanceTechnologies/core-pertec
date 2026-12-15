@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconBrandWhatsapp, IconMail, IconRefresh } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
-import { CAMPO, LISTA_MOVIL, PASTILLA_ESTADO, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { CAMPO, PASTILLA_ESTADO, TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import {
   enlaceWhatsAppSolicitud,
   ESTADOS_SOLICITUD,
@@ -13,6 +13,10 @@ import {
 } from "@/lib/pagina-web-modelo";
 import { actualizarSolicitudAction, eliminarSolicitudAction } from "@/app/(protegido)/pagina-web/acciones";
 import { PieFormulario } from "./Catalogo";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, BOTON_MOVIL_SEC, DatosMovil, TodoAlDia } from "@/components/movil/piezas";
+import { useEsMovil } from "@/components/movil/use-es-movil";
+import { ChipsBoton, EnlaceSitio, TarjetaBoton } from "./MovilPaginaWeb";
 
 // CAMPO trae w-full, y sumarle w-auto no basta: cuál de las dos gana lo decide el orden
 // del CSS de Tailwind, no el de las clases. Para los filtros se le saca el w-full.
@@ -37,22 +41,72 @@ const fecha = (iso: string) => {
   const p = Object.fromEntries(FORMATO_FECHA.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.day}-${p.month}-${p.year} ${p.hour}:${p.minute}`;
 };
+/** En el celular, la fecha corta de la tarjeta: «12-03». */
+const fechaCorta = (iso: string) => (iso ? fecha(iso).slice(0, 5) : "");
+/** El estado como una palabra con color (celular). */
+const COLOR_ESTADO: Record<string, string> = {
+  nuevo: "text-naranjo",
+  en_proceso: "text-cian-texto",
+  ganado: "text-teal",
+  perdido: "text-red-700 dark:text-red-400",
+  cerrado: "text-gris",
+};
 
 /** Las solicitudes que llegan del formulario de contacto de pertec.cl. */
-export default function Solicitudes({ solicitudes }: { solicitudes: Solicitud[] }) {
+export default function Solicitudes({ solicitudes, estadoInicial }: { solicitudes: Solicitud[]; estadoInicial?: string }) {
   const router = useRouter();
   const [refrescando, iniciar] = useTransition();
   const [filtroTipo, setFiltroTipo] = useState("todos");
-  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroEstado, setFiltroEstado] = useState(
+    estadoInicial && ESTADOS_SOLICITUD.some((e) => e.valor === estadoInicial) ? estadoInicial : "todos",
+  );
   const [abierta, setAbierta] = useState<Solicitud | null>(null);
 
   const visibles = solicitudes.filter(
     (s) => (filtroTipo === "todos" || s.tipo === filtroTipo) && (filtroEstado === "todos" || s.estado === filtroEstado),
   );
 
+  const nuevas = solicitudes.filter((s) => s.estado === "nuevo").length;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* ── Celular: chips de estado en una fila; el tipo y refrescar, en «Opciones». ── */}
+      <div className="space-y-3 lg:hidden">
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-sm text-gris">
+            {nuevas > 0 ? (
+              <><b className="font-semibold text-naranjo">{nuevas}</b> sin responder</>
+            ) : (
+              `${visibles.length} de ${solicitudes.length}`
+            )}
+          </p>
+          <MenuOpciones className="shrink-0">
+            <label className="block px-1 pb-2">
+              <span className="mb-1 block text-xs font-semibold text-gris">Tipo</span>
+              <select className={CAMPO} value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} aria-label="Tipo">
+                <option value="todos">Todos los tipos</option>
+                {TIPOS_SOLICITUD.map((t) => (
+                  <option key={t.valor} value={t.valor}>{t.etiqueta}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={() => iniciar(() => router.refresh())} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-tinta hover:bg-tinta/[0.05]">
+              <IconRefresh size={17} className={refrescando ? "animate-spin" : ""} aria-hidden /> Refrescar
+            </button>
+            <EnlaceSitio />
+          </MenuOpciones>
+        </div>
+        <ChipsBoton
+          valor={filtroEstado}
+          alCambiar={setFiltroEstado}
+          opciones={[
+            { valor: "todos", texto: "Todas" },
+            ...ESTADOS_SOLICITUD.map((e) => ({ valor: e.valor as string, texto: e.etiqueta, cantidad: e.valor === "nuevo" ? nuevas : undefined })),
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <select className={FILTRO} value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} aria-label="Tipo">
           <option value="todos">Todos los tipos</option>
           {TIPOS_SOLICITUD.map((t) => (
@@ -76,28 +130,29 @@ export default function Solicitudes({ solicitudes }: { solicitudes: Solicitud[] 
         </button>
       </div>
 
+      {visibles.length === 0 && filtroEstado === "nuevo" && solicitudes.length > 0 && (
+        <TodoAlDia texto="Todo al día: no hay solicitudes sin responder." />
+      )}
       {visibles.length === 0 ? (
-        <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>
+        <div className={`${TARJETA} p-10 text-center text-sm text-gris ${filtroEstado === "nuevo" && solicitudes.length > 0 ? "max-lg:hidden" : ""}`}>
           {solicitudes.length === 0 ? "Todavía no llegan solicitudes del sitio." : "Ninguna solicitud con esos filtros."}
         </div>
       ) : (
         <>
-        {/* Celular: una tarjeta por solicitud; tocarla abre el detalle. */}
-        <ul className={LISTA_MOVIL}>
+        {/* Celular: una tarjeta por solicitud (quién · cuándo · estado en una palabra); tocarla abre el detalle. */}
+        <ul className="space-y-2.5 lg:hidden">
           {visibles.map((s) => {
             const e = estado(s.estado);
             return (
-              <li key={s.id}>
-                <button type="button" onClick={() => setAbierta(s)} className={`${TARJETA_MOVIL} w-full text-left`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-semibold text-tinta">{s.nombre}</p>
-                    <span className={`${PASTILLA_ESTADO} ${e.clase} shrink-0`}>{e.etiqueta}</span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-gris">
-                    {etiquetaTipo(s.tipo)}{s.empresa ? ` · ${s.empresa}` : ""} · {fecha(s.created_at)}
-                  </p>
-                </button>
-              </li>
+              <TarjetaBoton
+                key={s.id}
+                titulo={s.nombre}
+                derecha={fechaCorta(s.created_at)}
+                estado={<span className={COLOR_ESTADO[e.valor] ?? "text-gris"}>{e.etiqueta}</span>}
+                meta={s.empresa || etiquetaTipo(s.tipo)}
+                apagada={e.valor === "cerrado" || e.valor === "perdido"}
+                alAbrir={() => setAbierta(s)}
+              />
             );
           })}
         </ul>
@@ -151,6 +206,8 @@ function DetalleSolicitud({ s, alCerrar }: { s: Solicitud; alCerrar: () => void 
   const [guardando, iniciar] = useTransition();
   const cambiado = estadoSel !== s.estado || notas !== s.notas_internas;
   const whatsapp = useMemo(() => enlaceWhatsAppSolicitud(s), [s]);
+  const movil = useEsMovil();
+  const e0 = estado(s.estado);
 
   const cerrar = () => {
     if (cambiado && !confirm("Hay cambios sin guardar. ¿Cerrar igual?")) return;
@@ -173,9 +230,43 @@ function DetalleSolicitud({ s, alCerrar }: { s: Solicitud; alCerrar: () => void 
   ];
 
   return (
-    <VentanaModal abierta alCerrar={cerrar} titulo={s.nombre} descripcion="Lo que envió el cliente no se edita; el estado y las notas son internos.">
+    <VentanaModal
+      abierta
+      alCerrar={cerrar}
+      titulo={s.nombre}
+      descripcion={movil ? undefined : "Lo que envió el cliente no se edita; el estado y las notas son internos."}
+      completaEnMovil
+    >
       <div className="space-y-4 px-5 py-4">
-        <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_1fr]">
+        {/* ── Celular: estado, responder (lo que falta) y 4–6 datos. ── */}
+        <div className="space-y-3 lg:hidden">
+          <p className="text-sm text-gris">
+            <span className={`font-semibold ${COLOR_ESTADO[e0.valor] ?? ""}`}>{e0.etiqueta}</span> · {fecha(s.created_at)}
+          </p>
+          {whatsapp && (
+            <a href={whatsapp} target="_blank" rel="noreferrer" className={BOTON_MOVIL}>
+              <IconBrandWhatsapp size={19} aria-hidden /> Responder por WhatsApp
+            </a>
+          )}
+          {s.email && (
+            <a href={`mailto:${s.email}`} className={whatsapp ? BOTON_MOVIL_SEC : BOTON_MOVIL}>
+              <IconMail size={19} aria-hidden /> Responder por correo
+            </a>
+          )}
+          {s.mensaje && <p className="whitespace-pre-wrap rounded-xl bg-crema p-3 text-sm text-tinta">{s.mensaje}</p>}
+          <DatosMovil
+            filas={[
+              ["Tipo", etiquetaTipo(s.tipo)],
+              ["Empresa", s.empresa],
+              ["Teléfono", s.telefono],
+              ["Correo", s.email && <span className="break-all">{s.email}</span>],
+              ["Servicio", s.servicio],
+              ["Equipo", [s.tipo_equipo, s.ancho_correa].filter(Boolean).join(" · ")],
+            ]}
+          />
+        </div>
+
+        <dl className="grid max-lg:hidden gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_1fr]">
           {filas.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-xs font-semibold text-gris">{k}</dt>
@@ -183,9 +274,9 @@ function DetalleSolicitud({ s, alCerrar }: { s: Solicitud; alCerrar: () => void 
             </div>
           ))}
         </dl>
-        {s.mensaje && <p className="whitespace-pre-wrap rounded-lg bg-crema p-3 text-sm text-tinta">{s.mensaje}</p>}
+        {s.mensaje && <p className="whitespace-pre-wrap rounded-lg bg-crema p-3 text-sm text-tinta max-lg:hidden">{s.mensaje}</p>}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-lg:hidden">
           {whatsapp && (
             <a href={whatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-3 text-xs font-semibold text-tinta transition hover:border-teal hover:text-teal">
               <IconBrandWhatsapp size={16} aria-hidden /> Abrir en WhatsApp

@@ -7,7 +7,9 @@ import { FILTROS_VACIOS, filtrarOfertas, hayFiltros, type FiltrosDeOfertas } fro
 import { EMPRESAS } from "@/lib/cotizador/empresas";
 import { NOMBRE_DE_TIPO, TIPOS_DE_DOCUMENTO, esOfertaTecnica } from "@/lib/ofertas/tipos";
 import { fechaCl } from "@/lib/cotizador/formato";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { BuscadorMovil, ChipsBoton, Palabra } from "@/components/leads/piezas-movil";
 import MasAcciones from "@/components/fin/MasAcciones";
 import { duplicarOfertaAction, eliminarOfertaAction } from "@/app/(protegido)/ofertas/acciones";
 
@@ -27,8 +29,11 @@ import { duplicarOfertaAction, eliminarOfertaAction } from "@/app/(protegido)/of
 export default function TablaOfertas({
   ofertas,
   autores,
+  opcionesMovil,
 }: {
   ofertas: OfertaResumen[];
+  /** Celular: el botón «Opciones» junto al buscador. */
+  opcionesMovil?: React.ReactNode;
   /** id → nombre de quien creó cada oferta; solo llega cuando mira el admin. */
   autores?: Record<string, string>;
 }) {
@@ -44,9 +49,57 @@ export default function TablaOfertas({
   const control =
     "h-9 rounded-lg border border-borde bg-superficie px-3 text-sm text-tinta outline-none focus:border-naranjo/50 max-lg:h-11 max-lg:min-w-0 max-lg:flex-1";
 
+  // Celular: un solo filtro en chips (estado o «por revisar»), que escribe en los mismos filtros.
+  const chip = filtros.soloPorRevisar ? "revisar" : filtros.estado === "borrador" || filtros.estado === "emitida" ? filtros.estado : "todas";
+  const elegirChip = (c: string) => cambiar({ soloPorRevisar: c === "revisar", estado: c === "borrador" || c === "emitida" ? c : "todos" });
+  const ITEM = "min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium hover:bg-tinta/[0.05]";
+
   return (
-    <div className="mt-8">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mt-8 max-lg:mt-5">
+      {/* ── Celular: buscador + «Opciones», chips y tarjetas ──────────────── */}
+      <div className="space-y-3 lg:hidden">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1"><BuscadorMovil valor={filtros.texto} alCambiar={(texto) => cambiar({ texto })} placeholder="Buscar oferta o cliente" /></div>
+          {opcionesMovil}
+        </div>
+        <ChipsBoton
+          valor={chip}
+          alElegir={elegirChip}
+          opciones={[
+            { clave: "todas", texto: "Todas" },
+            ...(porRevisar > 0 ? [{ clave: "revisar", texto: "Por revisar", cantidad: porRevisar }] : []),
+            { clave: "borrador", texto: "Borradores" },
+            { clave: "emitida", texto: "Emitidas" },
+          ]}
+        />
+        <ListaMovil vacio="Ninguna oferta coincide con lo que buscaste.">
+          {visibles.map((o) => (
+            <TarjetaMovil
+              key={o.id}
+              href={`/ofertas/${o.id}`}
+              titulo={o.nombre}
+              estado={o.pendientes > 0 ? <Palabra texto={`${o.pendientes} por revisar`} tono="naranjo" /> : <Palabra texto={o.estado === "emitida" ? "Emitida" : "Borrador"} tono={o.estado === "emitida" ? "ok" : "gris"} />}
+              meta={`${!esOfertaTecnica(o.tipo) ? `${NOMBRE_DE_TIPO[o.tipo]} · ` : ""}${o.cliente ?? "Sin cliente"} · ${fechaCl(o.actualizadoEn)}${autorDe(o) ? ` · ${autorDe(o)}` : ""}`}
+              pie={
+                <MasAcciones>
+                  <form action={duplicarOfertaAction}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <button type="submit" className={`${ITEM} text-tinta`}>Duplicar</button>
+                  </form>
+                  {o.estado === "borrador" && (
+                    <form action={eliminarOfertaAction}>
+                      <input type="hidden" name="id" value={o.id} />
+                      <button type="submit" className={`${ITEM} text-alerta`}>Eliminar</button>
+                    </form>
+                  )}
+                </MasAcciones>
+              }
+            />
+          ))}
+        </ListaMovil>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
         <input
           type="search"
           value={filtros.texto}
@@ -138,7 +191,7 @@ export default function TablaOfertas({
       </div>
 
       {visibles.length === 0 ? (
-        <p className="mt-6 text-sm text-tinta/50">
+        <p className="mt-6 text-sm text-tinta/50 max-lg:hidden">
           Ninguna oferta coincide con lo que buscaste.{" "}
           <button
             type="button"
@@ -150,39 +203,6 @@ export default function TablaOfertas({
         </p>
       ) : (
         <>
-        {/* Celular: una tarjeta por oferta; la tarjeta abre la oferta y Duplicar/Eliminar quedan en «⋯». */}
-        <ul className={`mt-2 ${LISTA_MOVIL}`}>
-          {visibles.map((o) => (
-            <li key={o.id} className={`${TARJETA_MOVIL} flex items-center gap-2`}>
-              <Link href={`/ofertas/${o.id}`} className="block min-w-0 flex-1">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 truncate font-semibold text-tinta">{o.nombre}</span>
-                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${o.estado === "emitida" ? "bg-teal/10 text-teal" : "bg-gris/10 text-gris"}`}>
-                    {o.estado === "emitida" ? "Emitida" : "Borrador"}
-                  </span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-gris">
-                  {!esOfertaTecnica(o.tipo) && `${NOMBRE_DE_TIPO[o.tipo]} · `}
-                  {o.cliente ?? "Sin cliente"}{o.faena ? ` · ${o.faena}` : ""} · {fechaCl(o.actualizadoEn)}
-                  {autorDe(o) && ` · ${autorDe(o)}`}
-                </span>
-                {o.pendientes > 0 && <span className="mt-1 block text-xs font-semibold text-naranjo">{o.pendientes} por revisar</span>}
-              </Link>
-              <MasAcciones>
-                <form action={duplicarOfertaAction}>
-                  <input type="hidden" name="id" value={o.id} />
-                  <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-tinta hover:bg-tinta/[0.05]">Duplicar</button>
-                </form>
-                {o.estado === "borrador" && (
-                  <form action={eliminarOfertaAction}>
-                    <input type="hidden" name="id" value={o.id} />
-                    <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-alerta hover:bg-rose-500/[0.08]">Eliminar</button>
-                  </form>
-                )}
-              </MasAcciones>
-            </li>
-          ))}
-        </ul>
         <div className={`mt-2 overflow-x-auto ${TARJETA} ${TABLA_ESCRITORIO}`}>
           <table className="w-full text-sm">
             {/* Los anchos se declaran para pantalla grande; en chica dos columnas

@@ -41,18 +41,18 @@ export default async function EditarUsuarioPage({ params, searchParams }: { para
 
   return (
     <div className="space-y-5">
-      <Link href="/usuarios" className="inline-flex items-center gap-1 rounded-full text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/usuarios" className="inline-flex items-center gap-1 rounded-full text-sm font-semibold text-gris transition hover:text-tinta max-lg:hidden">
         <IconArrowLeft size={16} /> Volver a usuarios
       </Link>
 
       {/* ── Cabecera ── */}
-      <header className={`${HOJA} p-5 sm:p-6`}>
+      <header className={`${HOJA} p-5 max-lg:p-4 sm:p-6`}>
         <div className="flex flex-wrap items-start gap-4 sm:gap-5">
           <AvatarUsuario nombre={usuario.nombre} correo={usuario.correo} tipo={esAdmin ? "admin" : invitado ? "invitado" : "usuario"} grande />
           <div className="min-w-0 flex-1">
             {usuario.nombre && <span className="break-all text-xs text-gris">{usuario.correo}</span>}
-            <h2 className="mt-0.5 break-words text-2xl font-extrabold leading-tight tracking-tight text-tinta sm:text-[28px]">{usuario.nombre || usuario.correo}</h2>
-            <p className="mt-1 text-sm text-gris">{[invitado ? "Invitado externo" : "De PERTEC", ingreso].join(" · ")}</p>
+            <h2 className="mt-0.5 break-words text-2xl font-extrabold leading-tight tracking-tight text-tinta max-sm:text-xl sm:text-[28px]">{usuario.nombre || usuario.correo}</h2>
+            <p className="mt-1 text-sm text-gris max-lg:text-xs">{[invitado ? "Invitado externo" : "De PERTEC", ingreso].join(" · ")}</p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {esAdmin ? (
                 <span className={`${CHIP} bg-naranjo/12 text-naranjo`}><IconShieldCheck size={12} /> Administrador</span>
@@ -70,9 +70,9 @@ export default async function EditarUsuarioPage({ params, searchParams }: { para
                 ))}
             </div>
           </div>
-          {/* En celular va en su propia línea, para no apretar el nombre. */}
+          {/* En celular va al final de la ficha (ver abajo): arriba solo quién es y cómo está. */}
           {usuario.id !== admin.id && (
-            <div className="w-full sm:w-auto">
+            <div className="w-full max-lg:hidden sm:w-auto">
               <EliminarUsuario accion={eliminarUsuarioAction} id={usuario.id} correo={usuario.correo} />
             </div>
           )}
@@ -107,8 +107,14 @@ export default async function EditarUsuarioPage({ params, searchParams }: { para
         puedeFacturar={puedeFacturar}
         textoBoton="Guardar cambios"
         correoBloqueado
-        cancelar={<Link href="/usuarios" className={BOTON_SUAVE_C}>Cancelar</Link>}
+        cancelar={<Link href="/usuarios" className={`${BOTON_SUAVE_C} max-lg:!hidden`}>Cancelar</Link>}
       />
+
+      {usuario.id !== admin.id && (
+        <div className="lg:hidden">
+          <EliminarUsuario accion={eliminarUsuarioAction} id={usuario.id} correo={usuario.correo} />
+        </div>
+      )}
     </div>
   );
 }
@@ -120,7 +126,7 @@ function Estado({ tono, titulo, detalle }: { tono: "ok" | "aviso"; titulo: strin
       <Icono size={20} stroke={2} className="shrink-0" />
       <p className="text-sm font-bold">
         {titulo}
-        <span className="ml-2 text-xs font-semibold opacity-80">· {detalle}</span>
+        <span className="ml-2 text-xs font-semibold opacity-80 max-lg:hidden">· {detalle}</span>
       </p>
     </section>
   );

@@ -54,11 +54,17 @@ export default function FormularioServicio({
   vehiculo,
   tipoInicial = "mantencion",
   comoTarjeta = false,
+  claseBoton,
+  texto,
 }: {
   vehiculos?: VehiculoMin[];
   vehiculo?: VehiculoMin;
   tipoInicial?: TipoServicio;
   comoTarjeta?: boolean;
+  /** Celular: clase del botón que abre la ventana (a lo ancho o fila de «Opciones»). Sin ella, el botón de siempre. */
+  claseBoton?: string;
+  /** Texto de ese botón (solo con `claseBoton`). */
+  texto?: string;
 }) {
   const hoy = new Date().toISOString().slice(0, 10);
   const [abierta, setAbierta] = useState(false);
@@ -111,9 +117,9 @@ export default function FormularioServicio({
       ) : (
         <button
           onClick={abrir}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
+          className={claseBoton ?? "inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"}
         >
-          <IconTool size={16} /> Registrar servicio
+          {claseBoton && tipoInicial === "combustible" ? <IconGasStation size={16} /> : <IconTool size={16} />} {claseBoton && texto ? texto : "Registrar servicio"}
         </button>
       )}
 

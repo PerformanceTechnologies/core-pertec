@@ -7,16 +7,22 @@ import TablaCotizaciones from "./TablaCotizaciones";
 import ImportarPropuesta from "./ImportarPropuesta";
 import DetalleCotizaciones from "./DetalleCotizaciones";
 import { crearCotizacionAction } from "@/app/(protegido)/cotizador/acciones";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, CifraMovil } from "@/components/movil/piezas";
+import { ITEM_MENU } from "@/components/fin/estilos";
 
 export default function PanelCotizador({
   cotizaciones,
   rol,
   autores,
+  nueva = false,
 }: {
   cotizaciones: CotizacionResumen[];
   rol: RolCotizador;
   /** id → nombre de quien creó cada cotización; solo llega cuando mira el admin. */
   autores?: Record<string, string>;
+  /** Celular: «Nueva cotización» abre el formulario (?nueva=1). */
+  nueva?: boolean;
 }) {
   const puedeCrear = puedeEnCotizador(rol, "crear_cotizacion");
   const puedeEliminar = puedeEnCotizador(rol, "eliminar_cotizacion");
@@ -47,7 +53,23 @@ export default function PanelCotizador({
         ← Volver al inicio
       </Link>
 
-      <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      {/* ── Celular: la cifra, una acción y lo demás en «Opciones» (el título ya está arriba) ── */}
+      <div className="space-y-5 lg:hidden">
+        <CifraMovil
+          etiqueta="Cotizado · neto/mes"
+          valor={money(totalNeto)}
+          detalle={`${reales.length} cotizaci${reales.length === 1 ? "ón" : "ones"}`}
+          secundarias={[
+            { etiqueta: "Adjudicación", valor: cotizaciones.length ? pct(adjudicadas / cotizaciones.length, 0) : "—" },
+            { etiqueta: "Margen prom.", valor: pct(margenProm), tono: "text-teal" },
+          ]}
+        />
+        {puedeCrear && !nueva && (
+          <Link href="/cotizador?nueva=1" className={BOTON_MOVIL}>+ Nueva cotización</Link>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-col gap-4 max-lg:hidden lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <span className="etiqueta-seccion">Cotizador</span>
           {/* Tamaño de display y tracking cerrado: es el título de la página, no
@@ -91,7 +113,7 @@ export default function PanelCotizador({
           y Mi Día: mismos tintes, menos alto, y la tabla queda más arriba. Los
           rótulos salen de la caja alta — competían con el título y con los
           encabezados de la tabla. */}
-      <dl className="mt-8 grid grid-cols-1 max-lg:mt-4 overflow-hidden rounded-2xl border border-borde sm:grid-cols-3">
+      <dl className="mt-8 grid grid-cols-1 max-lg:hidden overflow-hidden rounded-2xl border border-borde sm:grid-cols-3">
         <div className="border-b border-borde bg-naranjo/[0.06] px-5 py-4 max-lg:px-4 max-lg:py-3 sm:border-b-0 sm:border-r">
           <dt className="text-xs font-medium text-tinta/55">Monto cotizado · neto/mes</dt>
           <dd className="mt-1 font-condensed text-2xl font-bold leading-none tracking-tight tabular-nums text-tinta sm:text-3xl">
@@ -123,10 +145,10 @@ export default function PanelCotizador({
       {/* El detalle cuelga de la cinta de KPI porque es el detalle de eso mismo:
           los tres números de arriba dicen cuánto hay, el modal dice dónde está
           trabado, quién concentra el monto y qué tiene el margen más flaco. */}
-      <DetalleCotizaciones cotizaciones={cotizaciones} />
+      <div className="max-lg:hidden"><DetalleCotizaciones cotizaciones={cotizaciones} /></div>
 
       {puedeCrear && (
-        <details className="group mt-6 max-lg:mt-4">
+        <details open={nueva || undefined} className={`group mt-6 max-lg:mt-4 ${nueva ? "" : "max-lg:hidden"}`}>
           {/* El cuadrado naranjo gira 45 grados al abrirse, así que la cruz pasa a
               ser una equis y el mismo elemento sirve de abrir y de cerrar. */}
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-borde bg-crema/60 px-4 py-3.5 transition-colors hover:border-naranjo/50 hover:bg-naranjo/[0.06] group-open:rounded-b-none group-open:border-b-transparent group-open:bg-superficie">
@@ -147,9 +169,22 @@ export default function PanelCotizador({
 
       {/* Debajo de "Nueva cotización" porque es lo mismo con otro punto de
           partida: en vez de una obra en blanco, una propuesta ya escrita. */}
-      {puedeCrear && <ImportarPropuesta />}
+      {puedeCrear && <div className="max-lg:hidden"><ImportarPropuesta /></div>}
 
-      <TablaCotizaciones cotizaciones={cotizaciones} puedeEliminar={puedeEliminar} autores={autores} />
+      <TablaCotizaciones
+        cotizaciones={cotizaciones}
+        puedeEliminar={puedeEliminar}
+        autores={autores}
+        opcionesMovil={
+          <MenuOpciones className="shrink-0">
+            {puedeCrear && <ImportarPropuesta />}
+            <DetalleCotizaciones cotizaciones={cotizaciones} />
+            <Link href="/cotizador/catalogos" className={ITEM_MENU}>Catálogos</Link>
+            <Link href="/cotizador/empresas" className={ITEM_MENU}>Empresas</Link>
+            {puedeAdministrarParametros && <Link href="/cotizador/parametros" className={ITEM_MENU}>Parámetros legales</Link>}
+          </MenuOpciones>
+        }
+      />
     </div>
   );
 }

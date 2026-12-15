@@ -22,6 +22,7 @@ import {
 } from "@/lib/valorizacion-historica-modelo";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
+import { CifraMovil } from "@/components/movil/piezas";
 import { OPCION_MOVIL } from "./Piezas";
 
 /** Lo justo del catálogo para elegir y valorizar (la página no manda las líneas). */
@@ -134,7 +135,18 @@ export default function ConteoValorizacion({ items }: { items: ItemConteo[] }) {
   return (
     <div className="space-y-5">
       {/* ── Totales ── */}
-      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8 print:bg-none print:text-black">
+      <div className="lg:hidden print:hidden">
+        <CifraMovil
+          etiqueta="Valor de lo contado"
+          valor={monto(totales.valorInventario)}
+          detalle="A último costo de compra"
+          secundarias={[
+            { etiqueta: "Contados", valor: `${totales.contadas} de ${filas.length}` },
+            { etiqueta: "Diferencia", valor: monto(totales.valorDiferencia) },
+          ]}
+        />
+      </div>
+      <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8 print:bg-none print:text-black max-lg:hidden max-lg:print:block">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
@@ -201,12 +213,13 @@ export default function ConteoValorizacion({ items }: { items: ItemConteo[] }) {
         <div className={`${TARJETA} grid place-items-center gap-3 p-12 text-center max-lg:p-6`}>
           <IconCalculator size={38} stroke={1.4} className="text-gris-suave" />
           <p className="text-sm font-semibold text-tinta">Agrega los ítems que contaste en bodega</p>
-          <ol className="max-w-lg space-y-1 text-left text-xs text-gris">
+          <ol className="max-w-lg space-y-1 text-left text-xs text-gris max-lg:hidden">
             <li><strong className="text-tinta">1.</strong> Busca cada ítem arriba (o desde su ficha con «Valorizar en un conteo»).</li>
             <li><strong className="text-tinta">2.</strong> Escribe la cantidad contada en la casilla amarilla.</li>
             <li><strong className="text-tinta">3.</strong> El valor y la diferencia se calculan solos. Exporta o imprime cuando termines.</li>
           </ol>
-          <p className="text-[11px] text-gris-suave">La hoja se guarda en este navegador mientras trabajas.</p>
+          <p className="text-xs text-gris lg:hidden">Busca el ítem arriba y escribe cuánto contaste.</p>
+          <p className="text-[11px] text-gris-suave max-lg:hidden">La hoja se guarda en este navegador mientras trabajas.</p>
         </div>
       ) : (
         <>

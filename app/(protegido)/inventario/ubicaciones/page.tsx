@@ -7,6 +7,8 @@ import { listarAlmacenes, listarUbicaciones } from "@/lib/inventario";
 import { contenidoDeMerma, idsMerma, veoMerma } from "@/lib/inventario-merma";
 import { ETIQUETA_TIPO_UBICACION, formatearCantidad, formatearMonto, type TipoUbicacion } from "@/lib/inventario-modelo";
 import { TARJETA } from "@/lib/estilos";
+import { ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { TituloMovil } from "@/components/inventario/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +20,74 @@ export default async function UbicacionesPage() {
   const tipos = (Object.keys(ETIQUETA_TIPO_UBICACION) as TipoUbicacion[]).filter((t) => t !== "merma").map((t) => ({ valor: t, etiqueta: ETIQUETA_TIPO_UBICACION[t] }));
   const opcionesAlmacen = [{ valor: "", etiqueta: "— Sin almacén —" }, ...almacenes.map((a) => ({ valor: a.id, etiqueta: a.nombre }))];
 
+  const internas = ubicaciones.filter((u) => u.tipo === "interna");
+  const virtuales = ubicaciones.filter((u) => u.tipo !== "interna");
+  const tarjetaUbicacion = (u: (typeof ubicaciones)[number]) => (
+    <TarjetaMovil
+      key={u.id}
+      titulo={`${u.nombre}${u.esStockPrincipal ? " ★" : ""}`}
+      meta={`${ETIQUETA_TIPO_UBICACION[u.tipo]}${u.almacenId && nombreAlmacen.get(u.almacenId) ? ` · ${nombreAlmacen.get(u.almacenId)}` : ""}`}
+    />
+  );
+
   return (
-    <div className="space-y-6 max-lg:space-y-3">
+    <>
+    {/* ── Celular: las bodegas y dónde se guarda; crear y lo virtual, plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      <section className="space-y-2.5">
+        <TituloMovil>Bodegas · {almacenes.length}</TituloMovil>
+        <ListaMovil vacio="Sin bodegas.">
+          {almacenes.map((a) => (
+            <TarjetaMovil key={a.id} titulo={a.nombre} derecha={<span className="font-mono text-xs text-gris">{a.codigo}</span>} meta={`${internas.filter((u) => u.almacenId === a.id).length} ubicaciones`} />
+          ))}
+        </ListaMovil>
+      </section>
+      <section className="space-y-2.5">
+        <TituloMovil>Dónde se guarda · {internas.length}</TituloMovil>
+        <ListaMovil vacio="Sin ubicaciones internas.">{internas.map(tarjetaUbicacion)}</ListaMovil>
+      </section>
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Nueva bodega">
+          <CreadorEntidad
+            accion={crearAlmacenAction}
+            campos={[
+              { name: "nombre", etiqueta: "Nombre", requerido: true, placeholder: "Bodega Norte" },
+              { name: "codigo", etiqueta: "Código", requerido: true, placeholder: "BN" },
+            ]}
+            textoBoton="Crear bodega"
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Nueva ubicación">
+          <CreadorEntidad
+            accion={crearUbicacionAction}
+            campos={[
+              { name: "nombre", etiqueta: "Nombre", requerido: true, placeholder: "Estantería A" },
+              { name: "codigo", etiqueta: "Código" },
+              { name: "tipo", etiqueta: "Tipo", tipo: "select", opciones: tipos },
+              { name: "almacenId", etiqueta: "Almacén", tipo: "select", opciones: opcionesAlmacen },
+            ]}
+            textoBoton="Crear ubicación"
+          />
+        </PlegableMovil>
+        {virtuales.length > 0 && (
+          <PlegableMovil titulo="Ubicaciones virtuales" resumen={String(virtuales.length)}>
+            <ListaMovil>{virtuales.map(tarjetaUbicacion)}</ListaMovil>
+          </PlegableMovil>
+        )}
+        {hayMerma && (
+          <PlegableMovil titulo="Bodega MERMA" resumen={String(merma.length)}>
+            <ListaMovil vacio="No hay productos en merma.">
+              {merma.map((m) => (
+                <TarjetaMovil key={m.productoId} href={`/inventario/productos/${m.productoId}`} titulo={m.nombre} derecha={formatearCantidad(m.cantidad)} meta={`${formatearMonto(m.valor)} al costo`} />
+              ))}
+            </ListaMovil>
+            <Link href="/inventario/operaciones/nueva" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-naranjo">Enviar a merma o devolver</Link>
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <IntroSeccion compacto
         Icono={IconMapPin}
         tono="bg-sky-500/10 text-sky-600"
@@ -148,5 +216,6 @@ export default async function UbicacionesPage() {
         />
       </section>
     </div>
+    </>
   );
 }

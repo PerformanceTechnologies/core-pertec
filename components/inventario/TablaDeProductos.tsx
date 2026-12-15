@@ -14,7 +14,10 @@ import {
   formatearCantidad,
   formatearMonto,
 } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { OPCION_MOVIL } from "@/components/inventario/Movil";
 import type { ProductoConStock } from "@/lib/inventario";
 
 /** Productos por página. */
@@ -53,6 +56,7 @@ export default function TablaDeProductos({
   arrendados = {},
   archivados,
   nuevo,
+  nuevoMovil,
 }: {
   productos: ProductoConStock[];
   categorias: { id: string; nombre: string }[];
@@ -67,6 +71,8 @@ export default function TablaDeProductos({
   archivados: number;
   /** El botón «Nuevo producto» (lo arma la página, que tiene los catálogos). */
   nuevo: React.ReactNode;
+  /** El mismo botón, a lo ancho, para el celular. */
+  nuevoMovil?: React.ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -122,11 +128,87 @@ export default function TablaDeProductos({
     setQ(""); setCategoria(""); setBodega(""); setTipo(""); setEstado(""); setArriendo(""); setStock("");
   };
 
+  // Celular: chips de stock y arriendo en una fila; categoría, bodega, tipo y estado en «Opciones».
+  const chip = (activo: boolean, texto: string, alTocar: () => void, cantidad?: number) => (
+    <button
+      type="button"
+      onClick={alTocar}
+      aria-pressed={activo}
+      className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${activo ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}
+    >
+      {texto}
+      {cantidad ? <span className={`rounded-full px-1.5 text-[11px] ${activo ? "bg-crema/20" : "bg-naranjo text-white"}`}>{cantidad}</span> : null}
+    </button>
+  );
+  const filtrosAvanzados = [categoria, bodega, tipo, estado].filter(Boolean).length;
+
   return (
     <div className="space-y-3">
+      {/* ── Celular: una acción, un buscador, chips y la lista ── */}
+      <div className="space-y-3 lg:hidden">
+        <div className="flex items-center gap-2">
+          {nuevoMovil}
+          <MenuOpciones className="shrink-0" texto={filtrosAvanzados ? `Opciones (${filtrosAvanzados})` : "Opciones"}>
+            <div data-quedar className="space-y-2 px-1 pb-2">
+              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={`${SELECT} w-full`} aria-label="Categoría">
+                <option value="">Todas las categorías</option>
+                {[...categorias].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </select>
+              {bodegas.length > 1 && (
+                <select value={bodega} onChange={(e) => setBodega(e.target.value)} className={`${SELECT} w-full`} aria-label="Bodega">
+                  <option value="">Todas las bodegas</option>
+                  {bodegas.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                </select>
+              )}
+              <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={`${SELECT} w-full`} aria-label="Tipo">
+                <option value="">Todos los tipos</option>
+                {Object.entries(ETIQUETA_TIPO_PRODUCTO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+              <select value={estado} onChange={(e) => setEstado(e.target.value)} className={`${SELECT} w-full`} aria-label="Estado">
+                <option value="">Operativos y no operativos</option>
+                <option value="operativo">Operativo</option>
+                <option value="no_operativo">No operativo</option>
+              </select>
+              <select value={stock === "sin-costo" ? stock : ""} onChange={(e) => setStock(e.target.value)} className={`${SELECT} w-full`} aria-label="Costo">
+                <option value="">Cualquier costo</option>
+                <option value="sin-costo">Con stock y costo $0</option>
+              </select>
+            </div>
+            {hayFiltros && (
+              <button type="button" onClick={limpiar} className={`${OPCION_MOVIL} text-naranjo`}>
+                <IconX size={18} /> Limpiar filtros
+              </button>
+            )}
+            <Link href="/inventario/productos/archivados" className={OPCION_MOVIL}>
+              <IconArchive size={18} className="text-gris" /> Archivados{archivados > 0 ? ` (${archivados})` : ""}
+            </Link>
+          </MenuOpciones>
+        </div>
+        <label className="relative block">
+          <span className="sr-only">Buscar productos</span>
+          <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar nombre, SKU o marca"
+            className="min-h-12 w-full rounded-xl border border-borde bg-superficie pl-11 pr-3 text-base text-tinta outline-none placeholder:text-gris-suave focus:border-naranjo/60 focus:ring-4 focus:ring-naranjo/10"
+          />
+        </label>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {chip(!stock && !arriendo, "Todos", () => { setStock(""); setArriendo(""); })}
+          {chip(stock === "con", "Con stock", () => setStock(stock === "con" ? "" : "con"))}
+          {chip(stock === "sin", "Sin stock", () => setStock(stock === "sin" ? "" : "sin"))}
+          {chip(arriendo === "arrendado", "Arrendados", () => setArriendo(arriendo === "arrendado" ? "" : "arrendado"), Object.keys(arrendados).length)}
+        </div>
+        <p className="text-xs text-gris">
+          {hayFiltros ? `${visibles.length} de ${productos.length}` : productos.length} {productos.length === 1 ? "producto" : "productos"}
+        </p>
+      </div>
+
       {/* Una sola cartilla: arriba el título, cuántos hay y las acciones; abajo buscar y filtrar.
           Lo que se usa menos (tipo y estado) queda en «Más filtros». */}
-      <div className={`${TARJETA} divide-y divide-borde/70`}>
+      <div className={`${TARJETA} divide-y divide-borde/70 max-lg:hidden`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2">
           <h1 className="text-sm font-bold text-tinta">Productos</h1>
           <span className="text-xs text-gris">
@@ -199,38 +281,27 @@ export default function TablaDeProductos({
         <div className={`${TARJETA} p-8 text-center text-sm text-gris`}>Ningún producto coincide con los filtros.</div>
       ) : (
         <div className={`${TARJETA} overflow-hidden max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none`}>
-          {/* Celular: una tarjeta por producto; la tarjeta entera abre la ficha. */}
-          <ul className={LISTA_MOVIL}>
+          {/* Celular: una tarjeta por producto: nombre y stock; abajo SKU o categoría; el aviso, en una palabra. */}
+          <ListaMovil>
             {enPagina.map((p) => {
               const cat = p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null;
+              const aviso = avisoMovil(p, arrendados[p.id] !== undefined);
               return (
-                <li key={p.id}>
-                  <Link href={`/inventario/productos/${p.id}`} className={`${TARJETA_MOVIL} flex items-start gap-3`}>
-                    <FichaProducto chica nombre={p.nombre} categoria={cat} foto={miniaturas[p.id]} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-start justify-between gap-3">
-                        <span className="min-w-0 truncate font-semibold text-tinta">{p.nombre}</span>
-                        <span className={`shrink-0 font-bold tabular-nums ${p.tipo !== "servicio" && p.aMano <= 0 ? "text-gris" : "text-tinta"}`}>
-                          {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-gris">
-                        {p.sku ?? "sin SKU"}{cat ? ` · ${cat}` : ""}
-                        {p.tipo !== "servicio" ? ` · disp. ${formatearCantidad(p.disponible)}` : ""}
-                      </span>
-                      {(p.estadoOperativo === "no_operativo" || arrendados[p.id] !== undefined) && (
-                        <span className="mt-1 flex flex-wrap items-center gap-1">
-                          {p.estadoOperativo === "no_operativo" && <ChipEstadoOperativo estado={p.estadoOperativo} />}
-                          {arrendados[p.id] !== undefined && <ChipArrendado lineas={arrendados[p.id].split("\n")} />}
-                        </span>
-                      )}
-                      <Avisos producto={p} />
+                <TarjetaMovil
+                  key={p.id}
+                  href={`/inventario/productos/${p.id}`}
+                  titulo={p.nombre}
+                  derecha={
+                    <span className={p.tipo !== "servicio" && p.aMano <= 0 ? "text-gris" : ""}>
+                      {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
                     </span>
-                  </Link>
-                </li>
+                  }
+                  estado={aviso}
+                  meta={[p.sku, cat].filter(Boolean).join(" · ") || "sin SKU"}
+                />
               );
             })}
-          </ul>
+          </ListaMovil>
           <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
             <table className="w-full text-sm">
               <thead>
@@ -319,6 +390,19 @@ export default function TablaDeProductos({
       )}
     </div>
   );
+}
+
+/** Celular: el aviso más importante del producto, como una palabra con color (o nada). */
+function avisoMovil(p: ProductoConStock, arrendado: boolean): React.ReactNode {
+  const dias = diasHasta(p.fechaVencimiento);
+  const cert = estadoCertificado(p);
+  if (p.estadoOperativo === "no_operativo") return <span className="text-rose-700 dark:text-rose-300">No operativo</span>;
+  if (dias !== null && dias < 0) return <span className="text-rose-700 dark:text-rose-300">Vencido</span>;
+  if (cert === "falta" || cert === "vencido") return <span className="text-rose-700 dark:text-rose-300">{cert === "falta" ? "Sin certificado" : "Cert. vencido"}</span>;
+  if (arrendado) return <span className="text-amber-700 dark:text-amber-300">Arrendado</span>;
+  if (dias !== null && dias <= 30) return <span className="text-amber-700 dark:text-amber-300">Vence en {dias} d</span>;
+  if (cert === "por_vencer" || cert === "sin_fecha") return <span className="text-amber-700 dark:text-amber-300">Revisar cert.</span>;
+  return null;
 }
 
 /** Certificado faltante o vencido y vencimiento del producto, como etiquetas bajo el nombre. */

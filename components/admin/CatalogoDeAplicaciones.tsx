@@ -27,6 +27,9 @@ const BOTON_ORDEN =
 const BOTON_ORDEN_MOVIL =
   "grid h-11 w-full place-items-center rounded-lg border border-borde text-tinta/60 transition disabled:cursor-not-allowed disabled:opacity-25";
 
+/** Celular: el estado como una palabra con color (sin pastilla). */
+const COLOR_ESTADO_MOVIL: Record<string, string> = { activa: "text-ok", en_desarrollo: "text-naranjo", mantenimiento: "text-aviso" };
+
 /** El ícono de un grupo: el de su módulo, o uno propio para los grupos que no son módulos. */
 function iconoDeGrupo(slug: string): Icon {
   if (slug === "en-pausa") return IconPlayerPause;
@@ -102,13 +105,19 @@ export default function CatalogoDeAplicaciones({
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span className="min-w-0 truncate font-semibold text-tinta">{app.nombre}</span>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${estaPausada(app.slug) ? "bg-tinta/10 text-tinta/70" : clasesInsigniaEstado(app.estado)}`}>
+                          {usuariosPorApp !== null && (
+                            <span className="shrink-0 text-xs font-semibold tabular-nums text-tinta">
+                              {asignados} <span className="font-normal text-gris">{asignados === 1 ? "persona" : "personas"}</span>
+                            </span>
+                          )}
+                        </span>
+                        {/* Estado en una palabra con color y UN dato gris: a dónde lleva. */}
+                        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                          <span className={`shrink-0 font-semibold ${estaPausada(app.slug) ? "text-gris" : COLOR_ESTADO_MOVIL[app.estado]}`}>
                             {estaPausada(app.slug) ? "En pausa" : etiquetaEstado(app.estado)}
                           </span>
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-gris">
-                          {app.tipo === "interna" ? "Interna" : "Externa"} · {app.url}
-                          {usuariosPorApp !== null && ` · ${asignados} ${asignados === 1 ? "persona" : "personas"}`}
+                          <span aria-hidden>·</span>
+                          <span className="min-w-0 truncate">{app.url}</span>
                         </span>
                       </span>
                     </Link>

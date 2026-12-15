@@ -3,8 +3,11 @@ import EncabezadoDeAcreditacion from "@/components/contratos/EncabezadoDeAcredit
 import ListaDeNomina, { type FilaDeNomina } from "@/components/contratos/ListaDeNomina";
 import PanelDeAtencion from "@/components/contratos/PanelDeAtencion";
 import ResumenDeNomina from "@/components/contratos/ResumenDeNomina";
+import PlazoDeCabecera from "@/components/contratos/PlazoDeCabecera";
+import ResumenAcreditacionMovil from "@/components/contratos/movil/ResumenAcreditacionMovil";
+import { PlegableMovil } from "@/components/movil/piezas";
 import { exigirAccesoApp } from "@/lib/contratos/autorizacion";
-import { alertasDePersona, estaContratada, fechaCorta, ordenarAlertas, resumirDotacion } from "@/lib/contratos/acreditacion-modelo";
+import { alertasDePersona, estaContratada, fechaCorta, ordenarAlertas, resumirDotacion, textoDeAlerta } from "@/lib/contratos/acreditacion-modelo";
 import { cargarNomina } from "@/lib/contratos/acreditacion";
 import { alertasDeCapacitaciones, registrarCapacitaciones, resumirCapacitaciones } from "@/lib/contratos/capacitaciones-modelo";
 
@@ -85,9 +88,28 @@ export default async function AcreditacionPage() {
     nomina.hoy,
   );
 
+  // Celular: la cifra de arriba sale de las personas activas.
+  const activas = personas.filter((p) => p.persona.activo);
+  const docs = activas.reduce((n, p) => ({ s: n.s + p.analisis.avance.subidos, t: n.t + p.analisis.avance.total }), { s: 0, t: 0 });
+
   return (
     <div className="animar-entrada">
       <EncabezadoDeAcreditacion actual="nomina" esAdmin={esAdmin} />
+
+      <ResumenAcreditacionMovil
+        etiqueta="Personas acreditadas"
+        palabra="acreditadas"
+        acreditados={activas.filter((p) => p.analisis.etapa === "acreditada").length}
+        activos={activas.length}
+        documentos={docs.t === 0 ? 0 : Math.round((docs.s / docs.t) * 100)}
+        avisos={alertas.map((a, i) => ({
+          clave: `${a.personaId}-${a.asunto}-${i}`,
+          titulo: a.persona,
+          detalle: `${a.asunto} · ${textoDeAlerta(a)}`,
+          href: `/contratos/acreditacion/${a.personaId}`,
+          vencido: a.dias < 0,
+        }))}
+      />
 
       <p className="mt-4 text-sm text-gris max-lg:hidden">
         <strong className="text-tinta">{contrato.nombre}</strong>
@@ -98,6 +120,7 @@ export default async function AcreditacionPage() {
       {/* Seis tarjetas, cada una con su detalle en una ventana. La sexta es la dotación:
           cuántas personas se deben contratar y cuántas faltan (cuenta a las ACTIVAS: a
           quien se dio de baja ya no cubre el puesto). */}
+      <div className="max-lg:hidden">
       <ResumenDeNomina
         personas={personas}
         cargos={cargos}
@@ -114,13 +137,20 @@ export default async function AcreditacionPage() {
       />
 
       <PanelDeAtencion alertas={alertas} />
+      </div>
 
-      <div className="mt-8">
+      <div className="mt-8 max-lg:mt-6">
         <ListaDeNomina
           filas={filas}
           esAdmin={esAdmin}
           cargos={cargos.filter((c) => c.activo).map((c) => ({ id: c.id, nombre: c.nombre }))}
         />
+      </div>
+
+      <div className="mt-6 lg:hidden">
+        <PlegableMovil titulo="Fecha límite y responsables">
+          <PlazoDeCabecera modulo="acreditacion" />
+        </PlegableMovil>
       </div>
     </div>
   );

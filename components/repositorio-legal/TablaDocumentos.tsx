@@ -32,6 +32,7 @@ import {
 import { eliminarDocumento, moverDocumento, renombrarDocumento } from "@/app/(protegido)/repositorio-legal/acciones";
 import SubirDocumento from "./SubirDocumento";
 import { ChipEstado, pesoLegible } from "./Visual";
+import { BOTON_MOVIL, PlegableMovil } from "@/components/movil/piezas";
 
 export interface PermisosCliente {
   subir: boolean;
@@ -165,9 +166,80 @@ export default function TablaDocumentos({
 
   return (
     <div className="space-y-4">
+      {/* Celular: subir a lo ancho, un buscador, chips por estado y el resto de filtros plegado. */}
+      <div className="space-y-3 lg:hidden">
+        {permisos.subir && (
+          <button type="button" className={BOTON_MOVIL} onClick={() => setSubir(true)}>
+            <IconFileUpload size={18} stroke={1.75} /> Subir documento
+          </button>
+        )}
+        <label className="relative block">
+          <span className="sr-only">Buscar</span>
+          <IconSearch size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris-suave" />
+          <input
+            className="min-h-12 w-full rounded-xl border border-borde bg-superficie pl-10 pr-4 text-[15px] text-tinta placeholder:text-gris-suave focus:border-naranjo focus:outline-none"
+            placeholder="Buscar documento"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
+        </label>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {(
+            [
+              ["todos", "Todos"],
+              ["atencion", "Urgentes"],
+              ["vencido", "Vencidos"],
+              ["por_vencer", "Por vencer"],
+              ["sin_fecha", "Sin fecha"],
+            ] as [FiltroEstado, string][]
+          ).map(([k, t]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={estado === k}
+              onClick={() => setEstado(k)}
+              className={`flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${estado === k ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <PlegableMovil titulo="Más filtros">
+          <div className="space-y-3">
+            <select className={CAMPO} value={categoria} onChange={(e) => setCategoria(e.target.value as Categoria | "todas")} aria-label="Categoría">
+              <option value="todas">Todas las categorías</option>
+              {CATEGORIAS.filter((c) => porCategoria.get(c.id)).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.corto}
+                </option>
+              ))}
+            </select>
+            {!sociedadFija && (
+              <select className={CAMPO} value={sociedad} onChange={(e) => setSociedad(e.target.value)} aria-label="Sociedad">
+                <option value="todas">Todas las sociedades</option>
+                {sociedades.map((so) => (
+                  <option key={so.slug} value={so.slug}>
+                    {so.nombre}
+                  </option>
+                ))}
+                <option value="sin">Sin sociedad</option>
+              </select>
+            )}
+            <select className={CAMPO} value={orden} onChange={(e) => setOrden(e.target.value as typeof orden)} aria-label="Orden">
+              <option value="emision">Más recientes primero</option>
+              <option value="estado">Lo urgente primero</option>
+              <option value="nombre">Por nombre</option>
+            </select>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-gris">
+              <input type="checkbox" checked={conCopias} onChange={(e) => setConCopias(e.target.checked)} className="size-5" /> Ver copias
+            </label>
+          </div>
+        </PlegableMovil>
+      </div>
+
       {/* Categorías: el mismo selector de pestañas que Gestión financiera */}
       {/* Celular: las categorías en una fila que se desliza de lado. */}
-      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:flex max-lg:flex-nowrap max-lg:overflow-x-auto [scrollbar-width:none]">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1 max-lg:hidden">
         {[{ id: "todas" as const, corto: "Todas", n: [...porCategoria.values()].reduce((a, b) => a + b, 0) }, ...CATEGORIAS.filter((c) => porCategoria.get(c.id)).map((c) => ({ id: c.id, corto: c.corto, n: porCategoria.get(c.id) ?? 0 }))].map((c) => (
           <button key={c.id} type="button" onClick={() => setCategoria(c.id)} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition max-lg:min-h-11 ${categoria === c.id ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>
             {c.corto}
@@ -177,7 +249,7 @@ export default function TablaDocumentos({
       </div>
 
       {/* Filtros */}
-      <div className={`${HOJA} flex flex-wrap items-center gap-2 p-3`}>
+      <div className={`${HOJA} flex flex-wrap items-center gap-2 p-3 max-lg:hidden`}>
         <label className="relative min-w-[220px] flex-1 max-lg:min-w-0 max-lg:basis-full">
           <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-suave" />
           <input className={`${CAMPO} pl-9`} placeholder="Buscar por nombre, tipo o carpeta…" value={texto} onChange={(e) => setTexto(e.target.value)} />
@@ -255,21 +327,19 @@ export default function TablaDocumentos({
           const urgente = d.estado === "vencido" || d.estado === "por_vencer";
           return (
             <li key={d.id} className={`${TARJETA_MOVIL} ${d.estado === "historico" ? "opacity-60" : ""}`}>
-              <div className="flex items-start justify-between gap-3">
-                <button type="button" onClick={() => ver(d)} className="min-w-0 truncate text-left font-semibold text-tinta">
-                  {d.nombre}
-                </button>
-                <span className="shrink-0">
-                  <ChipEstado estado={d.estado} />
+              <button type="button" onClick={() => ver(d)} className="block w-full text-left">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{d.tipoNombre || d.nombre}</span>
+                  <span className="shrink-0">
+                    <ChipEstado estado={d.estado} />
+                  </span>
                 </span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-gris">
-                {[d.tipoNombre, !sociedadFija && d.sociedad ? nombreSociedad.get(d.sociedad) : null, d.emision ? `emitido ${formatearFecha(d.emision)}` : "sin fecha", d.vence ? `hasta ${formatearFecha(d.vence)}` : null].filter(Boolean).join(" · ")}
-              </p>
+                <span className="mt-0.5 block truncate text-xs text-gris">
+                  {[!sociedadFija && d.sociedad ? nombreSociedad.get(d.sociedad) : null, d.vence ? `hasta ${formatearFecha(d.vence)}` : d.emision ? `emitido ${formatearFecha(d.emision)}` : "sin fecha"].filter(Boolean).join(" · ")}
+                </span>
+              </button>
               <div className="mt-3 flex items-center gap-2">
-                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-xs text-gris">
-                  <input type="checkbox" checked={elegidos.has(d.id)} onChange={() => alternar(d.id)} className="size-5" /> Al paquete
-                </label>
+                <span className="min-w-0 flex-1 truncate text-xs text-gris">{elegidos.has(d.id) ? "En el paquete" : ""}</span>
                 {permisos.editar && urgente ? (
                   <button type="button" onClick={() => setRenovar(d)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3 text-sm font-semibold text-white">
                     <IconRefresh size={16} stroke={1.75} /> Renovar
@@ -282,6 +352,9 @@ export default function TablaDocumentos({
                 <MasAcciones>
                   <button type="button" onClick={() => ver(d)} className={OPCION_MOVIL}>
                     <IconEye size={16} stroke={1.75} /> Ver
+                  </button>
+                  <button type="button" onClick={() => alternar(d.id)} className={OPCION_MOVIL}>
+                    <IconPackageExport size={16} stroke={1.75} /> {elegidos.has(d.id) ? "Sacar del paquete" : "Agregar al paquete"}
                   </button>
                   {permisos.editar && urgente && (
                     <a href={`/api/repositorio-legal/archivo/${d.id}`} className={OPCION_MOVIL}>
@@ -398,7 +471,7 @@ export default function TablaDocumentos({
       </div>
       </>
       )}
-      <p className="text-xs text-gris">{filas.length} documentos{!conCopias ? " (sin contar copias repetidas)" : ""}.</p>
+      <p className="text-xs text-gris max-lg:hidden">{filas.length} documentos{!conCopias ? " (sin contar copias repetidas)" : ""}.</p>
 
       {subir && <SubirDocumento abierta alCerrar={() => setSubir(false)} sociedades={sociedades} sociedadInicial={sociedadFija ?? (sociedad !== "todas" && sociedad !== "sin" ? sociedad : null)} />}
       {renovar && <SubirDocumento abierta alCerrar={() => setRenovar(null)} sociedades={sociedades} reemplaza={renovar} />}

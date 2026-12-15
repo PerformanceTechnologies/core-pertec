@@ -3,13 +3,18 @@ import EncabezadoDeVehiculos from "@/components/contratos/EncabezadoDeVehiculos"
 import ListaDeFlota, { type FilaDeFlota } from "@/components/contratos/ListaDeFlota";
 import PanelDeAtencionDeFlota from "@/components/contratos/PanelDeAtencionDeFlota";
 import ResumenDeFlota from "@/components/contratos/ResumenDeFlota";
+import PlazoDeCabecera from "@/components/contratos/PlazoDeCabecera";
+import ResumenAcreditacionMovil from "@/components/contratos/movil/ResumenAcreditacionMovil";
+import { PlegableMovil } from "@/components/movil/piezas";
 import { exigirAccesoApp } from "@/lib/contratos/autorizacion";
 import { fechaCorta, resumirDotacion } from "@/lib/contratos/acreditacion-modelo";
 import { cargarFlota } from "@/lib/contratos/vehiculos";
 import {
   alertasDeVehiculo,
   descripcionDeVehiculo,
+  formatearPatente,
   ordenarAlertasDeVehiculos,
+  textoDeAlertaDeVehiculo,
 } from "@/lib/contratos/vehiculos-modelo";
 
 export const dynamic = "force-dynamic";
@@ -65,9 +70,27 @@ export default async function FlotaPage() {
     vehiculos.filter((v) => v.vehiculo.activo).flatMap((v) => alertasDeVehiculo(v.vehiculo, v.analisis, tipos)),
   );
 
+  const activos = vehiculos.filter((v) => v.vehiculo.activo);
+  const docs = activos.reduce((n, v) => ({ s: n.s + v.analisis.avance.subidos, t: n.t + v.analisis.avance.total }), { s: 0, t: 0 });
+
   return (
     <div className="animar-entrada">
       <EncabezadoDeVehiculos actual="nomina" />
+
+      <ResumenAcreditacionMovil
+        etiqueta="Vehículos acreditados"
+        palabra="acreditados"
+        acreditados={activos.filter((v) => v.analisis.etapa === "acreditado").length}
+        activos={activos.length}
+        documentos={docs.t === 0 ? 0 : Math.round((docs.s / docs.t) * 100)}
+        avisos={alertas.map((a, i) => ({
+          clave: `${a.vehiculoId}-${a.asunto}-${i}`,
+          titulo: formatearPatente(a.patente),
+          detalle: `${a.asunto} · ${textoDeAlertaDeVehiculo(a)}`,
+          href: `/contratos/acreditacion-vehiculos/${a.vehiculoId}`,
+          vencido: a.dias < 0,
+        }))}
+      />
 
       <p className="mt-4 text-sm text-gris max-lg:hidden">
         <strong className="text-tinta">{contrato.nombre}</strong>
@@ -78,6 +101,7 @@ export default async function FlotaPage() {
       {/* Cinco tarjetas, cada una con su detalle en una ventana. La quinta es la dotación: cuántos
           vehículos se deben contratar y cuántos faltan (cuenta a los ACTIVOS: uno dado de baja ya
           no está en la flota). */}
+      <div className="max-lg:hidden">
       <ResumenDeFlota
         vehiculos={vehiculos}
         categorias={categorias}
@@ -91,13 +115,20 @@ export default async function FlotaPage() {
       />
 
       <PanelDeAtencionDeFlota alertas={alertas} />
+      </div>
 
-      <div className="mt-8">
+      <div className="mt-8 max-lg:mt-6">
         <ListaDeFlota
           filas={filas}
           esAdmin={esAdmin}
           categorias={categorias.filter((c) => c.activo).map((c) => ({ id: c.id, nombre: c.nombre }))}
         />
+      </div>
+
+      <div className="mt-6 lg:hidden">
+        <PlegableMovil titulo="Fecha límite y responsables">
+          <PlazoDeCabecera modulo="acreditacion-vehiculos" />
+        </PlegableMovil>
       </div>
     </div>
   );

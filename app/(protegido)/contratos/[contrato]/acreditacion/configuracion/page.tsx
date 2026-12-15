@@ -39,13 +39,13 @@ export default async function ConfiguracionPage({
     <div className="animar-entrada">
       <Link
         href="/contratos/acreditacion"
-        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
+        className="max-lg:hidden inline-flex min-h-11 items-center gap-1 text-xs font-bold uppercase tracking-wide text-gris transition hover:text-azul"
       >
         <IconArrowLeft size={14} />
         Nómina
       </Link>
 
-      <h1 className="titular mt-1 text-3xl text-azul">Configuración</h1>
+      <h1 className="titular mt-1 text-3xl text-azul max-lg:mt-0 max-lg:text-xl">Configuración</h1>
       <p className="mt-1 max-w-3xl text-sm text-gris max-lg:hidden">
         Los cargos y los documentos que pide cada uno. Es lo que en el Excel eran las celdas verdes: un
         cambio acá se aplica de inmediato a todas las personas con ese cargo.

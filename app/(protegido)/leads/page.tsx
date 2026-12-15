@@ -5,8 +5,10 @@ import { clp, clpCorto, fechaCl } from "@/lib/fin/reglas";
 import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA } from "@/lib/fin/modelo";
 import { Banda, Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
 import { BOTON, ITEM_MENU } from "@/components/fin/estilos";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO } from "@/lib/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, FilaPendiente, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra } from "@/components/leads/piezas-movil";
 import TableroLeads from "@/components/leads/TableroLeads";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +18,12 @@ const TONO_COT: Record<string, string> = {
   rechazada: "bg-rose-500/12 text-alerta", vencida: "bg-amber-500/12 text-aviso", anulada: "bg-slate-500/10 text-slate-500", reemplazada: "bg-slate-500/10 text-slate-500",
 };
 
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+/** Estado de una cotización en una palabra con color (celular). */
+const PALABRA_COT: Record<string, "ok" | "alerta" | "aviso" | "info" | "gris"> = {
+  borrador: "gris", enviada: "info", aceptada: "ok", rechazada: "alerta", vencida: "aviso", anulada: "gris", reemplazada: "gris",
+};
+
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ ver?: string; estado?: string; foco?: string }> }) {
   const sp = await searchParams;
   const [ctx, v, com] = await Promise.all([contextoLeads(), cargarVistaLeads(), cargarComercial()]);
   const ver = ["tablero", "tabla", "cotizaciones"].includes(sp.ver ?? "") ? (sp.ver as "tablero" | "tabla" | "cotizaciones") : "tablero";
@@ -29,8 +36,86 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const enviadas = com.cotizaciones.filter((c) => c.estado === "enviada");
   const vence = (c: { fecha: string; validezDias: number }) => new Date(Date.parse(`${c.fecha}T12:00:00Z`) + c.validezDias * 86_400_000).toISOString().slice(0, 10);
 
+  // Celular: lo que hay que hacer, arriba. Solo cuenta lo abierto.
+  const atrasados = abiertas.filter((o) => o.proximoPasoFecha && o.proximoPasoFecha < v.hoy).length;
+  const estadoCot = (c: (typeof com.cotizaciones)[number]) => (c.estado === "enviada" && vence(c) < v.hoy ? "vencida" : c.estado);
+  const porResponder = com.cotizaciones.filter((c) => estadoCot(c) === "enviada").length;
+  const cotVencidas = com.cotizaciones.filter((c) => estadoCot(c) === "vencida").length;
+  const pendientes = [
+    { clave: "atrasados", texto: "Leads con el próximo paso atrasado", cantidad: atrasados, href: `${RUTA_LEADS}?foco=atrasados`, tono: "alerta" as const },
+    { clave: "vencidas", texto: "Cotizaciones vencidas sin respuesta", cantidad: cotVencidas, href: `${RUTA_LEADS}?ver=cotizaciones&estado=vencida`, tono: "naranjo" as const },
+    { clave: "enviadas", texto: "Cotizaciones esperando respuesta", cantidad: porResponder, href: `${RUTA_LEADS}?ver=cotizaciones&estado=enviada`, tono: "info" as const },
+  ].filter((p) => p.cantidad > 0);
+  const filtroCot = ["enviada", "vencida", "aceptada", "borrador"].includes(sp.estado ?? "") ? sp.estado! : "";
+  const cotMovil = com.cotizaciones.filter((c) => !filtroCot || estadoCot(c) === filtroCot);
+  const hrefCot = (e: string) => `${RUTA_LEADS}?ver=cotizaciones${e ? `&estado=${e}` : ""}`;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 max-lg:space-y-5">
+      {/* ── Celular: qué hay que hacer, una acción y la lista ─────────────── */}
+      <div className="space-y-5 lg:hidden">
+        {pendientes.length > 0 ? (
+          <section aria-label="Pendientes" className="space-y-2.5">
+            {pendientes.map((p) => <FilaPendiente key={p.clave} cantidad={p.cantidad} texto={p.texto} href={p.href} tono={p.tono} />)}
+          </section>
+        ) : (
+          <CifraMovil
+            etiqueta="Negocios abiertos"
+            valor={clpCorto(abiertas.reduce((s, o) => s + o.montoEstimado, 0))}
+            secundarias={[
+              { etiqueta: "Ponderado", valor: clpCorto(ponderado) },
+              { etiqueta: "Conversión", valor: conversion === null ? "—" : `${conversion}%` },
+            ]}
+          />
+        )}
+        <div className="flex items-center gap-2">
+          {ver === "cotizaciones"
+            ? <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={BOTON_MOVIL}><IconFilePlus size={18} /> Nueva cotización</Link>
+            : <Link href="/leads/nuevo" className={BOTON_MOVIL}><IconPlus size={18} /> Nuevo lead</Link>}
+          <MenuOpciones className="shrink-0">
+            {ver === "cotizaciones"
+              ? <Link href="/leads/nuevo" className={ITEM_MENU}><IconPlus size={15} className="text-gris" /> Nuevo lead</Link>
+              : <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={ITEM_MENU}><IconFilePlus size={15} className="text-gris" /> Nueva cotización</Link>}
+            <Link href="/finanzas/ventas" className={ITEM_MENU}>Ventas y cobranza</Link>
+          </MenuOpciones>
+        </div>
+        <ChipsMovil
+          opciones={[
+            { href: RUTA_LEADS, texto: "Leads", activo: ver !== "cotizaciones", cantidad: abiertas.length },
+            { href: `${RUTA_LEADS}?ver=cotizaciones`, texto: "Cotizaciones", activo: ver === "cotizaciones" },
+          ]}
+        />
+        {ver === "cotizaciones" && (
+          <>
+            <ChipsMovil
+              opciones={[
+                { href: hrefCot(""), texto: "Todas", activo: !filtroCot },
+                { href: hrefCot("enviada"), texto: "Esperando", activo: filtroCot === "enviada", cantidad: porResponder },
+                { href: hrefCot("vencida"), texto: "Vencidas", activo: filtroCot === "vencida", cantidad: cotVencidas },
+                { href: hrefCot("aceptada"), texto: "Aceptadas", activo: filtroCot === "aceptada" },
+                { href: hrefCot("borrador"), texto: "Borradores", activo: filtroCot === "borrador" },
+              ]}
+            />
+            <ListaMovil vacio={com.cotizaciones.length ? "Ninguna cotización con ese filtro." : "Todavía no hay cotizaciones."}>
+              {cotMovil.map((c) => {
+                const e = estadoCot(c);
+                return (
+                  <TarjetaMovil
+                    key={c.id}
+                    href={`${RUTA_LEADS}/cotizaciones/${c.id}`}
+                    titulo={c.clienteId ? v.nombreDe.get(c.clienteId) : "Sin cliente"}
+                    derecha={clp(c.total)}
+                    estado={<Palabra texto={e === "vencida" ? "Vencida" : ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={PALABRA_COT[e] ?? "gris"} />}
+                    meta={`${c.numero}${c.version > 1 ? ` V${c.version}` : ""} · ${e === "aceptada" ? c.titulo : `vence ${fechaCl(vence(c))}`}`}
+                  />
+                );
+              })}
+            </ListaMovil>
+          </>
+        )}
+      </div>
+
+      <div className="space-y-3 max-lg:hidden">
       <Banda
         compacta
         etiqueta="Leads y oportunidades"
@@ -51,53 +136,22 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       />
       <div className="flex flex-wrap items-center gap-2">
         <Pestanas base={RUTA_LEADS} actual={ver} opciones={[{ clave: "tablero", etiqueta: "Tablero", n: com.oportunidades.length }, { clave: "tabla", etiqueta: "Leads" }, { clave: "cotizaciones", etiqueta: "Cotizaciones", n: com.cotizaciones.length }]} />
-        <span className="flex-1 max-lg:hidden" />
-        <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={`${BOTON} max-lg:hidden`}><IconFilePlus size={15} /> Nueva cotización</Link>
-        <Link href="/leads/nuevo" className={`${BOTON} max-lg:hidden`}><IconPlus size={15} /> Nuevo lead</Link>
-        {/* Celular: una acción principal según la pestaña; la otra va en «Opciones». */}
-        <div className="flex w-full items-center gap-2 lg:hidden">
-          <MenuOpciones className="shrink-0">
-            {ver === "cotizaciones"
-              ? <Link href="/leads/nuevo" className={ITEM_MENU}><IconPlus size={15} className="text-gris" /> Nuevo lead</Link>
-              : <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={ITEM_MENU}><IconFilePlus size={15} className="text-gris" /> Nueva cotización</Link>}
-          </MenuOpciones>
-          {ver === "cotizaciones"
-            ? <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={`${BOTON} min-h-11 flex-1`}><IconFilePlus size={15} /> Nueva cotización</Link>
-            : <Link href="/leads/nuevo" className={`${BOTON} min-h-11 flex-1`}><IconPlus size={15} /> Nuevo lead</Link>}
-        </div>
+        <span className="flex-1" />
+        <Link href={`${RUTA_LEADS}/cotizaciones/nueva`} className={BOTON}><IconFilePlus size={15} /> Nueva cotización</Link>
+        <Link href="/leads/nuevo" className={BOTON}><IconPlus size={15} /> Nuevo lead</Link>
+      </div>
       </div>
 
       {ver !== "cotizaciones" ? (
         com.oportunidades.length === 0 ? (
           <Vacio titulo="Todavía no hay leads" texto="Un lead es un cliente interesado. Créalo con «Nuevo lead» y arrástralo entre etapas a medida que avanza." icono={<IconTargetArrow size={24} stroke={1.6} />} />
         ) : (
-          <TableroLeads oportunidades={com.oportunidades} clientes={clientes} hoy={v.hoy} vista={ver} yo={ctx.usuario.correo} esAdmin={ctx.usuario.rol === "admin"} />
+          <TableroLeads oportunidades={com.oportunidades} clientes={clientes} hoy={v.hoy} vista={ver} yo={ctx.usuario.correo} esAdmin={ctx.usuario.rol === "admin"} foco={sp.foco === "atrasados" ? "atrasados" : undefined} />
         )
       ) : com.cotizaciones.length === 0 ? (
-        <Vacio titulo="Todavía no hay cotizaciones" texto="Crea una con «Nueva cotización». Al aceptarla nacen el proyecto y los hitos que se facturan." icono={<IconFilePlus size={24} stroke={1.6} />} />
+        <div className="max-lg:hidden"><Vacio titulo="Todavía no hay cotizaciones" texto="Crea una con «Nueva cotización». Al aceptarla nacen el proyecto y los hitos que se facturan." icono={<IconFilePlus size={24} stroke={1.6} />} /></div>
       ) : (
         <>
-          {/* Celular: una tarjeta por cotización; la tarjeta entera abre el detalle. */}
-          <ul className={LISTA_MOVIL}>
-            {com.cotizaciones.map((c) => {
-              const vencida = c.estado === "enviada" && vence(c) < v.hoy;
-              return (
-                <li key={c.id}>
-                  <Link href={`${RUTA_LEADS}/cotizaciones/${c.id}`} className={TARJETA_MOVIL}>
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 truncate font-semibold text-tinta">{c.clienteId ? v.nombreDe.get(c.clienteId) : "Sin cliente"}</span>
-                      <span className="shrink-0 font-bold tabular-nums text-tinta">{clp(c.total)}</span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-gris">{c.numero}{c.version > 1 ? ` V${c.version}` : ""} · {c.titulo}</span>
-                    <span className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-xs text-gris">{fechaCl(c.fecha)} · vence {fechaCl(vence(c))}</span>
-                      <Chip texto={vencida ? "Vencida" : ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={vencida ? TONO_COT.vencida : TONO_COT[c.estado]} />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
           <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde bg-superficie`}>
             <table className="w-full min-w-[56rem] text-sm">
               <thead><tr className="border-b border-borde"><th className={TH}>Cotización</th><th className={TH}>Cliente</th><th className={TH}>Tipo</th><th className={TH}>Fecha / validez</th><th className={TH}>Estado</th><th className={`${TH} text-right`}>Total</th></tr></thead>

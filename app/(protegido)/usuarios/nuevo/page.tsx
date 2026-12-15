@@ -17,11 +17,11 @@ export default async function NuevoUsuarioPage({ searchParams }: { searchParams:
 
   return (
     <div className="space-y-5">
-      <Link href="/usuarios" className="inline-flex items-center gap-1 rounded-full text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/usuarios" className="inline-flex items-center gap-1 rounded-full text-sm font-semibold text-gris transition hover:text-tinta max-lg:hidden">
         <IconArrowLeft size={16} /> Volver a usuarios
       </Link>
 
-      <header className={`${HOJA} flex items-center gap-4 p-5 sm:p-6`}>
+      <header className={`${HOJA} flex items-center gap-4 p-5 max-lg:hidden sm:p-6`}>
         <IconoTile Icono={IconUserPlus} tono="marca" tamano="grande" />
         <div className="min-w-0">
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-tinta">Nuevo usuario</h2>
@@ -41,7 +41,7 @@ export default async function NuevoUsuarioPage({ searchParams }: { searchParams:
         todasLasApps={apps}
         todasLasEmpresas={empresas}
         textoBoton="Crear usuario"
-        cancelar={<Link href="/usuarios" className={BOTON_SUAVE_C}>Cancelar</Link>}
+        cancelar={<Link href="/usuarios" className={`${BOTON_SUAVE_C} max-lg:!hidden`}>Cancelar</Link>}
       />
     </div>
   );

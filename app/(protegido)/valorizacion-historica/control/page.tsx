@@ -17,6 +17,8 @@ import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, fechaCorta, monto, montoCorto, pct, type FilaUniverso } from "@/lib/valorizacion-historica-modelo";
 import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import { COLORES, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
+import { CifraMovil, DatosMovil, FilaPendiente, PlegableMovil, TodoAlDia } from "@/components/movil/piezas";
+import { FilasMovil } from "@/components/valorizacion-historica/Movil";
 
 export const dynamic = "force-dynamic";
 
@@ -82,8 +84,97 @@ export default async function ControlPage() {
   const dupPorTipo = new Map<string, number>();
   for (const d of control.duplicados) dupPorTipo.set(d.tipo || "Otro", (dupPorTipo.get(d.tipo || "Otro") ?? 0) + 1);
 
+  // Celular: lo que pide mirar, arriba. Las líneas «Revisar» y los documentos que no cuadran.
+  const obsRevisar = control.observaciones.find((o) => /revisar/i.test(o.concepto) && !/pdf/i.test(o.concepto) && o.valor > 0);
+  const corto = (x: number) => (x > 999 ? `${Math.round(x / 1000)}k` : x);
+
   return (
-    <div className="space-y-7">
+    <>
+    <div className="space-y-5 lg:hidden">
+      {obsRevisar || control.noCuadran.length > 0 ? (
+        <div className="space-y-2.5">
+          {obsRevisar && <FilaPendiente cantidad={corto(obsRevisar.valor)} texto="líneas marcadas «Revisar»" href={`${RUTA_VH}/buscador?revisar=1`} tono="alerta" />}
+          {control.noCuadran.length > 0 && (
+            <FilaPendiente cantidad={control.noCuadran.length} texto={control.noCuadran.length === 1 ? "documento no cuadra" : "documentos no cuadran"} href={`${RUTA_VH}/documentos?cuadra=1`} tono="alerta" />
+          )}
+        </div>
+      ) : (
+        <TodoAlDia texto="Los datos están en orden." />
+      )}
+      <CifraMovil
+        etiqueta="Documentos en el registro"
+        valor={enAlcanceDoc?.documentos != null ? n(enAlcanceDoc.documentos) : n(imp.documentos)}
+        detalle={pasos[0]?.documentos ? `de ${n(pasos[0].documentos)} PDF revisados` : undefined}
+        secundarias={[
+          { etiqueta: "Monto", valor: montoCorto(total) },
+          ...(cuadra !== null ? [{ etiqueta: "Cuadra", valor: cuadra ? "Sí" : "No", tono: cuadra ? "text-emerald-600" : "text-amber-600" }] : []),
+        ]}
+      />
+      <div className="space-y-2.5">
+        {control.observaciones.length > 0 && (
+          <PlegableMovil titulo="Calidad de los datos" resumen={String(control.observaciones.length)}>
+            <FilasMovil
+              filas={control.observaciones.map((o) => ({
+                clave: o.concepto,
+                texto: o.concepto,
+                valor: <span className={TONO[tonoObservacion(o.concepto, o.valor)].cifra}>{n(o.valor)}</span>,
+              }))}
+            />
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Categorías" resumen={String(grupos.length)}>
+          <FilasMovil
+            filas={grupos.map((g) => ({
+              clave: g.nombre,
+              texto: g.nombre,
+              meta: `${g.subs.length} subcat. · ${pct(g.participacion)}`,
+              valor: montoCorto(g.monto),
+              color: colorCat.get(g.nombre),
+              href: `${RUTA_VH}/buscador?categoria=${encodeURIComponent(g.nombre)}`,
+            }))}
+          />
+        </PlegableMovil>
+        {control.destinos.length > 0 && (
+          <PlegableMovil titulo="Lo que quedó fuera" resumen={montoCorto(totalDestinos - enAlcance)}>
+            <FilasMovil filas={fuera.slice(0, 10).map((d) => ({ clave: d.destino, texto: d.destino, valor: montoCorto(d.monto) }))} />
+          </PlegableMovil>
+        )}
+        {control.duplicados.length > 0 && (
+          <PlegableMovil titulo="Duplicados excluidos" resumen={n(control.duplicados.length)}>
+            <FilasMovil
+              filas={control.duplicados.map((d, i) => ({
+                clave: String(i),
+                texto: d.proveedor ?? "—",
+                meta: `${fechaCorta(d.fecha)} · ${d.tipo}`,
+                valor: d.folio ?? "—",
+              }))}
+            />
+          </PlegableMovil>
+        )}
+        {control.metodologia.length > 0 && (
+          <PlegableMovil titulo="Metodología">
+            <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-tinta">
+              {control.metodologia.filter((m) => !/hiperv[ií]nculos/i.test(m)).map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ol>
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="De dónde salen los datos">
+          <DatosMovil
+            tambienEscritorio
+            filas={[
+              ["Archivo", <span key="a" className="break-all">{imp.archivo}</span>],
+              ["Cargado", fechaCorta(imp.creadoEn.slice(0, 10))],
+              ["Por", imp.creadoPor],
+              ["Período", `${fechaCorta(imp.desde)} – ${fechaCorta(imp.hasta)}`],
+            ]}
+          />
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="space-y-7 max-lg:hidden">
       {/* ── Banda: cómo se armó el registro ── */}
       <section className="banda-contraste overflow-hidden rounded-2xl px-6 py-6 max-sm:px-5 sm:px-8">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -391,6 +482,7 @@ export default async function ControlPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

@@ -52,6 +52,17 @@ export function ChipEstadoFabricacion({ estado }: { estado: EstadoFabricacion })
   );
 }
 
+const COLOR_PALABRA: Record<EstadoFabricacion, string> = {
+  borrador: "text-gris",
+  activo: "text-emerald-700 dark:text-emerald-300",
+  archivado: "text-amber-700 dark:text-amber-300",
+};
+
+/** El estado como una palabra con color (tarjetas del celular). */
+export function PalabraEstadoFabricacion({ estado }: { estado: EstadoFabricacion }) {
+  return <span className={COLOR_PALABRA[estado]}>{ETIQUETA_ESTADO_FABRICACION[estado]}</span>;
+}
+
 /**
  * La barra de composición: un tramo de color por tipo de costo, proporcional a lo que pesa, con la
  * leyenda debajo (en dos columnas en el celular). Sin ítems no dibuja nada.

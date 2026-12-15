@@ -16,7 +16,8 @@ export default async function LayoutPaginaWeb({ children }: { children: React.Re
 
   return (
     <div className="animar-entrada">
-      <header className="mb-5 flex items-center gap-3">
+      {/* En el celular el título ya está arriba, en la barra del shell. */}
+      <header className="mb-5 flex items-center gap-3 max-lg:hidden">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-azul/10 text-azul">
           <IconWorldWww size={22} stroke={1.75} />
         </span>

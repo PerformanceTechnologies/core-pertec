@@ -10,6 +10,8 @@ import { esEditable, saldoRendicion } from "@/lib/permisos-rendidor";
 import type { EstadoRendicion, ResumenRendicion } from "@/lib/rendidor/tipos";
 import { ChipEstadoRendicion, ESTILO_ESTADO_RENDICION, money } from "@/components/rendidor/Visual";
 import type { Resultado } from "@/app/(protegido)/rendir-gastos/acciones";
+import { ETIQUETA_ESTADO_RENDICION } from "@/lib/permisos-rendidor";
+import { SegmentosMovil } from "@/components/trabajo-movil/piezas";
 
 type Filtro = "todas" | EstadoRendicion;
 
@@ -50,7 +52,28 @@ export default function ListaRendiciones({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Celular: chips de estado (solo los que tienen algo) y, si la lista es larga, el buscador. */}
+      <div className="space-y-2.5 lg:hidden">
+        {base.length > 5 && (
+          <SegmentosMovil
+            opciones={FILTROS.filter((f) => f.k === "todas" || cuenta(f.k) > 0 || f.k === filtro).map((f) => ({ clave: f.k, texto: f.texto, cantidad: cuenta(f.k) }))}
+            actual={filtro}
+            alElegir={setFiltro}
+          />
+        )}
+        {(rendiciones.length > 6 || buscar) && (
+          <div className="relative">
+            <IconSearch size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris" />
+            <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar" className={`${CAMPO} !h-12 pl-10 text-base`} />
+          </div>
+        )}
+        {revisa && (
+          <button type="button" onClick={() => setSoloMias(!soloMias)} className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${soloMias ? "bg-naranjo/10 text-naranjo" : "bg-tinta/[0.06] text-tinta/75"}`}>
+            {soloMias ? "Solo mías ✓" : "Solo mías"}
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5 max-lg:hidden">
         <div className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:w-[calc(100%+0.5rem)] max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 [scrollbar-width:none]">
           {FILTROS.filter((f) => f.k === "todas" || cuenta(f.k) > 0 || f.k === filtro).map((f) => (
             <button
@@ -126,8 +149,29 @@ function Fila({ r, revisa, borrar }: { r: ResumenRendicion; revisa: boolean; bor
   const salgoTono = saldo > 0 ? "text-emerald-600" : saldo < 0 ? "text-amber-700" : "text-gris";
   return (
     <li className={`group relative transition hover:bg-tinta/[0.02] max-lg:overflow-hidden max-lg:rounded-xl max-lg:border max-lg:border-borde max-lg:bg-superficie ${pendiente ? "opacity-50" : ""}`}>
-      <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: ESTILO_ESTADO_RENDICION[r.estado].barra }} />
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-1.5 pl-4 pr-3 text-[13px] leading-tight max-lg:gap-y-2 max-lg:py-3 max-lg:pr-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem]">
+      {/* Celular: dos líneas. Título y total; abajo el estado en una palabra y quién/cuándo. */}
+      <div className="flex items-start gap-2 lg:hidden">
+        <Link href={`/rendir-gastos/${r.id}`} className="block min-w-0 flex-1 p-3.5 pr-0">
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{r.tituloRendicion}</span>
+            <span className="shrink-0 font-bold tabular-nums text-tinta">{money(r.totalGastos)}</span>
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+            <span className={`shrink-0 font-semibold ${ESTILO_ESTADO_RENDICION[r.estado].fondo.split(" ").filter((c) => c.includes("text-")).join(" ")}`}>{ETIQUETA_ESTADO_RENDICION[r.estado]}</span>
+            <span aria-hidden>·</span>
+            <span className="min-w-0 truncate">{r.estado === "rechazada" && r.motivoRechazo ? r.motivoRechazo : `${r.nombreQuienRinde} · ${r.cantidadGastos} ${r.cantidadGastos === 1 ? "boleta" : "boletas"} · ${fechaCorta(fecha)}`}</span>
+          </span>
+        </Link>
+        {puedeBorrar ? (
+          <button type="button" onClick={() => { setErrorBorrado(null); setConfirmando(true); }} disabled={pendiente} aria-label="Borrar informe" className="mr-1.5 mt-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-gris-suave active:bg-rose-500/10">
+            <IconTrash size={17} />
+          </button>
+        ) : (
+          <IconChevronRight size={18} className="mr-3 mt-4 shrink-0 text-gris" />
+        )}
+      </div>
+      <span className="absolute inset-y-0 left-0 w-[3px] max-lg:hidden" style={{ background: ESTILO_ESTADO_RENDICION[r.estado].barra }} />
+      <div className="max-lg:hidden grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-1.5 pl-4 pr-3 text-[13px] leading-tight max-lg:gap-y-2 max-lg:py-3 max-lg:pr-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_7.5rem_6rem_7rem_8.5rem_3.75rem]">
         <Link href={`/rendir-gastos/${r.id}`} className="min-w-0">
           <span className="block truncate font-bold text-tinta group-hover:text-naranjo">{r.tituloRendicion}</span>
           <span className="block truncate text-[11px] text-gris lg:hidden">{r.nombreQuienRinde} · {r.cantidadGastos} {r.cantidadGastos === 1 ? "comprobante" : "comprobantes"} · {queFecha} {fechaCorta(fecha)}</span>

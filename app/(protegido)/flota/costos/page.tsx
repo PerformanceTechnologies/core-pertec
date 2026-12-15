@@ -5,6 +5,7 @@ import { Patente } from "@/components/flota/Visual";
 import { listarContratos, listarServicios, listarVehiculos } from "@/lib/flota";
 import { ETIQUETA_TIPO_SERVICIO, formatearMonto, nombreVehiculo, resumirCostos } from "@/lib/flota-modelo";
 import { TARJETA } from "@/lib/estilos";
+import { ChipsMovil, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +39,58 @@ export default async function CostosPage({ searchParams }: { searchParams: Promi
   const maxVeh = Math.max(1, ...r.porVehiculo.map((f) => f.total));
   const conCosto = r.porVehiculo.length;
 
+  const CORTO: Record<string, string> = { mes: "Este mes", trimestre: "3 meses", anio: "Este año", "12m": "12 meses" };
+
   return (
-    <div className="space-y-5 max-lg:space-y-3">
+    <>
+    {/* ── Celular: el total, el período en chips, y quién gasta más ── */}
+    <div className="space-y-5 lg:hidden">
+      <ChipsMovil opciones={PERIODOS.map((p) => ({ href: `/flota/costos?periodo=${p.k}`, texto: CORTO[p.k], activo: k === p.k }))} />
+      <CifraMovil
+        etiqueta={`Gasto · ${PERIODOS.find((p) => p.k === k)!.t.toLowerCase()}`}
+        valor={formatearMonto(r.total)}
+        detalle={conCosto ? `${formatearMonto(r.total / conCosto)} por vehículo` : undefined}
+        secundarias={[
+          { etiqueta: "Servicios", valor: formatearMonto(r.servicios) },
+          { etiqueta: "Contratos", valor: formatearMonto(r.contratos) },
+        ]}
+      />
+      {r.total === 0 ? (
+        <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">Sin costos en este período.</p>
+      ) : (
+        <>
+          <section className="space-y-2.5">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-gris">Por vehículo</h2>
+            <ListaMovil>
+              {r.porVehiculo.map((f) => {
+                const v = vehiculo.get(f.vehiculoId);
+                return (
+                  <TarjetaMovil
+                    key={f.vehiculoId}
+                    href={`/flota/vehiculos/${f.vehiculoId}`}
+                    titulo={v ? nombreVehiculo(v) : f.patente}
+                    derecha={formatearMonto(f.total)}
+                    meta={`${f.patente} · ${Math.round((f.total / r.total) * 100)}% del total`}
+                  />
+                );
+              })}
+            </ListaMovil>
+          </section>
+          <div className="space-y-2.5">
+            <PlegableMovil titulo="Mes a mes" resumen={`${r.porMes.length} meses`}>
+              <DatosMovil filas={[...r.porMes].reverse().map((m) => [`${MESES[Number(m.mes.slice(5)) - 1]} ${m.mes.slice(2, 4)}`, formatearMonto(m.servicios + m.contratos)] as [string, React.ReactNode])} />
+            </PlegableMovil>
+            {r.porTipo.length > 0 && (
+              <PlegableMovil titulo="Servicios por tipo" resumen={`${r.porTipo.length} tipos`}>
+                <DatosMovil filas={r.porTipo.map((t) => [ETIQUETA_TIPO_SERVICIO[t.tipo], `${formatearMonto(t.total)} · ${Math.round((t.total / r.servicios) * 100)}%`] as [string, React.ReactNode])} />
+              </PlegableMovil>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+
+    <div className="space-y-5 max-lg:hidden">
       <IntroSeccion
         Icono={IconChartBar}
         tono="bg-emerald-500/10 text-emerald-600"
@@ -149,6 +200,7 @@ export default async function CostosPage({ searchParams }: { searchParams: Promi
         </>
       )}
     </div>
+    </>
   );
 }
 

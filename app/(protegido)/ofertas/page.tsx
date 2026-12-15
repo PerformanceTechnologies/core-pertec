@@ -3,6 +3,9 @@ import { exigirAccesoOfertas, listarOfertas } from "@/lib/ofertas/datos";
 import { listarUsuarios } from "@/lib/usuarios";
 import SubirBorrador from "@/components/ofertas/SubirBorrador";
 import TablaOfertas from "@/components/ofertas/TablaOfertas";
+import MenuOpciones from "@/components/MenuOpciones";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +37,16 @@ export default async function OfertasPage() {
         ← Volver al inicio
       </Link>
 
-      <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      {/* Celular: una acción a lo ancho («Subir borrador» abre el formulario); el título ya está arriba. */}
+      <details className="group lg:hidden">
+        <summary className={`${BOTON_MOVIL} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+          <span className="group-open:hidden">+ Subir borrador</span>
+          <span className="hidden group-open:inline">Cerrar</span>
+        </summary>
+        <SubirBorrador />
+      </details>
+
+      <div className="mt-3 flex flex-col gap-4 max-lg:hidden lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <span className="etiqueta-seccion">Ofertas técnicas</span>
           <h1 className="mt-2 max-w-[26ch] font-condensed text-3xl font-bold uppercase leading-[0.95] tracking-tight text-tinta sm:text-4xl">
@@ -59,12 +71,21 @@ export default async function OfertasPage() {
         </div>
       </div>
 
-      <SubirBorrador />
+      <div className="max-lg:hidden"><SubirBorrador /></div>
 
       {ofertas.length === 0 ? (
-        <p className="mt-8 text-sm text-tinta/50">Todavía no hay ofertas. Sube un borrador para empezar.</p>
+        <p className="mt-8 text-sm text-tinta/50 max-lg:mt-5">Todavía no hay ofertas. Sube un borrador para empezar.</p>
       ) : (
-        <TablaOfertas ofertas={ofertas} autores={autores} />
+        <TablaOfertas
+          ofertas={ofertas}
+          autores={autores}
+          opcionesMovil={
+            <MenuOpciones className="shrink-0">
+              <Link href="/ofertas/logos" className={ITEM_MENU}>Logos</Link>
+              <Link href="/ofertas/maestros" className={ITEM_MENU}>Maestros de formato</Link>
+            </MenuOpciones>
+          }
+        />
       )}
     </div>
   );

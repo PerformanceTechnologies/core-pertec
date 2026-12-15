@@ -18,6 +18,15 @@ export const ESTILO_ESTADO: Record<EstadoVehiculo, { punto: string; fondo: strin
   baja: { punto: "bg-slate-400", fondo: "bg-slate-500/10 text-slate-600 dark:text-slate-300" },
 };
 
+/** Celular: el estado como UNA palabra con color (sin pastilla). */
+export const PALABRA_ESTADO: Record<EstadoVehiculo, { texto: string; color: string }> = {
+  disponible: { texto: "Libre", color: "text-emerald-700 dark:text-emerald-300" },
+  asignado: { texto: "En uso", color: "text-sky-700 dark:text-sky-300" },
+  en_taller: { texto: "En taller", color: "text-amber-700 dark:text-amber-300" },
+  fuera_servicio: { texto: "Detenido", color: "text-rose-700 dark:text-rose-300" },
+  baja: { texto: "De baja", color: "text-gris" },
+};
+
 export function ChipEstado({ estado }: { estado: EstadoVehiculo }) {
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${ESTILO_ESTADO[estado].fondo}`}>

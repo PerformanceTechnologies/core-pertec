@@ -43,10 +43,16 @@ export default function FormularioContrato({
   vehiculos,
   vehiculo,
   comoTarjeta = false,
+  claseBoton,
+  texto,
 }: {
   vehiculos?: VehiculoMin[];
   vehiculo?: VehiculoMin;
   comoTarjeta?: boolean;
+  /** Celular: clase del botón que abre la ventana (a lo ancho o fila de «Opciones»). Sin ella, el botón de siempre. */
+  claseBoton?: string;
+  /** Texto de ese botón (solo con `claseBoton`). */
+  texto?: string;
 }) {
   const hoy = new Date().toISOString().slice(0, 10);
   const [abierta, setAbierta] = useState(false);
@@ -99,9 +105,9 @@ export default function FormularioContrato({
       ) : (
         <button
           onClick={abrir}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-4 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50"
+          className={claseBoton ?? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde px-4 text-xs font-bold uppercase tracking-wide text-tinta transition hover:border-naranjo/50"}
         >
-          <IconFileText size={16} /> Nuevo contrato
+          <IconFileText size={16} /> {claseBoton && texto ? texto : "Nuevo contrato"}
         </button>
       )}
 

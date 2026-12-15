@@ -5,6 +5,7 @@ import { listarContratos } from "@/lib/contratos/contratos";
 import { urlDelLogo } from "@/lib/contratos/contrato-actual";
 import { BOTON_PRIMARIO } from "@/lib/estilos";
 import { TARJETA } from "@/lib/contratos/estilos";
+import { BOTON_MOVIL, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,18 @@ export default async function ContratosPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
+      {/* Celular: una acción a lo ancho y una tarjeta por contrato (nombre · cliente). */}
+      <div className="space-y-5 lg:hidden">
+        {puedeCrear && (
+          <Link href="/contratos/nuevo" className={BOTON_MOVIL}>
+            <IconPlus size={18} />
+            Nuevo contrato
+          </Link>
+        )}
+        <ListMovilContratos contratos={contratos} />
+      </div>
+
+      <div className="max-lg:hidden">
       <span className="etiqueta-seccion">Contratos</span>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -57,7 +70,7 @@ export default async function ContratosPage() {
           </p>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 max-lg:mt-5">
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {contratos.map((c) => (
             <li key={c.id}>
               <Link
@@ -106,6 +119,38 @@ export default async function ContratosPage() {
           ))}
         </ul>
       )}
+      </div>
     </div>
+  );
+}
+
+function ListMovilContratos({ contratos }: { contratos: Awaited<ReturnType<typeof listarContratos>> }) {
+  return (
+    <ListaMovil vacio="Todavía no hay contratos.">
+      {contratos.map((c) => (
+        <TarjetaMovil
+          key={c.id}
+          href={`/contratos/${c.slug}`}
+          apagada={!c.activo}
+          icono={
+            urlDelLogo(c) ? (
+              // eslint-disable-next-line @next/next/no-img-element -- imagen chica servida por el propio core
+              <img src={urlDelLogo(c) as string} alt="" className="h-full w-full rounded-xl bg-superficie object-contain p-1" />
+            ) : (
+              <IconBuildingFactory2 size={20} />
+            )
+          }
+          titulo={c.nombre}
+          estado={
+            !c.activo ? (
+              <span className="text-gris">Cerrado</span>
+            ) : !c.carpetaItemId ? (
+              <span className="text-amber-700">Sin carpeta</span>
+            ) : undefined
+          }
+          meta={[c.cliente, c.fechaInicio && `inicio ${fecha(c.fechaInicio)}`].filter(Boolean).join(" · ") || undefined}
+        />
+      ))}
+    </ListaMovil>
   );
 }

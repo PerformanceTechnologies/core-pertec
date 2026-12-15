@@ -28,6 +28,8 @@ import { gastoRendido, pesos } from "@/lib/rendidor/fondos-modelo";
 import { BotonAccion } from "@/components/rendidor/fondos/ControlesFondo";
 import { pagarReembolsoAction } from "../acciones-fondos";
 import type { AccionRendicion } from "@/lib/permisos-rendidor";
+import { ETIQUETA_ESTADO_RENDICION } from "@/lib/permisos-rendidor";
+import { PlegableMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -133,12 +135,42 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="animar-entrada space-y-5">
-      <Link href="/rendir-gastos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/rendir-gastos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:hidden">
         <IconArrowLeft size={16} /> Volver a rendiciones
       </Link>
 
+      {/* ── Celular: nombre y estado, la cifra que importa y el botón de lo que falta (enviar, aprobar…). ── */}
+      <header className="banda-contraste space-y-3 rounded-2xl p-4 lg:hidden">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="texto-banda text-xl font-bold leading-tight tracking-tight">{rendicion.tituloRendicion}</h1>
+            <p className="texto-banda-65 mt-1 truncate text-xs">
+              <span className="font-semibold text-naranjo-suave">{ETIQUETA_ESTADO_RENDICION[rendicion.estado]}</span> · {rendicion.nombreQuienRinde} · {rendicion.gastos.length} {rendicion.gastos.length === 1 ? "boleta" : "boletas"}
+            </p>
+          </div>
+          {editable && <EditarCabecera id={rendicion.id} titulo={rendicion.tituloRendicion} monto={rendicion.montoAsignado} />}
+          {editable && esMia && <EliminarInforme id={rendicion.id} titulo={rendicion.tituloRendicion} cantidadGastos={rendicion.gastos.length} />}
+        </div>
+        <div>
+          <p className="texto-banda-45 text-xs font-semibold uppercase tracking-wide">{fondo ? "Rendido aquí" : "Total rendido"}</p>
+          <p className="texto-banda mt-1 font-condensed text-[2.1rem] font-bold leading-none tabular-nums">{fondo ? pesos(rendido) : money(total)}</p>
+          <p className="texto-banda-65 mt-1.5 text-xs">
+            {fondo ? (
+              <>
+                Fondo <Link href={`/rendir-gastos/fondos/${fondo.id}`} className="font-semibold text-naranjo-suave underline-offset-2">{fondo.codigo}</Link> · {disponible - rendido >= 0 ? `quedarían ${pesos(disponible - rendido)}` : <span className="text-orange-400">exceso {pesos(rendido - disponible)}</span>}
+              </>
+            ) : rendicion.montoAsignado > 0 ? (
+              saldo > 0 ? `A reembolsar ${money(saldo)}` : saldo < 0 ? `A reintegrar ${money(-saldo)}` : "Cuadra con lo entregado"
+            ) : (
+              "Sin fondo asignado"
+            )}
+          </p>
+        </div>
+        {acciones.length > 0 && <FlujoRendicion id={rendicion.id} acciones={acciones} problemasEnvio={problemas} saldo={saldo} nombre={rendicion.nombreQuienRinde} />}
+      </header>
+
       {/* ── Cabecera ── */}
-      <header className="banda-contraste overflow-hidden rounded-xl px-4 py-3 sm:px-5">
+      <header className="banda-contraste overflow-hidden rounded-xl px-4 py-3 max-lg:hidden sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-naranjo/20 text-naranjo">
             <IconReceipt2 size={18} stroke={1.75} />
@@ -257,7 +289,17 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
         )}
 
         {/* Historial */}
-        <aside className="h-fit rounded-2xl border border-borde bg-superficie p-4 xl:sticky xl:top-4">
+        <PlegableMovil titulo="Historial" resumen={historial.length}>
+          <ol className="space-y-3">
+            {historial.map((h, i) => (
+              <li key={i}>
+                <p className="text-sm text-tinta">{h.que}</p>
+                <p className="text-xs text-gris">{fechaHora(h.cuando)}</p>
+              </li>
+            ))}
+          </ol>
+        </PlegableMovil>
+        <aside className="h-fit rounded-2xl border border-borde bg-superficie p-4 max-lg:hidden xl:sticky xl:top-4">
           <h2 className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-tinta/60">
             <IconHistory size={14} /> Historial
           </h2>

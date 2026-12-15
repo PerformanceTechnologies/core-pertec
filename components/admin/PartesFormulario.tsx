@@ -49,7 +49,7 @@ export function Interruptor({ nombre, inicial, etiqueta, ayuda }: { nombre: stri
     <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-borde px-3.5 py-3">
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-tinta">{etiqueta}</span>
-        <span className="block text-xs leading-snug text-tinta/60">{ayuda}</span>
+        <span className="block text-xs leading-snug text-tinta/60 max-lg:hidden">{ayuda}</span>
       </span>
       <input type="checkbox" name={nombre} defaultChecked={inicial} className="peer sr-only" />
       <span

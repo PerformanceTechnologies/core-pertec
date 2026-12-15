@@ -6,7 +6,8 @@ import { FichaProducto, tonoDeTexto } from "@/components/inventario/Visual";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { listarCategorias, listarProductosArchivados } from "@/lib/inventario";
 import { puedeArchivar } from "@/lib/inventario-archivado";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,12 @@ export default async function ProductosArchivadosPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:min-h-11 text-sm font-semibold text-gris transition hover:text-tinta">
+      <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:hidden text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a productos
       </Link>
 
+      <p className="text-xs text-gris lg:hidden">{productos.length} {productos.length === 1 ? "producto archivado" : "productos archivados"}{puedeRestaurar ? "" : " · solo un administrador los restaura"}</p>
+      <div className="max-lg:hidden">
       <IntroSeccion compacto
         hijosALaDerecha
         Icono={IconArchive}
@@ -36,6 +39,7 @@ export default async function ProductosArchivadosPage() {
       >
         <span className="text-sm text-gris">{productos.length} {productos.length === 1 ? "producto archivado" : "productos archivados"}</span>
       </IntroSeccion>
+      </div>
 
       {productos.length === 0 ? (
         <div className={`${TARJETA} p-10 text-center`}>
@@ -43,27 +47,22 @@ export default async function ProductosArchivadosPage() {
         </div>
       ) : (
         <>
-        {/* Celular: tarjeta por producto; arriba abre la ficha, abajo «Restaurar». */}
-        <ul className={LISTA_MOVIL}>
+        {/* Celular: una tarjeta por producto (abre la ficha) y «Restaurar» como única acción. */}
+        <ListaMovil>
           {productos.map((p) => {
             const categoria = p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null;
             return (
-              <li key={p.id} className={TARJETA_MOVIL}>
-                <Link href={`/inventario/productos/${p.id}`} className="flex items-start gap-3">
-                  <FichaProducto chica nombre={p.nombre} categoria={categoria} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-tinta">{p.nombre}</span>
-                    <span className="mt-0.5 block truncate text-xs text-gris">
-                      {p.sku ?? "sin SKU"}{categoria ? ` · ${categoria}` : ""} · {p.archivadoEn ? fechaCorta(p.archivadoEn) : "sin fecha"}
-                    </span>
-                  </span>
-                  <IconChevronRight size={18} className="mt-1 shrink-0 text-gris-suave" />
-                </Link>
-                {puedeRestaurar && <div className="mt-3 flex justify-end"><BotonRestaurar productoId={p.id} nombre={p.nombre} chico /></div>}
-              </li>
+              <TarjetaMovil
+                key={p.id}
+                href={`/inventario/productos/${p.id}`}
+                titulo={p.nombre}
+                derecha={<span className="text-xs font-semibold text-gris">{p.archivadoEn ? fechaCorta(p.archivadoEn) : "sin fecha"}</span>}
+                meta={[p.sku, categoria].filter(Boolean).join(" · ") || "sin SKU"}
+                pie={puedeRestaurar ? <BotonRestaurar productoId={p.id} nombre={p.nombre} /> : undefined}
+              />
             );
           })}
-        </ul>
+        </ListaMovil>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

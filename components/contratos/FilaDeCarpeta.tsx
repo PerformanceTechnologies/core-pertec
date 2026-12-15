@@ -10,6 +10,19 @@ import {
 } from "@/lib/contratos/documento-estado";
 import { estadoDeAvance, etiquetaDeEstado, type EstadoVisual } from "@/lib/contratos/estado-de-avance";
 import BarraDeEtapas, { cantidadDeEtapa, textoDeEtapas } from "./BarraDeEtapas";
+import MasAcciones from "@/components/fin/MasAcciones";
+
+/** El color de la palabra de estado en el celular, por el `data-estado` de la fila. */
+const COLOR_MOVIL: Record<string, string> = {
+  completa: "text-emerald-700",
+  validado: "text-emerald-700",
+  alerta: "text-red-600",
+  sin: "text-amber-700",
+  vacia: "text-gris",
+  curso: "text-azul",
+  revision: "text-azul",
+  borrador: "text-azul",
+};
 
 /** El `data-estado` de cada etapa: el que pinta la franja y la etiqueta de la fila. */
 const VISUAL_DE_ETAPA: Record<EstadoDeArchivo, string> = {
@@ -80,6 +93,8 @@ export default function FilaDeCarpeta({
   responsable,
   accion,
   acreditacion,
+  principalMovil,
+  masMovil,
 }: {
   nombre: string;
   href: string;
@@ -106,6 +121,10 @@ export default function FilaDeCarpeta({
    * aunque sea un requisito, muestra su porcentaje real y no solo «Pendiente».
    */
   acreditacion?: { avance: Avance; detalle: string };
+  /** Celular: la única acción a la vista (p. ej. «Subir»). */
+  principalMovil?: React.ReactNode;
+  /** Celular: lo demás (responsable, renombrar, SharePoint), en «⋯». */
+  masMovil?: React.ReactNode;
 }) {
   // Con avance real, es ese el que pinta la fila: el color, la etiqueta y la barra.
   const visual = acreditacion?.avance ?? avance;
@@ -124,13 +143,64 @@ export default function FilaDeCarpeta({
       : (esRequisito && etiquetaDeRequisito(estadoBase, avance)) || etiquetaDeEstado(estadoBase);
   const Icono = esRequisito ? IconFileDescription : IconFolder;
   const archivos = esRequisito && revision ? textoDeArchivos(revision.archivos) : null;
+  const conPorcentaje = acreditacion ? visual.total > 0 : !esRequisito && avance.total > 0;
+  // Celular: UN dato gris bajo el nombre.
+  const datoMovil = acreditacion
+    ? acreditacion.detalle
+    : !esRequisito
+      ? avance.total > 0
+        ? avance.pendientes > 0
+          ? `faltan ${avance.pendientes} de ${avance.total}`
+          : `${avance.total} ${avance.total === 1 ? "requisito" : "requisitos"}`
+        : null
+      : archivos ?? detalle?.trim() ?? null;
 
   return (
     <li
       data-estado={estado}
       className="fila-estado group flex flex-col gap-2.5 py-3 pl-5 pr-4 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem_11rem_auto] lg:items-center lg:gap-4"
     >
-      <div className="flex min-w-0 items-center gap-3">
+      {/* Celular: ícono, nombre y % arriba; el estado en una palabra y un dato gris abajo. Una
+          acción a la vista y lo demás en «⋯». En pantalla grande no existe (display: none). */}
+      <div className="lg:hidden">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="tarjeta-icono" aria-hidden>
+            <Icono size={19} stroke={1.75} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <Link
+                href={href}
+                prefetch={false}
+                className="min-w-0 truncate text-[15px] font-semibold text-tinta after:absolute after:inset-0 after:content-['']"
+              >
+                {nombre}
+              </Link>
+              {conPorcentaje && <span className="shrink-0 font-bold tabular-nums text-tinta">{visual.porcentaje}%</span>}
+            </div>
+            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+              <span className={`shrink-0 font-semibold ${COLOR_MOVIL[estado] ?? "text-gris"}`}>{etiqueta}</span>
+              {datoMovil && <span aria-hidden>·</span>}
+              {datoMovil && <span className="min-w-0 truncate">{datoMovil}</span>}
+            </p>
+          </div>
+        </div>
+        {principalMovil || masMovil ? (
+          <div className="relative z-10 mt-2.5 flex items-center justify-end gap-2 [&_button]:min-h-11">
+            {principalMovil}
+            {masMovil && <MasAcciones>{masMovil}</MasAcciones>}
+          </div>
+        ) : (
+          (accion || responsable) && (
+            <div className="relative z-10 mt-2.5 flex items-center justify-end gap-3 text-gris [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_button]:min-h-11 [&_button]:min-w-11">
+              {responsable && <div className="min-w-0 flex-1">{responsable}</div>}
+              {accion}
+            </div>
+          )
+        )}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-3 max-lg:hidden">
         <span className="tarjeta-icono" aria-hidden>
           <Icono size={19} stroke={1.75} />
         </span>
@@ -179,7 +249,7 @@ export default function FilaDeCarpeta({
         </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 max-lg:hidden">
         <span className="tarjeta-chip">{etiqueta}</span>
         {(acreditacion ? visual.total > 0 : !esRequisito && avance.total > 0) && (
           <div
@@ -208,9 +278,9 @@ export default function FilaDeCarpeta({
       {/* z-10: el desplegable tiene que recibir el clic antes que el enlace estirado.
           Vacío se esconde en el celular —no deja un hueco entre filas— pero en
           pantalla ancha sigue ocupando su columna, para que las demás no se corran. */}
-      <div className="relative z-10 min-w-0 empty:hidden lg:empty:block">{responsable}</div>
+      <div className="relative z-10 min-w-0 empty:hidden max-lg:hidden lg:empty:block">{responsable}</div>
 
-      <div className="flex items-center justify-end gap-3 text-gris">
+      <div className="flex items-center justify-end gap-3 text-gris max-lg:hidden">
         {/* z-10 por lo mismo: sin esto el clic en «Subir» lo recibe el enlace y uno
             entra a la carpeta. */}
         {accion && (

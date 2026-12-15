@@ -5,12 +5,15 @@ import type { PostulacionGuardada } from "@/lib/reclutamiento";
 import { exportarPostulacionesAExcel } from "@/lib/exportarCsv";
 import ModalPostulante from "./ModalPostulante";
 import CargaPertec from "@/components/CargaPertec";
+import MenuOpciones from "@/components/MenuOpciones";
+import { CifraMovil } from "@/components/movil/piezas";
 import { TABLA_ESCRITORIO } from "@/lib/estilos";
 import {
   IconBriefcase,
   IconChevronDown,
   IconChevronRight,
   IconClockHour4,
+  IconAdjustmentsHorizontal,
   IconDownload,
   IconFileText,
   IconMapPin,
@@ -88,6 +91,14 @@ function formatearFecha(iso: string) {
     minute: "2-digit",
   }).format(new Date(iso));
 }
+
+/** «12 dic»: para la tarjeta del celular, sin la hora. */
+function formatearDia(iso: string) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short" }).format(new Date(iso));
+}
+
+const ETIQUETA_CORTA: Record<Rango, string> = { todos: "Todas", "24h": "24 horas", "7d": "7 días", "30d": "30 días" };
 
 function hace(segundos: number) {
   if (segundos < 5) return "recién";
@@ -246,9 +257,130 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
   ];
 
   return (
-    <div className="animar-entrada mt-6 space-y-3">
+    <div className="animar-entrada mt-6 space-y-3 max-lg:mt-1">
+      {/* ── Celular: lo nuevo arriba, búsqueda, periodo y una tarjeta por postulante ── */}
+      <div className="space-y-3 lg:hidden">
+        {ultimas24h > 0 && filtros.rango === "todos" ? (
+          <button
+            type="button"
+            onClick={() => setFiltros((f) => ({ ...f, rango: "24h" }))}
+            className="flex min-h-16 w-full items-center gap-4 rounded-xl border border-borde bg-superficie px-4 py-3 text-left transition active:scale-[.99]"
+          >
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-naranjo/10 font-condensed text-2xl font-bold tabular-nums text-naranjo">{ultimas24h}</span>
+            <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-tinta">
+              {ultimas24h === 1 ? "Postulación nueva" : "Postulaciones nuevas"} (últimas 24 h)
+            </span>
+            <IconChevronRight size={20} className="shrink-0 text-gris" aria-hidden />
+          </button>
+        ) : (
+          <CifraMovil
+            etiqueta={hayFiltrosActivos ? "Con estos filtros" : "Postulaciones"}
+            valor={filtradas.length.toLocaleString("es-CL")}
+            detalle={ultimas24h > 0 ? `${ultimas24h} en las últimas 24 horas` : "Ninguna nueva en las últimas 24 horas"}
+          />
+        )}
+
+        <div className="flex items-center gap-2">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Buscar postulaciones</span>
+            <IconSearch size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
+            <input
+              type="search"
+              value={filtros.busqueda}
+              onChange={(e) => setFiltros((f) => ({ ...f, busqueda: e.target.value }))}
+              placeholder="Buscar nombre o RUT"
+              className="min-h-11 w-full rounded-xl border border-borde bg-superficie pl-10 pr-3 text-[15px] text-tinta placeholder:text-gris focus:border-naranjo/50 focus:outline-none"
+            />
+          </label>
+          <MenuOpciones texto="Filtros" className="shrink-0">
+            <div className="space-y-2 px-1 pb-1">
+              <Selector valor={filtros.cargo} alCambiar={(v) => setFiltros((f) => ({ ...f, cargo: v }))} todos="Todos los cargos" opciones={opcionesCargo} movil />
+              <Selector valor={filtros.region} alCambiar={(v) => setFiltros((f) => ({ ...f, region: v }))} todos="Todas las regiones" opciones={opcionesRegion} movil />
+              <Selector valor={filtros.turno} alCambiar={(v) => setFiltros((f) => ({ ...f, turno: v }))} todos="Todos los turnos" opciones={opcionesTurno} movil />
+            </div>
+            {hayFiltrosActivos && (
+              <button type="button" onClick={() => setFiltros(FILTROS_VACIOS)} className="flex items-center gap-2 rounded-xl px-3 font-semibold text-naranjo">
+                <IconX size={17} /> Quitar filtros
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => filtradas.length > 0 && exportarPostulacionesAExcel(filtradas)}
+              disabled={filtradas.length === 0}
+              className="flex items-center gap-2 rounded-xl px-3 font-semibold text-tinta disabled:opacity-50"
+            >
+              <IconDownload size={17} /> Exportar a Excel ({filtradas.length})
+            </button>
+          </MenuOpciones>
+        </div>
+
+        {/* Periodo: chips en una fila. */}
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {RANGOS.map((r) => (
+            <button
+              key={r.valor}
+              type="button"
+              onClick={() => setFiltros((f) => ({ ...f, rango: r.valor }))}
+              aria-pressed={filtros.rango === r.valor}
+              className={`flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${filtros.rango === r.valor ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}
+            >
+              {ETIQUETA_CORTA[r.valor]}
+            </button>
+          ))}
+          {(filtros.cargo || filtros.region || filtros.turno) && (
+            <button
+              type="button"
+              onClick={() => setFiltros((f) => ({ ...f, cargo: "", region: "", turno: "" }))}
+              className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-naranjo/10 px-4 text-sm font-semibold text-naranjo"
+            >
+              <IconAdjustmentsHorizontal size={15} /> {[filtros.cargo, filtros.region, filtros.turno].filter(Boolean).join(" · ")}
+              <IconX size={14} aria-label="Quitar" />
+            </button>
+          )}
+        </div>
+
+        {filtradas.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">
+            {postulaciones && postulaciones.length > 0 ? "Nada coincide con la búsqueda." : "Aún no hay postulaciones."}
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            {filtradas.map((p) => {
+              const nueva = Boolean(p.creadaEn) && (ahora ?? 0) - new Date(p.creadaEn).getTime() < 24 * 60 * 60 * 1000;
+              return (
+                <li key={p.id} className="rounded-xl border border-borde bg-superficie">
+                  <button type="button" onClick={() => setPostulanteActivo(p)} className="block w-full p-3.5 text-left active:bg-tinta/[0.03]">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{p.nombreCompleto}</span>
+                      <span className="shrink-0 text-xs font-semibold tabular-nums text-gris">{formatearDia(p.creadaEn)}</span>
+                    </span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                      {nueva && <span className="shrink-0 font-semibold text-naranjo">Nueva</span>}
+                      {nueva && <span aria-hidden>·</span>}
+                      <span className="min-w-0 truncate">{p.cargo || "Sin cargo"}{p.region ? ` · ${p.region}` : ""}</span>
+                    </span>
+                  </button>
+                  {p.cvUrl && (
+                    <div className="flex justify-end border-t border-borde px-3.5 py-2">
+                      <a href={p.cvUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-naranjo active:bg-naranjo/10">
+                        <IconFileText size={17} /> Ver CV
+                      </a>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <p className="flex items-center justify-center gap-1.5 pb-2 text-xs text-gris">
+          <span className={`h-1.5 w-1.5 rounded-full ${cargando ? "animate-pulse bg-naranjo" : "bg-emerald-500"}`} />
+          {actualizadoEn ? `Actualizado ${hace(segundosDesde)}` : "Cargando…"}
+        </p>
+      </div>
+
       {/* ── Resumen: la misma tarjeta de cifras que Contactos ── */}
-      <section className={`${HOJA} grid w-full grid-cols-2 gap-1.5 p-1.5 lg:grid-cols-4`} aria-label="Resumen de postulaciones">
+      <section className={`${HOJA} max-lg:hidden grid w-full grid-cols-2 gap-1.5 p-1.5 lg:grid-cols-4`} aria-label="Resumen de postulaciones">
         {cifras.map((c) => (
           <div key={c.etiqueta} className="flex min-w-0 items-center gap-3.5 rounded-[18px] px-3 py-3 sm:px-5">
             <IconoTile Icono={c.Icono} tono={c.tono} tamano="grande" />
@@ -269,7 +401,7 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
       </section>
 
       {/* ── Desglose: tocar una fila filtra por ese cargo o región ── */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 max-lg:hidden md:grid-cols-2">
         <BarrasDesglose
           titulo="Por cargo"
           Icono={IconBriefcase}
@@ -289,7 +421,7 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
       </div>
 
       {/* ── Buscador y filtros en una fila, exportar a la derecha ── */}
-      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+      <div className="flex flex-wrap items-center gap-2.5 pt-1 max-lg:hidden">
         <div className="relative w-full sm:w-64">
           <IconSearch size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris" />
           <input
@@ -322,15 +454,11 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
         )}
       </div>
 
-      {/* ── La lista ── */}
-      <div className={`${HOJA} overflow-hidden`}>
+      {/* ── La lista (escritorio; en el celular van las tarjetas de arriba) ── */}
+      <div className={`${HOJA} overflow-hidden max-lg:hidden`}>
         {/* Cuántas hay, cuándo se actualizó y exportar lo marcado: todo lo de la lista en su cabecera. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde/60 px-4 py-2.5 text-xs text-gris max-lg:pl-0">
-          {/* Celular: no hay cabecera de tabla, la casilla «todas» va acá. */}
-          <label className="-my-1 grid size-11 shrink-0 cursor-pointer place-items-center lg:hidden">
-            <input type="checkbox" checked={todasSeleccionadas} onChange={alternarSeleccionTodos} className="h-4 w-4 accent-naranjo" aria-label="Seleccionar todas" />
-          </label>
-          <span className="max-lg:-ml-3">
+          <span>
             <b className="font-semibold text-tinta">{filtradas.length}</b> de {postulaciones?.length ?? 0} postulaciones
             {seleccionados.size > 0 && <span className="font-semibold text-naranjo"> · {seleccionados.size} marcadas</span>}
           </span>
@@ -349,48 +477,6 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
             <IconDownload size={15} /> Exportar a Excel{seleccionados.size > 0 && ` (${seleccionados.size})`}
           </button>
         </div>
-        {/* Celular: una fila-tarjeta por postulante. Casilla para exportar, tocar abre la ficha y el CV a la vista. */}
-        <ul className="divide-y divide-borde/60 lg:hidden">
-          {filtradas.map((p) => (
-            <li key={p.id} className={`flex items-center gap-1 py-1 pr-3 ${seleccionados.has(p.id) ? "bg-naranjo/[0.04]" : ""}`}>
-              <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
-                <input
-                  type="checkbox"
-                  checked={seleccionados.has(p.id)}
-                  onChange={() => alternarSeleccion(p.id)}
-                  className="h-4 w-4 accent-naranjo"
-                  aria-label={`Seleccionar ${p.nombreCompleto}`}
-                />
-              </label>
-              <button type="button" onClick={() => setPostulanteActivo(p)} className="min-w-0 flex-1 py-2 text-left">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 truncate font-semibold text-tinta">{p.nombreCompleto}</span>
-                  <span className="shrink-0 text-xs text-gris">{formatearFecha(p.creadaEn)}</span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-gris">
-                  {p.cargo || "Sin cargo"}{p.region ? ` · ${p.region}` : ""}{p.turno ? ` · Turno ${p.turno}` : ""}
-                </span>
-              </button>
-              {p.cvUrl ? (
-                <a
-                  href={p.cvUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-naranjo/10 px-3 text-xs font-semibold text-naranjo"
-                >
-                  <IconFileText size={14} /> CV
-                </a>
-              ) : (
-                <span className="shrink-0 px-1 text-xs text-gris-suave">Sin CV</span>
-              )}
-            </li>
-          ))}
-          {filtradas.length === 0 && (
-            <li className="px-6 py-10 text-center text-sm text-gris">
-              {postulaciones && postulaciones.length > 0 ? "Ninguna postulación coincide con los filtros." : "Aún no hay postulaciones registradas."}
-            </li>
-          )}
-        </ul>
         <div className={`${TABLA_ESCRITORIO} overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
@@ -488,9 +574,18 @@ export default function PanelPostulaciones({ esAdmin }: { esAdmin: boolean }) {
 }
 
 /** Un filtro desplegable en pastilla; se oscurece cuando tiene algo elegido. */
-function Selector({ valor, alCambiar, todos, opciones }: { valor: string; alCambiar: (v: string) => void; todos: string; opciones: string[] }) {
+function Selector({ valor, alCambiar, todos, opciones, movil = false }: { valor: string; alCambiar: (v: string) => void; todos: string; opciones: string[]; movil?: boolean }) {
   return (
-    <select value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={todos} className={`${PASTILLA} ${ANCHO_FILTRO} ${valor ? "bg-tinta/[0.1] font-semibold" : ""}`}>
+    <select
+      value={valor}
+      onChange={(e) => alCambiar(e.target.value)}
+      aria-label={todos}
+      className={
+        movil
+          ? `min-h-12 w-full rounded-xl border border-borde bg-superficie px-3 text-[15px] text-tinta ${valor ? "font-semibold" : ""}`
+          : `${PASTILLA} ${ANCHO_FILTRO} ${valor ? "bg-tinta/[0.1] font-semibold" : ""}`
+      }
+    >
       <option value="">{todos}</option>
       {opciones.map((o) => (
         <option key={o} value={o}>

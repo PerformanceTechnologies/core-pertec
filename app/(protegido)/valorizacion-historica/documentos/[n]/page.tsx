@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IconArrowLeft, IconFileInvoice, IconListDetails, IconMapPin, IconUser } from "@tabler/icons-react";
+import { IconArrowLeft, IconFileInvoice, IconFileTypePdf, IconListDetails, IconMapPin, IconUser } from "@tabler/icons-react";
 import { exigirAccesoApp } from "@/lib/autorizacion";
 import { cargarVista } from "@/lib/valorizacion-historica";
 import { RUTA_VH, SLUG_APP_VH, cantidad, claveDocumento, fechaCorta, monto, nombrePdf, pct, unidadLegible } from "@/lib/valorizacion-historica-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
+import { Palabra } from "@/components/valorizacion-historica/Movil";
 import { ChipCategoria, EnlacePdf, Seccion, SinRegistro } from "@/components/valorizacion-historica/Piezas";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +26,62 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
   const fueraDeAlcance = doc.montoNeto + doc.montoExento - doc.montoAlcance;
 
   return (
-    <div className="space-y-6">
+    <>
+    {/* ── Celular: qué documento es, cuánto suma, su PDF; las líneas plegadas ── */}
+    <div className="space-y-5 lg:hidden">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-gris">{doc.tipo}</p>
+        <h2 className="font-condensed text-2xl font-bold tabular-nums text-tinta">N° {doc.folio}</h2>
+        <Link href={`${RUTA_VH}/proveedores/${encodeURIComponent(doc.rut)}`} className="block truncate text-[15px] font-semibold text-tinta">{doc.proveedor}</Link>
+      </div>
+      <CifraMovil
+        etiqueta="Total del documento"
+        valor={monto(doc.total)}
+        tono={doc.total < 0 ? "text-rose-600" : ""}
+        detalle={`Emitido el ${fechaCorta(doc.fecha)}`}
+        secundarias={[
+          { etiqueta: "En alcance", valor: monto(doc.montoAlcance) },
+          { etiqueta: "Estado", valor: cuadra ? "Cuadra" : doc.estadoCuadratura || "Sin estado", tono: cuadra ? "text-emerald-600" : "text-amber-600" },
+        ]}
+      />
+      {doc.pdf && (
+        <a href={`/api/valorizacion-historica/pdf?doc=${doc.n}`} target="_blank" rel="noopener" className={BOTON_MOVIL}>
+          <IconFileTypePdf size={18} /> Ver PDF
+        </a>
+      )}
+      <DatosMovil
+        filas={[
+          ["RUT", <span key="rut" className="tabular-nums">{doc.rut}</span>],
+          ["Neto", monto(doc.montoNeto)],
+          ["IVA", monto(doc.iva)],
+          ["Recibió", doc.contactoPertec],
+          ["Líneas en alcance", String(doc.lineasAlcance)],
+        ]}
+      />
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Líneas" resumen={String(lineas.length)}>
+          <ListaMovil vacio="Sin líneas en alcance.">
+            {lineas.map((l) => (
+              <TarjetaMovil
+                key={l.n}
+                href={`${RUTA_VH}/item?c=${encodeURIComponent(l.clave)}`}
+                titulo={l.glosa}
+                derecha={<span className={l.valorAjustado < 0 ? "text-rose-600" : ""}>{monto(l.valorAjustado)}</span>}
+                estado={l.revisar ? <Palabra texto="Revisar" tono="aviso" /> : undefined}
+                meta={`${cantidad(l.cantidad)} ${unidadLegible(l.unidad)} · ${l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}`}
+              />
+            ))}
+          </ListaMovil>
+        </PlegableMovil>
+        {doc.referencias && (
+          <PlegableMovil titulo="Referencias">
+            <p className="whitespace-pre-line text-sm text-tinta">{doc.referencias.replace(/\s+-\s+/g, "\n")}</p>
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    <div className="space-y-6 max-lg:hidden">
       <Link href={`${RUTA_VH}/documentos`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gris hover:text-naranjo max-lg:-my-3 max-lg:min-h-11">
         <IconArrowLeft size={14} /> Documentos
       </Link>
@@ -103,27 +160,6 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
       </div>
 
       <Seccion titulo="Líneas de materiales, herramientas y EPP" icono={<IconListDetails size={15} />}>
-        {/* Celular: una tarjeta por línea que lleva al ítem; al final el total en alcance. */}
-        <ul className={LISTA_MOVIL}>
-          {lineas.map((l) => (
-            <li key={l.n}>
-              <Link href={`${RUTA_VH}/item?c=${encodeURIComponent(l.clave)}`} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-tinta">{l.glosa}</p>
-                  <span className={`shrink-0 font-bold tabular-nums ${l.valorAjustado < 0 ? "text-rose-600" : "text-tinta"}`}>{monto(l.valorAjustado)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">
-                  {cantidad(l.cantidad)} {unidadLegible(l.unidad)} · {l.costoUnitario === null ? "sin costo" : `${monto(l.costoUnitario)} c/u`}
-                  {l.revisar && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Revisar</span>}
-                </p>
-              </Link>
-            </li>
-          ))}
-          <li className="flex items-baseline justify-between px-1 pt-1 font-bold text-tinta">
-            <span>Total en alcance</span>
-            <span className="tabular-nums">{monto(doc.montoAlcance)}</span>
-          </li>
-        </ul>
         <div className={`${TABLA_ESCRITORIO} ${TARJETA} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-sm">
@@ -173,6 +209,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ n: s
         {doc.pdf && <p className="mt-2 px-1 text-[11px] text-gris max-lg:hidden">El PDF original ({nombrePdf(doc.pdf)}) se abre desde la carpeta DTE_SII de SharePoint.</p>}
       </Seccion>
     </div>
+    </>
   );
 }
 

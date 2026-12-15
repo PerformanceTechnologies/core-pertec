@@ -18,6 +18,7 @@ import { pendientesDeFinanzas } from "@/lib/fin/pendientes-flujos";
 import { plazosDeContratosPendientes } from "@/lib/contratos/pendientes-plazos";
 import { devolucionesPendientes } from "@/lib/fin/arriendo-devolucion-pendientes";
 import PendientesRendirGastos from "@/components/mi-dia/PendientesRendirGastos";
+import { PlegableMovil } from "@/components/movil/piezas";
 import { listarResponsables, tareasDeMiDia } from "@/lib/tareas";
 import { resumirMisTareas, resumirTareasPedidas, SLUG_APP_TAREAS } from "@/lib/tareas-modelo";
 
@@ -153,14 +154,17 @@ function fechaCorta(isoLocal: string | null): string {
 function Seccion({
   titulo,
   cuenta,
+  clase = "",
   children,
 }: {
   titulo: string;
   cuenta?: number;
+  /** Clases extra (p. ej. «max-lg:hidden» cuando el celular lo muestra de otra forma). */
+  clase?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-7 first:mt-0 sm:mt-10">
+    <section className={`mt-7 first:mt-0 sm:mt-10 ${clase}`}>
       {/* Rótulo, una regla que ocupa lo que sobra, y el conteo al final. La regla
           es lo que hace que el rótulo se lea como un título de sección sin
           necesidad de tamaño ni de peso. */}
@@ -372,7 +376,10 @@ export default async function MiDiaPage() {
           banda pasaba a ser una placa casi blanca del ancho de la pantalla —lo
           más brillante de la interfaz, justo donde se entra—. En oscuro el
           degradado sube desde la superficie y el texto acompaña. */}
-      <header className="banda-contraste rounded-2xl px-5 py-6 sm:px-8 sm:py-9">
+      {/* Celular: el título «Mi día» ya está arriba (ShellMovil); aquí solo la fecha. Las cifras del correo
+          son de pantalla grande: en el celular lo primero es qué hacer hoy. */}
+      <p className="text-sm font-semibold text-gris lg:hidden">{fechaLarga(hoy.iso)}</p>
+      <header className="banda-contraste rounded-2xl px-5 py-6 max-lg:hidden sm:px-8 sm:py-9">
         <div className="flex flex-col gap-5 sm:gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <span className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">
@@ -649,7 +656,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
           tarjeta naranja que competía por atención con las prioridades de justo
           abajo, y las dos quedaban al mismo nivel siendo cosas distintas: esto es
           contexto, eso es la lista de qué hacer. */}
-      <section className="mt-5 rounded-2xl border border-borde/70 bg-superficie px-4 py-4 shadow-sm sm:mt-8 sm:px-6 sm:py-5">
+      <section className="mt-5 rounded-2xl border border-borde/70 bg-superficie px-4 py-4 shadow-sm max-lg:hidden sm:mt-8 sm:px-6 sm:py-5">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-naranjo">Resumen</h2>
         <p className="mt-2 max-w-[90ch] text-sm leading-relaxed text-pretty text-tinta sm:text-[15px]">{r.panorama}</p>
       </section>
@@ -658,7 +665,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
         {/* Tres tarjetas en fila en vez de una lista numerada: en fila se leen como
             tres cosas del día y no como un ranking del que solo importa la primera.
             El número grande da el orden sin necesidad de la lista. */}
-        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3 max-lg:grid-cols-1! max-lg:gap-2!">
           {r.prioridades.map((prioridad, i) => (
             // key por TEXTO y no por índice: al tachar una, la lista se recorta en
             // la próxima carga y con índices React reusaría el estado de la tarjeta
@@ -668,6 +675,13 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
         </ol>
       </Seccion>
 
+      {/* Celular: la agenda de hoy como lista de horas, y el resumen del correo plegado. */}
+      <AgendaMovil reuniones={r.reuniones} />
+      <div className="mt-4 lg:hidden">
+        <PlegableMovil titulo="Resumen del correo">
+          <p className="text-sm leading-relaxed text-pretty text-tinta">{r.panorama}</p>
+        </PlegableMovil>
+      </div>
     </>
   );
 
@@ -731,7 +745,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
                         <Badge tono="gris">{ETIQUETA_DIRIGIDO[c.dirigido]}</Badge>
                       )}
                     </div>
-                    <p className="mt-1 max-w-[70ch] text-sm text-pretty text-tinta/70">{c.queEsperan}</p>
+                    <p className="mt-1 max-w-[70ch] text-sm text-pretty text-tinta/70 max-lg:line-clamp-2">{c.queEsperan}</p>
                     <p className="mt-1.5 text-[11px] text-tinta/35">
                       {c.de} · {c.cuando}
                     </p>
@@ -742,7 +756,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
           </Seccion>
 
           {r.compromisos.length > 0 && (
-          <Seccion titulo="Compromisos abiertos" cuenta={r.compromisos.length}>
+          <Seccion titulo="Compromisos abiertos" cuenta={r.compromisos.length} clase="max-lg:hidden">
             {(
               <ul className="flex flex-col gap-2">
                 {r.compromisos.map((c, i) => (
@@ -762,7 +776,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
           )}
 
           {r.temas.length > 0 && (
-            <Seccion titulo="Estado de los temas" cuenta={r.temas.length}>
+            <Seccion titulo="Estado de los temas" cuenta={r.temas.length} clase="max-lg:hidden">
               <ul className="flex flex-col gap-2">
                 {r.temas.map((t, i) => (
                   <Fila
@@ -790,11 +804,40 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
               </ul>
             </Seccion>
           )}
+
+          {(r.compromisos.length > 0 || r.temas.length > 0) && (
+            <div className="mt-4 space-y-2.5 lg:hidden">
+              {r.compromisos.length > 0 && (
+                <PlegableMovil titulo="Compromisos abiertos" resumen={r.compromisos.length}>
+                  <ul className="space-y-3">
+                    {r.compromisos.map((c, i) => (
+                      <li key={i}>
+                        <p className="text-sm text-tinta">{c.compromiso}</p>
+                        <p className="text-xs text-gris">{c.aQuien}{c.desde ? ` · ${c.desde}` : ""}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </PlegableMovil>
+              )}
+              {r.temas.length > 0 && (
+                <PlegableMovil titulo="Estado de los temas" resumen={r.temas.length}>
+                  <ul className="space-y-3">
+                    {r.temas.map((t, i) => (
+                      <li key={i}>
+                        <p className="text-sm font-semibold text-tinta">{t.tema}</p>
+                        <p className="text-xs text-gris">{t.estado}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </PlegableMovil>
+              )}
+            </div>
+          )}
         </>
   );
 
   if (parte === "agenda") return (
-          <Seccion titulo="Agenda" cuenta={r.reuniones.length}>
+          <Seccion titulo="Agenda" cuenta={r.reuniones.length} clase="max-lg:hidden">
             {r.reuniones.length === 0 ? (
               <Vacio>Sin reuniones agendadas en los próximos días.</Vacio>
             ) : (
@@ -860,7 +903,20 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
 
   if (parte === "informativo") return (
           r.enCopia.length > 0 && (
-            <Seccion titulo="Informativo" cuenta={r.enCopia.length}>
+            <>
+            <div className="mt-7 lg:hidden">
+              <PlegableMovil titulo="Informativo" resumen={r.enCopia.length}>
+                <ul className="space-y-3">
+                  {r.enCopia.map((c, i) => (
+                    <li key={i}>
+                      <p className="truncate text-sm font-semibold text-tinta">{c.asunto}</p>
+                      <p className="text-xs text-gris">{c.de}</p>
+                    </li>
+                  ))}
+                </ul>
+              </PlegableMovil>
+            </div>
+            <Seccion titulo="Informativo" cuenta={r.enCopia.length} clase="max-lg:hidden">
               <ul className="flex flex-col gap-2">
                 {r.enCopia.map((c, i) => (
                   <Fila key={i} tenue>
@@ -873,6 +929,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
                 ))}
               </ul>
             </Seccion>
+            </>
           )
   );
 
@@ -881,7 +938,7 @@ function ResumenCompleto({ datos, parte }: { datos: ResumenGuardado; parte: Part
       {datos.aviso && (
         <p className="mt-6 rounded-lg border-l-[3px] border-amber-500 bg-amber-500/[0.08] px-4 py-3 text-xs text-pretty text-amber-800">{datos.aviso}</p>
       )}
-      <footer className="mt-12 border-t border-borde pt-4 text-[11px] text-pretty text-tinta/35">
+      <footer className="mt-12 border-t border-borde pt-4 text-[11px] text-pretty text-tinta/35 max-lg:hidden">
         Generado a las {horaChile(datos.generadoEn)} · Es un resumen, no un reemplazo: revisa la bandeja antes
         de tomar una decisión importante.
         {datos.enviadoEn && " · Enviado por correo esta mañana."}
@@ -931,5 +988,52 @@ function Cifra({
       <dd className="texto-banda-30 mt-1 hidden text-[10px] leading-tight sm:block">{pie}</dd>
       {detalle && <Popover alineado={detalleAlineado}>{detalle}</Popover>}
     </div>
+  );
+}
+
+/**
+ * Celular: la agenda de HOY como lista de horas (hora grande a la izquierda, asunto a la derecha; cada
+ * fila abre la cita en Outlook). Lo de mañana y después, plegado.
+ */
+function AgendaMovil({ reuniones }: { reuniones: ResumenGuardado["resumen"]["reuniones"] }) {
+  const hoy = reuniones.filter((m) => m.dia === "hoy");
+  const despues = reuniones.filter((m) => m.dia !== "hoy");
+  const fila = (m: (typeof reuniones)[number], i: number, conDia = false) => {
+    const cuerpo = (
+      <>
+        <span className="w-14 shrink-0">
+          <time dateTime={m.inicio ?? undefined} className="block font-condensed text-xl font-bold leading-none tabular-nums text-tinta">{horaDeReunion(m.inicio)}</time>
+          {conDia && <span className="mt-0.5 block text-[11px] font-semibold text-gris">{ETIQUETA_DIA[m.dia] ?? fechaCorta(m.inicio)}</span>}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-tinta">{m.asunto}</span>
+          <span className="block truncate text-xs text-gris">{duracion(m.inicio, m.fin) || "—"}{m.lugar ? ` · ${m.lugar}` : m.esTeams ? " · Teams" : ""}</span>
+        </span>
+      </>
+    );
+    return (
+      <li key={i}>
+        {m.enlace ? (
+          <a href={m.enlace} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 px-4 py-2.5 active:bg-tinta/[0.03]">{cuerpo}</a>
+        ) : (
+          <div className="flex min-h-14 items-center gap-3 px-4 py-2.5">{cuerpo}</div>
+        )}
+      </li>
+    );
+  };
+  return (
+    <section className="mt-7 space-y-2.5 lg:hidden">
+      <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-gris">Agenda de hoy</h2>
+      {hoy.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-borde px-4 py-5 text-center text-sm text-gris">Hoy no tienes reuniones.</p>
+      ) : (
+        <ol className="divide-y divide-borde rounded-xl border border-borde bg-superficie">{hoy.map((m, i) => fila(m, i))}</ol>
+      )}
+      {despues.length > 0 && (
+        <PlegableMovil titulo="Próximos días" resumen={despues.length}>
+          <ol className="-mx-4 -my-4 divide-y divide-borde">{despues.map((m, i) => fila(m, i, true))}</ol>
+        </PlegableMovil>
+      )}
+    </section>
   );
 }

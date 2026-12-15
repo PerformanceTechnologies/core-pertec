@@ -9,6 +9,7 @@ import { Avatar } from "./Avatar";
 import Compositor from "./Compositor";
 import Reacciones from "./Reacciones";
 import { useMarcarMuroVisto } from "./aviso-muro";
+import HojaInferior from "@/components/HojaInferior";
 
 // El Muro como muro, no como chat: arriba se escribe, las publicaciones van como tarjetas de la
 // más nueva a la más vieja y cada una tiene sus respuestas debajo. Al costado, la gente de la
@@ -72,6 +73,8 @@ export default function MuroChat({
   const [cargandoAntes, setCargandoAntes] = useState(false);
   const [error, setError] = useState<string | null>(aviso);
   const [, setReloj] = useState(0);
+  // Celular: la caja de escribir va en una hoja que sube desde la barra fija de abajo.
+  const [escribiendo, setEscribiendo] = useState(false);
 
   const nombres = useMemo(() => new Map(personas.map((p) => [p.correo, p.nombre])), [personas]);
   const nombreDe = useCallback((c: string) => nombres.get(c) ?? c.split("@")[0], [nombres]);
@@ -204,13 +207,13 @@ export default function MuroChat({
   const primerNombre = yo.nombre.split(/\s+/)[0];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:pb-20">
       <div>
         <div className="mx-auto min-w-0 max-w-2xl space-y-4">
           {/* Escribir */}
           {/* La caja de escribir no es una publicación más: banda naranja arriba, título y fondo tibio. */}
           {/* Sin overflow-hidden: la lista de «Etiquetar a» tiene que poder salirse de la caja. */}
-          <section className="relative z-10 rounded-2xl border border-naranjo/30 bg-linear-to-b from-naranjo/[0.07] to-superficie shadow-[0_10px_30px_-18px_rgba(200,82,23,0.55)]">
+          <section className="relative z-10 rounded-2xl border border-naranjo/30 max-lg:hidden bg-linear-to-b from-naranjo/[0.07] to-superficie shadow-[0_10px_30px_-18px_rgba(200,82,23,0.55)]">
             <div className="h-1.5 rounded-t-2xl bg-linear-to-r from-naranjo via-naranjo-suave to-amber-400" />
             <div className="p-4 sm:p-5">
               <p className="mb-3 flex items-center gap-2 text-sm font-bold text-naranjo">
@@ -235,21 +238,21 @@ export default function MuroChat({
                 <IconSparkles size={28} stroke={1.6} />
               </span>
               <p className="text-base font-bold text-tinta">El muro está vacío</p>
-              <p className="mt-1 text-sm text-gris">Sé la primera persona en publicar algo arriba.</p>
+              <p className="mt-1 text-sm text-gris">Sé la primera persona en publicar algo <span className="max-lg:hidden">arriba</span><span className="lg:hidden">abajo</span>.</p>
             </section>
           )}
 
           {/* Publicaciones */}
-          <ol className="space-y-4">
+          <ol className="space-y-4 max-lg:space-y-3">
             {posts.map((m) => {
               const lista = respuestas[m.id] ?? [];
               return (
                 <li
                   key={m.id}
                   id={`m-${m.id}`}
-                  className="animar-entrada relative rounded-2xl border border-borde bg-superficie shadow-sm transition hover:shadow-md"
+                  className="animar-entrada relative rounded-2xl border border-borde bg-superficie shadow-sm transition hover:shadow-md max-lg:shadow-none"
                 >
-                  <div className="group/item p-4 pb-2.5 sm:p-5 sm:pb-3">
+                  <div className="group/item p-4 pb-2.5 sm:p-5 sm:pb-3 max-lg:p-3.5! max-lg:pb-1.5!">
                     <header className="flex items-center gap-3">
                       <Avatar correo={m.autorCorreo} nombre={m.autorNombre} />
                       <div className="min-w-0 flex-1">
@@ -261,7 +264,7 @@ export default function MuroChat({
                       <BotonBorrar m={m} />
                     </header>
                     <Texto m={m} />
-                    <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-borde/70 pt-2">
+                    <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-borde/70 pt-2 max-lg:mt-2 max-lg:border-t-0 max-lg:pt-0">
                       <button
                         type="button"
                         onClick={() => setRespondiendo(respondiendo === m.id ? null : m.id)}
@@ -325,6 +328,33 @@ export default function MuroChat({
               );
             })}
           </ol>
+
+          {/* ── Celular: la barra para escribir, fija abajo sobre la barra de navegación (como un chat). ── */}
+          <div className="oculta-al-escribir fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-crema/95 px-3 py-2 backdrop-blur-md lg:hidden">
+            <button type="button" onClick={() => setEscribiendo(true)} className="flex min-h-12 w-full items-center gap-2.5 text-left">
+              <Avatar correo={yo.correo} nombre={yo.nombre} tamano="h-9 w-9 text-[11px]" />
+              <span className="flex min-h-11 flex-1 items-center rounded-full border border-borde bg-superficie px-4 text-[15px] text-gris-suave">¿Qué quieres compartir?</span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-naranjo text-white"><IconPencil size={19} /></span>
+            </button>
+          </div>
+          <HojaInferior abierta={escribiendo} alCerrar={() => setEscribiendo(false)} etiqueta="Nueva publicación" titulo="Nueva publicación">
+            <div className="pb-3">
+              {escribiendo && (
+                <Compositor
+                  yo={yo}
+                  personas={personas}
+                  placeholder={`¿Qué quieres compartir, ${primerNombre}?`}
+                  boton="Publicar"
+                  autoFocus
+                  alPublicar={async (t) => {
+                    const fallo = await publicar(t);
+                    if (!fallo) setEscribiendo(false);
+                    return fallo;
+                  }}
+                />
+              )}
+            </div>
+          </HojaInferior>
 
           {hayMas && (
             <div className="text-center">

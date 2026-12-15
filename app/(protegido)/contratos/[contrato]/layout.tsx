@@ -8,6 +8,9 @@ import { PermisosDelUsuario } from "@/components/contratos/PermisosDelUsuario";
 import LogoDelContrato from "@/components/contratos/LogoDelContrato";
 import EditarContrato from "@/components/contratos/EditarContrato";
 import BotonPrepararCarpetas from "@/components/contratos/BotonPrepararCarpetas";
+import NavContratoMovil from "@/components/contratos/movil/NavContratoMovil";
+import { ITEM_OPCION } from "@/components/contratos/movil/piezas";
+import MenuOpciones from "@/components/MenuOpciones";
 
 // Sin `dynamic = "force-dynamic"`: la página ya es dinámica por la sesión (cookies), y esa marca
 // además apaga el caché de datos de Next (`fetchCache: force-no-store`), que es donde vive el caché
@@ -30,6 +33,44 @@ export default async function LayoutDelContrato({ children }: { children: React.
     <ContratoProvider slug={contrato.slug}>
       <PermisosDelUsuario rol={usuario.rol}>
         <div className="mx-auto max-w-6xl">
+          {/* Celular: el título y la flecha de volver los pone el shell. Aquí, el contrato en una
+              línea, «Opciones» (editar, SharePoint) y las secciones como chips. */}
+          <div className="space-y-3 lg:hidden">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-borde bg-superficie">
+                {urlDelLogo(contrato) ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- imagen chica servida por el propio core
+                  <img src={urlDelLogo(contrato) as string} alt="" className="h-full w-full object-contain p-1" />
+                ) : (
+                  <span className="font-condensed text-lg font-bold text-naranjo">{contrato.nombre.slice(0, 1)}</span>
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold text-tinta">{contrato.nombre}</p>
+                {contrato.cliente && <p className="truncate text-xs text-gris">{contrato.cliente}</p>}
+              </div>
+              {(usuario.rol === "admin" || contrato.carpetaUrl) && (
+                <MenuOpciones className="shrink-0">
+                  {usuario.rol === "admin" && (
+                    <EditarContrato
+                      slug={contrato.slug}
+                      claseBoton={ITEM_OPCION}
+                      valores={{ nombre: contrato.nombre, cliente: contrato.cliente, numero: contrato.numero, carpeta: contrato.carpeta }}
+                    />
+                  )}
+                  {contrato.carpetaUrl && (
+                    <a href={contrato.carpetaUrl} target="_blank" rel="noreferrer" className={ITEM_OPCION}>
+                      <IconExternalLink size={16} className="text-gris" />
+                      Abrir carpeta en SharePoint
+                    </a>
+                  )}
+                </MenuOpciones>
+              )}
+            </div>
+            <NavContratoMovil slug={contrato.slug} />
+          </div>
+
+          <div className="max-lg:hidden">
           <Link
             href="/contratos"
             className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-gris transition hover:text-naranjo"
@@ -84,11 +125,12 @@ export default async function LayoutDelContrato({ children }: { children: React.
             )}
             </div>
           </div>
+          </div>
 
           {!contrato.carpetaItemId && (
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
               <p className="text-sm font-semibold text-amber-700">Este contrato todavía no tiene su carpeta en SharePoint</p>
-              <p className="mt-1 text-xs leading-relaxed text-amber-700/90">
+              <p className="mt-1 text-xs leading-relaxed text-amber-700/90 max-lg:hidden">
                 Se crea en Core Pertec › CONTRATOS › {contrato.carpeta}, con la estructura de la plantilla.
                 {conectado ? "" : " Primero conecta tu cuenta a SharePoint (más abajo)."}
               </p>
@@ -100,7 +142,7 @@ export default async function LayoutDelContrato({ children }: { children: React.
             </div>
           )}
 
-          <div className="mt-6">{children}</div>
+          <div className="mt-6 max-lg:mt-5">{children}</div>
         </div>
       </PermisosDelUsuario>
     </ContratoProvider>

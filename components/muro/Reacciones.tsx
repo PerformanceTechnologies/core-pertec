@@ -65,7 +65,7 @@ export default function Reacciones({
             onClick={() => alternar(e)}
             title={`${NOMBRE_REACCION[e]}: ${quienes.map((c) => (c === yo ? "tú" : nombreDe(c))).join(", ")}`}
             className={`inline-flex items-center gap-1 rounded-full border font-semibold tabular-nums transition active:scale-95 ${
-              chico ? "h-9 px-2.5 text-[11px] lg:h-6 lg:px-1.5" : "h-10 px-3 text-xs lg:h-7 lg:px-2"
+              chico ? "h-8 px-2 text-[11px] lg:h-6 lg:px-1.5" : "h-9 px-2.5 text-xs lg:h-7 lg:px-2"
             } ${mia ? "border-naranjo/50 bg-naranjo/10 text-naranjo" : "border-borde bg-superficie text-gris hover:border-naranjo/40"}`}
           >
             <span className={chico ? "text-[13px]" : "text-[15px]"}>{e}</span>

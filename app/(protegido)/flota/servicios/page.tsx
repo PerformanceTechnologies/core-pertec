@@ -13,7 +13,11 @@ import {
   nombreVehiculo,
   type TipoServicio,
 } from "@/lib/flota-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import { ITEM_MENU } from "@/components/fin/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { AccionesServicioMovil } from "@/components/flota/AccionesMovil";
+import { BOTON_MOVIL, ChipsMovil, CifraMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -24,17 +28,78 @@ const TONO_ESTADO = {
   cancelado: "bg-borde/60 text-gris",
 } as const;
 
-export default async function ServiciosPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
-  const { tipo } = await searchParams;
+/** El estado como una palabra con color (tarjetas del celular). */
+const COLOR_ESTADO = { programado: "text-sky-700", en_curso: "text-amber-700", hecho: "text-emerald-700", cancelado: "text-gris" } as const;
+
+export default async function ServiciosPage({ searchParams }: { searchParams: Promise<{ tipo?: string; ver?: string }> }) {
+  const { tipo, ver } = await searchParams;
   const [todos, vehiculos] = await Promise.all([listarServicios(), listarVehiculos()]);
   const filtro = esTipoServicio(tipo) ? tipo : "";
   const servicios = filtro ? todos.filter((s) => s.tipo === filtro) : todos;
   const vehiculo = new Map(vehiculos.map((v) => [v.id, v]));
   const enServicio = vehiculos.filter((v) => v.estado !== "baja").map((v) => ({ id: v.id, patente: v.patente, nombre: nombreVehiculo(v) }));
   const total = servicios.filter((s) => s.estado === "hecho").reduce((s, x) => s + x.costo, 0);
+  // Celular: «Pendientes» es un chip más (solo filtra la lista del celular; el escritorio no lo usa).
+  const esPendiente = (s: (typeof todos)[number]) => s.estado === "programado" || s.estado === "en_curso";
+  const soloPendientes = ver === "pendientes";
+  const pendientes = todos.filter(esPendiente);
+  const listaMovil = soloPendientes ? pendientes : servicios;
+  const chips = [
+    { href: "/flota/servicios", texto: "Todos", activo: !filtro && !soloPendientes },
+    { href: "/flota/servicios?ver=pendientes", texto: "Pendientes", activo: soloPendientes, cantidad: pendientes.length },
+    { href: "/flota/servicios?tipo=mantencion", texto: "Mantención", activo: filtro === "mantencion" && !soloPendientes },
+    { href: "/flota/servicios?tipo=combustible", texto: "Combustible", activo: filtro === "combustible" && !soloPendientes },
+    { href: "/flota/servicios?tipo=reparacion", texto: "Reparación", activo: filtro === "reparacion" && !soloPendientes },
+  ];
+  const otrosTipos = (Object.keys(ETIQUETA_TIPO_SERVICIO) as TipoServicio[]).filter((t) => !["mantencion", "combustible", "reparacion"].includes(t));
 
   return (
-    <div className="space-y-4">
+    <>
+    {/* ── Celular ── */}
+    <div className="space-y-5 lg:hidden">
+      <CifraMovil
+        etiqueta={filtro ? `Gastado en ${ETIQUETA_TIPO_SERVICIO[filtro].toLowerCase()}` : "Gastado en servicios"}
+        valor={formatearMonto(total)}
+        secundarias={[
+          { etiqueta: "Servicios", valor: servicios.length },
+          { etiqueta: "Por terminar", valor: pendientes.length, tono: pendientes.length ? "text-sky-700" : "" },
+        ]}
+      />
+
+      {enServicio.length > 0 && (
+        <div className="flex items-center gap-2">
+          <FormularioServicio vehiculos={enServicio} claseBoton={`${BOTON_MOVIL} flex-1`} texto="Registrar servicio" />
+          <MenuOpciones className="shrink-0">
+            <FormularioServicio vehiculos={enServicio} tipoInicial="combustible" claseBoton={ITEM_MENU} texto="Cargar combustible" />
+            {otrosTipos.map((t) => (
+              <Link key={t} href={`/flota/servicios?tipo=${t}`} className={ITEM_MENU}>Ver solo {ETIQUETA_TIPO_SERVICIO[t].toLowerCase()}</Link>
+            ))}
+          </MenuOpciones>
+        </div>
+      )}
+
+      <div className="space-y-2.5">
+        <ChipsMovil opciones={chips} />
+        <ListaMovil vacio={soloPendientes ? "No hay servicios por terminar." : `Sin servicios${filtro ? " de este tipo" : ""} todavía.`}>
+          {listaMovil.map((s) => {
+            const v = vehiculo.get(s.vehiculoId);
+            return (
+              <TarjetaMovil
+                key={s.id}
+                href={`/flota/vehiculos/${s.vehiculoId}`}
+                titulo={ETIQUETA_TIPO_SERVICIO[s.tipo]}
+                derecha={formatearMonto(s.costo)}
+                estado={<span className={COLOR_ESTADO[s.estado]}>{ETIQUETA_ESTADO_SERVICIO[s.estado]}</span>}
+                meta={[v?.patente, new Date(s.fecha + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}
+                pie={<AccionesServicioMovil id={s.id} vehiculoId={s.vehiculoId} estado={s.estado} />}
+              />
+            );
+          })}
+        </ListaMovil>
+      </div>
+    </div>
+
+    <div className="space-y-4 max-lg:hidden">
       <IntroSeccion
         Icono={IconTool}
         tono="bg-amber-500/10 text-amber-600"
@@ -64,28 +129,6 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
         <div className={`${TARJETA} p-10 text-center text-sm text-gris`}>Sin servicios{filtro ? " de este tipo" : ""} todavía.</div>
       ) : (
         <>
-        <p className="text-sm text-gris lg:hidden">Total hecho: <strong className="text-tinta">{formatearMonto(total)}</strong></p>
-        {/* Celular: una tarjeta por servicio; las acciones (marcar hecho, borrar) quedan abajo a la derecha. */}
-        <ul className={LISTA_MOVIL}>
-          {servicios.map((s) => {
-            const v = vehiculo.get(s.vehiculoId);
-            return (
-              <li key={s.id} className={TARJETA_MOVIL}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{ETIQUETA_TIPO_SERVICIO[s.tipo]}{s.descripcion ? ` · ${s.descripcion}` : ""}</p>
-                  <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearMonto(s.costo)}</span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-gris">
-                  {new Date(s.fecha + "T00:00:00").toLocaleDateString("es-CL")}{v ? ` · ${v.patente}` : ""}{s.proveedor ? ` · ${s.proveedor}` : ""}
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="min-w-0 flex-1"><span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${TONO_ESTADO[s.estado]}`}>{ETIQUETA_ESTADO_SERVICIO[s.estado]}</span></span>
-                  <AccionesServicio id={s.id} vehiculoId={s.vehiculoId} estado={s.estado} />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
         <div className={`${TARJETA} ${TABLA_ESCRITORIO} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -130,5 +173,6 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
         </>
       )}
     </div>
+    </>
   );
 }

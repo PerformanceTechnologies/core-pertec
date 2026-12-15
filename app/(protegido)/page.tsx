@@ -10,6 +10,8 @@ import { contextoDeEmpresa } from "@/lib/empresas";
 import { pendientesDelInicio } from "@/lib/pendientes-inicio";
 import AtencionInicio from "@/components/movil/AtencionInicio";
 import VolverA from "@/components/movil/VolverA";
+import Link from "next/link";
+import { IconChevronRight, IconSunHigh } from "@tabler/icons-react";
 
 const ZONA_HORARIA = "America/Santiago";
 
@@ -49,7 +51,7 @@ export default async function DashboardPage() {
     // deja que el resumen y el calendario se ordenen sueltos dentro de esta columna).
     <div className="flex flex-col">
       <span className="etiqueta-seccion">{fechaDeHoy()}</span>
-      <h1 className="mt-2 font-condensed text-4xl font-bold uppercase leading-none text-tinta sm:text-5xl">
+      <h1 className="mt-2 font-condensed text-4xl font-bold uppercase max-sm:text-3xl leading-none text-tinta sm:text-5xl">
         Hola{primerNombre ? `, ${primerNombre}` : ""}
       </h1>
       {/* Celular (diseño «A · Dock + Rayo»): primero lo que hay que resolver y lo último que abriste. */}
@@ -70,8 +72,10 @@ export default async function DashboardPage() {
           resumen: es una tarjeta de alto fijo, estirada quedaba con un vacío
           abajo. */}
       <div className="mt-6 max-lg:contents lg:flex lg:items-start lg:gap-6">
+        {/* En el celular el resumen largo no va: «Requiere tu atención» ya dice qué hacer, y Mi Día
+            queda como una fila más abajo (ver «Tu día»). */}
         {veResumen && (
-          <div className="min-w-0 max-lg:mt-5 lg:flex-1">
+          <div className="min-w-0 max-lg:hidden lg:flex-1">
             <AvanceDelDia usuario={usuario} />
           </div>
         )}
@@ -91,13 +95,14 @@ export default async function DashboardPage() {
             generado, no del orden en que se escriben acá. */}
         <div className={`${veResumen ? "mt-8 lg:mt-0 lg:w-[264px] lg:shrink-0" : "mt-8 lg:mt-0 lg:w-[264px]"} max-lg:order-last`}>
           <h2 className="sr-only">Tu calendario</h2>
+          <p className="etiqueta-seccion mb-2 lg:hidden">Calendario</p>
           <WidgetCalendario />
         </div>
       </div>
 
       <div className="mt-8 lg:mt-10">
-        <span className="etiqueta-seccion">Accesos</span>
-        <h2 className="mt-2 font-condensed text-lg font-bold uppercase text-tinta">Tus módulos</h2>
+        <span className="etiqueta-seccion max-lg:hidden">Accesos</span>
+        <h2 className="mt-2 font-condensed text-lg font-bold uppercase text-tinta max-lg:mt-0">Tus módulos</h2>
 
         {modulos.length === 0 ? (
           <p className="mt-4 text-sm text-tinta/60">
@@ -107,6 +112,17 @@ export default async function DashboardPage() {
           <GrillaDeModulos grupos={modulos} />
         )}
       </div>
+
+      {/* Celular: Mi Día como una fila (el resumen largo es del escritorio). */}
+      {veResumen && (
+        <Link href="/mi-dia" className="mt-8 flex min-h-14 items-center gap-3.5 rounded-xl border border-borde bg-superficie px-4 py-3 active:scale-[.99] lg:hidden">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-naranjo/10 text-naranjo">
+            <IconSunHigh size={21} stroke={1.75} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-[15px] font-semibold text-tinta">Tu día: correos y reuniones</span>
+          <IconChevronRight size={20} className="shrink-0 text-gris" aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }

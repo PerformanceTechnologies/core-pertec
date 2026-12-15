@@ -22,8 +22,9 @@ export default function EncabezadoAdmin({
   icono?: React.ReactNode;
 }) {
   return (
-    <header>
-      <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-xs text-tinta/60">
+    <header className={acciones ? "" : "max-lg:hidden"}>
+      {/* En el celular el shell ya muestra el título y la flecha de volver: sobran la ruta y el título. */}
+      <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-xs text-tinta/60 max-lg:hidden">
         <Link href="/" className="transition hover:text-naranjo">
           Inicio
         </Link>
@@ -43,8 +44,8 @@ export default function EncabezadoAdmin({
         <span className="font-medium text-tinta/80">{titulo}</span>
       </nav>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-lg:mt-3 max-lg:items-center">
-        <div className="flex min-w-0 items-start gap-3.5">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-lg:mt-0 max-lg:items-center max-lg:empty:hidden">
+        <div className="flex min-w-0 items-start gap-3.5 max-lg:hidden">
           {icono ?? (
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-naranjo text-white shadow-sm">
               <IconShieldCog size={24} stroke={1.7} aria-hidden />

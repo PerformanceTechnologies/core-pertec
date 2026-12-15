@@ -25,12 +25,18 @@ export default function FormularioVehiculo({
   modelos,
   vehiculo,
   comoTarjeta = false,
+  claseBoton,
+  texto,
 }: {
   marcas: Marca[];
   modelos: Modelo[];
   vehiculo?: Vehiculo;
   /** Se abre desde un acceso rápido del tablero en vez del botón. */
   comoTarjeta?: boolean;
+  /** Celular: clase del botón que abre la ventana (a lo ancho o fila de «Opciones»). Sin ella, el botón de siempre. */
+  claseBoton?: string;
+  /** Texto de ese botón (solo con `claseBoton`). */
+  texto?: string;
 }) {
   const editar = Boolean(vehiculo);
   const [abierta, setAbierta] = useState(false);
@@ -72,13 +78,14 @@ export default function FormularioVehiculo({
       <button
         onClick={abrir}
         className={
-          editar
+          claseBoton ? claseBoton
+          : editar
             ? "inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-sm font-semibold text-azul transition hover:border-cian"
             : "inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave"
         }
       >
         {editar ? <IconPencil size={16} /> : <IconPlus size={16} />}
-        {editar ? "Editar" : "Nuevo vehículo"}
+        {claseBoton && texto ? texto : editar ? "Editar" : "Nuevo vehículo"}
       </button>
       )}
 

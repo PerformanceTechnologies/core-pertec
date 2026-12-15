@@ -125,8 +125,8 @@ function AvisoDeSoloLectura({
   etiqueta: string;
 }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cian/40 bg-cian-lavado px-4 py-3">
-      <p className="flex min-w-0 items-start gap-2.5 text-xs leading-relaxed text-azul">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cian/40 bg-cian-lavado px-4 py-3 max-lg:mt-4 max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
+      <p className="flex min-w-0 items-start gap-2.5 text-xs leading-relaxed text-azul max-lg:hidden">
         <IconEye size={17} className="mt-px shrink-0" />
         <span>
           <strong className="font-bold">Solo lectura.</strong> Los documentos se cargan y se actualizan desde{" "}

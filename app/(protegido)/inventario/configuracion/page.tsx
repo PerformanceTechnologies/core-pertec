@@ -7,6 +7,7 @@ import MinimoGeneral from "@/components/inventario/MinimoGeneral";
 import ChipCategoriaBorrable from "@/components/inventario/ChipCategoriaBorrable";
 import { ETIQUETA_CLASE } from "@/lib/inventario-modelo";
 import { TARJETA } from "@/lib/estilos";
+import { DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,40 @@ export default async function ConfiguracionInventarioPage() {
   const [categorias, unidades, tipos, enUso, general] = await Promise.all([listarCategorias(), listarUnidades(), listarTiposOperacion(), productosPorCategoria(), leerMinimoGeneral()]);
 
   return (
-    <div className="grid gap-6 max-lg:gap-3 lg:grid-cols-2">
+    <>
+    {/* ── Celular: el aviso de stock bajo a la vista; las listas, plegadas ── */}
+    <div className="space-y-5 lg:hidden">
+      <section className={`${TARJETA} p-4`}>
+        <h2 className="mb-3 text-[15px] font-semibold text-tinta">Avisar cuando quede poco</h2>
+        <MinimoGeneral minimo={general.minimo} maximo={general.maximo} />
+      </section>
+      <div className="space-y-2.5">
+        <PlegableMovil titulo="Categorías" resumen={String(categorias.length)}>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {categorias.map((c) => <ChipCategoriaBorrable key={c.id} id={c.id} nombre={c.nombre} productos={enUso.get(c.id) ?? 0} />)}
+            {categorias.length === 0 && <span className="text-sm text-gris">Sin categorías.</span>}
+          </div>
+          <CreadorEntidad accion={crearCategoriaAction} campos={[{ name: "nombre", etiqueta: "Nueva categoría", requerido: true, placeholder: "EPP" }]} />
+        </PlegableMovil>
+        <PlegableMovil titulo="Unidades de medida" resumen={String(unidades.length)}>
+          <div className="mb-4">
+            <DatosMovil tambienEscritorio filas={unidades.map((u) => [u.nombre, u.abreviacion] as [string, React.ReactNode])} />
+          </div>
+          <CreadorEntidad
+            accion={crearUnidadAction}
+            campos={[
+              { name: "nombre", etiqueta: "Nombre", requerido: true, placeholder: "Bidón" },
+              { name: "abreviacion", etiqueta: "Abrev.", requerido: true, placeholder: "BD" },
+            ]}
+          />
+        </PlegableMovil>
+        <PlegableMovil titulo="Tipos de operación" resumen={String(tipos.length)}>
+          <DatosMovil tambienEscritorio filas={tipos.map((t) => [t.nombre, <span key={t.id} className="font-normal text-gris">{ETIQUETA_CLASE[t.clase]} · <span className="font-mono">{t.prefijo}</span></span>] as [string, React.ReactNode])} />
+        </PlegableMovil>
+      </div>
+    </div>
+
+    <div className="grid gap-6 max-lg:hidden lg:grid-cols-2">
       <div className="lg:col-span-2">
         <IntroSeccion compacto
           Icono={IconSettings}
@@ -61,18 +95,6 @@ export default async function ConfiguracionInventarioPage() {
       <section className={`${TARJETA} p-5 max-lg:p-4 lg:col-span-2`}>
         <h2 className="mb-1 text-sm font-bold text-tinta">Tipos de operación</h2>
         <p className="mb-3 text-xs text-gris max-lg:hidden">Plantillas de transferencia con sus ubicaciones y numeración por defecto.</p>
-        {/* Celular: nombre y prefijo arriba, clase debajo. */}
-        <ul className="divide-y divide-borde rounded-lg border border-borde lg:hidden">
-          {tipos.map((t) => (
-            <li key={t.id} className="px-3.5 py-2.5 text-sm">
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 truncate text-tinta">{t.nombre}</span>
-                <span className="shrink-0 font-mono text-xs text-gris">{t.prefijo}</span>
-              </span>
-              <span className="block text-xs text-gris">{ETIQUETA_CLASE[t.clase]}</span>
-            </li>
-          ))}
-        </ul>
         <div className="overflow-hidden rounded-lg border border-borde max-lg:hidden">
           <table className="w-full text-sm">
             <thead>
@@ -95,5 +117,6 @@ export default async function ConfiguracionInventarioPage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

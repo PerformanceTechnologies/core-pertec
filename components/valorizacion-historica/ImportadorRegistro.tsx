@@ -56,8 +56,10 @@ export function SubirRegistro() {
       >
         <input ref={entrada} type="file" accept=".xlsx" className="sr-only" onChange={(e) => void subir(e.target.files?.[0])} />
         {subiendo ? <IconLoader2 size={36} className="animate-spin text-naranjo" /> : <IconFileSpreadsheet size={36} stroke={1.4} className="text-emerald-600" />}
-        <p className="text-sm font-semibold text-tinta">{subiendo ? "Leyendo y guardando el registro… (toma unos segundos)" : "Suelta aquí el Excel o haz clic para elegirlo"}</p>
-        <p className="text-xs text-gris">Registro_Maestro_Compras_PERTEC.xlsx · hasta 4 MB</p>
+        <p className="text-sm font-semibold text-tinta">
+          {subiendo ? "Leyendo y guardando el registro… (toma unos segundos)" : <><span className="max-lg:hidden">Suelta aquí el Excel o haz clic para elegirlo</span><span className="lg:hidden">Toca para elegir el Excel</span></>}
+        </p>
+        <p className="text-xs text-gris max-lg:hidden">Registro_Maestro_Compras_PERTEC.xlsx · hasta 4 MB</p>
         {!subiendo && (
           <span className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-naranjo px-4 py-2 text-xs max-lg:min-h-11 font-bold uppercase tracking-wide text-white">
             <IconUpload size={15} /> Elegir archivo

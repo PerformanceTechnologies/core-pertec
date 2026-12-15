@@ -41,7 +41,9 @@ import {
   formatearMonto,
   porVencer,
 } from "@/lib/inventario-modelo";
-import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
+import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
+import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL, CifraMovil, DatosMovil, ListaMovil, PlegableMovil, TarjetaMovil } from "@/components/movil/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -73,8 +75,152 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
 
   const certificado = ETIQUETA_CERTIFICADO[estadoCertificado(producto)];
 
+  const estadoMovil =
+    producto.estadoOperativo === "no_operativo" ? <span className="text-rose-700 dark:text-rose-300">No operativo</span>
+    : arrendado.length > 0 ? <span className="text-amber-700 dark:text-amber-300">Arrendado</span>
+    : <span className="text-emerald-700 dark:text-emerald-300">Operativo</span>;
+  const certMalo = ["falta", "vencido", "por_vencer", "sin_fecha"].includes(estadoCertificado(producto));
+  const historial = movimientos.map((m) => (
+    <TarjetaMovil
+      key={m.id}
+      href={`/inventario/operaciones/${m.transferenciaId}`}
+      titulo={<span className="font-mono">{m.referencia}</span>}
+      derecha={formatearCantidad(m.cantidad)}
+      estado={m.estado === "hecho" ? <span className="text-emerald-700 dark:text-emerald-300">Hecho</span> : m.estado === "cancelado" ? <span className="text-rose-700 dark:text-rose-300">Cancelado</span> : "Borrador"}
+      meta={`${nombreUbi.get(m.ubicacionOrigenId) ?? "—"} → ${nombreUbi.get(m.ubicacionDestinoId) ?? "—"}`}
+    />
+  ));
+
   return (
-    <div className="space-y-5 max-lg:space-y-3">
+    <>
+    {/* ── Celular: qué es y cuánto hay, lo que falta, los datos y lo demás plegado ── */}
+    <div className="space-y-5 lg:hidden">
+      {archivado && (
+        <div role="status" className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <IconArchive size={20} className="shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1 text-[15px] font-semibold text-amber-700">Archivado</p>
+          {puedeAdministrar && <BotonRestaurar productoId={producto.id} nombre={producto.nombre} />}
+        </div>
+      )}
+
+      <header>
+        <h2 className="text-xl font-extrabold leading-tight tracking-tight text-tinta">{producto.nombre}</h2>
+        <p className="mt-1 text-xs text-gris">
+          {producto.sku ? <span className="font-mono">{producto.sku}</span> : "Sin código"}
+          {producto.marca ? ` · ${producto.marca}` : ""}
+          {" · "}<span className="font-semibold">{estadoMovil}</span>
+        </p>
+      </header>
+
+      {esFisico ? (
+        <CifraMovil
+          etiqueta="Hay en bodega"
+          valor={`${formatearCantidad(aMano)} ${abrevUni}`.trim()}
+          tono={aMano <= 0 ? "text-gris" : ""}
+          secundarias={[
+            { etiqueta: "Costo c/u", valor: formatearMonto(producto.costo) },
+            { etiqueta: "Vale todo", valor: formatearMonto(aMano * producto.costo) },
+          ]}
+        />
+      ) : (
+        <CifraMovil etiqueta="Precio de venta" valor={formatearMonto(producto.precio)} detalle="Servicio: no ocupa bodega" />
+      )}
+
+      {/* Lo que falta: el certificado, si está pendiente. */}
+      {certMalo && certificado && !archivado && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <IconAlertTriangle size={20} className="shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1 text-[15px] font-semibold text-tinta">{certificado.texto}</p>
+        </div>
+      )}
+      {arrendado.length > 0 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+          <p className="font-semibold text-amber-700">Arrendado ahora</p>
+          {arrendado.map((a) => (
+            <Link key={a.cotizacionId} href={`/leads/cotizaciones/${a.cotizacionId}`} className="flex min-h-11 items-center gap-2 text-tinta">
+              <span className="font-semibold">{a.numero}</span>
+              <span className="min-w-0 truncate text-xs text-gris">{textoArriendo(a, abrevUni || "un", false)}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {noOperativas.length > 0 && <NoOperativas productoId={producto.id} unidad={abrevUni || "un"} filas={noOperativas.map((n) => ({ almacenId: n.almacenId, almacen: n.almacen, cantidad: n.cantidad }))} />}
+
+      {!archivado && (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 [&>button]:w-full">
+            <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} claseBoton={BOTON_MOVIL} />
+          </div>
+          {puedeAdministrar && (
+            <MenuOpciones className="shrink-0">
+              <BotonArchivar productoId={producto.id} nombre={producto.nombre} />
+            </MenuOpciones>
+          )}
+        </div>
+      )}
+
+      <DatosMovil
+        filas={[
+          ["Tipo", ETIQUETA_TIPO_PRODUCTO[producto.tipo]],
+          ["Categoría", nombreCat],
+          ["Precio venta", esFisico ? formatearMonto(producto.precio) : null],
+          ["Seguimiento", producto.seguimiento !== "ninguno" ? ETIQUETA_SEGUIMIENTO[producto.seguimiento] : null],
+          ["Certificado", certificado && !certMalo ? certificado.texto.replace("Certificado ", "") : null],
+        ]}
+      />
+
+      <div className="space-y-2.5">
+        {esFisico && (
+          <PlegableMovil titulo="¿Dónde está?" resumen={`${stock.length} ${stock.length === 1 ? "bodega" : "bodegas"}`}>
+            {stock.length === 0 ? (
+              <p className="text-sm text-gris">Todavía no hay nada guardado.</p>
+            ) : (
+              <DatosMovil
+                tambienEscritorio
+                filas={stock.map((s) => [s.ubicacion.nombre, `${formatearCantidad(s.cantidad)} ${abrevUni}${s.reservado > 0 ? ` (${formatearCantidad(s.reservado)} apartado)` : ""}`] as [string, React.ReactNode])}
+              />
+            )}
+          </PlegableMovil>
+        )}
+        {esFisico && !archivado && (
+          <PlegableMovil titulo="Corregir la cantidad">
+            <FormularioAjuste producto={{ id: producto.id, nombre: producto.nombre }} ubicaciones={ubicaciones} lotes={lotes} />
+          </PlegableMovil>
+        )}
+        {esFisico && !archivado && (
+          <PlegableMovil titulo="Aviso de mínimo" resumen={reglas.length ? "Propio" : general.minimo > 0 ? `General: ${formatearCantidad(general.minimo)}` : "Sin aviso"}>
+            <FormularioRegla productoId={producto.id} ubicaciones={ubicaciones} reglas={reglas} />
+          </PlegableMovil>
+        )}
+        {esFisico && producto.seguimiento !== "ninguno" && (
+          <PlegableMovil titulo={producto.seguimiento === "serie" ? "Números de serie" : "Lotes"} resumen={String(lotes.length)}>
+            {lotes.length > 0 && (
+              <DatosMovil
+                tambienEscritorio
+                filas={lotes.map((l) => {
+                  const d = diasHasta(l.fechaVencimiento);
+                  return [l.nombre, l.fechaVencimiento ? <span className={porVencer(l.fechaVencimiento) ? "text-amber-600" : "font-normal text-gris"}>vence {l.fechaVencimiento}{d !== null && d < 0 ? " (vencido)" : ""}</span> : "—"] as [string, React.ReactNode];
+                })}
+              />
+            )}
+            {!archivado && <div className="mt-3"><FormularioLote productoId={producto.id} seguimiento={producto.seguimiento} /></div>}
+          </PlegableMovil>
+        )}
+        <PlegableMovil titulo="Fotos" resumen={String(fotos.length)}>
+          <FotosProducto productoId={producto.id} fotos={fotos} />
+        </PlegableMovil>
+        <PlegableMovil titulo="Historial" resumen={String(movimientos.length)}>
+          <ListaMovil vacio="Todavía no se ha movido.">{historial}</ListaMovil>
+        </PlegableMovil>
+        {producto.descripcion && (
+          <PlegableMovil titulo="Descripción">
+            <p className="text-sm leading-relaxed text-gris">{producto.descripcion}</p>
+          </PlegableMovil>
+        )}
+      </div>
+    </div>
+
+    <div className="space-y-5 max-lg:hidden">
       <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:min-h-11 text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a productos
       </Link>
@@ -227,22 +373,6 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
           <p className="rounded-xl bg-tinta/[0.03] px-4 py-6 text-center text-sm text-gris">Todavía no se ha movido.</p>
         ) : (
           <>
-          {/* Celular: un movimiento por tarjeta; toca para abrir la operación. */}
-          <ul className={LISTA_MOVIL}>
-            {movimientos.map((m) => (
-              <li key={m.id}>
-                <Link href={`/inventario/operaciones/${m.transferenciaId}`} className={TARJETA_MOVIL}>
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 truncate font-mono font-semibold text-tinta">{m.referencia}</span>
-                    <span className="shrink-0 font-bold tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</span>
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-gris">
-                    {nombreUbi.get(m.ubicacionOrigenId) ?? "—"} → {nombreUbi.get(m.ubicacionDestinoId) ?? "—"} · {m.estado === "hecho" ? "Hecho" : m.estado === "cancelado" ? "Cancelado" : "Borrador"}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
           <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde`}>
             <table className="w-full text-sm">
               <thead>
@@ -273,6 +403,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
         )}
       </Bloque>
     </div>
+    </>
   );
 }
 

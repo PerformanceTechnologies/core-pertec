@@ -18,22 +18,27 @@ import {
 } from "@tabler/icons-react";
 
 // El Tablero no va acá: es el botón junto al título «Inventario» (BotonTablero, abajo).
-const PESTANAS: { href: string; etiqueta: string; Icono: Icon; exacto?: boolean }[] = [
-  { href: "/inventario/productos", etiqueta: "Productos", Icono: IconPackage },
-  { href: "/inventario/operaciones", etiqueta: "Operaciones", Icono: IconArrowsExchange },
-  { href: "/inventario/arriendos", etiqueta: "Arriendos", Icono: IconTruckDelivery },
-  { href: "/inventario/ajustes", etiqueta: "Ajustes", Icono: IconAdjustmentsHorizontal },
-  { href: "/inventario/reabastecimiento", etiqueta: "Reabastecimiento", Icono: IconRefreshAlert },
-  { href: "/inventario/valorizacion", etiqueta: "Valorización", Icono: IconChartPie },
-  { href: "/inventario/ubicaciones", etiqueta: "Ubicaciones", Icono: IconMapPin },
-  { href: "/inventario/importar", etiqueta: "Carga masiva", Icono: IconTableImport },
-  { href: "/inventario/configuracion", etiqueta: "Configuración", Icono: IconSettings },
+// `corta`: la etiqueta del chip en el celular (una palabra).
+const PESTANAS: { href: string; etiqueta: string; corta: string; Icono: Icon; exacto?: boolean }[] = [
+  { href: "/inventario/productos", etiqueta: "Productos", corta: "Productos", Icono: IconPackage },
+  { href: "/inventario/operaciones", etiqueta: "Operaciones", corta: "Operaciones", Icono: IconArrowsExchange },
+  { href: "/inventario/arriendos", etiqueta: "Arriendos", corta: "Arriendos", Icono: IconTruckDelivery },
+  { href: "/inventario/ajustes", etiqueta: "Ajustes", corta: "Ajustes", Icono: IconAdjustmentsHorizontal },
+  { href: "/inventario/reabastecimiento", etiqueta: "Reabastecimiento", corta: "Reponer", Icono: IconRefreshAlert },
+  { href: "/inventario/valorizacion", etiqueta: "Valorización", corta: "Valor", Icono: IconChartPie },
+  { href: "/inventario/ubicaciones", etiqueta: "Ubicaciones", corta: "Bodegas", Icono: IconMapPin },
+  { href: "/inventario/importar", etiqueta: "Carga masiva", corta: "Cargar Excel", Icono: IconTableImport },
+  { href: "/inventario/configuracion", etiqueta: "Configuración", corta: "Configurar", Icono: IconSettings },
 ];
+
+/** Celular: el Tablero va primero en la fila de chips (arriba no hay título del módulo). */
+const CHIPS_MOVIL = [{ href: "/inventario/tablero", corta: "Hoy" }, ...PESTANAS.map(({ href, corta }) => ({ href, corta }))];
 
 /** Las pestañas del módulo: una barra con íconos que se desplaza de lado en pantallas angostas. */
 export default function NavInventario() {
   const ruta = usePathname();
   const fila = usePestanaALaVista<HTMLElement>(ruta);
+  const filaMovil = usePestanaALaVista<HTMLElement>(ruta);
   // Fabricación es su propio submódulo en el menú lateral, no una pestaña de Stock y bodegas: ahí
   // estas pestañas no van.
   const enFabricacion = ruta.startsWith("/inventario/fabricacion");
@@ -42,7 +47,24 @@ export default function NavInventario() {
   if (enFabricacion) return null;
 
   return (
-    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1 max-lg:mb-4 max-lg:[scrollbar-width:none]">
+    <>
+    {/* Celular: chips cortos en una fila con scroll, sin íconos. */}
+    <nav ref={filaMovil} aria-label="Secciones" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+      {CHIPS_MOVIL.map(({ href, corta }) => {
+        const on = activa(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={`flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${on ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75"}`}
+          >
+            {corta}
+          </Link>
+        );
+      })}
+    </nav>
+    <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1 max-lg:hidden">
       <div className="inline-flex min-w-full gap-1 rounded-2xl border border-borde bg-superficie p-1 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
         {PESTANAS.map(({ href, etiqueta, Icono, exacto }) => {
           const on = activa(href, exacto);
@@ -62,6 +84,7 @@ export default function NavInventario() {
         })}
       </div>
     </nav>
+    </>
   );
 }
 

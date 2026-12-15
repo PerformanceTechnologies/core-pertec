@@ -22,14 +22,15 @@ export default function PanelParametrosLegales({
 
   return (
     <div>
-      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
+      <Link href="/cotizador" className="text-xs font-medium text-tinta/50 hover:text-naranjo max-lg:hidden">
         ← Cotizaciones
       </Link>
 
-      <div className="mt-2">
+      {/* En el celular el título ya lo pone el encabezado fijo. */}
+      <div className="mt-2 max-lg:hidden">
         <span className="etiqueta-seccion">Cotizador · Administración</span>
       </div>
-      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta">
+      <h1 className="mt-2 font-condensed text-2xl font-bold uppercase text-tinta max-lg:hidden">
         Parámetros legales y tributarios
       </h1>
       <p className="mt-1 max-w-2xl text-sm text-tinta/60 max-lg:hidden">
@@ -38,7 +39,7 @@ export default function PanelParametrosLegales({
         al crearse, así una edición nunca cambia retroactivamente una cotización ya calculada.
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-crema/40 p-4">
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-crema/40 p-4 max-lg:mt-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:[&>*]:w-full">
         <div className="text-xs text-tinta/60 max-lg:hidden">
           UF y UTM del set vigente se actualizan solas todos los días a las 6:00 AM (Chile) desde
           mindicador.cl.

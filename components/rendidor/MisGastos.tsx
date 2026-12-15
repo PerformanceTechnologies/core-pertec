@@ -15,6 +15,8 @@ import { textoRepetido, type Repetido } from "@/lib/rendidor/mis-gastos-modelo";
 import { ETIQUETA_ESTADO_GASTO, TONO_ESTADO_GASTO, esFactura, type EstadoGasto, type FilaMiGasto } from "@/lib/rendidor/mis-gastos-modelo";
 import Link from "next/link";
 import { pesos } from "@/lib/rendidor/fondos-modelo";
+import { CifraMovil } from "@/components/movil/piezas";
+import { SegmentosMovil } from "@/components/trabajo-movil/piezas";
 
 const fechaCorta = (f: string | null) =>
   f ? new Date(`${f}T12:00:00Z`).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "Sin fecha";
@@ -126,7 +128,7 @@ export default function MisGastos({
             <button type="button" onClick={abrirNuevo} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-naranjo px-4 text-sm font-bold text-white shadow-sm transition hover:bg-naranjo-suave max-lg:order-first max-lg:min-h-14 max-lg:w-full max-lg:justify-center max-lg:rounded-xl max-lg:text-base">
               <IconPlus size={16} className="max-lg:hidden" /><IconCamera size={20} className="lg:hidden" /> <span className="max-lg:hidden">Agregar nuevo gasto</span><span className="lg:hidden">Subir boleta o agregar gasto</span>
             </button>
-            <div className="flex basis-full justify-end max-lg:justify-start max-lg:overflow-x-auto [scrollbar-width:none]">
+            <div className="flex basis-full justify-end max-lg:hidden">
             <div className="inline-flex flex-wrap rounded-lg border border-borde p-0.5 text-xs font-semibold max-lg:flex-nowrap max-lg:bg-superficie">
               {([["todos", `Todos ${filas.length}`], ["borrador", `Borrador ${cuenta("borrador")}`], ["en_informe", `En informe ${cuenta("en_informe")}`], ["cerrado", `Cerrado ${cuenta("cerrado")}`]] as const).map(([k, t]) => (
                 <button key={k} type="button" onClick={() => setFiltro(k)} className={`shrink-0 rounded-md px-2.5 py-1 transition max-lg:min-h-10 ${filtro === k ? "bg-tinta text-superficie" : "text-gris hover:text-tinta"}`}>{t}</button>
@@ -134,7 +136,80 @@ export default function MisGastos({
             </div>
             </div>
           </div>
-          <div className="mt-2 overflow-hidden rounded-lg border border-borde max-lg:overflow-visible max-lg:border-0">
+          {/* ── Celular: cuánto falta pasar a un informe, chips de estado y una tarjeta por gasto. ── */}
+          <div className="mt-3 space-y-3 lg:hidden">
+            {cuenta("borrador") > 0 && (
+              <CifraMovil
+                etiqueta="Sin informe todavía"
+                valor={pesos(filas.filter((f) => f.estado === "borrador").reduce((s, f) => s + f.total, 0))}
+                detalle={`${cuenta("borrador")} ${cuenta("borrador") === 1 ? "gasto en borrador" : "gastos en borrador"} · márcalos y pásalos a un informe`}
+              />
+            )}
+            {filas.length > 0 && (
+              <SegmentosMovil
+                opciones={[
+                  { clave: "todos" as const, texto: "Todos", cantidad: filas.length },
+                  { clave: "borrador" as const, texto: "Borrador", cantidad: cuenta("borrador") },
+                  { clave: "en_informe" as const, texto: "En informe", cantidad: cuenta("en_informe") },
+                  { clave: "cerrado" as const, texto: "Cerrado", cantidad: cuenta("cerrado") },
+                ]}
+                actual={filtro}
+                alElegir={setFiltro}
+              />
+            )}
+            <ul className="space-y-2.5">
+              {visibles.length === 0 && <li className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-gris">{filas.length === 0 ? "Aún no tienes gastos." : "No hay gastos aquí."}</li>}
+              {visibles.map((f) => {
+                const borrador = f.estado === "borrador";
+                const elegido = vigentes.includes(f.id);
+                const cuerpo = (
+                  <>
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{f.proveedor?.trim() || "Sin proveedor"}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-tinta">{pesos(f.total)}</span>
+                    </span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">
+                      <span className={`shrink-0 font-semibold ${TONO_ESTADO_GASTO[f.estado].split(" ").filter((c) => c.includes("text-")).join(" ")}`}>{(repetidos[f.id]?.length ?? 0) > 0 ? <span className="text-alerta">Repetido</span> : ETIQUETA_ESTADO_GASTO[f.estado]}</span>
+                      <span aria-hidden>·</span>
+                      <span className="min-w-0 truncate">{fechaCorta(f.fecha)}{f.informeTitulo ? ` · ${f.informeTitulo}` : f.categoria ? ` · ${f.categoria}` : ""}</span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={f.id} className={`flex items-stretch rounded-xl border bg-superficie ${elegido ? "border-naranjo/60 bg-naranjo/[0.04]" : "border-borde"}`}>
+                    {borrador && (
+                      <label className="grid w-12 shrink-0 cursor-pointer place-items-center">
+                        <input
+                          type="checkbox"
+                          aria-label="Elegir para pasar a un informe"
+                          checked={elegido}
+                          onChange={(e) => setElegidos((xs) => (e.target.checked ? [...xs, f.id] : xs.filter((x) => x !== f.id)))}
+                          className="size-5 accent-[var(--color-naranjo)]"
+                        />
+                      </label>
+                    )}
+                    {borrador ? (
+                      <button type="button" onClick={() => abrirEdicion(f.id)} className="min-h-14 min-w-0 flex-1 py-3 text-left">{cuerpo}</button>
+                    ) : f.informeId ? (
+                      <Link href={`/rendir-gastos/${f.informeId}`} className="block min-h-14 min-w-0 flex-1 py-3 pl-3.5">{cuerpo}</Link>
+                    ) : (
+                      <div className="min-h-14 min-w-0 flex-1 py-3 pl-3.5">{cuerpo}</div>
+                    )}
+                    <span className="flex shrink-0 items-center px-1">
+                      {borrador ? (
+                        <button type="button" aria-label="Eliminar gasto" onClick={() => eliminarBorrador(f)} className="grid size-11 place-items-center rounded-xl text-gris-suave active:bg-rose-500/10"><IconTrash size={17} /></button>
+                      ) : f.respaldo ? (
+                        <button type="button" aria-label="Ver documento" onClick={() => verDocumento(f)} className="grid size-11 place-items-center rounded-xl text-gris active:bg-naranjo/10">
+                          {abriendoDoc === f.id ? <IconLoader2 size={17} className="animate-spin" /> : <IconPaperclip size={17} />}
+                        </button>
+                      ) : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <div className="mt-2 overflow-hidden rounded-lg border border-borde max-lg:hidden">
             <div className="hidden lg:grid-cols-[1.25rem_4.5rem_minmax(0,1.5fr)_minmax(0,1fr)_5.5rem_6.5rem_minmax(0,1fr)_5.25rem] items-center gap-2.5 border-b border-borde bg-tinta/[0.03] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-gris lg:grid">
               <span /><span>Fecha</span><span>Proveedor</span><span>Categoría</span><span className="text-right">Total</span><span>Estado</span><span>Informe</span><span />
             </div>
@@ -226,10 +301,10 @@ export default function MisGastos({
 
       {montado && createPortal(
         <div
-          className={abierto ? "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/50 p-3 sm:p-6" : "hidden"}
+          className={abierto ? "fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-tinta/50 p-3 sm:p-6 max-lg:!p-0 lg:z-50" : "hidden"}
           onMouseDown={(e) => { if (e.target === e.currentTarget) cerrarPopup(); }}
         >
-          <div role="dialog" aria-label="Agregar gasto" className="w-full max-w-4xl rounded-2xl border border-borde bg-crema p-4 shadow-2xl sm:p-5">
+          <div role="dialog" aria-label="Agregar gasto" className="w-full max-w-4xl rounded-2xl border border-borde bg-crema p-4 shadow-2xl sm:p-5 max-lg:min-h-full max-lg:rounded-none max-lg:border-0 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-tinta">{idsEdicion.length && gastos.some((g) => idsEdicion.includes(g.id)) ? "Editar gasto" : "Agregar gasto"}</h2>

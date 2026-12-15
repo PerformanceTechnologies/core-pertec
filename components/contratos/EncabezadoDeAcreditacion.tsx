@@ -13,6 +13,8 @@ import NavegacionAcreditacion, { type VistaDeAcreditacion } from "./NavegacionAc
 import PlazoDeCabecera from "./PlazoDeCabecera";
 import { SoloSi } from "./PermisosDelUsuario";
 import MenuOpciones from "@/components/MenuOpciones";
+import { BOTON_MOVIL } from "@/components/movil/piezas";
+import { ChipsC } from "./movil/piezas";
 
 const ITEM =
   "flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-tinta transition hover:bg-cian-lavado";
@@ -76,8 +78,38 @@ export default function EncabezadoDeAcreditacion({
 
   return (
     <>
-      <span className="etiqueta-seccion">Contratos</span>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+      {/* Celular: en la lista, UNA acción a lo ancho y lo demás (matriz, reporte, Excel) en
+          «Opciones». En la matriz o el reporte, chips para volver. */}
+      <div className="space-y-3 lg:hidden">
+        {actual === "nomina" ? (
+          <div className="flex items-center gap-2">
+            <Link href={`${"/contratos/acreditacion"}/nueva`} className={`${BOTON_MOVIL} flex-1`}>
+              <IconPlus size={18} />
+              Nueva persona
+            </Link>
+            <MenuOpciones className="shrink-0 [&>button]:min-h-12">
+              <Link href={`${"/contratos/acreditacion"}/matriz`} className={ITEM}>
+                Ver matriz completa
+              </Link>
+              <Link href={`${"/contratos/acreditacion"}/reporte`} className={ITEM}>
+                Reporte
+              </Link>
+              {opciones}
+            </MenuOpciones>
+          </div>
+        ) : (
+          <ChipsC
+            opciones={[
+              { href: "/contratos/acreditacion", texto: "Nómina", activo: false },
+              { href: `${"/contratos/acreditacion"}/matriz`, texto: "Matriz", activo: actual === "matriz" },
+              { href: `${"/contratos/acreditacion"}/reporte`, texto: "Reporte", activo: actual === "reporte" },
+            ]}
+          />
+        )}
+      </div>
+
+      <span className="etiqueta-seccion max-lg:hidden">Contratos</span>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3 max-lg:hidden">
         <h1 className="titular text-2xl text-azul sm:text-3xl">Acreditación Personas</h1>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -107,7 +139,7 @@ export default function EncabezadoDeAcreditacion({
       {/* Las pestañas y la fecha límite en UNA fila, para no gastar dos. En el celular se
           apilan, con la fecha arriba (col-reverse) y las pestañas pegadas a su línea; desde
           `sm`, pestañas a la izquierda, fecha a la derecha y una sola línea debajo de las dos. */}
-      <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:border-b sm:border-borde">
+      <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:border-b sm:border-borde max-lg:hidden">
         <NavegacionAcreditacion actual={actual} />
         <PlazoDeCabecera modulo="acreditacion" />
       </div>

@@ -7,7 +7,9 @@ import { hoyEnSantiago } from "@/lib/graph-calendario";
 import { listarRendiciones } from "@/lib/rendidor/datos";
 import { historialDe, leerParametros, movimientosDe, obtenerFondo, rolesDe } from "@/lib/rendidor/fondos";
 import { ETIQUETA_ESTADO_FONDO, ETIQUETA_MOVIMIENTO, estaVencido, pesos } from "@/lib/rendidor/fondos-modelo";
-import { BarraUso, ChipFondo, Vacio } from "@/components/rendidor/fondos/Vistas";
+import { BarraUso, ChipFondo, PalabraFondo, Vacio } from "@/components/rendidor/fondos/Vistas";
+import { CifraMovil, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
+import { CabeceraMovil } from "@/components/trabajo-movil/piezas";
 import { BotonAccion } from "@/components/rendidor/fondos/ControlesFondo";
 import ListaRendiciones from "@/components/rendidor/ListaRendiciones";
 import NuevaRendicion from "@/components/rendidor/NuevaRendicion";
@@ -102,11 +104,32 @@ export default async function FondoPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="animar-entrada space-y-5">
-      <Link href="/rendir-gastos?ver=fondos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:min-h-11">
+      <Link href="/rendir-gastos?ver=fondos" className="inline-flex items-center gap-1 text-sm font-semibold text-gris transition hover:text-tinta max-lg:hidden">
         <IconArrowLeft size={16} /> Volver a fondos
       </Link>
 
-      <header className="banda-contraste overflow-hidden rounded-2xl px-5 py-5 sm:px-8 sm:py-6">
+      {/* ── Celular: código y estado, el saldo grande, lo que falta hacer y 4 datos. ── */}
+      <div className="space-y-3 lg:hidden">
+        <CabeceraMovil
+          titulo={`Fondo ${f.codigo}`}
+          estado={vencido ? <span className="text-alerta">Vencido</span> : <PalabraFondo estado={f.estado} />}
+          meta={`${f.rendidorNombre}${f.esFijo ? " · fijo" : ""}`}
+        />
+        <CifraMovil
+          etiqueta="Saldo"
+          valor={pesos(f.saldo)}
+          tono={f.saldo < 0 ? "text-orange-600" : ""}
+          detalle={f.estado === "activo" ? `Vence ${fecha(f.venceEn)}` : undefined}
+          secundarias={[
+            { etiqueta: "Transferido", valor: pesos(f.transferido) },
+            { etiqueta: "Gastado", valor: pesos(f.gastado) },
+          ]}
+        />
+        {acciones.length > 0 && <div className="flex flex-col gap-2 [&>*]:min-h-12 [&>*]:w-full [&>*]:justify-center">{acciones}</div>}
+        {f.motivo && <DatosMovil filas={[["Para qué", f.motivo], ["Autorizado", pesos(f.montoAutorizado ?? f.montoSolicitado ?? 0)]]} />}
+      </div>
+
+      <header className="banda-contraste overflow-hidden rounded-2xl px-5 py-5 max-lg:hidden sm:px-8 sm:py-6">
         <div className="flex flex-wrap items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-naranjo/20 text-naranjo"><IconWallet size={24} /></span>
           <div className="min-w-[12rem] flex-1">
@@ -149,7 +172,33 @@ export default async function FondoPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
 
-          <section>
+          <PlegableMovil titulo="Movimientos" resumen={movs.length}>
+            {movs.length === 0 ? <p className="text-sm text-gris">Todavía no hay movimientos.</p> : (
+              <ul className="divide-y divide-borde">
+                {movs.map((m) => (
+                  <li key={m.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-tinta">{ETIQUETA_MOVIMIENTO[m.tipo]}</span>
+                      <span className="block truncate text-xs text-gris">{fecha(m.fecha)}{m.comprobante && <> · <a href={`/api/rendidor/comprobante/${m.id}`} target="_blank" rel="noopener" className="font-semibold text-naranjo">comprobante</a></>}</span>
+                    </span>
+                    <span className={`shrink-0 font-bold tabular-nums ${m.signo > 0 ? "text-emerald-600" : "text-tinta"}`}>{m.signo > 0 ? "+" : "−"}{pesos(m.monto)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PlegableMovil>
+          <PlegableMovil titulo="Historial" resumen={historial.length}>
+            <ol className="space-y-3">
+              {historial.map((h, i) => (
+                <li key={i}>
+                  <p className="text-sm text-tinta">{ETIQUETA_ESTADO_FONDO[h.hacia as keyof typeof ETIQUETA_ESTADO_FONDO] ?? h.hacia}</p>
+                  <p className="text-xs text-gris">{h.usuario.split("@")[0]} · {fecha(h.fecha)}{h.comentario ? ` · ${h.comentario}` : ""}</p>
+                </li>
+              ))}
+            </ol>
+          </PlegableMovil>
+
+          <section className="max-lg:hidden">
             <div className="mb-3 flex items-center gap-2">
               <IconNotebook size={18} className="text-naranjo" />
               <h2 className="text-base font-bold text-tinta">Movimientos</h2>
@@ -171,7 +220,7 @@ export default async function FondoPage({ params }: { params: Promise<{ id: stri
           </section>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-borde bg-superficie p-4 xl:sticky xl:top-4">
+        <aside className="h-fit rounded-2xl border border-borde bg-superficie p-4 max-lg:hidden xl:sticky xl:top-4">
           <h2 className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-tinta/60"><IconHistory size={14} /> Historial</h2>
           <ol className="relative space-y-3 border-l border-borde pl-4">
             {historial.map((h, i) => (
