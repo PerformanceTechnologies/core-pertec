@@ -47,6 +47,7 @@ import {
 
 export type { Subcategoria, Sugerencia } from "./clasificacion";
 import { SUBCATEGORIA_POR_CATEGORIA } from "../rendidor/tipos";
+import { TIPOS_FACTURA_VENTA, comportamientoDePago, fechaCobroEsperada, type ComportamientoPago } from "./comportamiento-pago";
 
 // -----------------------------------------------------------------------------
 //  Gestión financiera: la capa de datos (solo servidor).
@@ -348,6 +349,8 @@ export interface HitoVista extends Hito {
   ocClienteFecha: Iso | null;
   /** El hito del arriendo que este hito prolonga (una extensión); null si no lo es. */
   extensionDe: string | null;
+  /** La caja lo espera para cuando el cliente suele pagar (más tarde que el plazo), no para el vencimiento. */
+  flujoPorHistorial: boolean;
 }
 
 export interface OperacionFactoring {
@@ -408,6 +411,8 @@ export interface VistaFin {
   deudaTarjeta: number;
   flujo: Flujo;
   dashboard: Dashboard;
+  /** Cómo paga cada cliente (por id de contacto). Ver lib/fin/comportamiento-pago.ts. */
+  pagoClientes: Map<string, ComportamientoPago>;
   ultimaImportacion: string | null;
 }
 
@@ -586,6 +591,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
     return {
       ...base, cotizacionId: r.cotizacion_id, periodoDesde: r.periodo_desde, periodoHasta: r.periodo_hasta, ocClienteFecha: r.oc_cliente_fecha, extensionDe: r.extension_de ?? null,
       clienteNombre: r.cliente_id ? nombreDe.get(r.cliente_id) ?? null : null, proyectoNombre: r.proyecto_id ? proyNombre.get(r.proyecto_id) ?? null : null,
+      flujoPorHistorial: false,
     };
   });
 
@@ -727,6 +733,26 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
   const deudaTarjeta = -cuentas.filter((c) => c.activa && c.tipo === "tarjeta").reduce((s, c) => s + c.saldoBanco, 0);
 
   const partidas: PartidaManual[] = partidasR.map((x: any) => ({ mes: x.mes, concepto: x.concepto, monto: n(x.monto) }));
+
+  // Cómo paga cada cliente; con eso, las facturas impagas de clientes que suelen tardar más que el plazo se
+  // proyectan en la caja para cuando de verdad suelen pagar (si nadie puso una fecha estimada a mano).
+  const pagoClientes = comportamientoDePago(
+    documentos
+      .filter((d) => d.direccion === "emitido" && d.estado === "vigente" && d.contraparteId && TIPOS_FACTURA_VENTA.includes(d.tipoDte))
+      .map((d) => ({ id: d.id, clienteId: d.contraparteId!, folio: d.folio, fechaEmision: d.fechaEmision, total: d.total, saldo: d.saldo, cedida: d.cedido, porConciliar: d.porConciliar })),
+    cobros.filter((c) => c.estado !== "anulado"),
+    (id) => plazoCliente(id) ?? p.condicionPagoDefault,
+    hoy,
+  );
+  for (const h of hitos) {
+    if (h.tipoFlujo !== "Facturada" || h.fechaEstimadaPago || !h.montoFlujo || !h.factura || !h.vence || !h.clienteId) continue;
+    const esperada = fechaCobroEsperada(pagoClientes.get(h.clienteId), h.factura.fechaEmision, h.vence);
+    if (esperada) {
+      h.fechaFlujo = esperada;
+      h.flujoPorHistorial = true;
+    }
+  }
+
   const flujo = calcularFlujo({ hoy, cajaBancos, deudaTarjeta, hitos, compras, cesiones, partidas, p });
   const dashboard = calcularDashboard({ hoy, cajaBancos, deudaTarjeta, hitos, compras, cesiones, movimientos });
 
@@ -740,7 +766,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
 
   return {
     hoy, empresa, p, flags, contrapartes, nombreDe, perfiles, cuentas, categorias, subcategorias, reglas, factores, proyectos, hitos, documentos, cobros, compras, pagos,
-    operaciones, cesiones, movimientos, partidas, cajaBancos, deudaTarjeta, flujo, dashboard,
+    operaciones, cesiones, movimientos, partidas, cajaBancos, deudaTarjeta, flujo, dashboard, pagoClientes,
     ultimaImportacion: (importacionesR as any[])[0]?.creado_en ?? null,
   };
 }

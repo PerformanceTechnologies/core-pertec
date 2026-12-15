@@ -28,7 +28,10 @@ export default function FichaContacto({
   mandantes = [],
   empresa = null,
   vinculados = [],
+  pago = null,
 }: {
+  /** Cómo paga este cliente (solo si quien mira tiene Gestión financiera). Ver components/fin/PagoCliente.tsx. */
+  pago?: React.ReactNode;
   contacto: ContactoConPersonas;
   empresas?: EmpresaMin[];
   mandantes?: EmpresaMin[];
@@ -105,6 +108,8 @@ export default function FichaContacto({
           ["Plazo de pago", textoPlazo(c.plazoPagoDias)],
         ]}
       />
+
+      {pago}
 
       <div className="space-y-2.5">
         <PlegableMovil titulo="Personas de contacto" resumen={c.personas.length || "Nadie"}>
@@ -300,6 +305,8 @@ export default function FichaContacto({
               <Dato etiqueta="Plazo de pago" valor={textoPlazo(c.plazoPagoDias)} />
             </dl>
           </section>
+
+          {pago}
 
           {c.notas && (
             <section className={`${HOJA} p-5`}>

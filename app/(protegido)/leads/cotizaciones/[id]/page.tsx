@@ -9,6 +9,7 @@ import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_TIPO_VENTA, lineaNeta } from "@/li
 import { TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { BOTON_MOVIL, DatosMovil, PlegableMovil } from "@/components/movil/piezas";
 import { Palabra } from "@/components/leads/piezas-movil";
+import { LineaPagoCliente } from "@/components/fin/PagoCliente";
 
 const RELACION = "inline-flex max-w-full items-center gap-1 rounded-md bg-tinta/[0.04] px-2 py-1 text-tinta/85 transition hover:bg-naranjo/10";
 import { aceptarCotizacionAction, cambiarEstadoCotizacionAction, nuevaVersionCotizacionAction } from "../../../gestion-financiera/acciones-ventas";
@@ -42,6 +43,8 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
     ? await Promise.all(hitos.filter((h) => h.tipo === "arriendo" && !h.anulado).map((h) => panelDeHito(h.id).then((p) => ({ id: h.id, p, error: null as string | null })).catch((e) => ({ id: h.id, p: null, error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se pudo leer la entrega y devolución." }))))
     : [];
   const cliente = c.clienteId ? v.nombreDe.get(c.clienteId) : null;
+  // Cómo paga este cliente: a la vista mientras se negocia (plazo, anticipo), no una vez aceptada.
+  const pagoCliente = c.clienteId && editable ? v.pagoClientes.get(c.clienteId) ?? null : null;
   // Cotización de una extensión de arriendo: al aceptarla no crea proyecto ni hitos, confirma el hito de la extensión.
   const hitoExtension = c.extensionHitoId ? v.hitos.find((h) => h.id === c.extensionHitoId) ?? null : null;
   const destino = `Gestión financiera / ${ctx.empresa.nombre} / Ventas / ${cliente ?? "Sin cliente"}`;
@@ -151,6 +154,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         </p>
         <h2 className="mt-1 text-lg font-bold leading-snug text-tinta [overflow-wrap:anywhere]">{c.titulo}</h2>
         <p className="text-sm text-gris">{cliente ?? "Sin cliente"}</p>
+        {pagoCliente && c.clienteId && <div className="mt-1"><LineaPagoCliente pago={pagoCliente} clienteId={c.clienteId} /></div>}
         <p className="mt-2 font-condensed text-[2rem] font-bold leading-none tabular-nums text-tinta">{clp(c.total)}</p>
         <p className="mt-1 text-xs text-gris">neto {clp(c.neto)} + IVA</p>
       </header>
@@ -186,6 +190,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.numero}{c.version > 1 ? ` · versión ${c.version}` : ""} · {ETIQUETA_TIPO_VENTA[c.tipo]}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.titulo}</h2>
           <p className="text-sm text-gris">{cliente ?? "Sin cliente"} · {fechaCl(c.fecha)} · válida {c.validezDias} días{c.fechaAceptacion ? ` · aceptada el ${fechaCl(c.fechaAceptacion)}` : ""}</p>
+          {pagoCliente && c.clienteId && <div className="mt-1"><LineaPagoCliente pago={pagoCliente} clienteId={c.clienteId} /></div>}
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <Chip texto={ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={c.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />
             {c.enviadaA && (() => {

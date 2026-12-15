@@ -518,9 +518,12 @@ function Factoring({ v }: { v: V }) {
 
 function FlujoCaja({ v }: { v: V }) {
   const f = v.flujo;
+  // Facturas que la caja espera más tarde que su vencimiento, porque el cliente suele pagar después del plazo.
+  const porHistorial = v.hitos.filter((h) => h.flujoPorHistorial);
+  const montoPorHistorial = porHistorial.reduce((s, h) => s + h.montoFlujo, 0);
   const enMes = (fecha: string | null, i: number) => Boolean(fecha && (i === 0 ? fecha <= finDeMes(f.meses[0].mes) : fecha >= f.meses[i].mes && fecha <= finDeMes(f.meses[i].mes)));
   const detalle = {
-    cobrosFacturadas: (i: number) => v.hitos.filter((h) => h.tipoFlujo === "Facturada" && h.montoFlujo && enMes(h.fechaFlujo, i)).map((h) => ({ t: `${h.codigo} · ${h.clienteNombre ?? ""} · N° ${h.factura?.folio}`, m: h.montoFlujo, f: h.fechaFlujo, href: `${RUTA_VENTAS}/hito/${h.id}` })),
+    cobrosFacturadas: (i: number) => v.hitos.filter((h) => h.tipoFlujo === "Facturada" && h.montoFlujo && enMes(h.fechaFlujo, i)).map((h) => ({ t: `${h.codigo} · ${h.clienteNombre ?? ""} · N° ${h.factura?.folio}${h.flujoPorHistorial ? " · según cómo paga el cliente" : ""}`, m: h.montoFlujo, f: h.fechaFlujo, href: `${RUTA_VENTAS}/hito/${h.id}` })),
     cobrosPorFacturar: (i: number) => v.hitos.filter((h) => h.tipoFlujo === "Por facturar" && h.montoFlujo && enMes(h.fechaFlujo, i)).map((h) => ({ t: `${h.codigo} · ${h.clienteNombre ?? ""} · ${h.etapa}`, m: h.montoFlujo, f: h.fechaFlujo, href: `${RUTA_VENTAS}/hito/${h.id}` })),
     excedentesFactoring: (i: number) => v.cesiones.filter((c) => c.montoFlujo && enMes(c.fechaFlujo, i)).map((c) => ({ t: `Op. ${c.operacionNumero} · N° ${c.folio}`, m: c.montoFlujo, f: c.fechaFlujo, href: `${RUTA_FIN}/tesoreria?ver=factoring` })),
     pagosProveedores: (i: number) => v.compras.filter((c) => c.montoFlujo && enMes(c.fechaFlujo, i)).map((c) => ({ t: `${c.codigo} · ${c.proveedorNombre ?? ""} · ${c.paso}`, m: c.montoFlujo, f: c.fechaFlujo, href: `${RUTA_COMPRAS}?q=${c.codigo}` })),
@@ -601,6 +604,7 @@ function FlujoCaja({ v }: { v: V }) {
           <ul className="space-y-3 text-sm">
             <li><Link href={`${RUTA_VENTAS}?sinFecha=1`} className="flex min-h-11 items-center gap-3"><span className="flex-1 text-tinta">Por facturar sin fecha</span><span className="font-semibold tabular-nums">{clp(f.porFacturarSinFecha)}</span></Link></li>
             <li><Link href={`${RUTA_COMPRAS}?ver=visar`} className="flex min-h-11 items-center gap-3"><span className="flex-1 text-tinta">Compras sin visar</span><span className="font-semibold tabular-nums">{clp(f.comprasSinVisar)}</span></Link></li>
+            {porHistorial.length > 0 && <li className="text-xs text-gris">{porHistorial.length} {porHistorial.length === 1 ? "factura" : "facturas"} ({clp(montoPorHistorial)}) se esperan para cuando el cliente suele pagar, no para su vencimiento.</li>}
           </ul>
         </PlegableMovil>
         <PlegableMovil titulo="Cargar una partida manual">{formPartida}</PlegableMovil>
@@ -636,6 +640,11 @@ function FlujoCaja({ v }: { v: V }) {
           <ul className={`${TARJETA} divide-y divide-borde text-sm`}>
             <li className="flex items-center gap-3 px-4 py-2.5"><span className="flex-1">Trabajos por facturar sin fecha estimada</span><span className="font-semibold tabular-nums">{clp(f.porFacturarSinFecha)}</span><Link href={`${RUTA_VENTAS}?sinFecha=1`} className="text-xs font-semibold text-naranjo">Asignar fecha</Link></li>
             <li className="flex items-center gap-3 px-4 py-2.5"><span className="flex-1">Compras sin visar</span><span className="font-semibold tabular-nums">{clp(f.comprasSinVisar)}</span><Link href={`${RUTA_COMPRAS}?ver=visar`} className="text-xs font-semibold text-naranjo">Revisar</Link></li>
+            {porHistorial.length > 0 && (
+              <li className="px-4 py-2.5 text-xs text-gris">
+                Sí incluido, pero corrido: {porHistorial.length} {porHistorial.length === 1 ? "factura" : "facturas"} por {clp(montoPorHistorial)} se esperan para cuando el cliente suele pagar (fecha de factura + sus días promedio), no para su vencimiento. Con una fecha estimada de pago en el hito, manda esa.
+              </li>
+            )}
           </ul>
         </Seccion>
         <Seccion titulo="Cargar una partida manual">
