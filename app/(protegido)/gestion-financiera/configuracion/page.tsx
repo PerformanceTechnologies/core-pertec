@@ -1,6 +1,7 @@
 import { IconBell, IconBuilding, IconBuildingBank, IconCalculator, IconChevronRight, IconCreditCard, IconFileText, IconSparkles, IconTruckDelivery, IconPlus, IconReceipt2, IconSend, IconShoppingCart, IconUsers } from "@tabler/icons-react";
 import { plantillasDeCondiciones, type PlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { FALTA_SQL_AVISOS, avisosDeHoy, configAvisosArriendo, type AvisoPendiente, type ConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
+import { DEFINICION_AVISO } from "@/lib/avisos/modelo";
 import { configComprasMes, type ConfigComprasMes } from "@/lib/fin/automatizaciones/compras-mes";
 import ComprasMesExcel from "@/components/fin/ComprasMesExcel";
 import { candidatosDeFlujo, type PersonaFlujo } from "@/lib/fin/flujos";
@@ -18,6 +19,7 @@ import MenuOpciones from "@/components/MenuOpciones";
 import MasAcciones from "@/components/fin/MasAcciones";
 import { BOTON_MOVIL, ChipsMovil, ListaMovil, PlegableMovil } from "@/components/movil/piezas";
 import { TarjetaVentana, TituloMovil } from "./movil";
+import { AvisoCorreoConfig, datosAvisosCorreo, estadoAvisoCorreo } from "./avisos-correo";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
   const plantillas = ver === "plantillas" ? await plantillasDeCondiciones(ctx.empresa.id) : [];
   const avisos = ver === "automatizaciones" ? await datosAvisos(ctx.empresa.id, ctx.hoy) : null;
   const comprasMes = ver === "automatizaciones" ? await configComprasMes(ctx.empresa.id) : null;
+  const avisosCorreo = ver === "automatizaciones" ? await datosAvisosCorreo(ctx.empresa.id, ctx.hoy) : [];
   const esAdmin = ctx.usuario.rol === "admin";
   const p = v.p;
   // Los contactos de «Clientes y proveedores» (búsqueda, primero los con perfil, hasta 80): misma lista en tabla y tarjetas.
@@ -148,6 +151,13 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
             <FilaVentana titulo="Avisos de vencimiento" texto="Correo diario a las personas elegidas cuando un arriendo está por vencer o ya venció." estado={estadoAvisos(avisos.config)} ancho="max-w-5xl">
               <AvisosArriendo {...avisos} esAdmin={esAdmin} />
             </FilaVentana>
+          </CategoriaAuto>
+          <CategoriaAuto titulo="Avisos por correo" icono={<IconSend size={14} />}>
+            {avisosCorreo.map((d) => (
+              <FilaVentana key={d.tipo} titulo={DEFINICION_AVISO[d.tipo].titulo} texto={DEFINICION_AVISO[d.tipo].texto} estado={estadoAvisoCorreo(d)} ancho="max-w-5xl">
+                <AvisoCorreoConfig d={d} esAdmin={esAdmin} />
+              </FilaVentana>
+            ))}
           </CategoriaAuto>
           <CategoriaAuto titulo="Compras y contabilidad" icono={<IconShoppingCart size={14} />}>
             <FilaVentana titulo="Excel de compras del mes" texto="Las compras del Registro de Compras del SII, con la descripción de cada gasto desde Odoo y las que falta ingresar. Se puede descargar o enviar por correo un día de cada mes." estado={estadoComprasMes(comprasMes!)} ancho="max-w-3xl">

@@ -17,6 +17,10 @@ import { MAX_CARACTERES_GENERALES } from "@/lib/fin/modelo";
 import { actualizarPlantillaCondiciones, autorDePlantilla, borrarPlantillaCondiciones, crearPlantillaCondiciones } from "@/lib/fin/plantillas-condiciones";
 import { CONFIG_POR_OMISION, avisosDeHoy, configAvisosArriendo, correoAviso, guardarConfigAvisosArriendo } from "@/lib/fin/avisos-arriendo";
 import { enviarCorreoAUsuario } from "@/lib/notificaciones";
+import { DEFINICION_AVISO, configPorOmision, esTipoAvisoCorreo, leerDias, textoDias } from "@/lib/avisos/modelo";
+import { candidatosAvisoCorreo, configAvisoCorreo, guardarConfigAvisoCorreo } from "@/lib/avisos/datos";
+import { AVISOS_DE_HOY } from "@/lib/avisos/correr";
+import { correoAvisoHtml } from "@/lib/avisos/correo";
 
 export type Resultado = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -637,6 +641,56 @@ export async function enviarEjemploAvisoAction(): Promise<Resultado & { mensaje?
     const pendientes = await avisosDeHoy(ctx.empresa.id, config, ctx.hoy).catch(() => []);
     const a = pendientes[0];
     const { asunto, html } = a ? correoAviso(a.tipo, a) : correoAviso("antes", { hitoId: "00000000-0000-0000-0000-000000000000", codigo: "H-EJEMPLO", empresa: "Cliente de ejemplo", dias: config.diasAntes || 3, cotizacion: "COT-EJEMPLO", desde: "2026-11-01", vence: "2026-12-01", detalle: [{ descripcion: "Equipo de ejemplo", cantidad: 2, unidad: "un" }] });
+    await enviarCorreoAUsuario(ctx.usuario.correo, `[Ejemplo] ${asunto}`, html);
+    return { ok: true, mensaje: `Te enviamos un ejemplo a ${ctx.usuario.correo}.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+// ---------- Avisos por correo: cobranza, acreditación, flota y fondos ----------
+
+/** Guarda la configuración de un tipo de aviso por correo de la empresa. Solo el administrador del sistema. */
+export async function guardarAvisoCorreoAction(fd: FormData): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    if (ctx.usuario.rol !== "admin") return { ok: false, error: "Solo el administrador del sistema configura los avisos." };
+    const tipo = String(fd.get("tipo") ?? "");
+    if (!esTipoAvisoCorreo(tipo)) return { ok: false, error: "Ese tipo de aviso no existe." };
+    const elegidos = [...new Set(fd.getAll("destinatarios").map(String))];
+    const validos = new Set((await candidatosAvisoCorreo(tipo)).map((c) => c.id));
+    if (elegidos.some((x) => !validos.has(x))) return { ok: false, error: "Alguna de las personas elegidas ya no está disponible." };
+    const dias = leerDias(String(fd.get("dias") ?? ""), DEFINICION_AVISO[tipo].maxAntes);
+    if (typeof dias === "string") return { ok: false, error: dias };
+    const repetir = entero(fd, "repetir") ?? 0;
+    if (repetir < 0 || repetir > 90) return { ok: false, error: "«Repetir cada» va de 0 a 90 días." };
+    const activo = fd.get("activo") === "on";
+    if (activo && !dias.length && !repetir) return { ok: false, error: "Indica al menos un día de aviso." };
+    const config = { activo, dias, repetir, destinatarios: elegidos };
+    await guardarConfigAvisoCorreo(ctx.empresa.id, tipo, config, ctx.usuario.correo);
+    await auditar(ctx, "avisos_correo_config", null, "editar", `Avisos por correo (${DEFINICION_AVISO[tipo].titulo}): ${activo ? "activos" : "apagados"}`, { despues: { tipo, ...config } });
+    refrescar();
+    return { ok: true };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Le manda a quien aprieta el botón (solo a esa persona) el primer aviso de hoy de ese tipo, o uno de ejemplo. */
+export async function enviarEjemploAvisoCorreoAction(tipo: string): Promise<Resultado & { mensaje?: string }> {
+  try {
+    const ctx = await contextoFin();
+    if (!esTipoAvisoCorreo(tipo)) return { ok: false, error: "Ese tipo de aviso no existe." };
+    const config = (await configAvisoCorreo(ctx.empresa.id, tipo)) ?? configPorOmision(tipo);
+    const pendientes = await AVISOS_DE_HOY[tipo](ctx.empresa.id, config, ctx.hoy).catch(() => []);
+    const a = pendientes[0];
+    const asunto = a?.asunto ?? `${DEFINICION_AVISO[tipo].titulo}: hoy no toca ningún aviso`;
+    const html = a?.html ?? correoAvisoHtml({
+      intro: `Hoy no toca ningún aviso de <b>${DEFINICION_AVISO[tipo].titulo.toLowerCase()}</b> en ${ctx.empresa.nombre}. Así se ven: un correo por cada caso, con sus datos y un botón para abrirlo en el Core.`,
+      datos: [["Días de aviso", textoDias(config.dias) || "—"]],
+      boton: { texto: "Abrir el Core", ruta: "/" },
+      pedido: "Este correo es solo de ejemplo.",
+    });
     await enviarCorreoAUsuario(ctx.usuario.correo, `[Ejemplo] ${asunto}`, html);
     return { ok: true, mensaje: `Te enviamos un ejemplo a ${ctx.usuario.correo}.` };
   } catch (e) {

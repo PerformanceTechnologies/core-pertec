@@ -81,6 +81,14 @@
       "schedule": "0 12 * * *"
     },
     {
+      "path": "/api/cron/avisos-correo",
+      "schedule": "10 11 * * *"
+    },
+    {
+      "path": "/api/cron/avisos-correo",
+      "schedule": "10 12 * * *"
+    },
+    {
       "path": "/api/cron/compras-mes",
       "schedule": "0 13 * * *"
     }
