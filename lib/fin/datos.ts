@@ -220,6 +220,10 @@ export interface Factor {
   pctAnticipoDefault: number;
   tasaMoraMensual: number;
   activo: boolean;
+  /** Lo que pide la cesión electrónica (AEC) del cesionario. Vacíos hasta que se completen. */
+  rut: string | null;
+  direccion: string | null;
+  correo: string | null;
 }
 
 export interface Proyecto extends ProyectoBase {
@@ -642,6 +646,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
   // ── Factoring ──
   const factores: Factor[] = factoresR.map((f: any) => ({
     id: f.id, nombre: f.nombre, recursoDefault: f.recurso_default, pctAnticipoDefault: n(f.pct_anticipo_default), tasaMoraMensual: n(f.tasa_mora_mensual), activo: f.activo,
+    rut: f.rut ?? null, direccion: f.direccion ?? null, correo: f.correo ?? null,
   }));
   const operaciones: OperacionFactoring[] = operacionesR.map((o: any) => ({
     id: o.id, numero: o.numero, factorId: o.factor_id, factorNombre: factores.find((f) => f.id === o.factor_id)?.nombre ?? "Factor", recurso: o.recurso,
