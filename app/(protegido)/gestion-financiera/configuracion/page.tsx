@@ -129,7 +129,7 @@ export default async function ConfiguracionFinPage({ searchParams }: { searchPar
             <ul className={`${TARJETA} divide-y divide-borde`}>
               {v.factores.map((f) => (
                 <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 text-sm max-lg:flex-wrap max-lg:gap-y-0.5 max-lg:px-3">
-                  <span className="flex-1 font-semibold text-tinta">{f.nombre}</span>
+                  <span className="flex-1 font-semibold text-tinta">{f.nombre}{f.rut && <span className="ml-2 font-mono text-[11px] font-normal text-gris">{f.rut}</span>}{!(f.rut && f.direccion && f.correo) && <span className="ml-2 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10.5px] font-semibold text-aviso" title="Para ceder una factura hacen falta el RUT, la dirección y el correo del factor">Faltan datos para ceder</span>}</span>
                   <span className="text-xs text-gris max-lg:order-last max-lg:basis-full">{f.recursoDefault === "con" ? "con" : "sin"} recurso · anticipo {Math.round(f.pctAnticipoDefault * 100)}% · mora {(f.tasaMoraMensual * 100).toLocaleString("es-CL")}%</span>
                   <ConVentana boton="Editar" titulo={f.nombre} className="text-xs font-semibold text-naranjo max-lg:min-h-11 max-lg:px-2">{<FormFactor f={f} />}</ConVentana>
                 </li>
@@ -232,7 +232,7 @@ function FormCuenta({ c, hoy }: { c?: { id: string; nombre: string; tipo: string
   );
 }
 
-function FormFactor({ f }: { f?: { id: string; nombre: string; recursoDefault: string; pctAnticipoDefault: number; tasaMoraMensual: number } }) {
+function FormFactor({ f }: { f?: { id: string; nombre: string; recursoDefault: string; pctAnticipoDefault: number; tasaMoraMensual: number; rut?: string | null; direccion?: string | null; correo?: string | null } }) {
   return (
     <FormAccion accion={guardarFactorAction.bind(null, f?.id ?? null)}>
       <div className="grid gap-3 lg:grid-cols-2">
@@ -240,6 +240,12 @@ function FormFactor({ f }: { f?: { id: string; nombre: string; recursoDefault: s
         <Campo etiqueta="Recurso"><select name="recurso" defaultValue={f?.recursoDefault ?? "con"} className={CAMPO}><option value="con">Con recurso</option><option value="sin">Sin recurso</option></select></Campo>
         <Campo etiqueta="% anticipo"><input name="pctAnticipo" defaultValue={f ? f.pctAnticipoDefault * 100 : 90} className={CAMPO} /></Campo>
         <Campo etiqueta="Mora % mensual"><input name="tasaMora" defaultValue={f ? (f.tasaMoraMensual * 100).toLocaleString("es-CL") : "1,2"} className={CAMPO} /></Campo>
+      </div>
+      <p className="mt-3 text-xs font-semibold text-gris">Datos para la cesión electrónica (AEC) · salen tal cual en el documento que va al SII</p>
+      <div className="mt-1.5 grid gap-3 lg:grid-cols-2">
+        <Campo etiqueta="RUT del factor" ayuda="De la entidad que compra la factura"><input name="rut" defaultValue={f?.rut ?? ""} className={CAMPO} placeholder="76.123.456-7" /></Campo>
+        <Campo etiqueta="Correo del factor"><input name="correo" type="email" defaultValue={f?.correo ?? ""} className={CAMPO} placeholder="cobranza@factor.cl" /></Campo>
+        <Campo etiqueta="Dirección" className="lg:col-span-2" ayuda="Máx. 70 caracteres"><input name="direccion" maxLength={70} defaultValue={f?.direccion ?? ""} className={CAMPO} placeholder="Calle y número, comuna" /></Campo>
       </div>
     </FormAccion>
   );

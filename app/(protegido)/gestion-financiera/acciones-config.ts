@@ -275,9 +275,15 @@ export async function guardarFactorAction(id: string | null, fd: FormData): Prom
     const ctx = await contextoFin();
     const nombre = texto(fd, "nombre", 80);
     if (!nombre) return { ok: false, error: "El factor necesita un nombre." };
+    // Datos del cesionario para la cesión electrónica (AEC): opcionales al crear, pero la cesión los exige completos.
+    const rutTexto = texto(fd, "rut", 14);
+    if (rutTexto && !rutEsValido(rutTexto)) return { ok: false, error: "El RUT del factor no es válido (revisa el dígito verificador)." };
+    const correo = texto(fd, "correo", 80);
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { ok: false, error: "El correo del factor no es válido." };
     const fila = {
       empresa_id: ctx.empresa.id, nombre, recurso_default: fd.get("recurso") === "sin" ? "sin" : "con",
       pct_anticipo_default: pct(fd, "pctAnticipo") ?? 0.9, tasa_mora_mensual: pct(fd, "tasaMora") ?? 0.012, activo: fd.get("activo") !== "off",
+      rut: rutTexto ? normalizarRut(rutTexto) : null, direccion: texto(fd, "direccion", 70), correo,
     };
     const q = id ? supabaseAdmin.from("fin_factores").update(fila).eq("id", id).eq("empresa_id", ctx.empresa.id) : supabaseAdmin.from("fin_factores").insert(fila);
     const { error } = await q;
