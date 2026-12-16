@@ -491,6 +491,54 @@ export async function listarPersonas(): Promise<PersonaConDocumentos[]> {
   }));
 }
 
+/** Un archivo para el ZIP de documentos por trabajador. */
+export interface ArchivoParaZip {
+  itemId: string;
+  nombre: string;
+  subidoEn: string;
+  tipo: string;
+  rut: string;
+  persona: string;
+}
+
+/**
+ * Los archivos de los tipos de documento pedidos (por código), de TODAS las personas del contrato,
+ * también las dadas de baja: el ZIP sirve para mandar los papeles de un arranque completo, y quien
+ * salió igual firmó su contrato. Ordenados por subida, para que se numeren en ese orden.
+ */
+export async function archivosParaZip(codigos: string[]): Promise<ArchivoParaZip[]> {
+  const { data: tipos, error: errorTipos } = await supabaseAdmin.from(T.tipos).select("id, nombre").in("codigo", codigos);
+  if (errorTipos) fallar(errorTipos);
+  const nombreDeTipo = new Map(((tipos ?? []) as Fila[]).map((t) => [t.id as string, t.nombre as string]));
+  if (nombreDeTipo.size === 0) return [];
+
+  // Por la persona (filtrada por contrato) y no directo a los documentos, que no llevan contrato.
+  const { data, error } = await supabaseAdmin
+    .from(T.personas)
+    .select(`nombre, rut, ${T.documentos}(tipo_id, ${T.archivos}(item_id, nombre, subido_en))`)
+    .in(`${T.documentos}.tipo_id`, [...nombreDeTipo.keys()]);
+  if (error) fallar(error);
+
+  return ((data ?? []) as Fila[])
+    .flatMap((p) =>
+      ((p[T.documentos] as Fila[] | undefined) ?? []).flatMap((d) =>
+        ((d[T.archivos] as Fila[] | undefined) ?? []).flatMap((a) => {
+          const tipo = nombreDeTipo.get(d.tipo_id as string);
+          if (!tipo) return [];
+          return [{
+            itemId: a.item_id as string,
+            nombre: a.nombre as string,
+            subidoEn: a.subido_en as string,
+            tipo,
+            rut: (p.rut as string) ?? "",
+            persona: (p.nombre as string) ?? "",
+          }];
+        }),
+      ),
+    )
+    .sort((x, y) => x.subidoEn.localeCompare(y.subidoEn));
+}
+
 export async function obtenerPersona(
   id: string,
 ): Promise<PersonaConDocumentos | null> {

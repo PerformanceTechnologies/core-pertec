@@ -4,6 +4,7 @@ import {
   IconChevronDown,
   IconDownload,
   IconFileSpreadsheet,
+  IconFileZip,
   IconListDetails,
   IconPlus,
   IconReportAnalytics,
@@ -52,6 +53,14 @@ export default function EncabezadoDeAcreditacion({
           <span className="block text-[11px] text-gris-suave">
             portada, matriz, cursos y exámenes, vencimientos, dotación
           </span>
+        </span>
+      </AnclaDeContrato>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <AnclaDeContrato href="/contratos/acreditacion/exportar/documentos" className={ITEM}>
+        <IconFileZip size={17} className="shrink-0 text-azul" />
+        <span>
+          <strong className="font-bold">ZIP: Contratos, RIOSH e IRL</strong>
+          <span className="block text-[11px] text-gris-suave">una carpeta por documento, nombrados por trabajador</span>
         </span>
       </AnclaDeContrato>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}

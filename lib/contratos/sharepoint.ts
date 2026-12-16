@@ -954,6 +954,72 @@ export async function asegurarCarpeta(
 }
 
 /**
+ * Una subcarpeta dentro de otra, ambas por id: la devuelve si ya está y la crea si no.
+ *
+ * Por id, igual que la subida: la carpeta de una persona puede haberse renombrado desde SharePoint
+ * y su ruta vieja ya no sirve. La usan los anexos SUCAL («Anexos SUCAL» dentro de la carpeta de la
+ * persona).
+ */
+export async function asegurarSubcarpeta(padreItemId: string, nombre: string): Promise<{ id: string; webUrl: string }> {
+  const limpio = validarNombre(nombre);
+  const base = `/sites/${await sitio()}/drive/items/${encodeURIComponent(padreItemId)}`;
+
+  const buscar = async () => {
+    const hijos = await graph<{ value: ItemGraph[] }>(`${base}/children?$select=id,name,webUrl,folder&$top=999`);
+    return hijos.value.find((h) => h.folder && h.name.toLowerCase() === limpio.toLowerCase()) ?? null;
+  };
+
+  const existente = await buscar();
+  if (existente) return { id: existente.id, webUrl: existente.webUrl };
+
+  try {
+    const creada = await graph<ItemGraph>(`${base}/children`, {
+      method: "POST",
+      body: JSON.stringify({ name: limpio, folder: {}, "@microsoft.graph.conflictBehavior": "fail" }),
+    });
+    return { id: creada.id, webUrl: creada.webUrl };
+  } catch (e) {
+    // Otra subida la creó al mismo tiempo: se usa esa.
+    if (e instanceof ErrorDeGraph && e.estado === 409) {
+      const ahora = await buscar();
+      if (ahora) return { id: ahora.id, webUrl: ahora.webUrl };
+    }
+    throw e;
+  }
+}
+
+/**
+ * Un descargador de archivos con el token de quien tiene la sesión (los permisos del sitio siguen
+ * mandando).
+ *
+ * El token se obtiene AHORA, mientras hay petición, y no dentro de cada descarga: el ZIP de
+ * Acreditación baja los archivos dentro de un stream que sigue corriendo después de que el Route
+ * Handler respondió, y ahí ya no se puede leer la sesión. Graph responde a /content con una
+ * redirección a una URL firmada; fetch la sigue sola.
+ */
+export async function descargadorDeArchivos(): Promise<(itemId: string) => Promise<Uint8Array>> {
+  const session = await sesionDeLaPeticion();
+  if (!session?.user?.email) throw new ErrorDeGraph("No hay sesión. Vuelve a entrar.", 401);
+  let accessToken: string;
+  try {
+    accessToken = await obtenerAccessToken(session.user.email);
+  } catch (e) {
+    throw new ErrorDeGraph(e instanceof Error ? e.message : "No se pudo renovar el acceso a Microsoft.", 401);
+  }
+  const idDelSitio = await sitio();
+
+  return async (itemId: string) => {
+    contarLlamadaGraph();
+    const respuesta = await fetch(
+      `https://graph.microsoft.com/v1.0/sites/${idDelSitio}/drive/items/${encodeURIComponent(itemId)}/content`,
+      { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" },
+    );
+    if (!respuesta.ok) throw new ErrorDeGraph(mensajeLegible(respuesta.status, `HTTP ${respuesta.status}`), respuesta.status);
+    return new Uint8Array(await respuesta.arrayBuffer());
+  };
+}
+
+/**
  * Abre una sesión de subida DENTRO de una carpeta, direccionada por su id.
  *
  * Por id y no por ruta: la carpeta de una persona puede haberse renombrado desde

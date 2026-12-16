@@ -25,8 +25,8 @@ interface Acciones {
 }
 
 /**
- * Anexos SUCAL de una persona: se escribe el nombre, se elige el archivo y queda en su carpeta de
- * SharePoint con ese nombre. La lista muestra el nombre que se le puso, quién lo subió y cuándo.
+ * Anexos SUCAL de una persona: se escribe el nombre, se elige el archivo y queda en la subcarpeta
+ * «Anexos SUCAL» de su carpeta en SharePoint, separado del contrato, con ese nombre. La lista muestra el nombre que se le puso, quién lo subió y cuándo.
  */
 export default function AnexosDePersona({ personaId, anexos, acciones }: { personaId: string; anexos: AnexoVista[]; acciones: Acciones }) {
   const puedeCrear = usePuede("crear");

@@ -96,6 +96,7 @@ import {
   obtenerElemento,
   renombrarElemento,
   sesionDeSubidaEnCarpeta,
+  asegurarSubcarpeta,
 } from "@/lib/contratos/sharepoint";
 import type { UsuarioConAcceso } from "@/lib/contratos/tipos";
 
@@ -633,6 +634,9 @@ export async function registrarSubidaDocumentoAction(
 //  Anexos SUCAL: se suben a la carpeta de la persona con el nombre que uno elige
 // -----------------------------------------------------------------------------
 
+/** La subcarpeta donde quedan los anexos SUCAL, dentro de la carpeta de la persona (separados del contrato). */
+const CARPETA_ANEXOS_SUCAL = "Anexos SUCAL";
+
 function nombreDeAnexo(crudo: unknown): string {
   const nombre = limpiarTexto(String(crudo ?? ""));
   if (!nombre) throw new Error("Escribe el nombre del anexo.");
@@ -651,9 +655,10 @@ export async function prepararSubidaAnexoAction(
     const limpio = nombreDeAnexo(nombre);
     const encontrada = await obtenerPersona(personaId);
     if (!encontrada) return { error: "La persona ya no existe." };
-    const carpetaId = await asegurarCarpetaDePersona(encontrada.persona);
+    const carpetaDePersona = await asegurarCarpetaDePersona(encontrada.persona);
+    const carpeta = await asegurarSubcarpeta(carpetaDePersona, CARPETA_ANEXOS_SUCAL);
     const extension = /(\.[A-Za-z0-9]{1,8})$/.exec(nombreOriginal)?.[1]?.toLowerCase() ?? "";
-    return await sesionDeSubidaEnCarpeta(carpetaId, `Anexo SUCAL - ${nombreSeguro(limpio, 100)}${extension}`);
+    return await sesionDeSubidaEnCarpeta(carpeta.id, `Anexo SUCAL - ${nombreSeguro(limpio, 100)}${extension}`);
   } catch (e) {
     console.error(`[acreditacion] No se pudo preparar la subida del anexo de ${personaId}:`, e);
     return { error: e instanceof Error ? e.message : "No se pudo preparar la subida." };
@@ -668,7 +673,10 @@ export async function registrarSubidaAnexoAction(personaId: string, nombre: stri
     const [encontrada, elemento] = await Promise.all([obtenerPersona(personaId), obtenerElemento(String(itemId))]);
     if (!encontrada) return { error: "La persona ya no existe." };
     if (!elemento) return { error: "SharePoint no reconoce el archivo que se acaba de subir." };
-    if (!encontrada.persona.carpetaItemId || elemento.carpetaId !== encontrada.persona.carpetaItemId) {
+    if (!encontrada.persona.carpetaItemId) return { error: "Esta persona no tiene carpeta en SharePoint." };
+    // Tiene que estar en «Anexos SUCAL» de ESTA persona (o, de antes, suelto en su carpeta).
+    const carpetaSucal = await asegurarSubcarpeta(encontrada.persona.carpetaItemId, CARPETA_ANEXOS_SUCAL);
+    if (elemento.carpetaId !== carpetaSucal.id && elemento.carpetaId !== encontrada.persona.carpetaItemId) {
       return { error: "Ese archivo no está en la carpeta de esta persona." };
     }
     await registrarAnexo(personaId, limpio, { itemId: elemento.id, nombre: elemento.nombre, webUrl: elemento.webUrl }, actorDe(usuario));
