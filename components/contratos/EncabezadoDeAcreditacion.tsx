@@ -55,14 +55,13 @@ export default function EncabezadoDeAcreditacion({
           </span>
         </span>
       </AnclaDeContrato>
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <AnclaDeContrato href="/contratos/acreditacion/exportar/documentos" className={ITEM}>
+      <Link href="/contratos/acreditacion/paquete" className={ITEM}>
         <IconFileZip size={17} className="shrink-0 text-azul" />
         <span>
-          <strong className="font-bold">ZIP: Contratos, RIOSH e IRL</strong>
-          <span className="block text-[11px] text-gris-suave">una carpeta por documento, nombrados por trabajador</span>
+          <strong className="font-bold">Armar ZIP de documentos</strong>
+          <span className="block text-[11px] text-gris-suave">eliges documentos, personas y cómo ordenarlos</span>
         </span>
-      </AnclaDeContrato>
+      </Link>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <AnclaDeContrato href="/contratos/acreditacion/exportar" className={ITEM}>
         <IconFileSpreadsheet size={17} className="shrink-0 text-gris" />

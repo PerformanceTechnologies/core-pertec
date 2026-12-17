@@ -496,47 +496,113 @@ export interface ArchivoParaZip {
   itemId: string;
   nombre: string;
   subidoEn: string;
+  /** El documento (o «Anexos SUCAL»). */
   tipo: string;
+  /** El nombre que le pusieron al anexo SUCAL; null en los documentos del checklist. */
+  detalle: string | null;
   rut: string;
   persona: string;
+  numero: number;
+}
+
+/** Qué entra al ZIP: documentos por código o por id, algunas personas (null = todas) y los anexos SUCAL. */
+export interface PedidoDeZip {
+  codigos?: string[];
+  tipoIds?: string[];
+  personaIds?: string[] | null;
+  anexos?: boolean;
 }
 
 /**
- * Los archivos de los tipos de documento pedidos (por código), de TODAS las personas del contrato,
- * también las dadas de baja: el ZIP sirve para mandar los papeles de un arranque completo, y quien
- * salió igual firmó su contrato. Ordenados por subida, para que se numeren en ese orden.
+ * Los archivos pedidos para el ZIP. Sin `personaIds`, de TODAS las personas del contrato, también
+ * las dadas de baja: el ZIP sirve para mandar los papeles de un arranque completo, y quien salió
+ * igual firmó su contrato. Ordenados por subida, para que se numeren en ese orden.
  */
-export async function archivosParaZip(codigos: string[]): Promise<ArchivoParaZip[]> {
-  const { data: tipos, error: errorTipos } = await supabaseAdmin.from(T.tipos).select("id, nombre").in("codigo", codigos);
-  if (errorTipos) fallar(errorTipos);
-  const nombreDeTipo = new Map(((tipos ?? []) as Fila[]).map((t) => [t.id as string, t.nombre as string]));
-  if (nombreDeTipo.size === 0) return [];
+export async function archivosParaZip(pedido: PedidoDeZip): Promise<ArchivoParaZip[]> {
+  const codigos = pedido.codigos ?? [];
+  const tipoIds = pedido.tipoIds ?? [];
+  let nombreDeTipo = new Map<string, string>();
+  if (codigos.length || tipoIds.length) {
+    // Los tipos pasan por el cliente del contrato: un id de otro contrato no trae nada.
+    let consulta = supabaseAdmin.from(T.tipos).select("id, nombre");
+    consulta = codigos.length ? consulta.in("codigo", codigos) : consulta.in("id", tipoIds);
+    const { data: tipos, error: errorTipos } = await consulta;
+    if (errorTipos) fallar(errorTipos);
+    nombreDeTipo = new Map(((tipos ?? []) as Fila[]).map((t) => [t.id as string, t.nombre as string]));
+  }
 
-  // Por la persona (filtrada por contrato) y no directo a los documentos, que no llevan contrato.
-  const { data, error } = await supabaseAdmin
-    .from(T.personas)
-    .select(`nombre, rut, ${T.documentos}(tipo_id, ${T.archivos}(item_id, nombre, subido_en))`)
-    .in(`${T.documentos}.tipo_id`, [...nombreDeTipo.keys()]);
+  // Las personas del contrato (el cliente pone el filtro); si se eligieron algunas, solo esas.
+  let consultaPersonas = supabaseAdmin.from(T.personas).select("id, numero, nombre, rut");
+  if (pedido.personaIds) {
+    if (pedido.personaIds.length === 0) return [];
+    consultaPersonas = consultaPersonas.in("id", pedido.personaIds);
+  }
+  const { data: filasPersonas, error: errorPersonas } = await consultaPersonas;
+  if (errorPersonas) fallar(errorPersonas);
+  const personas = new Map(((filasPersonas ?? []) as Fila[]).map((p) => [p.id as string, p]));
+  if (personas.size === 0) return [];
+  const ids = [...personas.keys()];
+  const dePersona = (id: string) => {
+    const p = personas.get(id)!;
+    return { rut: (p.rut as string) ?? "", persona: (p.nombre as string) ?? "", numero: (p.numero as number) ?? 0 };
+  };
+
+  const salida: ArchivoParaZip[] = [];
+
+  if (nombreDeTipo.size > 0) {
+    const { data, error } = await supabaseAdmin
+      .from(T.documentos)
+      .select(`persona_id, tipo_id, ${T.archivos}(item_id, nombre, subido_en)`)
+      .in("persona_id", ids)
+      .in("tipo_id", [...nombreDeTipo.keys()]);
+    if (error) fallar(error);
+    for (const d of (data ?? []) as Fila[]) {
+      const tipo = nombreDeTipo.get(d.tipo_id as string);
+      if (!tipo || !personas.has(d.persona_id as string)) continue;
+      for (const a of (d[T.archivos] as Fila[] | undefined) ?? []) {
+        salida.push({
+          itemId: a.item_id as string,
+          nombre: a.nombre as string,
+          subidoEn: a.subido_en as string,
+          tipo,
+          detalle: null,
+          ...dePersona(d.persona_id as string),
+        });
+      }
+    }
+  }
+
+  if (pedido.anexos) {
+    const { data, error } = await supabaseAdmin
+      .from(T.anexos)
+      .select("persona_id, nombre, item_id, archivo_nombre, subido_en")
+      .in("persona_id", ids);
+    // Sin la tabla (falta 0003_anexos_sucal.sql) simplemente no hay anexos.
+    if (error && error.code !== "42P01" && error.code !== "PGRST205") fallar(error);
+    for (const a of (data ?? []) as Fila[]) {
+      salida.push({
+        itemId: a.item_id as string,
+        nombre: ((a.archivo_nombre as string) ?? "") || (a.nombre as string),
+        subidoEn: a.subido_en as string,
+        tipo: "Anexos SUCAL",
+        detalle: a.nombre as string,
+        ...dePersona(a.persona_id as string),
+      });
+    }
+  }
+
+  return salida.sort((x, y) => x.subidoEn.localeCompare(y.subidoEn));
+}
+
+/** Cuántos anexos SUCAL tiene cada persona del contrato. Null si todavía no existe la tabla. */
+export async function contarAnexosPorPersona(personaIds: string[]): Promise<Map<string, number> | null> {
+  if (personaIds.length === 0) return new Map();
+  const { data, error } = await supabaseAdmin.from(T.anexos).select("persona_id").in("persona_id", personaIds);
+  if (error && (error.code === "42P01" || error.code === "PGRST205")) return null;
   if (error) fallar(error);
-
-  return ((data ?? []) as Fila[])
-    .flatMap((p) =>
-      ((p[T.documentos] as Fila[] | undefined) ?? []).flatMap((d) =>
-        ((d[T.archivos] as Fila[] | undefined) ?? []).flatMap((a) => {
-          const tipo = nombreDeTipo.get(d.tipo_id as string);
-          if (!tipo) return [];
-          return [{
-            itemId: a.item_id as string,
-            nombre: a.nombre as string,
-            subidoEn: a.subido_en as string,
-            tipo,
-            rut: (p.rut as string) ?? "",
-            persona: (p.nombre as string) ?? "",
-          }];
-        }),
-      ),
-    )
-    .sort((x, y) => x.subidoEn.localeCompare(y.subidoEn));
+  const cuenta = new Map<string, number>();
+  for (const f of (data ?? []) as Fila[]) cuenta.set(f.persona_id as string, (cuenta.get(f.persona_id as string) ?? 0) + 1);
+  return cuenta;
 }
 
 export async function obtenerPersona(
