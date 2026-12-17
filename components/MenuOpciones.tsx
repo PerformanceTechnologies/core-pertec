@@ -13,7 +13,7 @@ import { useEsMovil } from "@/components/movil/use-es-movil";
  * confirmaciones que abre una opción siguen funcionando después de cerrarlo.
  * Se cierra al elegir una opción, salvo dentro de un elemento con `data-quedar` (p. ej. un enlace que se copia).
  */
-export default function MenuOpciones({ children, texto = "Opciones", className = "" }: { children: React.ReactNode; texto?: string; className?: string }) {
+export default function MenuOpciones({ children, texto = "Opciones", className = "", claseBoton = "" }: { children: React.ReactNode; texto?: string; className?: string; /** Para igualar la altura del botón de al lado. */ claseBoton?: string }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const movil = useEsMovil();
@@ -44,7 +44,7 @@ export default function MenuOpciones({ children, texto = "Opciones", className =
         aria-haspopup="menu"
         onClick={() => setAbierto((a) => !a)}
         title={texto}
-        className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition max-lg:min-h-11 max-lg:text-sm ${abierto ? "border-naranjo/50 bg-naranjo/[0.06] text-tinta" : "border-borde bg-superficie text-tinta hover:border-naranjo/50"}`}
+        className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition max-lg:min-h-11 max-lg:text-sm ${abierto ? "border-naranjo/50 bg-naranjo/[0.06] text-tinta" : "border-borde bg-superficie text-tinta hover:border-naranjo/50"} ${claseBoton}`}
       >
         <IconDots size={15} /> <span className="max-sm:sr-only">{texto}</span>
       </button>

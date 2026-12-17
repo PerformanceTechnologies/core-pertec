@@ -89,6 +89,17 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
     const i = abiertas.findIndex((e) => e.clave === etapa);
     return i >= 0 ? abiertas[i + 1] ?? ETAPAS_OPORTUNIDAD.find((e) => e.clave === "ganada") : undefined;
   };
+  // Sin leads abiertos, «No hay leads en esta etapa» deja la pantalla vacía aunque haya cerrados:
+  // la etapa con algo queda fuera de la vista, al final de los chips. Se ofrece ir a ella.
+  const conAlgo = ETAPAS_OPORTUNIDAD.find((e) => e.clave !== etapaMovil && visiblesMovil.some((o) => o.etapa === e.clave));
+  const vacioDeEtapa = conAlgo ? (
+    <>
+      No hay leads en esta etapa.
+      <button type="button" onClick={() => setEtapaMovil(conAlgo.clave)} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg border border-borde bg-superficie px-3 text-sm font-semibold text-tinta">
+        Ver {conAlgo.etiqueta} · {visiblesMovil.filter((o) => o.etapa === conAlgo.clave).length}
+      </button>
+    </>
+  ) : "No hay leads en esta etapa.";
   const ITEM = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-tinta hover:bg-tinta/[0.05]";
 
   const tarjeta = (o: Oportunidad, arrastrable: boolean) => (
@@ -114,7 +125,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
           ...ETAPAS_OPORTUNIDAD.map((e) => ({ clave: e.clave as string, texto: e.etiqueta, cantidad: visiblesMovil.filter((o) => o.etapa === e.clave).length })),
         ]}
       />
-      <ListaMovil vacio={q ? "Ningún lead coincide con la búsqueda." : "No hay leads en esta etapa."}>
+      <ListaMovil vacio={q ? "Ningún lead coincide con la búsqueda." : vacioDeEtapa}>
         {delaEtapa.map((o) => {
           const sig = siguiente(o.etapa);
           const ref = diaChile(o.ultimaActividad ?? o.actualizadoEn);

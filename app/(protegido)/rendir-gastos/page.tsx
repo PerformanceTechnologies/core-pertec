@@ -152,9 +152,12 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
             <IconHome size={18} /> Inicio de Rendir gastos
           </Link>
         ) : (
-          <span className="flex-1" />
+          // En el inicio, lo más usado en terreno, con «Más» al lado (antes «Más» iba solo en su fila).
+          <Link href="/rendir-gastos/gastos?escanear=1" className="flex min-h-14 flex-1 items-center justify-center gap-2.5 rounded-2xl bg-naranjo px-4 text-base font-bold text-white shadow-sm active:scale-[.99]">
+            <IconCamera size={22} stroke={1.9} /> Escanear o subir boleta
+          </Link>
         )}
-        <MenuOpciones texto={actual === "inicio" ? "Más" : "Secciones"} className="shrink-0">
+        <MenuOpciones texto={actual === "inicio" ? "Más" : "Secciones"} className="shrink-0" claseBoton={actual === "inicio" ? "min-h-14 w-14 rounded-2xl px-0" : ""}>
           {actual === "inicio" && (
             <div className="mb-2 grid gap-2 border-b border-borde pb-3">
               <SolicitarFondo comoTarjeta />
@@ -194,9 +197,6 @@ export default async function RendirGastosPage({ searchParams }: { searchParams:
         <div className="space-y-6">
           {/* ── Celular: 1) subir la boleta (lo más usado en terreno), 2) cuánto tengo por rendir, 3) lo pendiente, 4) las listas. ── */}
           <div className="space-y-3 lg:hidden">
-            <Link href="/rendir-gastos/gastos?escanear=1" className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-naranjo px-4 text-base font-bold text-white shadow-sm active:scale-[.99]">
-              <IconCamera size={24} stroke={1.9} /> Escanear o subir boleta
-            </Link>
             <CifraMovil
               etiqueta="Por rendir"
               valor={pesos(porRendir)}
