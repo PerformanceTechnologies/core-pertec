@@ -80,6 +80,9 @@ export default function TablaDocumentos({
   const [estado, setEstado] = useState<FiltroEstado>(estadoInicial);
   const [formato, setFormato] = useState("todos");
   const [conCopias, setConCopias] = useState(false);
+  // Las versiones reemplazadas (un F29 de cada mes, la carpeta tributaria anterior) se esconden por defecto:
+  // en «Todos» llenaban la lista de tarjetas grises entre lo que sí importa.
+  const [conAnteriores, setConAnteriores] = useState(false);
   const [orden, setOrden] = useState<"emision" | "estado" | "nombre">(estadoInicial === "atencion" ? "estado" : "emision");
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [subir, setSubir] = useState(false);
@@ -100,6 +103,7 @@ export default function TablaDocumentos({
       .trim();
     const lista = documentos.filter((d) => {
       if (!conCopias && d.copiaDe) return false;
+      if (!conAnteriores && d.estado === "historico" && estado !== "historico") return false;
       if (sociedad !== "todas" && (sociedad === "sin" ? d.sociedad : d.sociedad !== sociedad)) return false;
       if (categoria !== "todas" && d.categoria !== categoria) return false;
       if (estado === "atencion" ? !(d.estado === "vencido" || d.estado === "por_vencer") : estado !== "todos" && d.estado !== estado) return false;
@@ -121,7 +125,7 @@ export default function TablaDocumentos({
       if (orden === "estado") return PESO_ESTADO[a.estado] - PESO_ESTADO[b.estado] || (a.vence ?? "9").localeCompare(b.vence ?? "9");
       return (b.emision ?? "").localeCompare(a.emision ?? "") || a.nombre.localeCompare(b.nombre, "es");
     });
-  }, [documentos, texto, sociedad, categoria, estado, formato, conCopias, orden]);
+  }, [documentos, texto, sociedad, categoria, estado, formato, conCopias, conAnteriores, orden]);
 
   const porCategoria = useMemo(() => {
     const m = new Map<Categoria, number>();
@@ -233,6 +237,9 @@ export default function TablaDocumentos({
             <label className="flex min-h-11 items-center gap-2 text-sm text-gris">
               <input type="checkbox" checked={conCopias} onChange={(e) => setConCopias(e.target.checked)} className="size-5" /> Ver copias
             </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-gris">
+              <input type="checkbox" checked={conAnteriores} onChange={(e) => setConAnteriores(e.target.checked)} className="size-5" /> Ver versiones anteriores
+            </label>
           </div>
         </PlegableMovil>
       </div>
@@ -289,6 +296,9 @@ export default function TablaDocumentos({
         </select>
         <label className="flex items-center gap-2 px-1 text-sm text-gris max-lg:min-h-11">
           <input type="checkbox" checked={conCopias} onChange={(e) => setConCopias(e.target.checked)} /> Ver copias
+        </label>
+        <label className="flex items-center gap-2 px-1 text-sm text-gris max-lg:min-h-11">
+          <input type="checkbox" checked={conAnteriores} onChange={(e) => setConAnteriores(e.target.checked)} /> Ver versiones anteriores
         </label>
         {permisos.subir && (
           <button type="button" className={`${BOTON_PRIMARIO} ml-auto max-lg:order-first max-lg:min-h-11 max-lg:w-full max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-2`} onClick={() => setSubir(true)}>
