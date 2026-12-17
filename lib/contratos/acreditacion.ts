@@ -552,14 +552,20 @@ export async function archivosParaZip(pedido: PedidoDeZip): Promise<ArchivoParaZ
   if (nombreDeTipo.size > 0) {
     const { data, error } = await supabaseAdmin
       .from(T.documentos)
-      .select(`persona_id, tipo_id, ${T.archivos}(item_id, nombre, subido_en)`)
+      .select(`persona_id, tipo_id, item_id, archivo_nombre, actualizado_en, ${T.archivos}(item_id, nombre, subido_en)`)
       .in("persona_id", ids)
       .in("tipo_id", [...nombreDeTipo.keys()]);
     if (error) fallar(error);
     for (const d of (data ?? []) as Fila[]) {
       const tipo = nombreDeTipo.get(d.tipo_id as string);
       if (!tipo || !personas.has(d.persona_id as string)) continue;
-      for (const a of (d[T.archivos] as Fila[] | undefined) ?? []) {
+      // Lo subido antes de que existiera la lista de archivos solo quedó en el documento.
+      const lista = ((d[T.archivos] as Fila[] | undefined) ?? []).length
+        ? (d[T.archivos] as Fila[])
+        : d.item_id
+          ? [{ item_id: d.item_id, nombre: d.archivo_nombre ?? "", subido_en: d.actualizado_en ?? "" }]
+          : [];
+      for (const a of lista) {
         salida.push({
           itemId: a.item_id as string,
           nombre: a.nombre as string,

@@ -49,7 +49,10 @@ export default async function PaquetePage() {
               rut: p.persona.rut,
               cargo: p.cargo?.nombre ?? "",
               activo: p.persona.activo,
-              archivos: Object.fromEntries([...p.documentos.values()].filter((d) => d.archivos.length > 0).map((d) => [d.tipoId, d.archivos.length])),
+              archivos: Object.fromEntries([...p.documentos.values()]
+                  // La nómina no trae la lista de archivos, solo cuántos hay (y el último).
+                  .map((d) => [d.tipoId, Math.max(d.cantidadArchivos, d.itemId ? 1 : 0)] as const)
+                  .filter(([, n]) => n > 0)),
               anexos: anexos?.get(p.persona.id) ?? 0,
             }))}
         />
