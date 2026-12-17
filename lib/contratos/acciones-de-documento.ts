@@ -27,6 +27,11 @@ export interface AccionesDeDocumento {
     tipoId: string,
     detalle: { fechaEmision: string; fechaVencimiento: string; nota: string },
   ) => Promise<void>;
+  /** Lee con IA las fechas del último archivo y las propone (no guarda). Opcional: solo personas por ahora. */
+  leerFechas?: (
+    sujetoId: string,
+    tipoId: string,
+  ) => Promise<{ fechas?: { fechaEmision: string | null; fechaVencimiento: string | null; cita: string | null }; error?: string }>;
 }
 
 /** Cómo se llama lo que se acredita, en los textos del checklist. */

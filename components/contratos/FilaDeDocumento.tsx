@@ -105,6 +105,26 @@ export default function FilaDeDocumento({
   const [emision, setEmision] = useState(doc?.fechaEmision ?? "");
   const [vencimiento, setVencimiento] = useState(doc?.fechaVencimiento ?? "");
   const [nota, setNota] = useState(doc?.nota ?? "");
+  // Lo que propuso la IA al leer el archivo: se muestra para comparar, y no se guarda hasta «Guardar detalle».
+  const [lectura, setLectura] = useState<{ cita: string | null; leyendo: boolean; error?: string } | null>(null);
+
+  async function leerFechas() {
+    if (!acciones.leerFechas) return;
+    setLectura({ cita: null, leyendo: true });
+    try {
+      const r = await acciones.leerFechas(personaId, tipo.id);
+      if (r.error || !r.fechas) return setLectura({ cita: null, leyendo: false, error: r.error ?? "No se pudieron leer las fechas." });
+      if (r.fechas.fechaEmision) setEmision(r.fechas.fechaEmision);
+      if (r.fechas.fechaVencimiento) setVencimiento(r.fechas.fechaVencimiento);
+      setLectura({
+        cita: r.fechas.cita,
+        leyendo: false,
+        error: r.fechas.fechaEmision || r.fechas.fechaVencimiento ? undefined : "La IA no encontró fechas en el archivo. Escríbelas a mano.",
+      });
+    } catch (e) {
+      setLectura({ cita: null, leyendo: false, error: mensajeDeError(e, "No se pudieron leer las fechas.") });
+    }
+  }
 
   const visible = estadoVisible(doc ?? undefined, hoy);
   const estilo = ESTILO[visible];
@@ -171,7 +191,11 @@ export default function FilaDeDocumento({
       }
       // Lo que se acaba de subir y vence: lo normal es querer ponerle la fecha
       // ahora, mientras uno tiene el documento a la vista.
-      if (tipo.tieneVencimiento && !vencimiento) setAbierta(true);
+      // Con la IA, además se proponen las fechas leídas del archivo (la persona las revisa y guarda).
+      if (tipo.tieneVencimiento && !vencimiento) {
+        setAbierta(true);
+        void leerFechas();
+      }
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo subir el archivo."));
     } finally {
@@ -408,6 +432,27 @@ export default function FilaDeDocumento({
               />
               {terminos.pedirTambien}
             </label>
+          )}
+
+          {tipo.tieneVencimiento && acciones.leerFechas && (doc?.archivos.length || doc?.itemId || lectura) && (
+            <div className="rounded-lg border border-cian/30 bg-cian-lavado/40 px-3 py-2 text-xs text-tinta">
+              {lectura?.leyendo ? (
+                <span className="flex items-center gap-2 text-gris">
+                  <RuedaCarga className="h-3.5 w-3.5" /> Leyendo las fechas del archivo…
+                </span>
+              ) : lectura?.error ? (
+                <span className="text-amber-700">{lectura.error}</span>
+              ) : lectura ? (
+                <span>
+                  <strong className="font-bold">Fechas leídas del archivo.</strong> Revísalas y pulsa «Guardar detalle».
+                  {lectura.cita && <span className="mt-0.5 block text-gris">Dice: «{lectura.cita}»</span>}
+                </span>
+              ) : (
+                <button type="button" onClick={() => void leerFechas()} disabled={ocupada} className="font-semibold text-azul hover:underline disabled:opacity-60">
+                  Leer las fechas del archivo con IA
+                </button>
+              )}
+            </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">

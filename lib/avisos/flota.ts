@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { ETIQUETA_TIPO_CONTRATO, ETIQUETA_TIPO_SERVICIO, type TipoContrato, type TipoServicio } from "../flota-modelo";
 import { correoAvisoHtml, escapar, fechaCorreo } from "./correo";
-import { correosDeUsuarios, enTrozos, type AvisoCorreo } from "./datos";
+import { correosDeUsuarios, enTrozos, sinRepetir, type AvisoCorreo } from "./datos";
 import { cuandoVence, diasEntre, hitoDeHoy, sumarDiasIso, type ConfigAvisoCorreo } from "./modelo";
 
 // Avisos de flota: uno por documento de un vehículo (permiso de circulación, SOAP, revisión técnica…) o contrato
@@ -24,7 +24,7 @@ async function leer(tabla: string, columnas: string, vehiculos: string[], filtra
 }
 
 export async function avisosFlota(empresaId: string, c: ConfigAvisoCorreo, hoy: string): Promise<AvisoCorreo[]> {
-  const { data: vs, error } = await supabaseAdmin.from("flo_vehiculos").select("id, patente").eq("empresa_id", empresaId).eq("activo", true).neq("estado", "baja");
+  const { data: vs, error } = await supabaseAdmin.from("flo_vehiculos").select("id, patente, conductor").eq("empresa_id", empresaId).eq("activo", true).neq("estado", "baja");
   if (error) throw new Error(`No se pudieron leer los vehículos: ${error.message}`);
   if (!vs?.length) return [];
   const patente = new Map(vs.map((v) => [v.id as string, v.patente as string]));
@@ -37,7 +37,15 @@ export async function avisosFlota(empresaId: string, c: ConfigAvisoCorreo, hoy: 
     leer("flo_servicios", "id, vehiculo_id, tipo, fecha, descripcion, proveedor", ids, (q) => q.eq("estado", "programado").eq("fecha", manana)),
   ]);
 
-  const destinatarios = await correosDeUsuarios(c.destinatarios);
+  const base = await correosDeUsuarios(c.destinatarios);
+  // El conductor asignado también recibe los avisos de SU vehículo. En flota el conductor es un nombre escrito a mano,
+  // no un usuario: se busca un usuario activo con ese mismo nombre (sin tildes ni mayúsculas) y solo si hay UNO. Si no
+  // calza o hay dos con el mismo nombre, el aviso va igual a los destinatarios de siempre.
+  const correoDeConductor = await correosPorNombre(vs.map((v) => (v.conductor as string | null) ?? ""));
+  const destinatariosDe = (vehiculoId: string) => {
+    const conductor = normalizar(String(vs.find((v) => v.id === vehiculoId)?.conductor ?? ""));
+    return sinRepetir([...base, conductor ? correoDeConductor.get(conductor) : null]);
+  };
   const avisos: AvisoCorreo[] = [];
   const vencimiento = (entidad: string, vehiculoId: string, que: string, fecha: string) => {
     const dias = diasEntre(hoy, fecha);
@@ -56,7 +64,7 @@ export async function avisosFlota(empresaId: string, c: ConfigAvisoCorreo, hoy: 
         boton: { texto: "Ver el vehículo en el Core", ruta },
         pedido: "Favor gestionar la renovación y actualizar la fecha y el documento en el Core.",
       }),
-      destinatarios,
+      destinatarios: destinatariosDe(vehiculoId),
     });
   };
   for (const d of documentos) vencimiento(`doc:${d.id}`, String(d.vehiculo_id), String(d.nombre), String(d.vence));
@@ -78,8 +86,25 @@ export async function avisosFlota(empresaId: string, c: ConfigAvisoCorreo, hoy: 
         boton: { texto: "Ver el vehículo en el Core", ruta },
         pedido: "Favor coordinar la entrega del vehículo y marcar el servicio como hecho en el Core cuando termine.",
       }),
-      destinatarios,
+      destinatarios: destinatariosDe(String(s.vehiculo_id)),
     });
   }
   return avisos.sort((a, b) => a.clave.localeCompare(b.clave));
+}
+
+const normalizar = (texto: string) =>
+  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** De estos nombres, el correo del usuario activo que se llama igual (solo si hay uno con ese nombre). */
+async function correosPorNombre(nombres: string[]): Promise<Map<string, string>> {
+  const buscados = new Set(nombres.map(normalizar).filter(Boolean));
+  if (!buscados.size) return new Map();
+  const { data, error } = await supabaseAdmin.from("usuarios").select("nombre, correo").eq("activo", true);
+  if (error) throw new Error(`No se pudieron leer los usuarios: ${error.message}`);
+  const porNombre = new Map<string, string[]>();
+  for (const u of data ?? []) {
+    const n = normalizar(String(u.nombre ?? ""));
+    if (n && buscados.has(n) && u.correo) porNombre.set(n, [...(porNombre.get(n) ?? []), String(u.correo).toLowerCase()]);
+  }
+  return new Map([...porNombre].filter(([, correos]) => correos.length === 1).map(([n, correos]) => [n, correos[0]]));
 }

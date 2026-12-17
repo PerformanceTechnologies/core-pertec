@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import type { EstadoForm } from "@/lib/contratos/acreditacion-modelo";
+import type { FechasLeidas } from "@/lib/contratos/fechas-ia";
 
 /**
  * El contrato ya está subido pero falta la fecha de ingreso, que es lo que hace contar a la persona como
@@ -12,12 +13,50 @@ export default function PedirFechaIngreso({
   personaId,
   hoy,
   guardar,
+  leer,
 }: {
   personaId: string;
   hoy: string;
   guardar: (personaId: string, fecha: string) => Promise<EstadoForm>;
+  /** Lee el contrato con IA y propone la fecha (no guarda: la persona la confirma con «Guardar»). */
+  leer?: (personaId: string) => Promise<{ fechas?: FechasLeidas; error?: string }>;
 }) {
   const [fecha, setFecha] = useState("");
+  const [lectura, setLectura] = useState<{ leyendo: boolean; cita?: string | null; nada?: boolean } | null>(null);
+
+  // Se lee una vez por sesión y persona: cada lectura es una llamada a la IA, y quien no guarda
+  // y vuelve a la ficha no necesita que se lea de nuevo (la fecha propuesta igual se puede escribir).
+  useEffect(() => {
+    if (!leer) return;
+    const llave = `fecha-ingreso-leida:${personaId}`;
+    try {
+      const guardada = sessionStorage.getItem(llave);
+      if (guardada) {
+        const r = JSON.parse(guardada) as { fecha: string | null; cita: string | null };
+        /* eslint-disable react-hooks/set-state-in-effect -- se restaura lo leído antes, una vez al montar */
+        if (r.fecha) setFecha(r.fecha);
+        setLectura({ leyendo: false, cita: r.cita, nada: !r.fecha });
+        /* eslint-enable react-hooks/set-state-in-effect */
+        return;
+      }
+    } catch {}
+    let vivo = true;
+    setLectura({ leyendo: true });
+    leer(personaId)
+      .then((r) => {
+        if (!vivo) return;
+        const propuesta = r.fechas?.fechaIngreso ?? null;
+        if (propuesta) setFecha((f) => f || propuesta);
+        setLectura({ leyendo: false, cita: r.fechas?.cita, nada: !propuesta });
+        try {
+          sessionStorage.setItem(llave, JSON.stringify({ fecha: propuesta, cita: r.fechas?.cita ?? null }));
+        } catch {}
+      })
+      .catch(() => vivo && setLectura({ leyendo: false, nada: true }));
+    return () => {
+      vivo = false;
+    };
+  }, [leer, personaId]);
   const [error, setError] = useState<string | null>(null);
   const [guardando, iniciar] = useTransition();
 
@@ -53,6 +92,15 @@ export default function PedirFechaIngreso({
       >
         {guardando ? "Guardando..." : "Guardar"}
       </button>
+      {lectura && (
+        <p className="w-full text-xs text-amber-800/90">
+          {lectura.leyendo
+            ? "Leyendo la fecha de ingreso del contrato…"
+            : lectura.nada
+              ? "No se encontró la fecha de ingreso en el contrato: escríbela a mano."
+              : <>Fecha leída del contrato; revísala y pulsa «Guardar».{lectura.cita && <> Dice: «{lectura.cita}»</>}</>}
+        </p>
+      )}
       {error && <p className="w-full text-xs text-red-700">{error}</p>}
     </form>
   );

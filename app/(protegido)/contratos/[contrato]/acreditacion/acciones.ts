@@ -97,7 +97,9 @@ import {
   renombrarElemento,
   sesionDeSubidaEnCarpeta,
   asegurarSubcarpeta,
+  descargadorDeArchivos,
 } from "@/lib/contratos/sharepoint";
+import { leerFechas, sePuedeLeer, type FechasLeidas } from "@/lib/contratos/fechas-ia";
 import type { UsuarioConAcceso } from "@/lib/contratos/tipos";
 
 // exigirAccesoApp() se repite en CADA acción, no solo en la página. Una Server
@@ -371,6 +373,30 @@ export async function actualizarDatosAction(
  * fecha la persona no cuenta como contratada. Pasa por la misma validación que el formulario de Datos
  * (rango y orden con los términos); el resto de la ficha queda tal cual.
  */
+/**
+ * Lee con IA las fechas del último archivo de un documento y las PROPONE: no guarda nada. La persona
+ * las revisa y las guarda con el formulario de siempre (fechas del documento o fecha de ingreso).
+ * Sin `tipoId`, lee el contrato («Contrato laboral + anexo»), para la fecha de ingreso.
+ */
+export async function leerFechasConIaAction(personaId: string, tipoId?: string): Promise<{ fechas?: FechasLeidas; error?: string }> {
+  await exigirCapacidad(APP, "crear");
+  try {
+    uuid(personaId, "Persona");
+    const [encontrada, tipos] = await Promise.all([obtenerPersona(personaId), listarTipos()]);
+    if (!encontrada) throw new Error("La persona ya no existe.");
+    const tipo = tipoId ? tipos.find((t) => t.id === tipoId) : tipos.find((t) => t.codigo === "contrato_anexo");
+    if (!tipo) throw new Error("No se encontró el documento.");
+    const doc = encontrada.documentos.get(tipo.id);
+    const ultimo = doc?.archivos.at(-1) ?? (doc?.itemId ? { itemId: doc.itemId, nombre: doc.archivoNombre ?? "" } : null);
+    if (!ultimo) throw new Error("Todavía no hay archivo que leer.");
+    if (!sePuedeLeer(ultimo.nombre)) throw new Error("Solo se pueden leer PDF o fotos. Escribe las fechas a mano.");
+    const descargar = await descargadorDeArchivos();
+    return { fechas: await leerFechas(await descargar(ultimo.itemId), ultimo.nombre, tipo.nombre) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "No se pudieron leer las fechas." };
+  }
+}
+
 export async function guardarFechaIngresoAction(personaId: string, fecha: string): Promise<EstadoForm> {
   const usuario = await exigirCapacidad(APP, "editar");
 

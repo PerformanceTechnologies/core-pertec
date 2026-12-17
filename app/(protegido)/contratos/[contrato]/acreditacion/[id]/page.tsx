@@ -55,6 +55,7 @@ import {
   renombrarAnexoAction,
   guardarDetalleDocumentoAction,
   guardarFechaIngresoAction,
+  leerFechasConIaAction,
   prepararSubidaDocumentoAction,
   registrarSubidaDocumentoAction,
 } from "../acciones";
@@ -316,7 +317,7 @@ export default async function FichaPage({
         {pestana === "documentos" && (
           <>
             {!conectado && <ConectarSharePoint accion={conectarSharePointAction} />}
-            {pedirFechaIngreso && <PedirFechaIngreso personaId={persona.id} hoy={hoy} guardar={guardarFechaIngresoAction} />}
+            {pedirFechaIngreso && <PedirFechaIngreso personaId={persona.id} hoy={hoy} guardar={guardarFechaIngresoAction} leer={leerFechasConIaAction} />}
 
             {/* Celular: primero lo que falta; la carpeta en SharePoint como un enlace más. */}
             <div className={`mb-4 space-y-3 lg:hidden ${conectado ? "" : "mt-4"}`}>
@@ -366,6 +367,7 @@ export default async function FichaPage({
               acciones={{
                 prepararSubida: prepararSubidaDocumentoAction,
                 registrarSubida: registrarSubidaDocumentoAction,
+                leerFechas: leerFechasConIaAction,
                 eliminarArchivo: eliminarArchivoAction,
                 cambiarEstado: cambiarEstadoDocumentoAction,
                 cambiarRequeridoExtra: cambiarRequeridoExtraAction,
