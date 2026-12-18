@@ -369,6 +369,8 @@ export function faltantesParaFacturar(c: DatosContacto): Faltante[] {
   if (!c.comuna?.trim()) f.push({ campo: "comuna", texto: "Falta la comuna", bloquea: true });
   else if (!extranjero && !comunaOficial(c.comuna)) f.push({ campo: "comuna", texto: `«${c.comuna}» no es una comuna de Chile`, bloquea: true });
   if (!c.correoDte?.trim()) f.push({ campo: "correoDte", texto: "Sin correo de intercambio DTE", bloquea: false });
+  // No impide facturar, pero sin plazo la cobranza y «Cómo paga» asumen 30 días.
+  if (c.esCliente && c.plazoPagoDias === null) f.push({ campo: "plazoPagoDias", texto: "Sin plazo de pago (se asumen 30 días)", bloquea: false });
   return f;
 }
 

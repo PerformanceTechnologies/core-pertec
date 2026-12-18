@@ -10,6 +10,7 @@ import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
 import type { Actividad, Oportunidad } from "@/lib/fin/datos";
 import { BotonAccion, CAMPO, Campo, ComboContacto, FormAccion, type OpcionContacto } from "@/components/fin/ui";
 import { avisar } from "@/components/fin/dialogos";
+import ElegirPersona from "@/components/ElegirPersona";
 import { BOTON_SEC } from "@/components/fin/estilos";
 
 /** «Se necesita compra»: al marcarlo aparece el botón para pedirle cotización a un proveedor, enlazada a este lead. */
@@ -72,7 +73,7 @@ export function FormLead({ o, clientes, alOk, etapaInicial, responsableInicial, 
           <Campo etiqueta="Probabilidad %" ayuda="Vacío = la de la etapa"><input name="probabilidad" defaultValue={o?.probabilidad ?? ""} inputMode="numeric" className={CAMPO} /></Campo>
           <Campo etiqueta="Cierre estimado"><input name="fechaCierre" type="date" defaultValue={o?.fechaCierre ?? ""} className={CAMPO} /></Campo>
           <Campo etiqueta="Tipo"><select name="tipo" defaultValue={o?.tipo ?? "servicio"} className={CAMPO}><option value="servicio">Servicio</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></Campo>
-          <Campo etiqueta="Responsable"><input name="responsable" defaultValue={o?.responsable ?? responsableInicial ?? ""} className={CAMPO} placeholder="correo o nombre" /></Campo>
+          <Campo etiqueta="Responsable"><ElegirPersona name="responsable" defaultValue={o?.responsable ?? responsableInicial ?? ""} guardar="correo" className={CAMPO} vacio="— Sin responsable —" placeholder="Responsable" /></Campo>
           <Campo etiqueta="Origen"><select name="origen" defaultValue={o?.origen ?? ""} className={CAMPO}><option value="">—</option>{["licitación", "recurrente", "referido", "web", "otro"].map((x) => <option key={x}>{x}</option>)}</select></Campo>
         </div>
         <NecesitaCompra leadId={o?.id ?? null} inicial={o?.necesitaCompra ?? false} />

@@ -24,10 +24,13 @@ export default function ListaContactos({
   todos,
   ver,
   q,
+  repetidos = 0,
 }: {
   todos: (Contacto & { personas: number })[];
   ver?: string;
   q?: string;
+  /** Cuántos pares de contactos parecen el mismo (lib/contactos-duplicados.ts). */
+  repetidos?: number;
 }) {
   const filtro: FiltroContactos = esFiltro(ver) ? ver : "todos";
   const contactos = todos.filter((c) => pasaFiltro(c, filtro) && coincideBusqueda(c, q ?? ""));
@@ -59,6 +62,7 @@ export default function ListaContactos({
       {porCompletar > 0 && filtro !== "por_completar" && (
         <FilaPendiente cantidad={porCompletar} texto={porCompletar === 1 ? "contacto sin datos para facturar" : "contactos sin datos para facturar"} href={url("por_completar")} />
       )}
+      {repetidos > 0 && <FilaPendiente cantidad={repetidos} texto={repetidos === 1 ? "contacto parece repetido" : "contactos parecen repetidos"} href="/finanzas/contactos/duplicados" />}
       <FormularioContacto empresas={empresas} mandantes={mandantes} claseBoton={BOTON_MOVIL} />
       <form className="relative" role="search">
         {filtro !== "todos" && <input type="hidden" name="ver" value={filtro} />}
@@ -114,6 +118,14 @@ export default function ListaContactos({
           </Link>
         ))}
       </section>
+
+      {repetidos > 0 && (
+        <Link href="/finanzas/contactos/duplicados" className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-2.5 text-sm text-tinta transition hover:border-amber-500/50 max-lg:hidden">
+          <span className="font-semibold">{repetidos} {repetidos === 1 ? "contacto parece repetido" : "contactos parecen repetidos"}</span>
+          <span className="text-gris">· revísalos y fusiónalos</span>
+          <IconChevronRight size={16} className="ml-auto text-gris" />
+        </Link>
+      )}
 
       {/* ── Buscador a la izquierda, filtros al medio, nuevo contacto a la derecha ── */}
       <div className="flex flex-wrap items-center gap-2.5">

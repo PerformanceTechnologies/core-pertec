@@ -258,3 +258,20 @@ export async function importarDesdeOdooAction(): Promise<{ ok: true; resultado: 
     return fallo(e);
   }
 }
+
+// ---------- Contactos repetidos -----------------------------------------------
+
+/** Fusiona un contacto repetido en otro (ver lib/contactos-duplicados.ts). Solo el administrador. */
+export async function fusionarContactosAction(quedaId: string, repetidoId: string): Promise<Resultado> {
+  try {
+    const u = await exigirAccesoContactos();
+    if (u.rol !== "admin") return { ok: false, error: "Solo un administrador puede fusionar contactos." };
+    const { fusionarContactos } = await import("@/lib/contactos-duplicados");
+    await fusionarContactos(quedaId, repetidoId, u.correo);
+    refrescar(quedaId);
+    revalidatePath("/finanzas/contactos/duplicados");
+    return { ok: true, id: quedaId };
+  } catch (e) {
+    return fallo(e);
+  }
+}

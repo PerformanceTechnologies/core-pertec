@@ -19,6 +19,7 @@ import {
   type Vehiculo,
 } from "@/lib/flota-modelo";
 import { actualizarVehiculoAction, crearVehiculoAction } from "@/app/(protegido)/flota/acciones";
+import ElegirPersona from "@/components/ElegirPersona";
 
 export default function FormularioVehiculo({
   marcas,
@@ -169,7 +170,7 @@ export default function FormularioVehiculo({
                 {!editar && (
                   <>
                     <Campo etiqueta="Conductor" ayuda="Opcional">
-                      <input name="conductor" className={CAMPO} placeholder="Nombre del conductor" />
+                      <ElegirPersona name="conductor" guardar="nombre" className={CAMPO} vacio="— Sin conductor —" placeholder="Nombre del conductor" />
                     </Campo>
                     <Campo etiqueta="Faena / ubicación" ayuda="Opcional">
                       <input name="faena" className={CAMPO} placeholder="Ej: Calama" />

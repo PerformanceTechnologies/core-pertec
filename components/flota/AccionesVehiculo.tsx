@@ -8,6 +8,7 @@ import BotonGuardar from "@/components/inventario/BotonGuardar";
 import { Campo } from "@/components/flota/Campos";
 import { CAMPO } from "@/lib/estilos";
 import { ESTADOS_TABLERO, ETIQUETA_ESTADO, formatearNumero, type EstadoVehiculo } from "@/lib/flota-modelo";
+import ElegirPersona from "@/components/ElegirPersona";
 import {
   asignarConductorAction,
   cambiarEstadoAction,
@@ -76,7 +77,7 @@ export function AsignarConductor({ id, conductor, faena }: { id: string; conduct
         <form action={enviar} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo etiqueta="Conductor">
-              <input name="conductor" defaultValue={conductor ?? ""} className={CAMPO} placeholder="Nombre del conductor" autoFocus />
+              <ElegirPersona name="conductor" defaultValue={conductor} guardar="nombre" className={CAMPO} vacio="— Sin conductor (liberar) —" placeholder="Nombre del conductor" autoFocus />
             </Campo>
             <Campo etiqueta="Faena / ubicación">
               <input name="faena" defaultValue={faena ?? ""} className={CAMPO} placeholder="Ej: Calama" />
