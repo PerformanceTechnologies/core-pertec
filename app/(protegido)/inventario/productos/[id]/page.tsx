@@ -222,7 +222,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       </div>
     </div>
 
-    <div className="space-y-5 max-lg:hidden">
+    <div className="space-y-3 max-lg:hidden">
       <Link href="/inventario/productos" className="inline-flex items-center gap-1 max-lg:min-h-11 text-sm font-semibold text-gris transition hover:text-tinta">
         <IconArrowLeft size={16} /> Volver a productos
       </Link>
@@ -241,27 +241,27 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       )}
 
       {/* Cabecera: la foto, qué es y el botón para editarlo. Debajo, las cuatro cifras. */}
-      <section className={`${TARJETA} p-5 max-lg:p-4`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+      <section className={`${TARJETA} p-4`}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <FotosProducto productoId={producto.id} fotos={fotos} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-2xl font-extrabold tracking-tight text-tinta max-lg:text-xl">{producto.nombre}</h2>
-                <p className="mt-1 text-sm text-gris">
+                <h2 className="text-xl font-extrabold leading-tight tracking-tight text-tinta">{producto.nombre}</h2>
+                <p className="mt-0.5 text-[13px] text-gris">
                   {producto.sku ? <>Código <span className="font-mono text-tinta">{producto.sku}</span></> : "Sin código"}
                   {producto.marca ? ` · Marca ${producto.marca}` : ""}
                 </p>
               </div>
               {!archivado && (
-                <div className="flex flex-wrap items-start gap-2 max-lg:w-full">
+                <div className="flex flex-wrap items-start gap-1.5 [&_button]:px-2.5! [&_button]:py-1.5! [&_button]:text-[13px]!">
                   <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} />
                   {producto.tieneCertificado && <VerCertificado productoId={producto.id} nombre={producto.certificadoNombre} vence={producto.certificadoVence} />}
                   {puedeAdministrar && <BotonArchivar productoId={producto.id} nombre={producto.nombre} />}
                 </div>
               )}
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               <ChipEstadoOperativo estado={producto.estadoOperativo} />
               {arrendado.length > 0 && <ChipArrendado lineas={arrendado.map((a) => textoArriendo(a, abrevUni || "un"))} />}
               <span className="rounded-full bg-tinta/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-gris">{ETIQUETA_TIPO_PRODUCTO[producto.tipo]}</span>
@@ -286,9 +286,9 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               </div>
             )}
             {noOperativas.length > 0 && <NoOperativas productoId={producto.id} unidad={abrevUni || "un"} filas={noOperativas.map((n) => ({ almacenId: n.almacenId, almacen: n.almacen, cantidad: n.cantidad }))} />}
-            {producto.descripcion && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris max-lg:line-clamp-3">{producto.descripcion}</p>}
+            {producto.descripcion && <p className="mt-2 max-w-2xl text-[13px] leading-snug text-gris line-clamp-2">{producto.descripcion}</p>}
 
-            <div className="mt-5 grid grid-cols-2 gap-2 max-lg:mt-4 lg:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
               <Dato Icono={IconBuildingWarehouse} etiqueta="Hay en bodega" valor={esFisico ? `${formatearCantidad(aMano)} ${abrevUni}`.trim() : "—"} destacado />
               <Dato Icono={IconReceipt} etiqueta="Nos cuesta (c/u)" valor={formatearMonto(producto.costo)} />
               <Dato Icono={IconTag} etiqueta="Lo vendemos a (c/u)" valor={formatearMonto(producto.precio)} />
@@ -299,17 +299,17 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       </section>
 
       {/* Dos columnas que crecen cada una a su ritmo: sin huecos cuando una sección es corta. */}
-      <div className="grid gap-5 max-lg:gap-3 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-5 max-lg:space-y-3">
+      <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-3">
           {/* ¿Dónde está? */}
           {esFisico && (
             <Bloque Icono={IconMapPin} tono="azul" titulo="¿Dónde está?" ayuda="Cuánto hay en cada bodega.">
               {stock.length === 0 ? (
-                <p className="rounded-xl bg-tinta/[0.03] px-4 py-6 text-center text-sm text-gris">Todavía no hay nada guardado. Usa «Corregir la cantidad» para anotar lo que tienes.</p>
+                <p className="rounded-lg bg-tinta/[0.03] px-3 py-3 text-center text-[13px] text-gris">Todavía no hay nada guardado. Usa «Corregir la cantidad» para anotar lo que tienes.</p>
               ) : (
-                <ul className="divide-y divide-borde rounded-xl border border-borde">
+                <ul className="divide-y divide-borde rounded-lg border border-borde">
                   {stock.map((s) => (
-                    <li key={s.ubicacion.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+                    <li key={s.ubicacion.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                       <span className="flex-1 text-tinta">{s.ubicacion.nombre}</span>
                       {s.reservado > 0 && <span className="text-xs tabular-nums text-gris">{formatearCantidad(s.reservado)} apartado</span>}
                       <span className="font-bold tabular-nums text-tinta">{formatearCantidad(s.cantidad)} {abrevUni}</span>
@@ -328,15 +328,15 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
                   ? `Usa el aviso general: con menos de ${formatearCantidad(general.minimo)} aparece en «Reabastecimiento». Si este necesita otro número, ponlo aquí.`
                   : "Todavía no hay un aviso general (se pone en Inventario › Configuración). Si quieres uno solo para este producto, ponlo aquí."
             }>
-              <FormularioRegla productoId={producto.id} ubicaciones={ubicaciones} reglas={reglas} />
+              <FormularioRegla productoId={producto.id} ubicaciones={ubicaciones} reglas={reglas} compacto />
             </Bloque>
           )}
         </div>
-        <div className="space-y-5 max-lg:space-y-3">
+        <div className="space-y-3">
           {/* Corregir la cantidad */}
           {esFisico && !archivado && (
             <Bloque Icono={IconAdjustmentsHorizontal} tono="marca" titulo="Corregir la cantidad" ayuda="¿Contaste y hay otra cantidad? Escríbela aquí y el sistema ajusta la diferencia.">
-              <FormularioAjuste producto={{ id: producto.id, nombre: producto.nombre }} ubicaciones={ubicaciones} lotes={lotes} />
+              <FormularioAjuste producto={{ id: producto.id, nombre: producto.nombre }} ubicaciones={ubicaciones} lotes={lotes} compacto />
             </Bloque>
           )}
           {/* Lotes o series */}
@@ -348,11 +348,11 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               ayuda={producto.seguimiento === "serie" ? "Cada unidad con su número, para saber cuál es cuál." : "Cada lote con su vencimiento."}
             >
               {lotes.length > 0 && (
-                <ul className="mb-3 divide-y divide-borde rounded-xl border border-borde">
+                <ul className="mb-2 divide-y divide-borde rounded-lg border border-borde">
                   {lotes.map((l) => {
                     const d = diasHasta(l.fechaVencimiento);
                     return (
-                      <li key={l.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                      <li key={l.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                         <span className="flex-1 font-mono text-tinta">{l.nombre}</span>
                         {l.fechaVencimiento && (
                           <span className={`text-xs ${porVencer(l.fechaVencimiento) ? "font-semibold text-amber-600" : "text-gris"}`}>
@@ -373,30 +373,30 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
       {/* Historial */}
       <Bloque Icono={IconHistory} tono="azul" titulo="Historial" ayuda="Cada vez que este producto entró, salió o se movió de bodega.">
         {movimientos.length === 0 ? (
-          <p className="rounded-xl bg-tinta/[0.03] px-4 py-6 text-center text-sm text-gris">Todavía no se ha movido.</p>
+          <p className="rounded-lg bg-tinta/[0.03] px-3 py-3 text-center text-[13px] text-gris">Todavía no se ha movido.</p>
         ) : (
           <>
-          <div className={`${TABLA_ESCRITORIO} overflow-x-auto rounded-xl border border-borde`}>
-            <table className="w-full text-sm">
-              <thead>
+          <div className={`${TABLA_ESCRITORIO} max-h-96 overflow-auto rounded-lg border border-borde`}>
+            <table className="w-full text-[13px]">
+              <thead className="sticky top-0 bg-superficie">
                 <tr className="border-b border-borde text-left text-xs font-semibold text-gris">
-                  <th className="px-4 py-2.5">Documento</th>
-                  <th className="px-4 py-2.5">Desde → hacia</th>
-                  <th className="px-4 py-2.5 text-right">Cantidad</th>
-                  <th className="px-4 py-2.5">Estado</th>
+                  <th className="px-3 py-2">Documento</th>
+                  <th className="px-3 py-2">Desde → hacia</th>
+                  <th className="px-3 py-2 text-right">Cantidad</th>
+                  <th className="px-3 py-2">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde">
                 {movimientos.map((m) => (
                   <tr key={m.id}>
-                    <td className="px-4 py-2.5">
+                    <td className="px-3 py-1.5">
                       <Link href={`/inventario/operaciones/${m.transferenciaId}`} className="font-mono font-semibold text-azul hover:underline">{m.referencia}</Link>
                     </td>
-                    <td className="px-4 py-2.5 text-gris">
+                    <td className="px-3 py-1.5 text-gris">
                       {nombreUbi.get(m.ubicacionOrigenId) ?? "—"} → {nombreUbi.get(m.ubicacionDestinoId) ?? "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</td>
-                    <td className="px-4 py-2.5 text-xs text-gris">{m.estado === "hecho" ? "Hecho" : m.estado === "cancelado" ? "Cancelado" : "Borrador"}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums text-tinta">{formatearCantidad(m.cantidad)}</td>
+                    <td className="px-3 py-1.5 text-xs text-gris">{m.estado === "hecho" ? "Hecho" : m.estado === "cancelado" ? "Cancelado" : "Borrador"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -413,12 +413,12 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
 /** Una sección de la ficha: ícono, título en palabras simples y una línea que explica para qué sirve. */
 function Bloque({ Icono, tono, titulo, ayuda, children }: { Icono: Icon; tono: TonoIcono; titulo: string; ayuda: string; children: React.ReactNode }) {
   return (
-    <section className={`${TARJETA} p-5 max-lg:p-4`}>
-      <div className="mb-4 flex items-start gap-3 max-lg:mb-3 max-lg:items-center">
-        <IconoTile Icono={Icono} tono={tono} />
-        <div>
-          <h3 className="text-base font-bold text-tinta">{titulo}</h3>
-          <p className="text-sm text-gris max-lg:hidden">{ayuda}</p>
+    <section className={`${TARJETA} p-4`}>
+      <div className="mb-3 flex items-center gap-2.5">
+        <IconoTile Icono={Icono} tono={tono} tamano="chico" />
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold leading-tight text-tinta">{titulo}</h3>
+          <p className="text-xs leading-snug text-gris">{ayuda}</p>
         </div>
       </div>
       {children}
@@ -428,12 +428,12 @@ function Bloque({ Icono, tono, titulo, ayuda, children }: { Icono: Icon; tono: T
 
 function Dato({ Icono, etiqueta, valor, destacado = false }: { Icono: Icon; etiqueta: string; valor: string; destacado?: boolean }) {
   return (
-    <div className={`rounded-xl px-3 py-2.5 ${destacado ? "bg-naranjo/[0.07]" : "bg-tinta/[0.03]"}`}>
-      <span className="flex items-center gap-1.5 text-xs text-gris">
-        <Icono size={14} stroke={1.8} className={destacado ? "text-naranjo" : "text-gris-suave"} />
+    <div className={`rounded-lg px-3 py-2 ${destacado ? "bg-naranjo/[0.07]" : "bg-tinta/[0.03]"}`}>
+      <span className="flex items-center gap-1.5 text-[11px] text-gris">
+        <Icono size={13} stroke={1.8} className={destacado ? "text-naranjo" : "text-gris-suave"} />
         {etiqueta}
       </span>
-      <p className="mt-0.5 text-lg font-extrabold tabular-nums text-tinta">{valor}</p>
+      <p className="text-base font-extrabold tabular-nums text-tinta">{valor}</p>
     </div>
   );
 }

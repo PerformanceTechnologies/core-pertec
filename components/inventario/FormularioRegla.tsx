@@ -11,15 +11,19 @@ export default function FormularioRegla({
   productoId,
   ubicaciones,
   reglas,
+  compacto = false,
 }: {
   productoId: string;
   ubicaciones: Ubicacion[];
   reglas: Regla[];
+  /** Campos más bajos y una sola fila: para la ficha del producto. */
+  compacto?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const router = useRouter();
   const internas = ubicaciones.filter((u) => u.tipo === "interna");
+  const campo = compacto ? CAMPO.replace("min-h-11", "min-h-9") : CAMPO;
   const nombreUbi = new Map(ubicaciones.map((u) => [u.id, u.nombre]));
 
   function guardar(fd: FormData) {
@@ -40,7 +44,7 @@ export default function FormularioRegla({
   }
 
   return (
-    <div className="space-y-3">
+    <div className={compacto ? "space-y-2" : "space-y-3"}>
       {reglas.length > 0 && (
         <ul className="divide-y divide-borde rounded-lg border border-borde">
           {reglas.map((r) => (
@@ -58,19 +62,19 @@ export default function FormularioRegla({
       <form action={guardar} className="flex flex-wrap items-end gap-2">
         <label className="min-w-40 flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">¿En qué bodega?</span>
-          <select name="ubicacionId" required className={CAMPO}>
+          <select name="ubicacionId" required className={campo}>
             {internas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
         </label>
         <label className="w-28 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Avisar bajo</span>
-          <input name="minimo" type="number" min="0" step="1" defaultValue={0} className={CAMPO} />
+          <input name="minimo" type="number" min="0" step="1" defaultValue={0} className={campo} />
         </label>
         <label className="w-28 max-lg:min-w-0 max-lg:flex-1">
           <span className="mb-1 block text-xs font-semibold text-gris">Comprar hasta</span>
-          <input name="maximo" type="number" min="0" step="1" defaultValue={0} className={CAMPO} />
+          <input name="maximo" type="number" min="0" step="1" defaultValue={0} className={campo} />
         </label>
-        <button type="submit" disabled={pendiente} className="min-h-11 rounded-lg bg-naranjo px-4 text-sm max-lg:w-full font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60">
+        <button type="submit" disabled={pendiente} className={`${compacto ? "min-h-9" : "min-h-11"} rounded-lg bg-naranjo px-4 text-sm max-lg:w-full font-semibold text-white shadow-sm transition hover:bg-naranjo-suave disabled:opacity-60`}>
           Guardar aviso
         </button>
       </form>

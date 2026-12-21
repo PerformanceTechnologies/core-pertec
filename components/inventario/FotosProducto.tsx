@@ -75,7 +75,7 @@ export default function FotosProducto({ productoId, fotos }: { productoId: strin
   const [principal, ...resto] = fotos;
 
   return (
-    <div className="w-32 sm:w-36" {...soltar}>
+    <div className="w-32 sm:w-28" {...soltar}>
       {principal ? (
         <button
           type="button"
