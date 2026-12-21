@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/contratos/autorizacion";
 import { eliminarDatosSensibles, eliminarFichaVencida, eliminarPostulanteVencido } from "@/lib/contratos/retencion";
+import { limpiarRespaldosHuerfanos, limpiarResumenes } from "@/lib/limpieza/retencion";
 
 type Resultado = { ok: true; mensaje: string } | { ok: false; error: string };
 
@@ -47,6 +48,28 @@ export async function eliminarPostulanteAction(id: string): Promise<Resultado> {
     console.info(`[retencion] ${admin.correo} eliminó la postulación ${id}.`);
     refrescar();
     return { ok: true, mensaje: "Se eliminó la postulación." };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Limpieza del Core (antes automática): resúmenes diarios viejos o respaldos sueltos de Rendir gastos. */
+export async function limpiarAction(parte: string): Promise<Resultado> {
+  const admin = await exigirAdmin();
+  try {
+    if (parte === "resumenes") {
+      const n = await limpiarResumenes(false);
+      console.info(`[retencion] ${admin.correo} eliminó ${n} resúmenes diarios.`);
+      refrescar();
+      return { ok: true, mensaje: `Se eliminaron ${n} resúmenes diarios.` };
+    }
+    if (parte === "respaldos") {
+      const r = await limpiarRespaldosHuerfanos(false);
+      console.info(`[retencion] ${admin.correo} eliminó ${r.borrados} respaldos sueltos.`);
+      refrescar();
+      return { ok: true, mensaje: `Se eliminaron ${r.borrados} archivos sueltos.` };
+    }
+    throw new Error("Limpieza desconocida.");
   } catch (e) {
     return fallo(e);
   }

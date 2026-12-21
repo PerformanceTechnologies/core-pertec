@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconLoader2, IconTrash } from "@tabler/icons-react";
 import { avisar, confirmar } from "@/components/fin/dialogos";
-import { eliminarFichaAction, eliminarPostulanteAction, eliminarSensiblesAction } from "@/app/(protegido)/contratos/por-eliminar/acciones";
+import { eliminarFichaAction, eliminarPostulanteAction, eliminarSensiblesAction, limpiarAction } from "@/app/(protegido)/contratos/por-eliminar/acciones";
 
-const ACCION = { sensibles: eliminarSensiblesAction, ficha: eliminarFichaAction, postulante: eliminarPostulanteAction };
+const ACCION = { sensibles: eliminarSensiblesAction, ficha: eliminarFichaAction, postulante: eliminarPostulanteAction, limpieza: limpiarAction };
 
 /** Un borrado de la lista «Por eliminar», con confirmación. */
 export default function BotonEliminarVencido({ tipo, id, titulo, ayuda, texto }: { tipo: keyof typeof ACCION; id: string; titulo: string; ayuda: string; texto: string }) {

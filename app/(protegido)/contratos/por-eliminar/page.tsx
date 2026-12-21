@@ -6,6 +6,7 @@ import { TARJETA } from "@/lib/contratos/estilos";
 import { formatearRut } from "@/lib/contratos/rut";
 import BotonEliminarVencido from "@/components/contratos/BotonEliminarVencido";
 import { DialogosFin } from "@/components/fin/dialogos";
+import { limpiar } from "@/lib/limpieza/retencion";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,9 @@ function Seccion({ titulo, ayuda, vacio, children, n }: { titulo: string; ayuda:
  */
 export default async function PorEliminarPage() {
   await exigirAdmin();
-  const r = await porEliminar();
+  const [r, limpieza] = await Promise.all([porEliminar(), limpiar(true).catch(() => null)]);
+  const sueltos = limpieza?.respaldos.rutas.length ?? 0;
+  const resumenes = limpieza?.resumenes ?? 0;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -96,6 +99,32 @@ export default async function PorEliminarPage() {
             <BotonEliminarVencido tipo="postulante" id={p.id} texto="Eliminar" titulo={`¿Eliminar la postulación de ${p.nombre || "este postulante"}?`} ayuda="Se borra de la lista de Reclutamiento." />
           </li>
         ))}
+      </Seccion>
+
+      <Seccion
+        titulo="Limpieza del Core"
+        ayuda="Lo que antes se borraba solo cada semana. Ahora espera que un administrador lo confirme."
+        vacio={limpieza ? "No hay nada que limpiar." : "No se pudo revisar la limpieza."}
+        n={(resumenes > 0 ? 1 : 0) + (sueltos > 0 ? 1 : 0)}
+      >
+        {resumenes > 0 && (
+          <li className="flex flex-wrap items-center gap-3 p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-tinta">{resumenes} resúmenes diarios de más de 90 días</p>
+              <p className="text-xs text-gris">El resumen de correos y reuniones de «Mi Día». Solo se muestra el de hoy.</p>
+            </div>
+            <BotonEliminarVencido tipo="limpieza" id="resumenes" texto="Eliminar" titulo={`¿Eliminar ${resumenes} resúmenes diarios?`} ayuda="Se borran los resúmenes de más de 90 días. No se pueden recuperar." />
+          </li>
+        )}
+        {sueltos > 0 && (
+          <li className="flex flex-wrap items-center gap-3 p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-tinta">{sueltos} archivos sueltos de Rendir gastos</p>
+              <p className="text-xs text-gris">Boletas que quedaron sin rendición hace más de 7 días (se quitó el gasto o se borró la rendición).</p>
+            </div>
+            <BotonEliminarVencido tipo="limpieza" id="respaldos" texto="Eliminar" titulo={`¿Eliminar ${sueltos} archivos sueltos?`} ayuda="Se borran del almacenamiento de Rendir gastos. No se pueden recuperar." />
+          </li>
+        )}
       </Seccion>
     </div>
   );

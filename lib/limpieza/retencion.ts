@@ -15,6 +15,9 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
  *
  * TODO lo de acá borra, así que cada función tiene su tope y su ventana de
  * gracia, y `simular` permite ver qué se iría sin tocar nada.
+ *
+ * Desde el 21-12-2026 nada se borra solo: el cron solo simula y cuenta, y el borrado
+ * real lo confirma un administrador en Contratos › Por eliminar.
  */
 
 const BUCKET_RESPALDOS = "rendiciones-respaldos";
@@ -49,7 +52,7 @@ export async function limpiar(simular = false): Promise<ResultadoLimpieza> {
   return { simulado: simular, resumenes, respaldos };
 }
 
-async function limpiarResumenes(simular: boolean): Promise<number> {
+export async function limpiarResumenes(simular: boolean): Promise<number> {
   const limite = haceDias(DIAS_RESUMENES).slice(0, 10);
 
   if (simular) {
@@ -77,7 +80,7 @@ async function limpiarResumenes(simular: boolean): Promise<number> {
  * consulta falla, no se borra nada, porque un conjunto vacío por error haría
  * pasar por huérfano a todo el bucket.
  */
-async function limpiarRespaldosHuerfanos(
+export async function limpiarRespaldosHuerfanos(
   simular: boolean,
 ): Promise<{ borrados: number; bytes: number; rutas: string[] }> {
   const vacio = { borrados: 0, bytes: 0, rutas: [] as string[] };

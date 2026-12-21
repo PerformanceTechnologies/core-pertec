@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  const simular = request.nextUrl.searchParams.get("simular") === "1";
+  // Nada se borra solo (decisión del 21-12-2026): el cron solo cuenta lo que se iría.
+  // El borrado lo confirma un administrador en /contratos/por-eliminar.
+  const simular = true;
 
   try {
     const resultado = await limpiar(simular);
