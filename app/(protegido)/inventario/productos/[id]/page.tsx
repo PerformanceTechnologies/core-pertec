@@ -19,6 +19,7 @@ import FormularioProducto from "@/components/inventario/FormularioProducto";
 import FormularioLote from "@/components/inventario/FormularioLote";
 import FormularioRegla from "@/components/inventario/FormularioRegla";
 import FormularioAjuste from "@/components/inventario/FormularioAjuste";
+import BotonVentana from "@/components/inventario/BotonVentana";
 import FotosProducto from "@/components/inventario/FotosProducto";
 import VerCertificado from "@/components/inventario/VerCertificado";
 import { BotonArchivar, BotonRestaurar } from "@/components/inventario/BotonesArchivado";
@@ -240,12 +241,14 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      {/* Cabecera: la foto, qué es y el botón para editarlo. Debajo, las cuatro cifras. */}
+      {/* Cabecera: la foto, qué es y sus acciones. Debajo, una franja con las cuatro cifras. */}
       <section className={`${TARJETA} p-4`}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <FotosProducto productoId={producto.id} fotos={fotos} />
+        <div className="flex gap-4">
+          <div className="shrink-0">
+            <FotosProducto productoId={producto.id} fotos={fotos} />
+          </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-xl font-extrabold leading-tight tracking-tight text-tinta">{producto.nombre}</h2>
                 <p className="mt-0.5 text-[13px] text-gris">
@@ -254,7 +257,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
                 </p>
               </div>
               {!archivado && (
-                <div className="flex flex-wrap items-start gap-1.5 [&_button]:px-2.5! [&_button]:py-1.5! [&_button]:text-[13px]!">
+                <div className="flex shrink-0 flex-wrap items-start justify-end gap-1.5 [&_button]:px-2.5! [&_button]:py-1.5! [&_button]:text-[13px]!">
                   <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} />
                   {producto.tieneCertificado && <VerCertificado productoId={producto.id} nombre={producto.certificadoNombre} vence={producto.certificadoVence} />}
                   {puedeAdministrar && <BotonArchivar productoId={producto.id} nombre={producto.nombre} />}
@@ -271,11 +274,12 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               )}
               {certificado && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${certificado.tono}`}>{certificado.texto}</span>}
             </div>
+            {producto.descripcion && <p className="mt-2 max-w-3xl text-[13px] leading-snug text-gris line-clamp-2">{producto.descripcion}</p>}
             {arrendado.length > 0 && (
-              <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-tinta">
-                <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+              <div role="status" className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-tinta">
+                <IconAlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600" />
                 <div className="min-w-0">
-                  <p className="font-bold text-amber-700">Arrendado ahora</p>
+                  <span className="font-bold text-amber-700">Arrendado ahora</span>
                   {arrendado.map((a) => (
                     <p key={a.cotizacionId} className="text-gris">
                       <Link href={`/leads/cotizaciones/${a.cotizacionId}`} className="font-semibold text-tinta underline-offset-2 hover:underline">{a.numero}</Link>
@@ -286,61 +290,70 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               </div>
             )}
             {noOperativas.length > 0 && <NoOperativas productoId={producto.id} unidad={abrevUni || "un"} filas={noOperativas.map((n) => ({ almacenId: n.almacenId, almacen: n.almacen, cantidad: n.cantidad }))} />}
-            {producto.descripcion && <p className="mt-2 max-w-2xl text-[13px] leading-snug text-gris line-clamp-2">{producto.descripcion}</p>}
-
-            <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-              <Dato Icono={IconBuildingWarehouse} etiqueta="Hay en bodega" valor={esFisico ? `${formatearCantidad(aMano)} ${abrevUni}`.trim() : "—"} destacado />
-              <Dato Icono={IconReceipt} etiqueta="Nos cuesta (c/u)" valor={formatearMonto(producto.costo)} />
-              <Dato Icono={IconTag} etiqueta="Lo vendemos a (c/u)" valor={formatearMonto(producto.precio)} />
-              <Dato Icono={IconCoins} etiqueta="Vale todo lo que hay" valor={formatearMonto(aMano * producto.costo)} />
-            </div>
           </div>
         </div>
+
+        <dl className="mt-3 grid grid-cols-2 divide-x divide-borde overflow-hidden rounded-lg bg-tinta/[0.03] lg:grid-cols-4">
+          <Dato Icono={IconBuildingWarehouse} etiqueta="Hay en bodega" valor={esFisico ? `${formatearCantidad(aMano)} ${abrevUni}`.trim() : "—"} destacado />
+          <Dato Icono={IconReceipt} etiqueta="Nos cuesta (c/u)" valor={formatearMonto(producto.costo)} />
+          <Dato Icono={IconTag} etiqueta="Lo vendemos a (c/u)" valor={formatearMonto(producto.precio)} />
+          <Dato Icono={IconCoins} etiqueta="Vale todo lo que hay" valor={formatearMonto(aMano * producto.costo)} />
+        </dl>
       </section>
 
-      {/* Dos columnas que crecen cada una a su ritmo: sin huecos cuando una sección es corta. */}
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-3">
-          {/* ¿Dónde está? */}
-          {esFisico && (
-            <Bloque Icono={IconMapPin} tono="azul" titulo="¿Dónde está?" ayuda="Cuánto hay en cada bodega.">
-              {stock.length === 0 ? (
-                <p className="rounded-lg bg-tinta/[0.03] px-3 py-3 text-center text-[13px] text-gris">Todavía no hay nada guardado. Usa «Corregir la cantidad» para anotar lo que tienes.</p>
-              ) : (
-                <ul className="divide-y divide-borde rounded-lg border border-borde">
-                  {stock.map((s) => (
-                    <li key={s.ubicacion.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                      <span className="flex-1 text-tinta">{s.ubicacion.nombre}</span>
-                      {s.reservado > 0 && <span className="text-xs tabular-nums text-gris">{formatearCantidad(s.reservado)} apartado</span>}
-                      <span className="font-bold tabular-nums text-tinta">{formatearCantidad(s.cantidad)} {abrevUni}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Bloque>
-          )}
-          {/* Avísame cuando quede poco */}
-          {esFisico && !archivado && (
-            <Bloque Icono={IconBell} tono="ambar" titulo="Avísame cuando quede poco" ayuda={
-              reglas.length
-                ? "Este producto tiene su propio mínimo: si hay menos, aparece en «Reabastecimiento»."
-                : general.minimo > 0
-                  ? `Usa el aviso general: con menos de ${formatearCantidad(general.minimo)} aparece en «Reabastecimiento». Si este necesita otro número, ponlo aquí.`
-                  : "Todavía no hay un aviso general (se pone en Inventario › Configuración). Si quieres uno solo para este producto, ponlo aquí."
-            }>
-              <FormularioRegla productoId={producto.id} ubicaciones={ubicaciones} reglas={reglas} compacto />
-            </Bloque>
-          )}
-        </div>
-        <div className="space-y-3">
-          {/* Corregir la cantidad */}
-          {esFisico && !archivado && (
-            <Bloque Icono={IconAdjustmentsHorizontal} tono="marca" titulo="Corregir la cantidad" ayuda="¿Contaste y hay otra cantidad? Escríbela aquí y el sistema ajusta la diferencia.">
-              <FormularioAjuste producto={{ id: producto.id, nombre: producto.nombre }} ubicaciones={ubicaciones} lotes={lotes} compacto />
-            </Bloque>
-          )}
-          {/* Lotes o series */}
-          {esFisico && producto.seguimiento !== "ninguno" && (
+      {/* Bodegas y lotes lado a lado; si no hay lotes, las bodegas ocupan todo. */}
+      {esFisico && (
+        <div className={`grid gap-3 lg:items-start ${producto.seguimiento !== "ninguno" ? "lg:grid-cols-2" : ""}`}>
+          <Bloque
+            Icono={IconMapPin}
+            tono="azul"
+            titulo="¿Dónde está?"
+            ayuda="Cuánto hay en cada bodega."
+            accion={
+              !archivado && (
+                <>
+                  <BotonVentana
+                    etiqueta="Corregir cantidad"
+                    icono={<IconAdjustmentsHorizontal size={15} />}
+                    titulo="Corregir la cantidad"
+                    descripcion="¿Contaste y hay otra cantidad? Escríbela y el sistema ajusta la diferencia."
+                  >
+                    <FormularioAjuste producto={{ id: producto.id, nombre: producto.nombre }} ubicaciones={ubicaciones} lotes={lotes} />
+                  </BotonVentana>
+                  <BotonVentana
+                    etiqueta="Aviso de mínimo"
+                    icono={<IconBell size={15} />}
+                    titulo="Avísame cuando quede poco"
+                    descripcion={
+                      reglas.length
+                        ? "Este producto tiene su propio mínimo: si hay menos, aparece en «Reabastecimiento»."
+                        : general.minimo > 0
+                          ? `Usa el aviso general: con menos de ${formatearCantidad(general.minimo)} aparece en «Reabastecimiento». Si este necesita otro número, ponlo aquí.`
+                          : "Todavía no hay un aviso general (se pone en Inventario › Configuración). Si quieres uno solo para este producto, ponlo aquí."
+                    }
+                  >
+                    <FormularioRegla productoId={producto.id} ubicaciones={ubicaciones} reglas={reglas} />
+                  </BotonVentana>
+                </>
+              )
+            }
+          >
+            {stock.length === 0 ? (
+              <p className="rounded-lg bg-tinta/[0.03] px-3 py-3 text-center text-[13px] text-gris">Todavía no hay nada guardado. Usa «Corregir cantidad» para anotar lo que tienes.</p>
+            ) : (
+              <ul className="divide-y divide-borde rounded-lg border border-borde">
+                {stock.map((s) => (
+                  <li key={s.ubicacion.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+                    <span className="flex-1 text-tinta">{s.ubicacion.nombre}</span>
+                    {s.reservado > 0 && <span className="text-xs tabular-nums text-gris">{formatearCantidad(s.reservado)} apartado</span>}
+                    <span className="font-bold tabular-nums text-tinta">{formatearCantidad(s.cantidad)} {abrevUni}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloque>
+
+          {producto.seguimiento !== "ninguno" && (
             <Bloque
               Icono={IconListNumbers}
               tono="verde"
@@ -368,7 +381,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
             </Bloque>
           )}
         </div>
-      </div>
+      )}
 
       {/* Historial */}
       <Bloque Icono={IconHistory} tono="azul" titulo="Historial" ayuda="Cada vez que este producto entró, salió o se movió de bodega.">
@@ -411,15 +424,16 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
 }
 
 /** Una sección de la ficha: ícono, título en palabras simples y una línea que explica para qué sirve. */
-function Bloque({ Icono, tono, titulo, ayuda, children }: { Icono: Icon; tono: TonoIcono; titulo: string; ayuda: string; children: React.ReactNode }) {
+function Bloque({ Icono, tono, titulo, ayuda, accion, children }: { Icono: Icon; tono: TonoIcono; titulo: string; ayuda: string; accion?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className={`${TARJETA} p-4`}>
       <div className="mb-3 flex items-center gap-2.5">
         <IconoTile Icono={Icono} tono={tono} tamano="chico" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold leading-tight text-tinta">{titulo}</h3>
           <p className="text-xs leading-snug text-gris">{ayuda}</p>
         </div>
+        {accion && <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{accion}</div>}
       </div>
       {children}
     </section>
@@ -428,12 +442,12 @@ function Bloque({ Icono, tono, titulo, ayuda, children }: { Icono: Icon; tono: T
 
 function Dato({ Icono, etiqueta, valor, destacado = false }: { Icono: Icon; etiqueta: string; valor: string; destacado?: boolean }) {
   return (
-    <div className={`rounded-lg px-3 py-2 ${destacado ? "bg-naranjo/[0.07]" : "bg-tinta/[0.03]"}`}>
-      <span className="flex items-center gap-1.5 text-[11px] text-gris">
+    <div className={`px-3 py-2 ${destacado ? "bg-naranjo/[0.07]" : ""}`}>
+      <dt className="flex items-center gap-1.5 text-[11px] text-gris">
         <Icono size={13} stroke={1.8} className={destacado ? "text-naranjo" : "text-gris-suave"} />
         {etiqueta}
-      </span>
-      <p className="text-base font-extrabold tabular-nums text-tinta">{valor}</p>
+      </dt>
+      <dd className="text-base font-extrabold tabular-nums text-tinta">{valor}</dd>
     </div>
   );
 }
