@@ -277,6 +277,9 @@ export async function abrirSubida(opciones: { carpeta: string; nombre: string; r
       await exigirDentro(g, s, opciones.reemplazaId);
       api = `/sites/${s}/drive/items/${encodeURIComponent(opciones.reemplazaId)}/createUploadSession`;
     } else {
+      // SharePoint no crea carpetas al abrir la carga por ruta: si la de la sociedad o la de su
+      // categoría todavía no existe (primer documento de ese tipo), responde «resource could not be found».
+      if (rutaSegura(opciones.carpeta)) await asegurarCarpeta(g, s, opciones.carpeta);
       const ruta = [carpetaRaiz(), rutaSegura(opciones.carpeta), rutaSegura(opciones.nombre)].filter(Boolean).join("/");
       api = `/sites/${s}/drive/root:/${codificar(ruta)}:/createUploadSession`;
     }
