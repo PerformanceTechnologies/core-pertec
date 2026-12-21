@@ -11,6 +11,8 @@ import { exigirAccesoApp, exigirCapacidad, exigirAdmin, tieneAccesoAApp } from "
 import { MENSAJE_SIN_PERMISO, puede, type Capacidad } from "@/lib/contratos/permisos";
 import {
   CAMPOS_DE_PERSONA,
+  CAMPOS_RESERVADOS,
+  veDatosReservados,
   hoyEnChile,
   type EstadoCurso,
   type EstadoDocumento,
@@ -329,6 +331,9 @@ export async function actualizarDatosAction(
     // guardado se acepta tal cual: una ficha anterior a las listas no puede quedar bloqueada.
     const crudos: Record<string, string> = {};
     for (const c of CAMPOS_DE_PERSONA) crudos[c.campo] = String(form.get(c.campo) ?? "");
+    // Banco, cuenta, previsión y AFP: quien no es administrador no los ve, así que tampoco los
+    // cambia. Se conservan los guardados (el formulario ni los trae).
+    if (!veDatosReservados(usuario.rol)) for (const c of CAMPOS_RESERVADOS) crudos[c] = anterior.persona.datos[c] ?? "";
     const { datos, errores } = analizarDatos(crudos, anterior.persona.datos);
     if (errores.length > 0) throw new Error(resumirErrores(errores));
 

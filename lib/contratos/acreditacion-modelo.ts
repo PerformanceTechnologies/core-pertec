@@ -470,6 +470,20 @@ export const CAMPOS_DE_PERSONA: CampoDePersona[] = [
   },
 ];
 
+/**
+ * Banco, cuenta, previsión de salud y AFP: datos sensibles (Ley 21.719). Solo el administrador los ve
+ * y los cambia; al resto ni siquiera le llegan al navegador. Es la misma regla que ya tenía el Excel.
+ */
+export const SECCION_RESERVADA = "Bancarios y previsión";
+export const CAMPOS_RESERVADOS: readonly string[] = CAMPOS_DE_PERSONA.filter((c) => c.seccion === SECCION_RESERVADA).map((c) => c.campo);
+export const veDatosReservados = (rol: string): boolean => rol === "admin";
+/** Los datos de la ficha sin los reservados, para quien no los puede ver. */
+export function sinDatosReservados<T extends Record<string, unknown>>(datos: T): T {
+  const copia = { ...datos };
+  for (const c of CAMPOS_RESERVADOS) delete (copia as Record<string, unknown>)[c];
+  return copia;
+}
+
 export const SECCIONES_DE_DATOS = [
   "Contrato",
   "Personales",

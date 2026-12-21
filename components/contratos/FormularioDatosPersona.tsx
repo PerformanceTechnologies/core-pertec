@@ -11,6 +11,7 @@ import { CAMPO_COMPACTO } from "@/lib/contratos/estilos";
 import {
   CAMPOS_DE_PERSONA,
   SECCIONES_DE_DATOS,
+  SECCION_RESERVADA,
   type EstadoForm,
   type Persona,
 } from "@/lib/contratos/acreditacion-modelo";
@@ -37,12 +38,15 @@ export default function FormularioDatosPersona({
   cargos,
   guardar,
   hoy,
+  ocultarReservados = false,
 }: {
   persona: Persona;
   cargos: { id: string; nombre: string; activo: boolean }[];
   guardar: (previo: EstadoForm, form: FormData) => Promise<EstadoForm>;
   /** Hoy en Chile, calculado en el servidor para que el rango de las fechas no discrepe al hidratar. */
   hoy: string;
+  /** Sin banco, cuenta, previsión ni AFP: quien no es administrador no los ve (ni le llegan). */
+  ocultarReservados?: boolean;
 }) {
   const { estado, enviar, pendiente } = useFormulario(guardar);
 
@@ -109,7 +113,7 @@ export default function FormularioDatosPersona({
         </div>
       </fieldset>
 
-      {SECCIONES_DE_DATOS.map((seccion) => (
+      {SECCIONES_DE_DATOS.filter((s) => !(ocultarReservados && s === SECCION_RESERVADA)).map((seccion) => (
         <fieldset key={seccion} className="space-y-2.5 border-t border-borde pt-3">
           <Titulo>{seccion}</Titulo>
           <div className={GRILLA}>

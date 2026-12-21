@@ -40,6 +40,7 @@ import { resumenDeFicha } from "@/lib/contratos/capacitaciones-modelo";
 import { listarAnexos, listarCargos, listarHistorial, listarTipos, obtenerPersona } from "@/lib/contratos/acreditacion";
 import { tieneAccesoASharePoint } from "@/lib/contratos/graph-credenciales";
 import { formatearRut } from "@/lib/contratos/rut";
+import { sinDatosReservados, veDatosReservados } from "@/lib/contratos/acreditacion-modelo";
 import {
   actualizarDatosAction,
   actualizarSeguimientoAction,
@@ -407,7 +408,8 @@ export default async function FichaPage({
         {pestana === "datos" && (
           <div className={`${TARJETA} p-4 sm:p-5`}>
             <FormularioDatosPersona
-              persona={persona}
+              persona={veDatosReservados(usuario.rol) ? persona : { ...persona, datos: sinDatosReservados(persona.datos) }}
+              ocultarReservados={!veDatosReservados(usuario.rol)}
               cargos={cargos.map((c) => ({ id: c.id, nombre: c.nombre, activo: c.activo }))}
               guardar={actualizarDatosAction.bind(null, persona.id)}
               hoy={hoy}
@@ -464,7 +466,7 @@ export default async function FichaPage({
               Web Control, BUK y pase
             </h2>
             <FormularioSeguimiento
-              persona={persona}
+              persona={veDatosReservados(usuario.rol) ? persona : { ...persona, datos: sinDatosReservados(persona.datos) }}
               guardar={actualizarSeguimientoAction.bind(null, persona.id)}
             />
           </div>
