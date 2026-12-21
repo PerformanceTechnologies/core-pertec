@@ -50,13 +50,15 @@ async function conGraph<T>(fn: (g: Client) => Promise<T>, soloApp = false): Prom
     return await fn(await clientePersona());
   } catch (e) {
     const codigo = (e as { statusCode?: number })?.statusCode;
-    // Un 404 o un 409 son respuestas de SharePoint sobre el archivo, no de la credencial: no se reintenta.
-    if (codigo === 404 || codigo === 409 || codigo === 400) throw e;
+    // Un 409 o un 400 son respuestas de SharePoint sobre el archivo, no de la credencial: no se reintenta.
+    // Un 404 SÍ: SharePoint responde «not found» (no «sin permiso») cuando la persona no tiene acceso a esa
+    // carpeta o sitio. El árbol ya se lee con la app; quien llega acá ya pasó los permisos del Core.
+    if (codigo === 409 || codigo === 400) throw e;
     try {
       return await fn(await clienteApp());
     } catch (e2) {
       console.error("[repositorio-legal] SharePoint falló con la persona y con la app:", e instanceof Error ? e.message : e, "|", e2 instanceof Error ? e2.message : e2);
-      throw e;
+      throw codigo === 404 ? e2 : e;
     }
   }
 }

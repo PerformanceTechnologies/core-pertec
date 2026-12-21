@@ -37,7 +37,14 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ error: "Paso desconocido." }, { status: 400 });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "No se pudo subir.";
+    const crudo = e instanceof Error ? e.message : "No se pudo subir.";
+    const noEsta = (e as { statusCode?: number })?.statusCode === 404 || /could not be found|itemNotFound/i.test(crudo);
+    console.error("[repositorio-legal] subida", cuerpo.paso, cuerpo.carpeta ?? "", crudo);
+    const msg = noEsta
+      ? cuerpo.paso === "confirmar"
+        ? "SharePoint no encuentra el archivo recién subido. Revisa en la carpeta de la sociedad si quedó."
+        : `SharePoint no encuentra la carpeta «${cuerpo.carpeta ?? ""}». Revisa que exista y que tengas acceso.`
+      : crudo;
     return NextResponse.json({ error: msg }, { status: e instanceof SinPermisoLegal ? 403 : 500 });
   }
 }
