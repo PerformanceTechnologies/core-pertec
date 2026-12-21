@@ -231,12 +231,12 @@ ${comentario ? `<p style="margin:12px 0;padding:10px 14px;border-left:3px solid 
 
 /**
  * Guarda el PDF de la OC del cliente en SharePoint (carpeta de ventas del cliente) y lo deja como adjunto «oc_cliente»
- * de la cotización. Si SharePoint falla, queda en el Storage del Core. true = guardado.
+ * de la cotización. Si SharePoint falla no se guarda en otro lado (false).
  */
 async function guardarOcPdf(ctx: ContextoFin, cotizacionId: string, clienteId: string | null, numero: string, oc: string, nombreCliente: string, contenido: Buffer): Promise<boolean> {
   try {
-    const [{ guardarArchivo }, { nombreUnico }, { carpetaVentaCliente }, { randomUUID }] = await Promise.all([
-      import("../archivos/almacen"), import("../archivos/sharepoint-core"), import("../archivos/carpetas"), import("node:crypto"),
+    const [{ guardarArchivo }, { nombreUnico }, { carpetaVentaCliente }] = await Promise.all([
+      import("../archivos/almacen"), import("../archivos/sharepoint-core"), import("../archivos/carpetas"),
     ]);
     let cliente: string | null = null;
     if (clienteId) {
@@ -244,14 +244,8 @@ async function guardarOcPdf(ctx: ContextoFin, cotizacionId: string, clienteId: s
       cliente = (data?.razon_social as string | undefined) ?? null;
     }
     const nombre = `OC ${oc || "cliente"} - ${numero}`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
-    let ruta: string;
-    try {
-      ruta = await guardarArchivo({ carpeta: carpetaVentaCliente(ctx.empresa.nombre, cliente), nombre: nombreUnico(nombre, "pdf"), contenido, tipo: "application/pdf" });
-    } catch {
-      ruta = `${ctx.empresa.id}/cotizacion/${cotizacionId}/${randomUUID()}.pdf`;
-      const { error } = await supabaseAdmin.storage.from("finanzas").upload(ruta, contenido, { contentType: "application/pdf" });
-      if (error) throw new Error(error.message);
-    }
+    // Solo SharePoint: si falla, el aviso a quien envió la cotización le dice que la pida por correo.
+    const ruta = await guardarArchivo({ carpeta: carpetaVentaCliente(ctx.empresa.nombre, cliente), nombre: nombreUnico(nombre, "pdf"), contenido, tipo: "application/pdf" });
     const { error } = await supabaseAdmin.from("fin_adjuntos").insert({
       empresa_id: ctx.empresa.id, entidad_tipo: "cotizacion", entidad_id: cotizacionId, tipo: "oc_cliente", ruta,
       nombre: `${nombre}.pdf`.slice(0, 200), mime: "application/pdf", tamano: contenido.length, subido_por: `cliente: ${nombreCliente}`.slice(0, 200),
