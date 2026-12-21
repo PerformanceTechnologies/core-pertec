@@ -381,7 +381,7 @@ export async function marcarCobrado(ctx: ContextoFin, lineaId: string, cobrado: 
 
 /** Los hitos de arriendo que siguen abiertos (aceptados y sin terminar): la lista de Inventario › Arriendos. */
 export async function hitosDeArriendoAbiertos(): Promise<{ id: string; codigo: string; cliente: string | null; cotizacion: string | null; vence: string | null; fechaAviso: string | null; notaAviso: string | null }[]> {
-  const { data, error } = await supabaseAdmin.from("fin_hitos").select("id, codigo, cliente_id, cotizacion_id, estado_trabajo, anulado, periodo_hasta, fin_cotizaciones!inner(numero, estado)").eq("tipo", "arriendo").eq("fin_cotizaciones.estado", "aceptada").order("codigo", { ascending: false }).limit(200);
+  const { data, error } = await supabaseAdmin.from("fin_hitos").select("id, codigo, cliente_id, cotizacion_id, estado_trabajo, anulado, periodo_hasta, fin_cotizaciones!cotizacion_id!inner(numero, estado)").eq("tipo", "arriendo").eq("fin_cotizaciones.estado", "aceptada").order("codigo", { ascending: false }).limit(200);
   revienta("leer los arriendos abiertos", error);
   // Las extensiones no son otro arriendo: su entrega y devolución están en el hito original, cuyo término corren.
   const ext = await extensionesDeArriendos().catch(() => ({ porHito: new Map(), ids: new Set<string>() }));
