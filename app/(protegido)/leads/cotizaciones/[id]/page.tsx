@@ -36,7 +36,8 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
   const c = com.cotizaciones.find((x) => x.id === id);
   if (!c) notFound();
   const [lineas, adjuntos, historial, productos, plantillas, enlace, arrendados] = await Promise.all([lineasDeCotizacion(id), adjuntosDe("cotizacion", id), historialDe(ctx.empresa.id, id), productosInventario(), plantillasDeCondiciones(ctx.empresa.id), ultimoEnlaceDeCotizacion(id), arriendosParaCliente(id)]);
-  const editable = ["borrador", "enviada"].includes(c.estado);
+  // Las traídas de Odoo (históricas) solo se consultan: sin enviar, aceptar, versionar ni cambiar estado.
+  const editable = !c.historica && ["borrador", "enviada"].includes(c.estado);
   const hitos = v.hitos.filter((h) => h.cotizacionId === id);
   // Entrega y devolución de cada hito de arriendo de esta cotización (si falta la migración, se dice qué hacer).
   const paneles = c.tipo === "arriendo" && c.estado === "aceptada"
@@ -62,9 +63,9 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
               </FormAccion>
             )}
           </ConVentana>
-          {(c.estado === "borrador" || editable || (c.estado !== "aceptada" && c.estado !== "reemplazada")) && <hr className="my-1 border-borde" />}
-          {c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={ITEM_MENU}><IconSend size={15} className="text-gris" /> Marcar enviada</BotonAccion>}
-          {c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada." className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Nueva versión</BotonAccion>}
+          {!c.historica && (c.estado === "borrador" || editable || (c.estado !== "aceptada" && c.estado !== "reemplazada")) && <hr className="my-1 border-borde" />}
+          {!c.historica && c.estado === "borrador" && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "enviada")} className={ITEM_MENU}><IconSend size={15} className="text-gris" /> Marcar enviada</BotonAccion>}
+          {!c.historica && c.estado !== "aceptada" && c.estado !== "reemplazada" && <BotonAccion accion={nuevaVersionCotizacionAction.bind(null, id)} irA={`${RUTA_LEADS}/cotizaciones/`} confirmar="Se crea una nueva versión (V+1) y esta queda reemplazada." className={ITEM_MENU}><IconCopy size={15} className="text-gris" /> Nueva versión</BotonAccion>}
           {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "rechazada")} motivo="¿Por qué la rechazó el cliente?" className={ITEM_MENU}><IconThumbDown size={15} className="text-gris" /> Marcar rechazada</BotonAccion>}
           {editable && <BotonAccion accion={cambiarEstadoCotizacionAction.bind(null, id, "anulada")} motivo="¿Por qué se anula?" className={ITEM_MENU}><IconBan size={15} className="text-gris" /> Anular</BotonAccion>}
           {/* Solo el administrador del sistema (la acción lo vuelve a exigir en el servidor). */}
@@ -128,18 +129,19 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
     );
 
   const vence = new Date(Date.parse(`${c.fecha}T12:00:00Z`) + c.validezDias * 86_400_000).toISOString().slice(0, 10);
-  const vencida = c.estado === "enviada" && vence < v.hoy;
+  const vencida = !c.historica && c.estado === "enviada" && vence < v.hoy;
   const correos = c.enviadaA ? c.enviadaA.split(/[,;]\s*/).filter(Boolean) : [];
   const lead = c.oportunidadId ? com.oportunidades.find((o) => o.id === c.oportunidadId) : null;
   const proyecto = c.proyectoId ? v.proyectos.find((p) => p.id === c.proyectoId) : null;
   // Celular: la acción que toca según el estado; la otra (si hay), al menú.
   const principalMovil =
     editable && (c.extensionHitoId || c.estado === "enviada") ? aceptar(BOTON_MOVIL, <><IconCheck size={18} /> {c.extensionHitoId ? "Aceptar extensión" : "Aceptar cotización"}</>)
+    : c.historica ? null
     : c.estado === "borrador" ? <BotonEnviarCotizacion id={id} texto="Enviar al cliente" className={BOTON_MOVIL} />
     : c.estado === "aceptada" ? <BotonEnviarCotizacion id={id} texto="Enviar copia" className={BOTON_MOVIL} />
     : null;
   const extraMovil =
-    c.estado === "borrador" && !c.extensionHitoId ? aceptar(ITEM_MENU, <><IconCheck size={15} className="text-gris" /> Aceptar cotización</>)
+    !c.historica && c.estado === "borrador" && !c.extensionHitoId ? aceptar(ITEM_MENU, <><IconCheck size={15} className="text-gris" /> Aceptar cotización</>)
     : editable ? <BotonEnviarCotizacion id={id} texto={c.enviadaEn ? "Reenviar por correo" : "Enviar por correo"} className={ITEM_MENU} />
     : null;
 
@@ -150,7 +152,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       <header className={`${TARJETA} p-4`}>
         <p className="text-xs font-semibold">
           <Palabra texto={vencida ? "Vencida" : ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={vencida ? "aviso" : c.estado === "aceptada" ? "ok" : c.estado === "enviada" ? "info" : c.estado === "rechazada" ? "alerta" : "gris"} />
-          <span className="text-gris"> · {c.numero}{c.version > 1 ? ` V${c.version}` : ""}</span>
+          <span className="text-gris"> · {c.numero}{c.version > 1 ? ` V${c.version}` : ""}{c.historica ? " · histórica (Odoo)" : ""}</span>
         </p>
         <h2 className="mt-1 text-lg font-bold leading-snug text-tinta [overflow-wrap:anywhere]">{c.titulo}</h2>
         <p className="text-sm text-gris">{cliente ?? "Sin cliente"}</p>
@@ -172,7 +174,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         filas={[
           ["Tipo", ETIQUETA_TIPO_VENTA[c.tipo]],
           ["Fecha", fechaCl(c.fecha)],
-          [c.estado === "aceptada" ? "Aceptada" : "Vence", c.estado === "aceptada" ? fechaCl(c.fechaAceptacion) : <span className={vencida ? "text-aviso" : ""}>{fechaCl(vence)}</span>],
+          [c.estado === "aceptada" ? "Aceptada" : c.historica ? "Fecha" : "Vence", c.estado === "aceptada" ? fechaCl(c.fechaAceptacion) : c.historica ? fechaCl(c.fecha) : <span className={vencida ? "text-aviso" : ""}>{fechaCl(vence)}</span>],
           ["Enviada a", correos.length > 0 && <span className="break-all">{correos[0]}{correos.length > 1 ? ` y ${correos.length - 1} más` : ""}</span>],
           ["Lead", lead && <Link href={`${RUTA_LEADS}/${lead.id}`} className="text-naranjo">{lead.codigo}</Link>],
           ["Proyecto", proyecto && <Link href={`${RUTA_FIN}/proyectos/${proyecto.id}`} className="text-naranjo">{infoProyecto(proyecto, v.contrapartes).codigo}</Link>],
@@ -189,10 +191,11 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         <div className="min-w-[min(100%,16rem)] flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.numero}{c.version > 1 ? ` · versión ${c.version}` : ""} · {ETIQUETA_TIPO_VENTA[c.tipo]}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.titulo}</h2>
-          <p className="text-sm text-gris">{cliente ?? "Sin cliente"} · {fechaCl(c.fecha)} · válida {c.validezDias} días{c.fechaAceptacion ? ` · aceptada el ${fechaCl(c.fechaAceptacion)}` : ""}</p>
+          <p className="text-sm text-gris">{cliente ?? "Sin cliente"} · {fechaCl(c.fecha)}{c.historica ? "" : ` · válida ${c.validezDias} días`}{c.fechaAceptacion ? ` · aceptada el ${fechaCl(c.fechaAceptacion)}` : ""}</p>
           {pagoCliente && c.clienteId && <div className="mt-1"><LineaPagoCliente pago={pagoCliente} clienteId={c.clienteId} /></div>}
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <Chip texto={ETIQUETA_ESTADO_COTIZACION[c.estado]} tono={c.estado === "aceptada" ? "bg-emerald-500/12 text-ok" : "bg-slate-500/10 text-gris"} />
+            {c.historica && <Chip texto="Histórica (Odoo) · solo consulta" tono="bg-slate-500/10 text-gris" />}
             {c.enviadaA && (() => {
               const correos = c.enviadaA.split(/[,;]\s*/).filter(Boolean);
               return <span className="text-xs text-gris" title={correos.join("\n")}>Enviada{c.enviadaEn ? ` el ${new Date(c.enviadaEn).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}` : ""} a {correos[0]}{correos.length > 1 ? ` y ${correos.length - 1} más` : ""}</span>;
@@ -221,7 +224,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
         <div className="flex items-center gap-2 border-t border-borde px-4 py-3 sm:px-5">
         {editable && aceptar(`${BOTON} max-lg:min-h-11 max-sm:flex-1`, <><IconCheck size={15} /> Aceptar<span className="max-sm:hidden"> {c.extensionHitoId ? "extensión" : "cotización"}</span></>)}
         {editable && <BotonEnviarCotizacion id={id} texto={<>{c.enviadaEn ? "Reenviar" : "Enviar"}<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
-        {c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
+        {!c.historica && c.estado === "aceptada" && <BotonEnviarCotizacion id={id} texto={<>Enviar copia<span className="max-sm:hidden"> por correo</span></>} className={`${BOTON} max-lg:min-h-11 max-sm:flex-1`} />}
         <MenuOpciones className="ml-auto shrink-0">
           {opciones}
         </MenuOpciones>

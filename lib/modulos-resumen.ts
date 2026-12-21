@@ -262,13 +262,15 @@ const leads: Cargador = async ({ usuario, hoy }) => {
   const { supabaseAdmin } = await import("./supabase-admin");
   const [{ data: ops }, { data: cots }] = await Promise.all([
     supabaseAdmin.from("fin_oportunidades").select("etapa, monto_estimado, probabilidad").eq("empresa_id", ctx.empresa.id).limit(5000),
-    supabaseAdmin.from("fin_cotizaciones").select("estado, total, fecha, validez_dias").eq("empresa_id", ctx.empresa.id).limit(5000),
+    supabaseAdmin.from("fin_cotizaciones").select("*").eq("empresa_id", ctx.empresa.id).limit(5000),
   ]);
+  // Las históricas de Odoo son solo registro: no cuentan.
+  const cotsActuales = (cots ?? []).filter((c) => !c.historica);
   const abiertas = (ops ?? []).filter((o) => !["ganada", "perdida"].includes(String(o.etapa)));
-  if ((ops ?? []).length === 0 && (cots ?? []).length === 0) return null;
+  if ((ops ?? []).length === 0 && cotsActuales.length === 0) return null;
   const monto = abiertas.reduce((s, o) => s + Number(o.monto_estimado ?? 0), 0);
   const pond = abiertas.reduce((s, o) => s + (Number(o.monto_estimado ?? 0) * Number(o.probabilidad ?? 0)) / 100, 0);
-  const enviadas = (cots ?? []).filter((c) => c.estado === "enviada");
+  const enviadas = cotsActuales.filter((c) => c.estado === "enviada");
   const hoyIso = hoy.toISOString().slice(0, 10);
   const porVencer = enviadas.filter((c) => {
     const vence = new Date(Date.parse(`${c.fecha}T12:00:00Z`) + Number(c.validez_dias ?? 30) * 86_400_000).toISOString().slice(0, 10);

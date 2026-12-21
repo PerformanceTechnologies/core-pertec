@@ -177,6 +177,7 @@ export async function guardarCotizacionAction(id: string | null, json: string): 
     if (generales) Object.assign(cabecera, { condiciones_generales: generales });
     if (id) {
       const antes = await exigirDeEmpresa("fin_cotizaciones", id, ctx.empresa.id);
+      if (antes.historica) return { ok: false, error: "Es una cotización histórica traída de Odoo: solo se consulta." };
       if (!porDia && antes.arriendo_unidad === "dia") Object.assign(cabecera, { arriendo_unidad: "mes" });
       if (!generales && antes.condiciones_generales) Object.assign(cabecera, { condiciones_generales: null });
       if (!["borrador", "enviada"].includes(String(antes.estado))) return { ok: false, error: "Solo se edita una cotización en borrador o enviada. Crea una nueva versión." };
@@ -215,6 +216,7 @@ export async function cambiarEstadoCotizacionAction(id: string, estado: "enviada
   try {
     const ctx = await contextoLeads();
     const antes = await exigirDeEmpresa("fin_cotizaciones", id, ctx.empresa.id);
+    if (antes.historica) return { ok: false, error: "Es una cotización histórica traída de Odoo: solo se consulta." };
     if (antes.estado === "aceptada") return { ok: false, error: "Una cotización aceptada ya generó sus hitos: anula los hitos si corresponde." };
     if ((estado === "rechazada" || estado === "anulada") && !motivo?.trim()) return { ok: false, error: "Escribe el motivo." };
     const { error } = await supabaseAdmin
@@ -238,6 +240,7 @@ export async function nuevaVersionCotizacionAction(id: string): Promise<Resultad
   try {
     const ctx = await contextoLeads();
     const c = await exigirDeEmpresa("fin_cotizaciones", id, ctx.empresa.id);
+    if (c.historica) return { ok: false, error: "Es una cotización histórica traída de Odoo: solo se consulta." };
     if (c.estado === "aceptada") return { ok: false, error: "Ya está aceptada: no se versiona." };
     const { data: ultima } = await supabaseAdmin.from("fin_cotizaciones").select("version").eq("empresa_id", ctx.empresa.id).eq("numero", c.numero as string).order("version", { ascending: false }).limit(1).single();
     const { id: _id, creado_en: _c, ...resto } = c as Record<string, unknown>;

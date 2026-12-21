@@ -17,6 +17,8 @@ export interface CotizacionParaDocumento {
   oportunidadId: string | null;
   enviadaA: string | null;
   enviadaEn: string | null;
+  /** Traída de Odoo: solo se consulta (no se envía). */
+  historica: boolean;
 }
 
 /**
@@ -59,5 +61,6 @@ export async function cotizacionParaDocumento(ctx: ContextoFin, id: string): Pro
       emisor: { nombre: nombreEmisor, correo: ctx.usuario.correo },
     },
     perfil, correosSugeridos, estado: c.estado, clienteId: c.cliente_id ?? null, oportunidadId: c.oportunidad_id ?? null, enviadaA: c.enviada_a ?? null, enviadaEn: c.enviada_en ?? null,
+    historica: Boolean(c.historica),
   };
 }

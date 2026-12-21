@@ -49,6 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message.replace(/^\[fin\]\s*/, "") : "No se encontró la cotización." }, { status: 404 });
   }
+  if (datos.historica) return NextResponse.json({ error: "Es una cotización histórica traída de Odoo: solo se consulta." }, { status: 409 });
   if (!["borrador", "enviada", "aceptada"].includes(datos.estado)) return NextResponse.json({ error: "Solo se envía una cotización en borrador, enviada o aceptada. Crea una nueva versión." }, { status: 409 });
   // Ya aceptada: sale una copia al cliente (respaldo), sin botón para aceptarla y sin cambiar su estado ni el del lead.
   const copia = datos.estado === "aceptada";

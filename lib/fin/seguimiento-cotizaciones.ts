@@ -36,11 +36,11 @@ export async function seguimientosDeHoy(hoy: string): Promise<SeguimientoPendien
   const desde = new Date(Date.parse(`${hoy}T00:00:00Z`) - MAX_DIAS * 86_400_000).toISOString().slice(0, 10);
   const { data: cots, error } = await supabaseAdmin
     .from("fin_cotizaciones")
-    .select("id, empresa_id, numero, version, titulo, total, oportunidad_id, cliente_id, fecha_envio, enviada_en, enviada_a, creado_por")
+    .select("*")
     .eq("estado", "enviada")
     .or(`fecha_envio.gte.${desde},enviada_en.gte.${desde}`);
   if (error) throw new Error(`No se pudieron leer las cotizaciones: ${error.message}`);
-  const lista = ((cots ?? []) as Fila[]).filter((c) => c.fecha_envio || c.enviada_en);
+  const lista = ((cots ?? []) as Fila[]).filter((c) => (c.fecha_envio || c.enviada_en) && !c.historica);
   if (!lista.length) return [];
 
   const ids = lista.map((c) => String(c.id));

@@ -25,6 +25,7 @@ const ahora = () => new Date().toISOString();
  */
 export async function aceptarCotizacionCon(ctx: ContextoFin, id: string, fd: FormData): Promise<ResultadoAceptar> {
   const c = await exigirDeEmpresa("fin_cotizaciones", id, ctx.empresa.id);
+  if (c.historica) return { ok: false, error: "Es una cotización histórica traída de Odoo: solo se consulta." };
   if (!["borrador", "enviada"].includes(String(c.estado))) return { ok: false, error: "Esta cotización ya no se puede aceptar." };
   const fecha = fechaValida(fd.get("fechaAceptacion"));
   if (!fecha) return { ok: false, error: "Indica la fecha de aceptación." };
