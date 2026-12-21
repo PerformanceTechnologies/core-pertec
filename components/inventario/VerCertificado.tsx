@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconCertificate, IconExternalLink, IconLoader2 } from "@tabler/icons-react";
+import { IconCertificate, IconDownload, IconExternalLink, IconLoader2 } from "@tabler/icons-react";
 import VentanaModal from "@/components/inventario/VentanaModal";
 import { verCertificadoAction } from "@/app/(protegido)/inventario/acciones";
 
@@ -11,6 +11,7 @@ export default function VerCertificado({ productoId, nombre, vence, claseBoton }
   const [url, setUrl] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bajando, setBajando] = useState(false);
   const esImagen = /\.(png|jpe?g|webp)$/i.test(nombre ?? "");
 
   async function abrir() {
@@ -21,6 +22,15 @@ export default function VerCertificado({ productoId, nombre, vence, claseBoton }
     const r = await verCertificadoAction(productoId, true);
     setCargando(false);
     if (r.ok) setUrl(r.url);
+    else setError(r.error);
+  }
+
+  async function descargar() {
+    setBajando(true);
+    // Enlace de descarga aparte: baja el archivo con su nombre original.
+    const r = await verCertificadoAction(productoId);
+    setBajando(false);
+    if (r.ok) window.location.href = r.url;
     else setError(r.error);
   }
 
@@ -48,9 +58,14 @@ export default function VerCertificado({ productoId, nombre, vence, claseBoton }
             ) : (
               <iframe src={url} title={nombre ?? "Certificado"} className="h-[70vh] w-full rounded-lg border border-borde bg-white" />
             )}
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-tinta">
-              <IconExternalLink size={14} /> Abrir en otra pestaña
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={descargar} disabled={bajando} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-naranjo px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:brightness-105 disabled:opacity-60">
+                {bajando ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />} Descargar
+              </button>
+              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-gris hover:text-tinta">
+                <IconExternalLink size={14} /> Abrir en otra pestaña
+              </a>
+            </div>
           </div>
         ) : null}
       </VentanaModal>
