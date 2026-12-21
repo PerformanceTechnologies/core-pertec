@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cuantosPorEliminar } from "@/lib/contratos/retencion";
 import { IconArrowRight, IconBuildingFactory2, IconCalendarEvent, IconFolder, IconPlus } from "@tabler/icons-react";
 import { exigirAccesoApp } from "@/lib/contratos/autorizacion";
 import { listarContratos } from "@/lib/contratos/contratos";
@@ -25,6 +26,14 @@ export default async function ContratosPage() {
   const contratos = await listarContratos();
   // Crear contratos es solo para administradores.
   const puedeCrear = usuario.rol === "admin";
+  // Plazos de conservación (Ley 21.719): solo el administrador ve y confirma lo que se borra.
+  const porEliminar = puedeCrear ? await cuantosPorEliminar() : 0;
+  const avisoPorEliminar = porEliminar > 0 && (
+    <Link href="/contratos/por-eliminar" className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-2.5 text-sm text-tinta transition hover:border-amber-500/50">
+      <span className="font-semibold">{porEliminar} {porEliminar === 1 ? "ficha cumplió" : "fichas cumplieron"} su plazo de conservación</span>
+      <span className="text-gris">· revisar</span>
+    </Link>
+  );
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -36,6 +45,7 @@ export default async function ContratosPage() {
             Nuevo contrato
           </Link>
         )}
+        {avisoPorEliminar}
         <ListMovilContratos contratos={contratos} />
       </div>
 
@@ -58,6 +68,8 @@ export default async function ContratosPage() {
           </Link>
         )}
       </div>
+
+      {avisoPorEliminar && <div className="mt-6">{avisoPorEliminar}</div>}
 
       {contratos.length === 0 ? (
         <div className={`${TARJETA} mt-8 p-10 text-center`}>
