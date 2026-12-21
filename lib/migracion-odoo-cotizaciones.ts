@@ -152,9 +152,18 @@ export async function migrarCotizacionesDesdeOdoo(opciones: {
     }
   }
 
-  const { data: existentes, error: ee } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, odoo_id").eq("empresa_id", ctx.empresa.id).not("odoo_id", "is", null);
+  const { data: existentes, error: ee } = await supabaseAdmin.from("fin_cotizaciones").select("id, numero, odoo_id, cliente_id, notas").eq("empresa_id", ctx.empresa.id);
   revienta("leer las cotizaciones", ee);
-  const yaImportada = new Map((existentes ?? []).map((c) => [c.odoo_id as number, c.numero as string]));
+  const yaImportada = new Map((existentes ?? []).filter((c) => c.odoo_id).map((c) => [c.odoo_id as number, c]));
+  // Números ya usados en la empresa: Odoo tiene cotizaciones sin número («Nueva») y alguno repetido.
+  const usados = new Set((existentes ?? []).map((c) => String(c.numero)));
+  const numeroPara = (o: OrdenOdoo) => {
+    const base = /^(nueva|new|\/)?$/i.test(o.name.trim()) ? `Odoo #${o.id}` : o.name.trim();
+    const numero = usados.has(base) ? `${base} (#${o.id})` : base;
+    usados.add(numero);
+    return numero;
+  };
+  const lineaCliente = (o: OrdenOdoo) => `Cliente en Odoo: ${o.partner_id[1]}.`;
 
   // ── 3. Las cotizaciones ──
   let n = 0;
@@ -165,7 +174,12 @@ export async function migrarCotizacionesDesdeOdoo(opciones: {
     const ya = yaImportada.get(o.id);
     if (ya) {
       r.yaEstaban++;
-      avisar("ya estaba", ya);
+      // Sin cliente en el Core: que al menos quede el nombre que tenía en Odoo.
+      const notasYa = String(ya.notas ?? "");
+      if (!simular && !ya.cliente_id && !notasYa.includes("Cliente en Odoo:")) {
+        await supabaseAdmin.from("fin_cotizaciones").update({ notas: `${lineaCliente(o)}\n${notasYa}`.trim().slice(0, 4000) }).eq("id", ya.id);
+      }
+      avisar("ya estaba", String(ya.numero));
       continue;
     }
     r.porEstado[estado] = (r.porEstado[estado] ?? 0) + 1;
@@ -194,6 +208,7 @@ export async function migrarCotizacionesDesdeOdoo(opciones: {
       const plazo = o.payment_term_id ? Number(o.payment_term_id[1].match(/(\d+)\s*d/i)?.[1] ?? NaN) : NaN;
       const secciones = (lineasDe.get(o.id) ?? []).filter((l) => l.display_type).map((l) => l.name.trim()).filter(Boolean);
       const notas = [
+        clienteId ? null : lineaCliente(o),
         `Importada de Odoo (${o.name}, id ${o.id}). Vendedor: ${quien}.`,
         o.client_order_ref ? `Ref. del cliente: ${o.client_order_ref}.` : null,
         o.origin ? `Origen: ${o.origin}.` : null,
@@ -205,7 +220,7 @@ export async function migrarCotizacionesDesdeOdoo(opciones: {
       const { data: creada, error } = await supabaseAdmin
         .from("fin_cotizaciones")
         .insert({
-          empresa_id: ctx.empresa.id, numero: o.name, version: 1, odoo_id: o.id, historica: true,
+          empresa_id: ctx.empresa.id, numero: numeroPara(o), version: 1, odoo_id: o.id, historica: true,
           cliente_id: clienteId, titulo, fecha, validez_dias: validez, tipo, estado,
           condicion_pago_dias: Number.isFinite(plazo) ? plazo : null, forma_pago: o.payment_term_id ? o.payment_term_id[1] : null,
           fecha_aceptacion: estado === "aceptada" ? fecha : null,
