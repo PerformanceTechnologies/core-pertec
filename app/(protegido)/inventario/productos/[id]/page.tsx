@@ -20,6 +20,7 @@ import FormularioLote from "@/components/inventario/FormularioLote";
 import FormularioRegla from "@/components/inventario/FormularioRegla";
 import FormularioAjuste from "@/components/inventario/FormularioAjuste";
 import FotosProducto from "@/components/inventario/FotosProducto";
+import VerCertificado from "@/components/inventario/VerCertificado";
 import { BotonArchivar, BotonRestaurar } from "@/components/inventario/BotonesArchivado";
 import ChipArrendado from "@/components/inventario/ChipArrendado";
 import NoOperativas from "@/components/inventario/NoOperativas";
@@ -151,9 +152,10 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
           <div className="min-w-0 flex-1 [&>button]:w-full">
             <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} claseBoton={BOTON_MOVIL} />
           </div>
-          {puedeAdministrar && (
+          {(puedeAdministrar || producto.tieneCertificado) && (
             <MenuOpciones className="shrink-0">
-              <BotonArchivar productoId={producto.id} nombre={producto.nombre} />
+              {producto.tieneCertificado && <VerCertificado productoId={producto.id} nombre={producto.certificadoNombre} vence={producto.certificadoVence} />}
+              {puedeAdministrar && <BotonArchivar productoId={producto.id} nombre={producto.nombre} />}
             </MenuOpciones>
           )}
         </div>
@@ -254,6 +256,7 @@ export default async function FichaProductoPage({ params }: { params: Promise<{ 
               {!archivado && (
                 <div className="flex flex-wrap items-start gap-2 max-lg:w-full">
                   <FormularioProducto categorias={categorias} unidades={unidades} ubicaciones={ubicaciones} producto={producto} />
+                  {producto.tieneCertificado && <VerCertificado productoId={producto.id} nombre={producto.certificadoNombre} vence={producto.certificadoVence} />}
                   {puedeAdministrar && <BotonArchivar productoId={producto.id} nombre={producto.nombre} />}
                 </div>
               )}

@@ -974,9 +974,11 @@ export async function quitarCertificado(productoId: string): Promise<void> {
 }
 
 /** Enlace de un minuto para ver el certificado, con su nombre original. */
-export async function enlaceCertificado(productoId: string): Promise<string | null> {
+export async function enlaceCertificado(productoId: string, o: { enLinea?: boolean } = {}): Promise<string | null> {
   const { data } = await supabaseAdmin.from(T.productos).select("certificado_ruta, certificado_nombre").eq("id", productoId).maybeSingle();
   if (!data?.certificado_ruta) return null;
+  // `enLinea`: para la vista previa (se muestra dentro de la página, no se descarga).
+  if (o.enLinea) return enlaceTemporal(BUCKET_INV, data.certificado_ruta as string, { segundos: 300 });
   return enlaceTemporal(BUCKET_INV, data.certificado_ruta as string, { segundos: 60, descarga: (data.certificado_nombre as string) || true });
 }
 

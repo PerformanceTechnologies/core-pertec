@@ -168,10 +168,10 @@ export async function restaurarProductoAction(id: string): Promise<Resultado> {
   }
 }
 
-export async function verCertificadoAction(productoId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+export async function verCertificadoAction(productoId: string, enLinea = false): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
     await exigirAccesoApp(SLUG);
-    const url = await enlaceCertificado(productoId);
+    const url = await enlaceCertificado(productoId, { enLinea });
     return url ? { ok: true, url } : { ok: false, error: "Este producto no tiene certificado subido." };
   } catch (e) {
     const r = fallo(e);
