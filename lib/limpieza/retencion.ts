@@ -41,15 +41,31 @@ const TOPE_RESPALDOS = 200;
 export interface ResultadoLimpieza {
   simulado: boolean;
   resumenes: number;
+  /** Errores anotados por la vigilancia (core_errores) de más de 90 días. */
+  errores: number;
   respaldos: { borrados: number; bytes: number; rutas: string[] };
 }
 
 export async function limpiar(simular = false): Promise<ResultadoLimpieza> {
-  const [resumenes, respaldos] = await Promise.all([
+  const [resumenes, respaldos, errores] = await Promise.all([
     limpiarResumenes(simular),
     limpiarRespaldosHuerfanos(simular),
+    limpiarErrores(simular).catch(() => 0), // sin la tabla (migración aún no corrida): nada que limpiar
   ]);
-  return { simulado: simular, resumenes, respaldos };
+  return { simulado: simular, resumenes, respaldos, errores };
+}
+
+/** El registro de errores de la vigilancia (core_errores) de más de 90 días. */
+export async function limpiarErrores(simular: boolean): Promise<number> {
+  const limite = haceDias(DIAS_RESUMENES);
+  if (simular) {
+    const { count, error } = await supabaseAdmin.from("core_errores").select("id", { count: "exact", head: true }).lt("creado_en", limite);
+    if (error) throw new Error(`core_errores: ${error.message}`);
+    return count ?? 0;
+  }
+  const { data, error } = await supabaseAdmin.from("core_errores").delete().lt("creado_en", limite).select("id");
+  if (error) throw new Error(`core_errores: ${error.message}`);
+  return (data ?? []).length;
 }
 
 export async function limpiarResumenes(simular: boolean): Promise<number> {

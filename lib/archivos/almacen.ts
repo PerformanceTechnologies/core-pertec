@@ -56,6 +56,7 @@ export async function guardarArchivo(o: {
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
     console.error(`[archivos] SharePoint no recibió «${o.carpeta}/${o.nombre}». Motivo:`, motivo);
+    await import("@/lib/vigilancia/errores").then((m) => m.registrarError({ tipo: "sharepoint", mensaje: `No recibió «${o.carpeta}/${o.nombre}»: ${motivo}` })).catch(() => {});
     throw new Error(
       `No se pudo guardar «${o.nombre}» en SharePoint. Revisa que tu cuenta tenga acceso al sitio de archivos del Core (o pídeselo a un administrador) y vuelve a intentarlo. Detalle: ${motivo}`,
     );

@@ -1,0 +1,47 @@
+name: Vigilancia del Core
+
+# Cada 30 minutos revisa que el Core (core.pertec.cl), su base (Supabase) y SharePoint respondan, y que no se
+# estén juntando errores (tabla core_errores). Si algo falla, avisa por correo a soporte@ UNA vez y otra cuando
+# vuelve a la normalidad. Corre en GitHub y no en Vercel a propósito: si el Core se cae, desde adentro no se
+# podría avisar. Detalle en scripts/vigilancia/revisar.mjs.
+#
+# Ejecución en rojo = había un problema en ese momento (así la siguiente sabe que ya se avisó).
+
+on:
+  schedule:
+    # Minutos "raros" a propósito: a la hora en punto GitHub se satura y retrasa las ejecuciones programadas.
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: vigilancia-core
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Revisar el Core
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SHAREPOINT_FACTURAS_SITE_ID: ${{ secrets.SHAREPOINT_FACTURAS_SITE_ID }}
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/vigilancia/revisar.mjs

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirAdmin } from "@/lib/contratos/autorizacion";
 import { eliminarDatosSensibles, eliminarFichaVencida, eliminarPostulanteVencido } from "@/lib/contratos/retencion";
-import { limpiarRespaldosHuerfanos, limpiarResumenes } from "@/lib/limpieza/retencion";
+import { limpiarErrores, limpiarRespaldosHuerfanos, limpiarResumenes } from "@/lib/limpieza/retencion";
 
 type Resultado = { ok: true; mensaje: string } | { ok: false; error: string };
 
@@ -68,6 +68,12 @@ export async function limpiarAction(parte: string): Promise<Resultado> {
       console.info(`[retencion] ${admin.correo} eliminó ${r.borrados} respaldos sueltos.`);
       refrescar();
       return { ok: true, mensaje: `Se eliminaron ${r.borrados} archivos sueltos.` };
+    }
+    if (parte === "errores") {
+      const n = await limpiarErrores(false);
+      console.info(`[retencion] ${admin.correo} eliminó ${n} errores anotados.`);
+      refrescar();
+      return { ok: true, mensaje: `Se eliminaron ${n} errores anotados.` };
     }
     throw new Error("Limpieza desconocida.");
   } catch (e) {

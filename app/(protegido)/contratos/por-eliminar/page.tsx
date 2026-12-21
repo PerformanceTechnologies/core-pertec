@@ -33,6 +33,7 @@ export default async function PorEliminarPage() {
   const [r, limpieza] = await Promise.all([porEliminar(), limpiar(true).catch(() => null)]);
   const sueltos = limpieza?.respaldos.rutas.length ?? 0;
   const resumenes = limpieza?.resumenes ?? 0;
+  const errores = limpieza?.errores ?? 0;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -105,7 +106,7 @@ export default async function PorEliminarPage() {
         titulo="Limpieza del Core"
         ayuda="Lo que antes se borraba solo cada semana. Ahora espera que un administrador lo confirme."
         vacio={limpieza ? "No hay nada que limpiar." : "No se pudo revisar la limpieza."}
-        n={(resumenes > 0 ? 1 : 0) + (sueltos > 0 ? 1 : 0)}
+        n={(resumenes > 0 ? 1 : 0) + (sueltos > 0 ? 1 : 0) + (errores > 0 ? 1 : 0)}
       >
         {resumenes > 0 && (
           <li className="flex flex-wrap items-center gap-3 p-3">
@@ -123,6 +124,15 @@ export default async function PorEliminarPage() {
               <p className="text-xs text-gris">Boletas que quedaron sin rendición hace más de 7 días (se quitó el gasto o se borró la rendición).</p>
             </div>
             <BotonEliminarVencido tipo="limpieza" id="respaldos" texto="Eliminar" titulo={`¿Eliminar ${sueltos} archivos sueltos?`} ayuda="Se borran del almacenamiento de Rendir gastos. No se pueden recuperar." />
+          </li>
+        )}
+        {errores > 0 && (
+          <li className="flex flex-wrap items-center gap-3 p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-tinta">{errores} errores anotados de más de 90 días</p>
+              <p className="text-xs text-gris">El registro de errores que revisa la vigilancia del Core para avisar a soporte.</p>
+            </div>
+            <BotonEliminarVencido tipo="limpieza" id="errores" texto="Eliminar" titulo={`¿Eliminar ${errores} errores anotados?`} ayuda="Se borran los errores anotados de más de 90 días. No se pueden recuperar." />
           </li>
         )}
       </Seccion>
