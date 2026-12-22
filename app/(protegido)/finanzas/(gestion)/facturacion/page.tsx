@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconArrowsExchange, IconFileInvoice, IconFolder, IconPlus, IconRefresh, IconSettings, IconTruckDelivery } from "@tabler/icons-react";
+import { IconUpload, IconArrowsExchange, IconFileInvoice, IconFolder, IconPlus, IconRefresh, IconSettings, IconTruckDelivery } from "@tabler/icons-react";
 import { cargarVista, contextoFin } from "@/lib/fin/datos";
 import { cedibles, configuracionDte, correosDeClientes, listarCesionesElectronicas, listarEmisiones, listarRecibidos } from "@/lib/fin/dte/servicio";
 import { ETIQUETA_ESTADO_SII, NOMBRE_DTE } from "@/lib/fin/dte/modelo";
@@ -7,7 +7,7 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import { DTE_CORTO } from "@/lib/fin/modelo";
 import { avisoBloqueo } from "@/components/fin/dte/aviso";
 import {
-  cederFacturaAction, guardarConfigDteAction, revisarCesionariosAction,
+  cargarAecAction, cederFacturaAction, guardarConfigDteAction, revisarCesionariosAction,
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import { Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
 import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
@@ -76,9 +76,12 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       cliente: d?.razonSocial ?? null, fechaEmision: d ? fechaCl(d.fechaEmision) : null, totalFactura: d ? clp(d.total) : null, monto: clp(c.monto),
       vencimiento: c.vencimiento ? fechaCl(c.vencimiento) : d?.fechaVencimiento ? fechaCl(d.fechaVencimiento) : null,
       cesionarioNombre: c.cesionarioNombre, cesionarioRut: c.cesionarioRut, cesionarioDireccion: c.cesionarioDireccion, cesionarioCorreo: c.cesionarioCorreo, cedenteCorreo: c.cedenteCorreo,
-      trackId: c.trackId, estadoSii: c.estadoSii, origen: c.sincronizada ? "Hecha en la plataforma de SimpleFactura" : "Hecha desde el Core",
+      trackId: c.trackId, estadoSii: c.estadoSii, origen: c.cargada ? "Cargada desde su AEC (hecha en otra plataforma)" : c.sincronizada ? "Hecha en la plataforma de SimpleFactura" : "Hecha desde el Core",
       creada: `${fechaCl(c.creadoEn.slice(0, 10))}${c.creadoPor ? ` · ${c.creadoPor.split("@")[0]}` : ""}`, actualizada: c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
       error: c.error, prueba: c.ambiente === "certificacion",
+      id: c.id, tieneAec: c.tieneAec, autorizado: c.aec?.autorizado ? `${c.aec.autorizado.nombre} (${c.aec.autorizado.rut})` : null,
+      contactoCesionario: c.aec ? [c.aec.contacto, c.aec.correoContacto].filter(Boolean).join(" · ") || null : null, correoDeudor: c.aec?.correoDeudor ?? null,
+      fechaCesion: c.aec?.fechaCesion ? new Date(c.aec.fechaCesion).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
     };
   };
   const facturasCesion: FacturaParaCeder[] = [...cedi].sort((a, b) => Number(b.desdeSimpleFactura) - Number(a.desdeSimpleFactura)).map((c) => ({
@@ -282,6 +285,19 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             </div>
             <SincronizarCesiones />
             <BotonAccion accion={revisarCesionariosAction} className={BOTON_SEC} titulo="Solo consulta: comprueba que tus factores estén registrados como cesionarios en SimpleFactura. No cede nada.">Revisar factores en SimpleFactura</BotonAccion>
+            <ConVentana boton={<><IconUpload size={15} /> Cargar AEC</>} titulo="Cargar una cesión ya hecha" descripcion="Para una cesión que hiciste en otra plataforma: el Core lee su AEC y la deja en el listado." ancho="max-w-xl" className={BOTON_SEC}>
+              <FormAccion accion={cargarAecAction} textoBoton="Registrar la cesión">
+                <Campo etiqueta="Archivo AEC (.xml) *" ayuda="El que te entregó la otra plataforma, con la cesión firmada. El Core lee la factura, el cesionario y la persona autorizada; no lo envía al SII ni revisa sus firmas.">
+                  <input name="aec" type="file" accept=".xml,text/xml,application/xml" required className={CAMPO} />
+                </Campo>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Campo etiqueta="Estado en el SII" ayuda="Si el SII ya la aceptó, «Aceptada»; si no, «En proceso» (se puede actualizar cargándola otra vez).">
+                    <select name="estado" defaultValue="enviando" className={CAMPO}><option value="enviando">En proceso (enviada al SII)</option><option value="cedida">Aceptada por el SII</option></select>
+                  </Campo>
+                  <Campo etiqueta="TrackId del SII (opcional)"><input name="trackId" inputMode="numeric" className={CAMPO} placeholder="12840582542" /></Campo>
+                </div>
+              </FormAccion>
+            </ConVentana>
             <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
