@@ -35,6 +35,8 @@ export interface DetalleCesion {
   contactoCesionario: string | null;
   correoDeudor: string | null;
   fechaCesion: string | null;
+  /** Si se hizo en Odoo: el asiento de Odoo (su historial no está en SimpleFactura). */
+  odoo: string | null;
 }
 
 const TONO: Record<DetalleCesion["estado"], string> = {
@@ -149,10 +151,14 @@ export default function FilaCesion({ d, children }: { d: DetalleCesion; children
               </dl>
             </section>
             {d.tieneAec && <a href={`/api/finanzas/dte/cesion/${d.id}/aec`} className="inline-flex items-center rounded-lg bg-tinta/[0.06] px-3 py-1.5 text-[13px] font-semibold text-tinta hover:bg-tinta/[0.1]">Descargar el AEC (XML)</a>}
-            <section>
-              <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-gris">Historial en SimpleFactura y el SII</h3>
-              <Traza folio={d.folio} />
-            </section>
+            {d.odoo ? (
+              <p className="rounded-xl bg-sky-500/[0.08] px-3 py-2 text-[12.5px] text-tinta">Esta cesión se hizo en Odoo (asiento {d.odoo}) antes de que el Core emitiera las facturas. Su historial en el SII se ve en el portal del SII.</p>
+            ) : (
+              <section>
+                <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-gris">Historial en SimpleFactura y el SII</h3>
+                <Traza folio={d.folio} />
+              </section>
+            )}
           </div>
         </VentanaModal>
       )}

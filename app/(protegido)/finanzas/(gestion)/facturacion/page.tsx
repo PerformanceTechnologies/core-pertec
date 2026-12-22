@@ -76,12 +76,13 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       cliente: d?.razonSocial ?? null, fechaEmision: d ? fechaCl(d.fechaEmision) : null, totalFactura: d ? clp(d.total) : null, monto: clp(c.monto),
       vencimiento: c.vencimiento ? fechaCl(c.vencimiento) : d?.fechaVencimiento ? fechaCl(d.fechaVencimiento) : null,
       cesionarioNombre: c.cesionarioNombre, cesionarioRut: c.cesionarioRut, cesionarioDireccion: c.cesionarioDireccion, cesionarioCorreo: c.cesionarioCorreo, cedenteCorreo: c.cedenteCorreo,
-      trackId: c.trackId, estadoSii: c.estadoSii, origen: c.cargada ? "Cargada desde su AEC (hecha en otra plataforma)" : c.sincronizada ? "Hecha en la plataforma de SimpleFactura" : "Hecha desde el Core",
-      creada: `${fechaCl(c.creadoEn.slice(0, 10))}${c.creadoPor ? ` · ${c.creadoPor.split("@")[0]}` : ""}`, actualizada: c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
+      trackId: c.trackId, estadoSii: c.estadoSii, origen: c.odoo ? `Hecha en Odoo${c.odoo.asiento ? ` (asiento ${c.odoo.asiento})` : ""}` : c.cargada ? "Cargada desde su AEC (hecha en otra plataforma)" : c.sincronizada ? "Hecha en la plataforma de SimpleFactura" : "Hecha desde el Core",
+      creada: c.odoo ? `${fechaCl(c.odoo.fecha)} · Hecha en Odoo` : `${fechaCl(c.creadoEn.slice(0, 10))}${c.creadoPor ? ` · ${c.creadoPor.split("@")[0]}` : ""}`, actualizada: c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
       error: c.error, prueba: c.ambiente === "certificacion",
       id: c.id, tieneAec: c.tieneAec, autorizado: c.aec?.autorizado ? `${c.aec.autorizado.nombre} (${c.aec.autorizado.rut})` : null,
       contactoCesionario: c.aec ? [c.aec.contacto, c.aec.correoContacto].filter(Boolean).join(" · ") || null : null, correoDeudor: c.aec?.correoDeudor ?? null,
-      fechaCesion: c.aec?.fechaCesion ? new Date(c.aec.fechaCesion).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
+      fechaCesion: c.odoo ? fechaCl(c.odoo.fecha) : c.aec?.fechaCesion ? new Date(c.aec.fechaCesion).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
+      odoo: c.odoo ? c.odoo.asiento || "Odoo" : null,
     };
   };
   const facturasCesion: FacturaParaCeder[] = [...cedi].sort((a, b) => Number(b.desdeSimpleFactura) - Number(a.desdeSimpleFactura)).map((c) => ({
@@ -283,21 +284,6 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
               <p className="flex items-center gap-1.5 text-sm font-bold text-tinta">Ceder una factura (factoring electrónico) <span className="cursor-help text-gris-suave" title="La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). El SII exige que la factura tenga acuse de recibo del cliente, o 8 días sin reclamo cumplidos. Una cesión no se deshace desde el Core.">ⓘ</span></p>
               <p className="text-[12px] text-gris max-lg:hidden">Factura electrónica (33) a crédito, por su total. Firma: {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">falta configurar la persona autorizada</span>}. Después, registra el anticipo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
-            <SincronizarCesiones />
-            <BotonAccion accion={revisarCesionariosAction} className={BOTON_SEC} titulo="Solo consulta: comprueba que tus factores estén registrados como cesionarios en SimpleFactura. No cede nada.">Revisar factores en SimpleFactura</BotonAccion>
-            <ConVentana boton={<><IconUpload size={15} /> Cargar AEC</>} titulo="Cargar una cesión ya hecha" descripcion="Para una cesión que hiciste en otra plataforma: el Core lee su AEC y la deja en el listado." ancho="max-w-xl" className={BOTON_SEC}>
-              <FormAccion accion={cargarAecAction} textoBoton="Registrar la cesión">
-                <Campo etiqueta="Archivo AEC (.xml) *" ayuda="El que te entregó la otra plataforma, con la cesión firmada. El Core lee la factura, el cesionario y la persona autorizada; no lo envía al SII ni revisa sus firmas.">
-                  <input name="aec" type="file" accept=".xml,text/xml,application/xml" required className={CAMPO} />
-                </Campo>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Campo etiqueta="Estado en el SII" ayuda="Si el SII ya la aceptó, «Aceptada»; si no, «En proceso» (se puede actualizar cargándola otra vez).">
-                    <select name="estado" defaultValue="enviando" className={CAMPO}><option value="enviando">En proceso (enviada al SII)</option><option value="cedida">Aceptada por el SII</option></select>
-                  </Campo>
-                  <Campo etiqueta="TrackId del SII (opcional)"><input name="trackId" inputMode="numeric" className={CAMPO} placeholder="12840582542" /></Campo>
-                </div>
-              </FormAccion>
-            </ConVentana>
             <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
@@ -318,6 +304,24 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                 </FormAccion>
               )}
             </ConVentana>
+            <MenuOpciones texto="Más opciones" className="shrink-0 max-lg:w-full" claseBoton="max-lg:w-full max-lg:rounded-xl">
+              <SincronizarCesiones className={ITEM_MENU} />
+              <SincronizarCesiones className={ITEM_MENU} fuente="odoo" />
+              <BotonAccion accion={revisarCesionariosAction} className={ITEM_MENU} titulo="Solo consulta: comprueba que tus factores estén registrados como cesionarios en SimpleFactura. No cede nada."><IconRefresh size={15} className="text-gris" /> Revisar factores en SimpleFactura</BotonAccion>
+              <ConVentana boton={<><IconUpload size={15} className="text-gris" /> Cargar AEC</>} titulo="Cargar una cesión ya hecha" descripcion="Para una cesión que hiciste en otra plataforma: el Core lee su AEC y la deja en el listado." ancho="max-w-xl" className={ITEM_MENU}>
+                <FormAccion accion={cargarAecAction} textoBoton="Registrar la cesión">
+                  <Campo etiqueta="Archivo AEC (.xml) *" ayuda="El que te entregó la otra plataforma, con la cesión firmada. El Core lee la factura, el cesionario y la persona autorizada; no lo envía al SII ni revisa sus firmas.">
+                    <input name="aec" type="file" accept=".xml,text/xml,application/xml" required className={CAMPO} />
+                  </Campo>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Campo etiqueta="Estado en el SII" ayuda="Si el SII ya la aceptó, «Aceptada»; si no, «En proceso» (se puede actualizar cargándola otra vez).">
+                      <select name="estado" defaultValue="enviando" className={CAMPO}><option value="enviando">En proceso (enviada al SII)</option><option value="cedida">Aceptada por el SII</option></select>
+                    </Campo>
+                    <Campo etiqueta="TrackId del SII (opcional)"><input name="trackId" inputMode="numeric" className={CAMPO} placeholder="12840582542" /></Campo>
+                  </div>
+                </FormAccion>
+              </ConVentana>
+            </MenuOpciones>
           </div>
           {cesiones.length === 0 ? (
             <Vacio titulo="Sin cesiones electrónicas" icono={<IconArrowsExchange size={24} stroke={1.6} />} />
@@ -345,7 +349,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                     titulo={c.cesionarioNombre}
                     derecha={<Monto valor={c.monto} />}
                     estado={<Palabra texto={p.texto} tono={p.tono} />}
-                    meta={`${DTE_CORTO[c.tipoDte]} N° ${c.folio} · ${fechaCl(c.creadoEn.slice(0, 10))}${c.ambiente === "certificacion" ? " · prueba" : ""}`}
+                    meta={`${DTE_CORTO[c.tipoDte]} N° ${c.folio} · ${fechaCl(c.creadoEn.slice(0, 10))}${c.odoo ? " · Hecha en Odoo" : ""}${c.ambiente === "certificacion" ? " · prueba" : ""}`}
                   />
                 );
               })}
@@ -366,7 +370,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                       <td className={TD}>{c.cesionarioNombre}<span className="block font-mono text-[10px] text-gris">{c.cesionarioRut}</span></td>
                       <td className={`${TD} text-right font-semibold`}><Monto valor={c.monto} /></td>
                       <td className={TD}><Chip texto={c.estado === "cedida" ? "Cedida" : c.estado === "enviando" ? "En proceso" : c.estado === "rechazada" ? "Rechazada" : "Con error"} tono={c.estado === "cedida" ? "bg-emerald-500/12 text-ok" : c.estado === "enviando" ? "bg-amber-500/12 text-aviso" : "bg-rose-500/12 text-alerta"} />{c.error && <span className="block max-w-[20rem] truncate text-[10px] text-alerta" title={c.error}>{c.error}</span>}</td>
-                      <td className={`${TD} text-xs text-gris`}>{fechaCl(c.creadoEn.slice(0, 10))} · {c.creadoPor?.split("@")[0]}</td>
+                      <td className={`${TD} text-xs text-gris`}>{fechaCl(c.creadoEn.slice(0, 10))} · {c.odoo ? <Chip texto="Hecha en Odoo" tono="bg-sky-500/10 text-sky-700" /> : c.creadoPor?.split("@")[0]}</td>
                     </FilaCesion>
                   ))}
                 </tbody>

@@ -139,6 +139,14 @@ export async function estadosSii(documentoIds: string[]): Promise<Map<string, { 
   return new Map((data ?? []).map((d: any) => [d.id as string, { estado: d.estado_sii as string, detalle: (d.estado_sii_detalle as string | null) ?? null }]));
 }
 
+/** Cuáles de estos documentos tienen una cesión aceptada (hecha en el Core, en SimpleFactura, en Odoo o cargada de un AEC). */
+export async function documentosCedidos(empresaId: string, documentoIds: string[]): Promise<Set<string>> {
+  const ids = [...new Set(documentoIds.filter(Boolean))];
+  if (!ids.length) return new Set();
+  const { data } = await supabaseAdmin.from("fin_dte_cesiones").select("documento_id").eq("empresa_id", empresaId).eq("estado", "cedida").in("documento_id", ids);
+  return new Set((data ?? []).map((c: any) => c.documento_id as string));
+}
+
 /** Referencia de SharePoint del PDF o XML de una fila (solo de la empresa indicada). */
 export async function refArchivo(empresaId: string, id: string, que: "pdf" | "xml"): Promise<{ ref: string; nombre: string } | null> {
   const { data } = await supabaseAdmin.from("fin_dte_archivo").select("*").eq("id", id).eq("empresa_id", empresaId).maybeSingle();
