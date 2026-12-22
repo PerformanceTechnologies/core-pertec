@@ -18,6 +18,7 @@ import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/
 import { Palabra, palabraCesion, palabraEmision } from "@/components/fin/dte/movil";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
 import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
+import FilaCesion, { type DetalleCesion } from "@/components/fin/dte/FilaCesion";
 import SincronizarCesiones from "@/components/fin/dte/SincronizarCesiones";
 import CamposFactor from "@/components/fin/dte/CamposFactor";
 import { CampoCorreoDeudor, ListaFacturasCesion, ProveedorCesion, type FacturaParaCeder } from "@/components/fin/dte/CesionFactura";
@@ -66,6 +67,20 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
   // El correo que el Core usaría para cada cliente (botón «Traer correo del cliente» del formulario de cesión).
   const correosCliente = ver === "cesiones" ? await correosDeClientes(ctx.empresa.id, cedi.map((c) => c.receptorId ?? "")) : new Map<string, string>();
   const datosFactores = ver === "cesiones" ? await datosActualesDeFactores(ctx.empresa.id) : new Map<string, import("@/lib/fin/dte/factores-contactos").DatosFactor>();
+  const docPorId = new Map(v.documentos.map((d) => [d.id, d]));
+  const etiquetaEstadoCesion = (e: string) => (e === "cedida" ? "Cedida" : e === "enviando" ? "En proceso en el SII" : e === "rechazada" ? "Rechazada por el SII" : "Con error");
+  const detalleCesion = (c: (typeof cesiones)[number]): DetalleCesion => {
+    const d = c.documentoId ? docPorId.get(c.documentoId) : undefined;
+    return {
+      folio: c.folio, tipo: DTE_CORTO[c.tipoDte] ?? String(c.tipoDte), estado: c.estado, etiquetaEstado: etiquetaEstadoCesion(c.estado),
+      cliente: d?.razonSocial ?? null, fechaEmision: d ? fechaCl(d.fechaEmision) : null, totalFactura: d ? clp(d.total) : null, monto: clp(c.monto),
+      vencimiento: c.vencimiento ? fechaCl(c.vencimiento) : d?.fechaVencimiento ? fechaCl(d.fechaVencimiento) : null,
+      cesionarioNombre: c.cesionarioNombre, cesionarioRut: c.cesionarioRut, cesionarioDireccion: c.cesionarioDireccion, cesionarioCorreo: c.cesionarioCorreo, cedenteCorreo: c.cedenteCorreo,
+      trackId: c.trackId, estadoSii: c.estadoSii, origen: c.sincronizada ? "Hecha en la plataforma de SimpleFactura" : "Hecha desde el Core",
+      creada: `${fechaCl(c.creadoEn.slice(0, 10))}${c.creadoPor ? ` · ${c.creadoPor.split("@")[0]}` : ""}`, actualizada: c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : null,
+      error: c.error, prueba: c.ambiente === "certificacion",
+    };
+  };
   const facturasCesion: FacturaParaCeder[] = [...cedi].sort((a, b) => Number(b.desdeSimpleFactura) - Number(a.desdeSimpleFactura)).map((c) => ({
     campo: c.documentoId ? "documentoId" : "emisionId",
     valor: c.documentoId ?? c.emisionId ?? "",
@@ -262,8 +277,8 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
         <div className="space-y-3">
           <div className={`${TARJETA} flex flex-wrap items-center gap-3 p-4 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none`}>
             <div className="min-w-[16rem] flex-1 max-lg:hidden">
-              <p className="text-sm font-bold text-tinta">Ceder una factura (factoring electrónico)</p>
-              <p className="text-[12px] text-gris max-lg:hidden">La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). Se cede la factura electrónica (33) a crédito, por su <strong>total</strong>, y el SII exige que tenga acuse de recibo del cliente o los 8 días sin reclamo cumplidos. La firma {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">la persona autorizada (falta configurarla)</span>}. Después de ceder, registra el anticipo y el costo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
+              <p className="flex items-center gap-1.5 text-sm font-bold text-tinta">Ceder una factura (factoring electrónico) <span className="cursor-help text-gris-suave" title="La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). El SII exige que la factura tenga acuse de recibo del cliente, o 8 días sin reclamo cumplidos. Una cesión no se deshace desde el Core.">ⓘ</span></p>
+              <p className="text-[12px] text-gris max-lg:hidden">Factura electrónica (33) a crédito, por su total. Firma: {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">falta configurar la persona autorizada</span>}. Después, registra el anticipo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
             <SincronizarCesiones />
             <BotonAccion accion={revisarCesionariosAction} className={BOTON_SEC} titulo="Solo consulta: comprueba que tus factores estén registrados como cesionarios en SimpleFactura. No cede nada.">Revisar factores en SimpleFactura</BotonAccion>
@@ -330,13 +345,13 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                 </tr></thead>
                 <tbody className="divide-y divide-borde">
                   {paginaC.map((c) => (
-                    <tr key={c.id}>
+                    <FilaCesion key={c.id} d={detalleCesion(c)}>
                       <td className={TD}><span className="font-semibold text-tinta">{DTE_CORTO[c.tipoDte]} N° {c.folio}</span>{c.ambiente === "certificacion" && <Chip texto="Prueba" tono="ml-1 bg-violet-500/10 text-violet-700" />}</td>
                       <td className={TD}>{c.cesionarioNombre}<span className="block font-mono text-[10px] text-gris">{c.cesionarioRut}</span></td>
                       <td className={`${TD} text-right font-semibold`}><Monto valor={c.monto} /></td>
-                      <td className={TD}><Chip texto={c.estado === "cedida" ? "Cedida" : c.estado === "enviando" ? "En duda: revisar" : c.estado === "rechazada" ? "Rechazada" : "Con error"} tono={c.estado === "cedida" ? "bg-emerald-500/12 text-ok" : c.estado === "enviando" ? "bg-amber-500/12 text-aviso" : "bg-rose-500/12 text-alerta"} />{c.error && <span className="block max-w-[20rem] truncate text-[10px] text-alerta" title={c.error}>{c.error}</span>}</td>
+                      <td className={TD}><Chip texto={c.estado === "cedida" ? "Cedida" : c.estado === "enviando" ? "En proceso" : c.estado === "rechazada" ? "Rechazada" : "Con error"} tono={c.estado === "cedida" ? "bg-emerald-500/12 text-ok" : c.estado === "enviando" ? "bg-amber-500/12 text-aviso" : "bg-rose-500/12 text-alerta"} />{c.error && <span className="block max-w-[20rem] truncate text-[10px] text-alerta" title={c.error}>{c.error}</span>}</td>
                       <td className={`${TD} text-xs text-gris`}>{fechaCl(c.creadoEn.slice(0, 10))} · {c.creadoPor?.split("@")[0]}</td>
-                    </tr>
+                    </FilaCesion>
                   ))}
                 </tbody>
               </table>
