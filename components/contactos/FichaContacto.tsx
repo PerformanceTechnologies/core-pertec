@@ -207,7 +207,7 @@ export default function FichaContacto({
               {[c.tipoPersona === "empresa" ? "Empresa" : "Persona", ETIQUETA_TIPO_CONTRIBUYENTE[c.tipoContribuyente], c.activo ? null : "Archivado"].filter(Boolean).join(" · ")}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <ChipsRol cliente={c.esCliente} proveedor={c.esProveedor} />
+              <ChipsRol cliente={c.esCliente} proveedor={c.esProveedor} factor={c.esFactor} />
               {c.esMandante && <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-tinta"><IconCrown size={12} className="text-violet-500" /> Mandante</span>}
               {(c.mandanteIds ?? []).map((id) => {
                 const m = mandantes.find((e) => e.id === id);

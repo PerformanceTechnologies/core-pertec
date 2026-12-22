@@ -79,6 +79,8 @@ export interface DatosContacto {
   empresaId?: string | null;
   /** Es mandante (dueño de las faenas/contratos para los que trabaja un cliente). */
   esMandante?: boolean;
+  /** Tiene un factor activo en Finanzas con su RUT: es una empresa de factoring. Se calcula, no se guarda. */
+  esFactor?: boolean;
   /** Los mandantes (contactos marcados como mandante) con que trabaja este contacto. */
   mandanteIds?: string[];
   /** Nomenclatura corta: hasta 4 letras, única. Se pone sola si viene vacía. */

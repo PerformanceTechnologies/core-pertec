@@ -100,13 +100,14 @@ export function Rut({ rut, claro = false }: { rut: string | null; claro?: boolea
 }
 
 /** Cliente / Proveedor. `enBanda`: sobre la cabecera de contraste, donde el tinte no se lee. */
-export function ChipsRol({ cliente, proveedor, enBanda = false }: { cliente: boolean; proveedor: boolean; enBanda?: boolean }) {
-  if (!cliente && !proveedor) return enBanda ? null : <span className="text-xs text-gris-suave">—</span>;
+export function ChipsRol({ cliente, proveedor, factor = false, enBanda = false }: { cliente: boolean; proveedor: boolean; factor?: boolean; enBanda?: boolean }) {
+  if (!cliente && !proveedor && !factor) return enBanda ? null : <span className="text-xs text-gris-suave">—</span>;
   const chip = "rounded-full px-2 py-0.5 text-[11px] font-semibold";
   return (
     <span className="inline-flex flex-wrap gap-1">
       {cliente && <span className={`${chip} ${enBanda ? "borde-banda texto-banda border" : "bg-cian/12 text-cian-texto"}`}>Cliente</span>}
       {proveedor && <span className={`${chip} ${enBanda ? "borde-banda texto-banda border" : "bg-naranjo/12 text-naranjo"}`}>Proveedor</span>}
+      {factor && <span className={`${chip} ${enBanda ? "borde-banda texto-banda border" : "bg-violet-500/15 text-tinta"}`} title="Está cargada como factor en Finanzas: se le pueden ceder facturas">Empresa de factoring</span>}
     </span>
   );
 }

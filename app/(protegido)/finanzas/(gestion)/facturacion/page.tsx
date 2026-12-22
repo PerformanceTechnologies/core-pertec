@@ -17,6 +17,7 @@ import MenuOpciones from "@/components/MenuOpciones";
 import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 import { Palabra, palabraCesion, palabraEmision } from "@/components/fin/dte/movil";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
+import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import CamposFactor from "@/components/fin/dte/CamposFactor";
 import { CampoCorreoDeudor, ListaFacturasCesion, ProveedorCesion, type FacturaParaCeder } from "@/components/fin/dte/CesionFactura";
 import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/ArchivoDocumentos";
@@ -63,6 +64,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
   const cedi = await cedibles(ctx.empresa.id, cfg.ambiente, v.documentos);
   // El correo que el Core usaría para cada cliente (botón «Traer correo del cliente» del formulario de cesión).
   const correosCliente = ver === "cesiones" ? await correosDeClientes(ctx.empresa.id, cedi.map((c) => c.receptorId ?? "")) : new Map<string, string>();
+  const datosFactores = ver === "cesiones" ? await datosActualesDeFactores(ctx.empresa.id) : new Map<string, import("@/lib/fin/dte/factores-contactos").DatosFactor>();
   const facturasCesion: FacturaParaCeder[] = cedi.map((c) => ({
     campo: c.documentoId ? "documentoId" : "emisionId",
     valor: c.documentoId ?? c.emisionId ?? "",
@@ -273,7 +275,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                       <ListaFacturasCesion facturas={facturasCesion} />
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <CamposFactor factores={v.factores.filter((f) => f.activo).map((f) => ({ id: f.id, nombre: f.nombre, rut: f.rut, direccion: f.direccion, correo: f.correo }))}>
+                      <CamposFactor factores={v.factores.filter((f) => f.activo).map((f) => { const d = datosFactores.get(f.id); return { id: f.id, nombre: d?.nombre ?? f.nombre, rut: d?.rut ?? f.rut, direccion: d?.direccion ?? f.direccion, correo: d?.correo ?? f.correo }; })}>
                         <CampoCorreoDeudor />
                       </CamposFactor>
                       <Campo etiqueta="Otras condiciones (opcional)" className="sm:col-span-2"><input name="otrasCondiciones" className={CAMPO} placeholder="Ej.: según contrato de factoring N° 123" /></Campo>

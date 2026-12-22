@@ -195,7 +195,7 @@ export default function ListaContactos({
                       <span className="block max-w-[18rem] truncate text-tinta">{c.giro ?? <span className="text-gris-suave">Sin giro</span>}</span>
                       <span className="block text-xs text-gris">{c.comuna ?? "Sin comuna"}</span>
                     </td>
-                    <td className="hidden px-4 py-2 sm:table-cell"><ChipsRol cliente={c.esCliente} proveedor={c.esProveedor} /></td>
+                    <td className="hidden px-4 py-2 sm:table-cell"><ChipsRol cliente={c.esCliente} proveedor={c.esProveedor} factor={c.esFactor} /></td>
                     <td className="hidden px-4 py-2 sm:table-cell"><EstadoFactura faltantes={faltantesParaFacturar(c)} compacto /></td>
                     <td className="px-2 py-2 text-right sm:px-4">
                       <Link href={`/finanzas/contactos/${c.id}`} className="inline-grid h-9 w-9 place-items-center text-gris-suave group-hover:text-naranjo" aria-label={`Ver ficha de ${c.razonSocial}`}>
