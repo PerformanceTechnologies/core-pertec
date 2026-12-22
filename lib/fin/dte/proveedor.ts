@@ -76,7 +76,7 @@ export interface ProveedorDte {
   ceder(emisor: EmisorDte, cesion: CesionDte): Promise<{ trackId: string | null; crudo: unknown }>;
   folios?(emisor: EmisorDte, tipoDte: number): Promise<FoliosDisponibles>;
   /** Los cesionarios (factoring) registrados en el proveedor para esta empresa. Solo lectura. */
-  cesionarios?(emisor: EmisorDte): Promise<{ rut: string; razonSocial: string; activo: boolean }[]>;
+  cesionarios?(emisor: EmisorDte): Promise<{ rut: string; razonSocial: string; direccion: string; correo: string; activo: boolean }[]>;
   /** Las personas autorizadas a ceder registradas en el proveedor. Solo lectura. */
   personasAutorizadas?(emisor: EmisorDte): Promise<{ rut: string; nombre: string; correo: string; activo: boolean }[]>;
 }

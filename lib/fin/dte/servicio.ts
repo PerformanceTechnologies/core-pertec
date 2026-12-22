@@ -882,22 +882,32 @@ export async function revisarCesionarios(ctx: ContextoFin): Promise<{ lineas: st
   if (!prov.cesionarios) throw new ErrorDte("El proveedor no permite consultar cesionarios.", "no_soportado", 400);
   const [registrados, { data: factores }] = await Promise.all([
     prov.cesionarios(cfg.emisor),
-    supabaseAdmin.from("fin_factores").select("nombre, rut, activo").eq("empresa_id", ctx.empresa.id).eq("activo", true),
+    supabaseAdmin.from("fin_factores").select("nombre, rut, direccion, correo, activo").eq("empresa_id", ctx.empresa.id).eq("activo", true),
   ]);
   const limpio = (r: string | null | undefined) => (r ?? "").replace(/[.\s]/g, "").toUpperCase();
+  // Para comparar textos: sin tildes, sin mayúsculas ni signos, con los espacios colapsados.
+  const norm = (t: string | null | undefined) => (t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9@. ]+/g, " ").replace(/\s+/g, " ").trim();
   const lineas: string[] = [];
   let faltan = 0;
   for (const f of (factores ?? []) as any[]) {
-    const enSf = registrados.find((x) => limpio(x.rut) === limpio(f.rut));
-    if (!f.rut) { lineas.push(`${f.nombre}: en el Core no tiene RUT.`); faltan += 1; }
-    else if (!enSf) { lineas.push(`${f.nombre} (${f.rut}): NO está registrado en SimpleFactura todavía (el Core lo registra al ceder, o agrégalo en Mantenedores › Cesionario).`); faltan += 1; }
-    else lineas.push(`${f.nombre} (${f.rut}): registrado en SimpleFactura${enSf.activo ? "" : " pero INACTIVO"}${enSf.razonSocial ? ` como «${enSf.razonSocial}»` : ""}.`);
-    if (enSf && !enSf.activo) faltan += 1;
+    const mios = registrados.filter((x) => limpio(x.rut) === limpio(f.rut));
+    if (!f.rut) { lineas.push(`${f.nombre}: en el Core no tiene RUT.`); faltan += 1; continue; }
+    if (!mios.length) { lineas.push(`${f.nombre} (${f.rut}): NO está registrado en SimpleFactura todavía (el Core lo registra al ceder, o agrégalo en Mantenedores › Cesionario).`); faltan += 1; continue; }
+    // Si hay varios registros con el mismo RUT, se toma el activo que mejor calce con el Core.
+    const enSf = [...mios].sort((a, b) => Number(b.activo) - Number(a.activo) || Number(norm(b.razonSocial) === norm(f.nombre)) - Number(norm(a.razonSocial) === norm(f.nombre)))[0];
+    const dif: string[] = [];
+    if (norm(enSf.razonSocial) !== norm(f.nombre)) dif.push(`nombre (Core «${f.nombre}», SimpleFactura «${enSf.razonSocial}»)`);
+    if (norm(enSf.direccion) !== norm(f.direccion)) dif.push(`dirección (Core «${f.direccion ?? ""}», SimpleFactura «${enSf.direccion}»)`);
+    if (norm(enSf.correo) !== norm(f.correo)) dif.push(`correo (Core «${f.correo ?? ""}», SimpleFactura «${enSf.correo}»)`);
+    if (!enSf.activo) dif.push("está INACTIVO en SimpleFactura");
+    if (mios.length > 1) dif.push(`hay ${mios.length} registros con este RUT en SimpleFactura: deja uno solo`);
+    lineas.push(dif.length ? `${f.nombre} (${f.rut}): DIFIERE en ${dif.join("; ")}.` : `${f.nombre} (${f.rut}): datos iguales en el Core y en SimpleFactura (nombre, dirección y correo).`);
+    if (dif.length) faltan += 1;
   }
   const sinFactor = registrados.filter((x) => !(factores ?? []).some((f: any) => limpio(f.rut) === limpio(x.rut)));
   if (sinFactor.length) lineas.push(`En SimpleFactura también hay: ${sinFactor.map((x) => `${x.razonSocial || x.rut} (${x.rut})`).join(", ")}.`);
   if (!factores?.length) lineas.push("No hay factores activos en el Core.");
-  // La persona autorizada que firma: la del Core tiene que estar también en SimpleFactura (y activa).
+  // La persona autorizada que firma: la del Core tiene que estar también en SimpleFactura (y activa), con los mismos datos.
   const pa = cfg.personaAutorizada;
   if (!pa) {
     lineas.push("En el Core falta la persona autorizada a ceder (Facturación › Configuración).");
@@ -909,8 +919,12 @@ export async function revisarCesionarios(ctx: ContextoFin): Promise<{ lineas: st
       lineas.push(`Persona autorizada del Core: ${pa.nombre} (${pa.rut}) NO está registrada en SimpleFactura${personas.length ? `; allá hay: ${personas.map((x) => `${x.nombre} (${x.rut})`).join(", ")}` : ""}.`);
       faltan += 1;
     } else {
-      lineas.push(`Persona autorizada: ${pa.nombre} (${pa.rut}) registrada en SimpleFactura${enSf.activo ? "" : " pero INACTIVA"}.`);
-      if (!enSf.activo) faltan += 1;
+      const dif: string[] = [];
+      if (norm(enSf.nombre) !== norm(pa.nombre)) dif.push(`nombre (Core «${pa.nombre}», SimpleFactura «${enSf.nombre}»)`);
+      if (norm(enSf.correo) !== norm(pa.correo)) dif.push(`correo (Core «${pa.correo}», SimpleFactura «${enSf.correo}»)`);
+      if (!enSf.activo) dif.push("está INACTIVA en SimpleFactura");
+      lineas.push(dif.length ? `Persona autorizada ${pa.nombre} (${pa.rut}): DIFIERE en ${dif.join("; ")}.` : `Persona autorizada ${pa.nombre} (${pa.rut}): datos iguales en el Core y en SimpleFactura (nombre y correo).`);
+      if (dif.length) faltan += 1;
     }
   }
   return { lineas, faltan };
