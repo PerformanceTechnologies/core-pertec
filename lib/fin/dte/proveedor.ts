@@ -59,6 +59,21 @@ export interface FoliosDisponibles {
   detalle: string | null;
 }
 
+/** Una cesión tal como la informa el proveedor (estado en el SII incluido). */
+export interface CesionRemota {
+  tipoDte: number;
+  folio: string;
+  monto: number;
+  /** Texto del estado en el SII, tal cual lo informa el proveedor. */
+  estado: string;
+  trackId: string | null;
+  anulado: boolean;
+  cesionarioRut: string;
+  cesionarioNombre: string;
+  cesionarioCorreo: string | null;
+  vencimiento: string | null;
+}
+
 export interface ProveedorDte {
   readonly nombre: string;
   readonly ambiente: Ambiente;
@@ -77,6 +92,8 @@ export interface ProveedorDte {
   folios?(emisor: EmisorDte, tipoDte: number): Promise<FoliosDisponibles>;
   /** Los cesionarios (factoring) registrados en el proveedor para esta empresa. Solo lectura. */
   cesionarios?(emisor: EmisorDte): Promise<{ rut: string; razonSocial: string; direccion: string; correo: string; activo: boolean }[]>;
+  /** Las cesiones emitidas desde el proveedor (también las hechas en su plataforma, no solo desde el Core). Solo lectura. */
+  cesionesEmitidas?(emisor: EmisorDte, desde: Iso, hasta: Iso): Promise<CesionRemota[]>;
   /** Las personas autorizadas a ceder registradas en el proveedor. Solo lectura. */
   personasAutorizadas?(emisor: EmisorDte): Promise<{ rut: string; nombre: string; correo: string; activo: boolean }[]>;
 }
