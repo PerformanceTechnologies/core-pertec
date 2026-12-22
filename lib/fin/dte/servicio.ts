@@ -771,6 +771,26 @@ export async function cedibles(empresaId: string, ambiente: Ambiente, documentos
     .map((r: any) => ({ documentoId: null, emisionId: r.id, tipoDte: 33 as const, folio: r.folio, receptor: r.receptor_nombre, receptorId: r.contraparte_id, aCredito: r.documento?.formaPago === 2, fechaEmision: r.fecha_emision, vencimiento: r.documento?.fechaVencimiento ?? null, total: Number(r.total), saldo: Number(r.total) }));
 }
 
+/**
+ * El correo que el Core usa para avisar a un cliente de una cesión: el de cobranza de su perfil, si no el de facturación
+ * (DTE) y, si no, el general. Misma regla que aplica al ceder cuando el campo se deja vacío.
+ */
+export async function correosDeClientes(empresaId: string, contactoIds: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(contactoIds.filter(Boolean))];
+  const salida = new Map<string, string>();
+  if (!ids.length) return salida;
+  const [{ data: contactos }, { data: perfiles }] = await Promise.all([
+    supabaseAdmin.from("finanzas_contactos").select("id, correo_dte, correo").in("id", ids),
+    supabaseAdmin.from("fin_perfiles").select("contacto_id, correo_cobranza").eq("empresa_id", empresaId).in("contacto_id", ids),
+  ]);
+  const cobranza = new Map((perfiles ?? []).map((p: any) => [p.contacto_id as string, p.correo_cobranza as string | null]));
+  for (const c of (contactos ?? []) as any[]) {
+    const correo = cobranza.get(c.id) || c.correo_dte || c.correo || null;
+    if (correo) salida.set(c.id, correo);
+  }
+  return salida;
+}
+
 export interface CesionElectronica {
   id: string;
   ambiente: Ambiente;
