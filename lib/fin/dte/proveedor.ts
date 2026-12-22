@@ -77,6 +77,8 @@ export interface ProveedorDte {
   folios?(emisor: EmisorDte, tipoDte: number): Promise<FoliosDisponibles>;
   /** Los cesionarios (factoring) registrados en el proveedor para esta empresa. Solo lectura. */
   cesionarios?(emisor: EmisorDte): Promise<{ rut: string; razonSocial: string; activo: boolean }[]>;
+  /** Las personas autorizadas a ceder registradas en el proveedor. Solo lectura. */
+  personasAutorizadas?(emisor: EmisorDte): Promise<{ rut: string; nombre: string; correo: string; activo: boolean }[]>;
 }
 
 /** Error del proveedor con un código corto y un mensaje para la persona (sin datos sensibles). */

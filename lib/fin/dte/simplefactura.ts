@@ -292,6 +292,12 @@ export function crearProveedorSimpleFactura(c: CuentaSimpleFactura): ProveedorDt
       return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutCesionario ?? ""), razonSocial: String(x?.razonSocial ?? ""), activo: x?.activo !== false }));
     },
 
+    async personasAutorizadas(emisorBase) {
+      const e = await emisorEfectivo(emisorBase);
+      const r = await llamar("/cessions/personasAutorizadas", { credenciales: { rutEmisor: e.rut } });
+      return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutPersonaAutorizada ?? ""), nombre: String(x?.nombre ?? ""), correo: String(x?.correo ?? ""), activo: x?.activo !== false }));
+    },
+
     async folios(emisorBase, tipoDte) {
       const e = await emisorEfectivo(emisorBase);
       const r = await llamar("/folios/consultar/sin-uso", { rutEmpresa: e.rut, tipoDTE: tipoDte, ambiente: amb });

@@ -877,6 +877,22 @@ export async function revisarCesionarios(ctx: ContextoFin): Promise<{ lineas: st
   const sinFactor = registrados.filter((x) => !(factores ?? []).some((f: any) => limpio(f.rut) === limpio(x.rut)));
   if (sinFactor.length) lineas.push(`En SimpleFactura también hay: ${sinFactor.map((x) => `${x.razonSocial || x.rut} (${x.rut})`).join(", ")}.`);
   if (!factores?.length) lineas.push("No hay factores activos en el Core.");
+  // La persona autorizada que firma: la del Core tiene que estar también en SimpleFactura (y activa).
+  const pa = cfg.personaAutorizada;
+  if (!pa) {
+    lineas.push("En el Core falta la persona autorizada a ceder (Facturación › Configuración).");
+    faltan += 1;
+  } else if (prov.personasAutorizadas) {
+    const personas = await prov.personasAutorizadas(cfg.emisor);
+    const enSf = personas.find((x) => limpio(x.rut) === limpio(pa.rut));
+    if (!enSf) {
+      lineas.push(`Persona autorizada del Core: ${pa.nombre} (${pa.rut}) NO está registrada en SimpleFactura${personas.length ? `; allá hay: ${personas.map((x) => `${x.nombre} (${x.rut})`).join(", ")}` : ""}.`);
+      faltan += 1;
+    } else {
+      lineas.push(`Persona autorizada: ${pa.nombre} (${pa.rut}) registrada en SimpleFactura${enSf.activo ? "" : " pero INACTIVA"}.`);
+      if (!enSf.activo) faltan += 1;
+    }
+  }
   return { lineas, faltan };
 }
 
