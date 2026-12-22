@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import https from "node:https";
 import { supabaseAdmin } from "../../supabase-admin";
 import { cifrar, descifrar } from "../../cifrado";
 import type { AccionRecibido, CesionDte, DocumentoDte, Iso } from "./modelo";
@@ -296,6 +297,50 @@ export function crearProveedorSimpleFactura(c: CuentaSimpleFactura): ProveedorDt
       const e = await emisorEfectivo(emisorBase);
       const r = await llamar("/cessions/personasAutorizadas", { credenciales: { rutEmisor: e.rut } });
       return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutPersonaAutorizada ?? ""), nombre: String(x?.nombre ?? ""), correo: String(x?.correo ?? ""), activo: x?.activo !== false }));
+    },
+
+    async cesionesEmitidas(emisorBase, desde, hasta) {
+      const e = await emisorEfectivo(emisorBase);
+      const cuerpo = { credenciales: { rutEmisor: e.rut, nombreSucursal: e.sucursal }, desde, hasta, ambiente: amb };
+      // La documentación lista las cesiones con GET y cuerpo JSON (fetch no permite GET con cuerpo): se hace con https.
+      const pedir = (tk: string) =>
+        new Promise<{ status: number; texto: string }>((resolver, rechazar) => {
+          const datos = JSON.stringify(cuerpo);
+          const req = https.request(
+            { hostname: "api.simplefactura.cl", path: "/cessions/Issued", method: "GET", headers: { Authorization: `Bearer ${tk}`, "Content-Type": "application/json", "Content-Length": Buffer.byteLength(datos), Accept: "application/json" }, timeout: 30_000 },
+            (r) => {
+              let t = "";
+              r.on("data", (x) => (t += x));
+              r.on("end", () => resolver({ status: r.statusCode ?? 0, texto: t }));
+            },
+          );
+          req.on("error", rechazar);
+          req.on("timeout", () => req.destroy(new Error("sin respuesta a tiempo")));
+          req.write(datos);
+          req.end();
+        });
+      await turno();
+      let r = await pedir(await token(c));
+      if (r.status === 401 && !c.token) r = await pedir(await token(c, true));
+      let j: any = null;
+      try {
+        j = JSON.parse(r.texto);
+      } catch {
+        /* sin JSON */
+      }
+      if (r.status >= 400 || (Array.isArray(j?.errors) && j.errors.length)) throw new ErrorDte(`SimpleFactura: ${mensajeError(j ?? r.texto, r.status)}`, `http_${r.status}`, r.status);
+      return (Array.isArray(j?.data) ? j.data : []).map((x: any) => ({
+        tipoDte: Number(x?.codigoTipoDte ?? 33),
+        folio: String(x?.folio ?? ""),
+        monto: Math.round(Number(x?.montoTotal ?? 0)),
+        estado: String(x?.estado ?? ""),
+        trackId: x?.trackid ?? x?.trackId ? String(x?.trackid ?? x?.trackId) : null,
+        anulado: Boolean(x?.anulado),
+        cesionarioRut: String(x?.rutCesionario ?? ""),
+        cesionarioNombre: String(x?.razonSocialCesionario ?? ""),
+        cesionarioCorreo: x?.correoCesionario ? String(x.correoCesionario) : null,
+        vencimiento: fechaSf(x?.fechaVencimientoFactura) ?? null,
+      }));
     },
 
     async folios(emisorBase, tipoDte) {

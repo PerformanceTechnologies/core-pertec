@@ -7,7 +7,7 @@ import { exigirRol } from "@/lib/fin/flujos";
 import { esAccionRecibido, type CesionDte } from "@/lib/fin/dte/modelo";
 import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
-  responderRecibido, revisarCesionarios, sincronizarRecibidos, type OrigenEmision,
+  responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
 import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
@@ -379,6 +379,20 @@ export async function cederFacturaAction(fd: FormData): Promise<Resultado> {
     const r = await ceder(ctx, { documentoId, emisionId, factorId, cesion, total, vencimiento: venc, cesionFilaId });
     refrescar();
     return { ok: true, id: r.id, mensaje: `Cesión de la factura ${folio} enviada al SII a nombre de ${cesion.cesionarioRazonSocial}.${cfg.ambiente === "produccion" && !cesionFilaId ? " Registra ahora la operación en Tesorería › Factoring (anticipo y costo)." : ""}` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Trae las cesiones hechas en SimpleFactura (y el estado que les da el SII) y las refleja en el Core. */
+export async function sincronizarCesionesAction(): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_factoring", { accion: "traer las cesiones de SimpleFactura" });
+    const r = await sincronizarCesiones(ctx);
+    if (r.nuevas || r.actualizadas) refrescar();
+    const partes = [r.nuevas ? `${r.nuevas} cesión(es) nueva(s)` : null, r.actualizadas ? `${r.actualizadas} actualizada(s)` : null, r.sinFactura ? `${r.sinFactura} sin factura en el Core` : null].filter(Boolean);
+    return { ok: true, mensaje: partes.length ? `Cesiones de SimpleFactura: ${partes.join(", ")}.` : `Al día: ${r.revisadas} cesión(es) revisadas en SimpleFactura y todas están reflejadas.` };
   } catch (e) {
     return fallo(e);
   }

@@ -794,6 +794,70 @@ export async function correosDeClientes(empresaId: string, contactoIds: string[]
   return salida;
 }
 
+/** El estado de una cesión según el texto que informa el SII/SimpleFactura. */
+function estadoDeCesionRemota(r: { estado: string; anulado: boolean }): CesionElectronica["estado"] {
+  const t = r.estado.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (r.anulado || /rechaz|\brcr\b|\brsc\b|\brfr\b|\brch\b|error|anulad/.test(t)) return "rechazada";
+  if (/acept|\beok\b|\bepr\b|aprobad|registrad|cedid|ok\b/.test(t)) return "cedida";
+  return "enviando";
+}
+
+/**
+ * Trae de SimpleFactura las cesiones emitidas (también las hechas directamente en su plataforma) y las refleja en el Core:
+ * se crean las que faltan y se actualiza el estado de las que ya estaban según lo que dice el SII. Así una factura cedida
+ * allá no se vuelve a ofrecer para ceder aquí, y una cesión que el SII rechazó queda libre para repetirse.
+ */
+export async function sincronizarCesiones(ctx: ContextoFin, dias = 120): Promise<{ nuevas: number; actualizadas: number; sinFactura: number; revisadas: number }> {
+  const { cfg, prov } = await proveedorDe(ctx.empresa.id);
+  if (!prov.cesionesEmitidas) throw new ErrorDte("El proveedor no permite consultar cesiones.", "no_soportado", 400);
+  const hasta = ctx.hoy;
+  const desde = new Date(Date.parse(`${hasta}T12:00:00Z`) - dias * 86_400_000).toISOString().slice(0, 10);
+  const remotas = await prov.cesionesEmitidas(cfg.emisor, desde, hasta);
+  // Por factura, la mejor cesión: aceptada > en proceso > rechazada (se pudo reintentar tras un rechazo).
+  const rango: Record<CesionElectronica["estado"], number> = { cedida: 3, enviando: 2, rechazada: 1, error: 0 };
+  const mejor = new Map<string, { r: (typeof remotas)[number]; estado: CesionElectronica["estado"] }>();
+  for (const r of remotas) {
+    if (r.tipoDte !== 33 || !r.folio) continue;
+    const estado = estadoDeCesionRemota(r);
+    const previa = mejor.get(r.folio);
+    if (!previa || rango[estado] > rango[previa.estado]) mejor.set(r.folio, { r, estado });
+  }
+  if (!mejor.size) return { nuevas: 0, actualizadas: 0, sinFactura: 0, revisadas: remotas.length };
+  const folios = [...mejor.keys()];
+  const [{ data: docs }, { data: existentes }] = await Promise.all([
+    supabaseAdmin.from("fin_documentos").select("id, folio").eq("empresa_id", ctx.empresa.id).eq("direccion", "emitido").eq("tipo_dte", 33).in("folio", folios),
+    supabaseAdmin.from("fin_dte_cesiones").select("id, folio, estado, track_id, documento_id").eq("empresa_id", ctx.empresa.id).eq("ambiente", cfg.ambiente).eq("tipo_dte", 33).in("folio", folios),
+  ]);
+  const docPorFolio = new Map((docs ?? []).map((d: any) => [d.folio as string, d.id as string]));
+  const ya = new Map((existentes ?? []).map((x: any) => [x.folio as string, x]));
+  let nuevas = 0;
+  let actualizadas = 0;
+  let sinFactura = 0;
+  for (const [folio, { r, estado }] of mejor) {
+    const fila = ya.get(folio) as any;
+    if (fila) {
+      if (fila.estado !== estado || (r.trackId && fila.track_id !== r.trackId)) {
+        await supabaseAdmin.from("fin_dte_cesiones").update({ estado, track_id: r.trackId ?? fila.track_id, error: estado === "rechazada" ? `Rechazada por el SII: ${r.estado}`.slice(0, 300) : null, respuesta: recortar({ sincronizado: true, estadoSii: r.estado }), actualizado_en: new Date().toISOString() }).eq("id", fila.id);
+        actualizadas += 1;
+      }
+      continue;
+    }
+    const documentoId = docPorFolio.get(folio);
+    if (!documentoId) { sinFactura += 1; continue; }
+    const { error } = await supabaseAdmin.from("fin_dte_cesiones").insert({
+      empresa_id: ctx.empresa.id, ambiente: cfg.ambiente, documento_id: documentoId, tipo_dte: 33, folio, monto: r.monto, cesionario_rut: r.cesionarioRut || "—",
+      cesionario_nombre: r.cesionarioNombre || r.cesionarioRut || "Cesionario", cesionario_correo: r.cesionarioCorreo, vencimiento: r.vencimiento, estado, track_id: r.trackId,
+      error: estado === "rechazada" ? `Rechazada por el SII: ${r.estado}`.slice(0, 300) : null, respuesta: recortar({ sincronizado: true, estadoSii: r.estado }),
+      clave_idempotencia: `ceder:${documentoId}`, creado_por: "sincronización con SimpleFactura",
+    });
+    if (!error) {
+      nuevas += 1;
+      await auditar(ctx, "fin_dte_cesiones", documentoId, "ceder_sincronizada", `Cesión de la factura ${folio} hecha en SimpleFactura: ${r.estado || "sin estado"}`);
+    }
+  }
+  return { nuevas, actualizadas, sinFactura, revisadas: remotas.length };
+}
+
 export interface CesionElectronica {
   id: string;
   ambiente: Ambiente;
