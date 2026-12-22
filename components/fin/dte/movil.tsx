@@ -39,7 +39,7 @@ export function palabraEmision(e: { estado: string; estadoSii: EstadoSii | null 
 /** El estado de una cesión en una palabra. */
 export function palabraCesion(estado: string): { texto: string; tono: TonoPalabra } {
   if (estado === "cedida") return { texto: "Cedida", tono: "ok" };
-  if (estado === "enviando") return { texto: "En duda", tono: "aviso" };
+  if (estado === "enviando") return { texto: "En proceso", tono: "aviso" };
   if (estado === "rechazada") return { texto: "Rechazada", tono: "alerta" };
   return { texto: "Con error", tono: "alerta" };
 }

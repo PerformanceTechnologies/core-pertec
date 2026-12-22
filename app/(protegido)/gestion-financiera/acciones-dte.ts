@@ -7,7 +7,7 @@ import { exigirRol } from "@/lib/fin/flujos";
 import { esAccionRecibido, type CesionDte } from "@/lib/fin/dte/modelo";
 import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
-  responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, type OrigenEmision,
+  responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, trazaDeCesion, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
 import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
@@ -381,6 +381,19 @@ export async function cederFacturaAction(fd: FormData): Promise<Resultado> {
     return { ok: true, id: r.id, mensaje: `Cesión de la factura ${folio} enviada al SII a nombre de ${cesion.cesionarioRazonSocial}.${cfg.ambiente === "produccion" && !cesionFilaId ? " Registra ahora la operación en Tesorería › Factoring (anticipo y costo)." : ""}` };
   } catch (e) {
     return fallo(e);
+  }
+}
+
+/** El historial de una cesión en SimpleFactura y el SII (para el detalle de la cesión). Solo lectura. */
+export async function trazaCesionAction(folio: string): Promise<{ ok: true; eventos: { fecha: string; descripcion: string }[] } | { ok: false; error: string }> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_factoring", { accion: "ver el historial de la cesión" });
+    if (!/^\d{1,12}$/.test(folio)) return { ok: false, error: "Folio inválido." };
+    return { ok: true, eventos: await trazaDeCesion(ctx, folio) };
+  } catch (e) {
+    const r = fallo(e);
+    return { ok: false, error: r.ok ? "No se pudo leer el historial." : r.error };
   }
 }
 

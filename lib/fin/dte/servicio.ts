@@ -11,7 +11,7 @@ import {
   type AccionRecibido, type CesionDte, type DocumentoDte, type EstadoEmision, type EstadoSii, type Iso, type PersonaAutorizada, type TipoEmitible,
 } from "./modelo";
 import { ErrorDte, type Ambiente, type DocumentoRecibido, type EmisorDte, type ProveedorDte } from "./proveedor";
-import { buscarEmitido, crearProveedorSimpleFactura } from "./simplefactura";
+import { buscarEmitido, crearProveedorSimpleFactura, trazasCesion } from "./simplefactura";
 import { after } from "next/server";
 import { archivarDte } from "./archivo";
 import { claveDocumento, registrarEnLibros as registrarExternosEnLibros, rutLimpio as f_rut } from "./libros";
@@ -794,6 +794,13 @@ export async function correosDeClientes(empresaId: string, contactoIds: string[]
   return salida;
 }
 
+/** El historial de una cesión en SimpleFactura (envío al SII, respuestas): solo lectura. */
+export async function trazaDeCesion(ctx: ContextoFin, folio: string): Promise<{ fecha: string; descripcion: string }[]> {
+  const [cfg, cuenta] = await Promise.all([configuracionDte(ctx.empresa.id), cuentaSimpleFactura(ctx.empresa.id)]);
+  if (!cuenta) throw new ErrorDte("La empresa no tiene cargada la cuenta de SimpleFactura.", "sin_cuenta", 400);
+  return trazasCesion(cuenta, cfg.emisor, folio);
+}
+
 /** El estado de una cesión según el texto que informa el SII/SimpleFactura. */
 function estadoDeCesionRemota(r: { estado: string; anulado: boolean }): CesionElectronica["estado"] {
   const t = r.estado.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -873,6 +880,16 @@ export interface CesionElectronica {
   error: string | null;
   creadoPor: string | null;
   creadoEn: string;
+  /** Para el detalle de la cesión. */
+  cesionarioDireccion: string | null;
+  cesionarioCorreo: string | null;
+  cedenteCorreo: string | null;
+  vencimiento: string | null;
+  actualizadoEn: string | null;
+  /** El estado en el SII tal como lo informó SimpleFactura (solo si se sincronizó). */
+  estadoSii: string | null;
+  /** Se trajo de SimpleFactura (hecha en su plataforma), no desde el Core. */
+  sincronizada: boolean;
 }
 
 export async function listarCesionesElectronicas(empresaId: string): Promise<CesionElectronica[]> {
@@ -881,6 +898,8 @@ export async function listarCesionesElectronicas(empresaId: string): Promise<Ces
   return (data ?? []).map((r: any) => ({
     id: r.id, ambiente: r.ambiente, documentoId: r.documento_id, emisionId: r.emision_id, tipoDte: r.tipo_dte, folio: r.folio, monto: Number(r.monto), cesionarioRut: r.cesionario_rut,
     cesionarioNombre: r.cesionario_nombre, estado: r.estado, trackId: r.track_id, error: r.error, creadoPor: r.creado_por, creadoEn: r.creado_en,
+    cesionarioDireccion: r.cesionario_direccion ?? null, cesionarioCorreo: r.cesionario_correo ?? null, cedenteCorreo: r.cedente_correo ?? null, vencimiento: r.vencimiento ?? null,
+    actualizadoEn: r.actualizado_en ?? null, estadoSii: r.respuesta?.estadoSii ?? null, sincronizada: Boolean(r.respuesta?.sincronizado) || r.creado_por === "sincronización con SimpleFactura",
   }));
 }
 
