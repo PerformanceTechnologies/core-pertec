@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { IconArrowsExchange, IconFileInvoice, IconFolder, IconPlus, IconRefresh, IconSettings, IconTruckDelivery } from "@tabler/icons-react";
 import { cargarVista, contextoFin } from "@/lib/fin/datos";
-import { cedibles, configuracionDte, listarCesionesElectronicas, listarEmisiones, listarRecibidos } from "@/lib/fin/dte/servicio";
+import { cedibles, configuracionDte, correosDeClientes, listarCesionesElectronicas, listarEmisiones, listarRecibidos } from "@/lib/fin/dte/servicio";
 import { ETIQUETA_ESTADO_SII, NOMBRE_DTE } from "@/lib/fin/dte/modelo";
 import { clp, fechaCl } from "@/lib/fin/reglas";
 import { DTE_CORTO } from "@/lib/fin/modelo";
@@ -18,6 +18,7 @@ import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/
 import { Palabra, palabraCesion, palabraEmision } from "@/components/fin/dte/movil";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
 import CamposFactor from "@/components/fin/dte/CamposFactor";
+import { CampoCorreoDeudor, ListaFacturasCesion, ProveedorCesion, type FacturaParaCeder } from "@/components/fin/dte/CesionFactura";
 import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/ArchivoDocumentos";
 import RecibidosDocumentos from "@/components/fin/dte/RecibidosDocumentos";
 import EncabezadoFacturacion from "@/components/fin/dte/EncabezadoFacturacion";
@@ -60,6 +61,16 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
   const filtra = <T extends { folio: string | null; receptorNombre: string | null; receptorRut: string }>(xs: T[]) =>
     xs.filter((e) => !q || `${e.folio ?? ""} ${e.receptorNombre ?? ""} ${e.receptorRut}`.toLowerCase().includes(q));
   const cedi = await cedibles(ctx.empresa.id, cfg.ambiente, v.documentos);
+  // El correo que el Core usaría para cada cliente (botón «Traer correo del cliente» del formulario de cesión).
+  const correosCliente = ver === "cesiones" ? await correosDeClientes(ctx.empresa.id, cedi.map((c) => c.receptorId ?? "")) : new Map<string, string>();
+  const facturasCesion: FacturaParaCeder[] = cedi.map((c) => ({
+    campo: c.documentoId ? "documentoId" : "emisionId",
+    valor: c.documentoId ?? c.emisionId ?? "",
+    titulo: `${DTE_CORTO[c.tipoDte]} N° ${c.folio} · ${c.receptor ?? "—"}`,
+    detalle: `· ${fechaCl(c.fechaEmision)}${c.vencimiento ? ` · vence ${fechaCl(c.vencimiento)}` : ""}${c.aCredito === false ? " · al contado: no se puede ceder" : ""}`,
+    total: clp(c.total),
+    correoCliente: c.receptorId ? correosCliente.get(c.receptorId) ?? null : null,
+  }));
 
   return (
     <div className="space-y-3">
@@ -256,26 +267,18 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
               ) : (
                 <FormAccion accion={cederFacturaAction} textoBoton="Ceder" confirmar="¿Ceder la factura? La cesión queda inscrita en el SII y el cliente será notificado: no se deshace desde el Core.">
-                  <div>
-                    <p className="mb-1.5 text-xs font-semibold text-gris">Factura</p>
-                    <ul className="max-h-56 divide-y divide-borde overflow-auto rounded-xl border border-borde">
-                      {cedi.map((c, i) => (
-                        <li key={c.documentoId ?? c.emisionId}>
-                          <label className="flex items-center gap-3 px-3 py-2 text-sm">
-                            <input type="radio" name={c.documentoId ? "documentoId" : "emisionId"} value={c.documentoId ?? c.emisionId ?? ""} defaultChecked={i === 0} required />
-                            <span className="flex-1">{DTE_CORTO[c.tipoDte]} N° {c.folio} · {c.receptor} <span className="text-[11px] text-gris">· {fechaCl(c.fechaEmision)}{c.vencimiento ? ` · vence ${fechaCl(c.vencimiento)}` : ""}{c.aCredito === false ? " · al contado: no se puede ceder" : ""}</span></span>
-                            <span className="tabular-nums text-gris">{clp(c.total)}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <CamposFactor factores={v.factores.filter((f) => f.activo).map((f) => ({ id: f.id, nombre: f.nombre, rut: f.rut, direccion: f.direccion, correo: f.correo }))}>
-                      <Campo etiqueta="Correo del cliente (deudor)" ayuda="Vacío = el de cobranza del cliente o su correo DTE. Recibe copia de la cesión"><input name="correoDeudor" type="email" className={CAMPO} /></Campo>
-                    </CamposFactor>
-                    <Campo etiqueta="Otras condiciones (opcional)" className="sm:col-span-2"><input name="otrasCondiciones" className={CAMPO} placeholder="Ej.: según contrato de factoring N° 123" /></Campo>
-                  </div>
+                  <ProveedorCesion facturas={facturasCesion}>
+                    <div>
+                      <p className="mb-1.5 text-xs font-semibold text-gris">Factura</p>
+                      <ListaFacturasCesion facturas={facturasCesion} />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <CamposFactor factores={v.factores.filter((f) => f.activo).map((f) => ({ id: f.id, nombre: f.nombre, rut: f.rut, direccion: f.direccion, correo: f.correo }))}>
+                        <CampoCorreoDeudor />
+                      </CamposFactor>
+                      <Campo etiqueta="Otras condiciones (opcional)" className="sm:col-span-2"><input name="otrasCondiciones" className={CAMPO} placeholder="Ej.: según contrato de factoring N° 123" /></Campo>
+                    </div>
+                  </ProveedorCesion>
                 </FormAccion>
               )}
             </ConVentana>
