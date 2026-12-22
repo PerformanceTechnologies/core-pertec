@@ -1,3 +1,4 @@
+import { datosActualesDeFactores } from "./factores-contactos";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "../../supabase-admin";
@@ -882,14 +883,17 @@ export async function revisarCesionarios(ctx: ContextoFin): Promise<{ lineas: st
   if (!prov.cesionarios) throw new ErrorDte("El proveedor no permite consultar cesionarios.", "no_soportado", 400);
   const [registrados, { data: factores }] = await Promise.all([
     prov.cesionarios(cfg.emisor),
-    supabaseAdmin.from("fin_factores").select("nombre, rut, direccion, correo, activo").eq("empresa_id", ctx.empresa.id).eq("activo", true),
+    supabaseAdmin.from("fin_factores").select("id, nombre, rut, direccion, correo, activo").eq("empresa_id", ctx.empresa.id).eq("activo", true),
   ]);
+  const vigentes = await datosActualesDeFactores(ctx.empresa.id);
   const limpio = (r: string | null | undefined) => (r ?? "").replace(/[.\s]/g, "").toUpperCase();
   // Para comparar textos: sin tildes, sin mayúsculas ni signos, con los espacios colapsados.
   const norm = (t: string | null | undefined) => (t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9@. ]+/g, " ").replace(/\s+/g, " ").trim();
   const lineas: string[] = [];
   let faltan = 0;
-  for (const f of (factores ?? []) as any[]) {
+  for (const f0 of (factores ?? []) as any[]) {
+    // Lo que se usará al ceder: los datos actuales del contacto, si el factor está enlazado a uno.
+    const f = { ...f0, ...(vigentes.get(f0.id) ?? {}) };
     const mios = registrados.filter((x) => limpio(x.rut) === limpio(f.rut));
     if (!f.rut) { lineas.push(`${f.nombre}: en el Core no tiene RUT.`); faltan += 1; continue; }
     if (!mios.length) { lineas.push(`${f.nombre} (${f.rut}): NO está registrado en SimpleFactura todavía (el Core lo registra al ceder, o agrégalo en Mantenedores › Cesionario).`); faltan += 1; continue; }

@@ -6,6 +6,8 @@ import { exigirAccesoApp, puedeVerApp } from "./autorizacion";
 import { usuarioPuedeVerSubpanelFinanzas } from "./finanzas-subpaneles-usuario";
 import type { UsuarioConAcceso } from "./tipos";
 import { odooSearchRead } from "./odoo/cliente";
+import { rutsDeFactores } from "./fin/dte/factores-contactos";
+import { normalizarRut } from "./contratos/rut";
 import {
   SLUG_SUBPANEL_CONTACTOS,
   CAMPOS_ODOO,
@@ -106,7 +108,8 @@ export async function listarContactos(): Promise<(Contacto & { personas: number 
       }
     }
   }
-  return filas.map((r) => ({ ...aContacto(r), personas: cuenta.get(r.id) ?? 0 }));
+  const factores = await rutsDeFactores().catch(() => new Set<string>());
+  return filas.map((r) => ({ ...aContacto(r), esFactor: Boolean(r.rut) && factores.has(normalizarRut(r.rut)), personas: cuenta.get(r.id) ?? 0 }));
 }
 
 export async function obtenerContacto(id: string): Promise<ContactoConPersonas | null> {
@@ -126,7 +129,8 @@ export async function obtenerContacto(id: string): Promise<ContactoConPersonas |
       if (!e) data.sigla = s;
     }
   }
-  return data ? { ...aContacto(data), personas: (personas.data ?? []).map(aPersona) } : null;
+  const factores = data?.rut ? await rutsDeFactores().catch(() => new Set<string>()) : new Set<string>();
+  return data ? { ...aContacto(data), esFactor: Boolean(data.rut) && factores.has(normalizarRut(data.rut)), personas: (personas.data ?? []).map(aPersona) } : null;
 }
 
 /** El contacto que ya tiene ese RUT, para avisar antes de duplicarlo. */

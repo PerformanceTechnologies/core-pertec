@@ -9,6 +9,7 @@ import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
   responderRecibido, revisarCesionarios, sincronizarRecibidos, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
+import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
 import { normalizarRut, rutEsValido } from "@/lib/contratos/rut";
 
@@ -338,9 +339,10 @@ export async function cederFacturaAction(fd: FormData): Promise<Resultado> {
 
     let factor: { rut: string | null; nombre: string; direccion: string | null; correo: string | null } | null = null;
     if (factorId) {
-      const { data: f } = await supabaseAdmin.from("fin_factores").select("nombre, rut, direccion, correo").eq("id", factorId).eq("empresa_id", ctx.empresa.id).maybeSingle();
+      // Los datos vigentes: los del contacto con el RUT del factor (si existe), si no los guardados en el factor.
+      const f = (await datosActualesDeFactores(ctx.empresa.id)).get(factorId);
       if (!f) return { ok: false, error: "Ese factor no existe." };
-      factor = f;
+      factor = { rut: f.rut, nombre: f.nombre, direccion: f.direccion, correo: f.correo };
     }
     // Correo del deudor: el que se escriba, si no el de cobranza del perfil, el DTE o el general del cliente.
     let correoDeudor = texto(fd, "correoDeudor", 80);
