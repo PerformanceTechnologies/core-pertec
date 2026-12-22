@@ -324,6 +324,7 @@ export async function cederFacturaAction(fd: FormData): Promise<Resultado> {
       if (!d || d.direccion !== "emitido" || d.tipoDte !== 33) return { ok: false, error: "Elige una factura electrónica (33) emitida." };
       if (d.estado !== "vigente") return { ok: false, error: "La factura está anulada." };
       if (d.cedido) return { ok: false, error: "La factura ya está cedida en una operación de factoring." };
+      if (cfg.ambiente === "produccion" && d.origen !== "api_dte") return { ok: false, error: `La factura N° ${d.folio} no la emitió SimpleFactura (viene de Odoo o de otro sistema) y SimpleFactura solo cede lo que emitió. Cédela desde el portal del SII.` };
       folio = d.folio;
       total = d.total;
       venc = d.fechaVencimiento;

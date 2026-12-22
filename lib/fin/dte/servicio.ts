@@ -751,6 +751,8 @@ export interface Cedible {
   receptorId: string | null;
   /** Forma de pago de la factura (solo se ceden a crédito). null si no se sabe. */
   aCredito: boolean | null;
+  /** La emitió SimpleFactura (desde el Core). Las de otro sistema (Odoo) no se pueden ceder por su API. */
+  desdeSimpleFactura: boolean;
   fechaEmision: Iso;
   vencimiento: Iso | null;
   total: number;
@@ -764,12 +766,12 @@ export async function cedibles(empresaId: string, ambiente: Ambiente, documentos
   if (ambiente === "produccion") {
     return documentos
       .filter((d) => d.direccion === "emitido" && d.tipoDte === 33 && d.estado === "vigente" && !d.cedido && d.saldo > 0 && !tomados.has(d.id))
-      .map((d) => ({ documentoId: d.id, emisionId: null, tipoDte: 33 as const, folio: d.folio, receptor: d.razonSocial, receptorId: d.contraparteId, aCredito: null, fechaEmision: d.fechaEmision, vencimiento: d.fechaVencimiento, total: d.total, saldo: d.saldo }));
+      .map((d) => ({ documentoId: d.id, emisionId: null, tipoDte: 33 as const, folio: d.folio, receptor: d.razonSocial, receptorId: d.contraparteId, aCredito: null, desdeSimpleFactura: d.origen === "api_dte", fechaEmision: d.fechaEmision, vencimiento: d.fechaVencimiento, total: d.total, saldo: d.saldo }));
   }
   const { data } = await supabaseAdmin.from("fin_dte_emisiones").select("*").eq("empresa_id", empresaId).eq("ambiente", "certificacion").eq("estado", "emitido").eq("tipo_dte", 33).order("emitido_en", { ascending: false }).limit(200);
   return (data ?? [])
     .filter((r: any) => !tomados.has(r.id))
-    .map((r: any) => ({ documentoId: null, emisionId: r.id, tipoDte: 33 as const, folio: r.folio, receptor: r.receptor_nombre, receptorId: r.contraparte_id, aCredito: r.documento?.formaPago === 2, fechaEmision: r.fecha_emision, vencimiento: r.documento?.fechaVencimiento ?? null, total: Number(r.total), saldo: Number(r.total) }));
+    .map((r: any) => ({ documentoId: null, emisionId: r.id, tipoDte: 33 as const, folio: r.folio, receptor: r.receptor_nombre, receptorId: r.contraparte_id, aCredito: r.documento?.formaPago === 2, desdeSimpleFactura: true, fechaEmision: r.fecha_emision, vencimiento: r.documento?.fechaVencimiento ?? null, total: Number(r.total), saldo: Number(r.total) }));
 }
 
 /**
