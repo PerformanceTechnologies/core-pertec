@@ -23,7 +23,14 @@ export interface ContactoFactor {
   correo: string | null;
 }
 
-const direccionDe = (c: { direccion: string | null; comuna: string | null }) => [c.direccion, c.comuna].map((x) => (x ?? "").trim()).filter(Boolean).join(", ").slice(0, 70) || null;
+/** Dirección + comuna, sin repetir la comuna si la dirección ya la trae («Calle 123, Las Condes» + «Las Condes»). */
+const direccionDe = (c: { direccion: string | null; comuna: string | null }) => {
+  const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const dir = (c.direccion ?? "").trim();
+  const comuna = (c.comuna ?? "").trim();
+  const yaLaTrae = comuna && plano(dir).includes(plano(comuna));
+  return [dir, yaLaTrae ? "" : comuna].filter(Boolean).join(", ").slice(0, 70) || null;
+};
 const correoDe = (c: { correo_dte: string | null; correo: string | null }) => (c.correo_dte || c.correo || "").trim() || null;
 
 export async function contactosParaFactor(): Promise<ContactoFactor[]> {
