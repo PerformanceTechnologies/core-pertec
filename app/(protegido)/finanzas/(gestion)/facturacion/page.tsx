@@ -7,10 +7,10 @@ import { clp, fechaCl } from "@/lib/fin/reglas";
 import { DTE_CORTO } from "@/lib/fin/modelo";
 import { avisoBloqueo } from "@/components/fin/dte/aviso";
 import {
-  cederFacturaAction, guardarConfigDteAction,
+  cederFacturaAction, guardarConfigDteAction, revisarCesionariosAction,
 } from "@/app/(protegido)/gestion-financiera/acciones-dte";
 import { Chip, Monto, Pestanas, TD, TH, Vacio } from "@/components/fin/piezas";
-import { Campo, ConVentana, FormAccion } from "@/components/fin/ui";
+import { BotonAccion, Campo, ConVentana, FormAccion } from "@/components/fin/ui";
 import { BOTON, BOTON_SEC, CAMPO, ITEM_MENU } from "@/components/fin/estilos";
 import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import MenuOpciones from "@/components/MenuOpciones";
@@ -249,6 +249,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
               <p className="text-sm font-bold text-tinta">Ceder una factura (factoring electrónico)</p>
               <p className="text-[12px] text-gris max-lg:hidden">La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). Se cede la factura electrónica (33) a crédito, por su <strong>total</strong>, y el SII exige que tenga acuse de recibo del cliente o los 8 días sin reclamo cumplidos. La firma {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">la persona autorizada (falta configurarla)</span>}. Después de ceder, registra el anticipo y el costo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
+            <BotonAccion accion={revisarCesionariosAction} className={BOTON_SEC} titulo="Solo consulta: comprueba que tus factores estén registrados como cesionarios en SimpleFactura. No cede nada.">Revisar factores en SimpleFactura</BotonAccion>
             <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>

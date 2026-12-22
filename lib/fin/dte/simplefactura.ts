@@ -286,6 +286,12 @@ export function crearProveedorSimpleFactura(c: CuentaSimpleFactura): ProveedorDt
       return { trackId: null, crudo: { message: r?.message ?? null, data: r?.data ?? null } };
     },
 
+    async cesionarios(emisorBase) {
+      const e = await emisorEfectivo(emisorBase);
+      const r = await llamar("/cessions/cesionarios", { credenciales: { rutEmisor: e.rut, nombreSucursal: e.sucursal }, RutCesionario: null, incluirInactivos: true });
+      return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutCesionario ?? ""), razonSocial: String(x?.razonSocial ?? ""), activo: x?.activo !== false }));
+    },
+
     async folios(emisorBase, tipoDte) {
       const e = await emisorEfectivo(emisorBase);
       const r = await llamar("/folios/consultar/sin-uso", { rutEmpresa: e.rut, tipoDTE: tipoDte, ambiente: amb });
