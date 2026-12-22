@@ -1,4 +1,5 @@
 import { datosActualesDeFactores } from "./factores-contactos";
+import { leerAec } from "./aec";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "../../supabase-admin";
@@ -801,6 +802,51 @@ export async function trazaDeCesion(ctx: ContextoFin, folio: string): Promise<{ 
   return trazasCesion(cuenta, cfg.emisor, folio);
 }
 
+/**
+ * Deja registrada en el Core una cesión que se hizo en otra plataforma, a partir de su AEC. No habla con el SII ni con
+ * SimpleFactura y no verifica las firmas: solo lee lo que declara el archivo. La factura tiene que estar en el Core.
+ * Si la factura ya tenía una cesión registrada, la actualiza (por ejemplo, de «en proceso» a «cedida»).
+ */
+export async function registrarCesionDesdeAec(ctx: ContextoFin, xml: string, o: { estado: "enviando" | "cedida"; trackId: string | null }): Promise<CesionElectronica> {
+  const datos = leerAec(xml);
+  if (datos.cesiones.length > 1) throw new Error("El AEC trae más de una cesión; el SII admite una factura por archivo.");
+  const c = datos.cesiones[0];
+  const { cfg } = await proveedorDe(ctx.empresa.id);
+  const limpioRut = (r: string) => normalizarRut(r);
+  if (limpioRut(c.cedente.rut) !== limpioRut(cfg.emisor.rut) || limpioRut(datos.caratula.rutCedente) !== limpioRut(cfg.emisor.rut)) {
+    throw new ErrorDte(`El AEC es del cedente ${c.cedente.rut}, no de ${ctx.empresa.nombre}.`, "otra_empresa", 400);
+  }
+  if (c.tipoDte !== 33) throw new ErrorDte("Solo se registran cesiones de facturas electrónicas (33).", "invalido", 400);
+  const { data: doc } = await supabaseAdmin.from("fin_documentos").select("id, folio, total, rut_contraparte, razon_social").eq("empresa_id", ctx.empresa.id).eq("direccion", "emitido").eq("tipo_dte", 33).eq("folio", c.folio).maybeSingle();
+  if (!doc) throw new ErrorDte(`La factura N° ${c.folio} no está en el Core (Facturación › Emitidos). Primero tiene que estar cargada.`, "sin_factura", 404);
+  if (Math.round(Number((doc as any).total)) !== c.montoTotal) throw new ErrorDte(`El monto del AEC (${c.montoTotal}) no coincide con el de la factura N° ${c.folio} en el Core.`, "monto", 400);
+  if ((doc as any).rut_contraparte && limpioRut((doc as any).rut_contraparte) !== limpioRut(c.rutReceptor)) throw new ErrorDte(`El deudor del AEC (${c.rutReceptor}) no es el cliente de la factura N° ${c.folio} en el Core.`, "deudor", 400);
+  const { data: factor } = await supabaseAdmin.from("fin_factores").select("id").eq("empresa_id", ctx.empresa.id).eq("rut", limpioRut(c.cesionario.rut)).maybeSingle();
+  const respuesta = {
+    cargadaDeAec: true, aec: xml, autorizado: c.cedente.autorizado, contacto: datos.caratula.contacto, correoContacto: datos.caratula.correoContacto,
+    correoDeudor: c.correoDeudor, fechaCesion: c.fechaCesion, ultimoVencimiento: c.ultimoVencimiento,
+  };
+  const clave = `ceder:${(doc as any).id}`;
+  const fila = {
+    empresa_id: ctx.empresa.id, ambiente: cfg.ambiente, documento_id: (doc as any).id, tipo_dte: 33, folio: c.folio, factor_id: (factor as any)?.id ?? null, monto: c.montoCesion,
+    cesionario_rut: limpioRut(c.cesionario.rut), cesionario_nombre: c.cesionario.razonSocial, cesionario_direccion: c.cesionario.direccion, cesionario_correo: c.cesionario.correo,
+    cedente_correo: c.cedente.correo, vencimiento: c.ultimoVencimiento, estado: o.estado, track_id: o.trackId, error: null, respuesta, actualizado_en: new Date().toISOString(),
+  };
+  const { data: previa } = await supabaseAdmin.from("fin_dte_cesiones").select("id").eq("empresa_id", ctx.empresa.id).eq("clave_idempotencia", clave).maybeSingle();
+  let id: string;
+  if (previa) {
+    const { error } = await supabaseAdmin.from("fin_dte_cesiones").update(fila).eq("id", (previa as any).id);
+    revienta("actualizar la cesión", error);
+    id = (previa as any).id;
+  } else {
+    const { data: nueva, error } = await supabaseAdmin.from("fin_dte_cesiones").insert({ ...fila, clave_idempotencia: clave, creado_por: ctx.usuario.correo }).select("id").single();
+    revienta("registrar la cesión", error);
+    id = (nueva as any).id;
+  }
+  await auditar(ctx, "fin_dte_cesiones", id, "ceder_cargada", `Cesión de la factura ${c.folio} a ${c.cesionario.razonSocial} cargada desde su AEC (${o.estado === "cedida" ? "aceptada" : "en proceso"})`);
+  return (await listarCesionesElectronicas(ctx.empresa.id)).find((x) => x.id === id)!;
+}
+
 /** El estado de una cesión según el texto que informa el SII/SimpleFactura. */
 function estadoDeCesionRemota(r: { estado: string; anulado: boolean }): CesionElectronica["estado"] {
   const t = r.estado.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -833,7 +879,7 @@ export async function sincronizarCesiones(ctx: ContextoFin, dias = 120): Promise
   const folios = [...mejor.keys()];
   const [{ data: docs }, { data: existentes }] = await Promise.all([
     supabaseAdmin.from("fin_documentos").select("id, folio").eq("empresa_id", ctx.empresa.id).eq("direccion", "emitido").eq("tipo_dte", 33).in("folio", folios),
-    supabaseAdmin.from("fin_dte_cesiones").select("id, folio, estado, track_id, documento_id").eq("empresa_id", ctx.empresa.id).eq("ambiente", cfg.ambiente).eq("tipo_dte", 33).in("folio", folios),
+    supabaseAdmin.from("fin_dte_cesiones").select("id, folio, estado, track_id, documento_id, respuesta").eq("empresa_id", ctx.empresa.id).eq("ambiente", cfg.ambiente).eq("tipo_dte", 33).in("folio", folios),
   ]);
   const docPorFolio = new Map((docs ?? []).map((d: any) => [d.folio as string, d.id as string]));
   const ya = new Map((existentes ?? []).map((x: any) => [x.folio as string, x]));
@@ -844,7 +890,7 @@ export async function sincronizarCesiones(ctx: ContextoFin, dias = 120): Promise
     const fila = ya.get(folio) as any;
     if (fila) {
       if (fila.estado !== estado || (r.trackId && fila.track_id !== r.trackId)) {
-        await supabaseAdmin.from("fin_dte_cesiones").update({ estado, track_id: r.trackId ?? fila.track_id, error: estado === "rechazada" ? `Rechazada por el SII: ${r.estado}`.slice(0, 300) : null, respuesta: recortar({ sincronizado: true, estadoSii: r.estado }), actualizado_en: new Date().toISOString() }).eq("id", fila.id);
+        await supabaseAdmin.from("fin_dte_cesiones").update({ estado, track_id: r.trackId ?? fila.track_id, error: estado === "rechazada" ? `Rechazada por el SII: ${r.estado}`.slice(0, 300) : null, respuesta: { ...(fila.respuesta ?? {}), sincronizado: true, estadoSii: r.estado }, actualizado_en: new Date().toISOString() }).eq("id", fila.id);
         actualizadas += 1;
       }
       continue;
@@ -890,6 +936,12 @@ export interface CesionElectronica {
   estadoSii: string | null;
   /** Se trajo de SimpleFactura (hecha en su plataforma), no desde el Core. */
   sincronizada: boolean;
+  /** Se cargó desde un AEC hecho en otra plataforma. */
+  cargada: boolean;
+  /** Si se guardó el archivo AEC (se puede descargar). */
+  tieneAec: boolean;
+  /** Lo que declaraba el AEC cargado: quién la autorizó, contacto del banco, correo del deudor y fecha de la cesión. */
+  aec: { autorizado: { rut: string; nombre: string } | null; contacto: string | null; correoContacto: string | null; correoDeudor: string | null; fechaCesion: string | null } | null;
 }
 
 export async function listarCesionesElectronicas(empresaId: string): Promise<CesionElectronica[]> {
@@ -900,6 +952,8 @@ export async function listarCesionesElectronicas(empresaId: string): Promise<Ces
     cesionarioNombre: r.cesionario_nombre, estado: r.estado, trackId: r.track_id, error: r.error, creadoPor: r.creado_por, creadoEn: r.creado_en,
     cesionarioDireccion: r.cesionario_direccion ?? null, cesionarioCorreo: r.cesionario_correo ?? null, cedenteCorreo: r.cedente_correo ?? null, vencimiento: r.vencimiento ?? null,
     actualizadoEn: r.actualizado_en ?? null, estadoSii: r.respuesta?.estadoSii ?? null, sincronizada: Boolean(r.respuesta?.sincronizado) || r.creado_por === "sincronización con SimpleFactura",
+    cargada: Boolean(r.respuesta?.cargadaDeAec), tieneAec: Boolean(r.respuesta?.aec),
+    aec: r.respuesta?.cargadaDeAec ? { autorizado: r.respuesta.autorizado ?? null, contacto: r.respuesta.contacto ?? null, correoContacto: r.respuesta.correoContacto ?? null, correoDeudor: r.respuesta.correoDeudor ?? null, fechaCesion: r.respuesta.fechaCesion ?? null } : null,
   }));
 }
 

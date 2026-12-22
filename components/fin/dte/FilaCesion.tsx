@@ -28,6 +28,13 @@ export interface DetalleCesion {
   actualizada: string | null;
   error: string | null;
   prueba: boolean;
+  /** Id de la cesión y si tiene el AEC guardado (para descargarlo). */
+  id: string;
+  tieneAec: boolean;
+  autorizado: string | null;
+  contactoCesionario: string | null;
+  correoDeudor: string | null;
+  fechaCesion: string | null;
 }
 
 const TONO: Record<DetalleCesion["estado"], string> = {
@@ -135,8 +142,13 @@ export default function FilaCesion({ d, children }: { d: DetalleCesion; children
                 <Dato etiqueta="Creada" valor={d.creada} />
                 <Dato etiqueta="Última actualización" valor={d.actualizada} />
                 <Dato etiqueta="Correo del cedente" valor={d.cedenteCorreo} />
+                <Dato etiqueta="Persona autorizada" valor={d.autorizado} />
+                <Dato etiqueta="Fecha de la cesión" valor={d.fechaCesion} />
+                <Dato etiqueta="Contacto en el cesionario" valor={d.contactoCesionario} />
+                <Dato etiqueta="Correo del deudor" valor={d.correoDeudor} />
               </dl>
             </section>
+            {d.tieneAec && <a href={`/api/finanzas/dte/cesion/${d.id}/aec`} className="inline-flex items-center rounded-lg bg-tinta/[0.06] px-3 py-1.5 text-[13px] font-semibold text-tinta hover:bg-tinta/[0.1]">Descargar el AEC (XML)</a>}
             <section>
               <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-gris">Historial en SimpleFactura y el SII</h3>
               <Traza folio={d.folio} />

@@ -7,8 +7,9 @@ import { exigirRol } from "@/lib/fin/flujos";
 import { esAccionRecibido, type CesionDte } from "@/lib/fin/dte/modelo";
 import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
-  responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, trazaDeCesion, type OrigenEmision,
+  registrarCesionDesdeAec, responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, trazaDeCesion, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
+import { textoXml } from "@/lib/fin/dte/leer-documento";
 import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
 import { normalizarRut, rutEsValido } from "@/lib/contratos/rut";
@@ -394,6 +395,25 @@ export async function trazaCesionAction(folio: string): Promise<{ ok: true; even
   } catch (e) {
     const r = fallo(e);
     return { ok: false, error: r.ok ? "No se pudo leer el historial." : r.error };
+  }
+}
+
+/** Deja registrada en el Core una cesión hecha en otra plataforma, leyendo su AEC. No habla con el SII. */
+export async function cargarAecAction(fd: FormData): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_factoring", { accion: "cargar una cesión hecha en otra plataforma" });
+    const archivo = fd.get("aec");
+    if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, error: "Elige el archivo AEC (.xml)." };
+    if (archivo.size > 2 * 1024 * 1024) return { ok: false, error: "El archivo es demasiado grande para ser un AEC." };
+    const xml = textoXml(Buffer.from(await archivo.arrayBuffer()));
+    const estado = fd.get("estado") === "cedida" ? "cedida" : "enviando";
+    const track = String(fd.get("trackId") ?? "").replace(/\D/g, "").slice(0, 20) || null;
+    const c = await registrarCesionDesdeAec(ctx, xml, { estado, trackId: track });
+    refrescar();
+    return { ok: true, id: c.id, mensaje: `Cesión de la factura ${c.folio} a ${c.cesionarioNombre} registrada (${estado === "cedida" ? "aceptada por el SII" : "en proceso"}). Si falta anotar el anticipo, hazlo en Tesorería › Factoring.` };
+  } catch (e) {
+    return fallo(e);
   }
 }
 
