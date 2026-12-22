@@ -14,13 +14,15 @@ export interface FacturaParaCeder {
   total: string;
   /** El correo que el Core usaría para el cliente (cobranza, DTE o general); null si no tiene ninguno. */
   correoCliente: string | null;
+  /** Si no se puede ceder desde aquí, el motivo (la factura sale apagada). */
+  bloqueo?: string | null;
 }
 
 const Contexto = createContext<{ elegida: FacturaParaCeder | null; elegir: (v: string) => void } | null>(null);
 
 /** Guarda cuál factura está marcada, para que el campo del correo del cliente pueda traer el suyo. */
 export function ProveedorCesion({ facturas, children }: { facturas: FacturaParaCeder[]; children: React.ReactNode }) {
-  const [valor, setValor] = useState(facturas[0]?.valor ?? "");
+  const [valor, setValor] = useState(facturas.find((f) => !f.bloqueo)?.valor ?? "");
   const elegida = facturas.find((f) => f.valor === valor) ?? null;
   return <Contexto.Provider value={{ elegida, elegir: setValor }}>{children}</Contexto.Provider>;
 }
@@ -32,9 +34,9 @@ export function ListaFacturasCesion({ facturas }: { facturas: FacturaParaCeder[]
     <ul className="max-h-56 divide-y divide-borde overflow-auto rounded-xl border border-borde">
       {facturas.map((f) => (
         <li key={f.valor}>
-          <label className="flex items-center gap-3 px-3 py-2 text-sm">
-            <input type="radio" name={f.campo} value={f.valor} checked={c?.elegida?.valor === f.valor} onChange={() => c?.elegir(f.valor)} required />
-            <span className="flex-1">{f.titulo} <span className="text-[11px] text-gris">{f.detalle}</span></span>
+          <label className={`flex items-center gap-3 px-3 py-2 text-sm ${f.bloqueo ? "cursor-not-allowed opacity-60" : ""}`} title={f.bloqueo ?? undefined}>
+            <input type="radio" name={f.campo} value={f.valor} checked={c?.elegida?.valor === f.valor} onChange={() => c?.elegir(f.valor)} disabled={Boolean(f.bloqueo)} required />
+            <span className="flex-1">{f.titulo} <span className="text-[11px] text-gris">{f.detalle}</span>{f.bloqueo && <span className="mt-0.5 block text-[11px] font-semibold text-aviso">{f.bloqueo}</span>}</span>
             <span className="tabular-nums text-gris">{f.total}</span>
           </label>
         </li>

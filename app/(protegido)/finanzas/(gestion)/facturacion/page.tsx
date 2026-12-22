@@ -65,13 +65,14 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
   // El correo que el Core usaría para cada cliente (botón «Traer correo del cliente» del formulario de cesión).
   const correosCliente = ver === "cesiones" ? await correosDeClientes(ctx.empresa.id, cedi.map((c) => c.receptorId ?? "")) : new Map<string, string>();
   const datosFactores = ver === "cesiones" ? await datosActualesDeFactores(ctx.empresa.id) : new Map<string, import("@/lib/fin/dte/factores-contactos").DatosFactor>();
-  const facturasCesion: FacturaParaCeder[] = cedi.map((c) => ({
+  const facturasCesion: FacturaParaCeder[] = [...cedi].sort((a, b) => Number(b.desdeSimpleFactura) - Number(a.desdeSimpleFactura)).map((c) => ({
     campo: c.documentoId ? "documentoId" : "emisionId",
     valor: c.documentoId ?? c.emisionId ?? "",
     titulo: `${DTE_CORTO[c.tipoDte]} N° ${c.folio} · ${c.receptor ?? "—"}`,
     detalle: `· ${fechaCl(c.fechaEmision)}${c.vencimiento ? ` · vence ${fechaCl(c.vencimiento)}` : ""}${c.aCredito === false ? " · al contado: no se puede ceder" : ""}`,
     total: clp(c.total),
     correoCliente: c.receptorId ? correosCliente.get(c.receptorId) ?? null : null,
+    bloqueo: c.desdeSimpleFactura ? null : "Emitida con Odoo: SimpleFactura no puede ceder lo que no emitió. Se cede desde el portal del SII.",
   }));
 
   return (
