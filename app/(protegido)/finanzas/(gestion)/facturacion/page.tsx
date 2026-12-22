@@ -17,6 +17,7 @@ import MenuOpciones from "@/components/MenuOpciones";
 import { BOTON_MOVIL, ChipsMovil, ListaMovil, TarjetaMovil } from "@/components/movil/piezas";
 import { Palabra, palabraCesion, palabraEmision } from "@/components/fin/dte/movil";
 import ProbarConexion from "@/components/fin/dte/ProbarConexion";
+import CamposFactor from "@/components/fin/dte/CamposFactor";
 import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/ArchivoDocumentos";
 import RecibidosDocumentos from "@/components/fin/dte/RecibidosDocumentos";
 import EncabezadoFacturacion from "@/components/fin/dte/EncabezadoFacturacion";
@@ -270,14 +271,9 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
                     </ul>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Campo etiqueta="Factor" ayuda="Sus datos (RUT, dirección, correo) se completan solos si están en Configuración › Factores">
-                      <select name="factorId" className={CAMPO}><option value="">— Escribir los datos abajo —</option>{v.factores.filter((f) => f.activo).map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}</select>
-                    </Campo>
-                    <Campo etiqueta="Correo del cliente (deudor)" ayuda="Vacío = el de cobranza del cliente o su correo DTE. Recibe copia de la cesión"><input name="correoDeudor" type="email" className={CAMPO} /></Campo>
-                    <Campo etiqueta="RUT del factor"><input name="cesionarioRut" className={CAMPO} placeholder="Vacío = el del factor" /></Campo>
-                    <Campo etiqueta="Razón social del factor"><input name="cesionarioNombre" className={CAMPO} placeholder="Vacío = el del factor" /></Campo>
-                    <Campo etiqueta="Dirección del factor"><input name="cesionarioDireccion" className={CAMPO} /></Campo>
-                    <Campo etiqueta="Correo del factor"><input name="cesionarioCorreo" type="email" className={CAMPO} /></Campo>
+                    <CamposFactor factores={v.factores.filter((f) => f.activo).map((f) => ({ id: f.id, nombre: f.nombre, rut: f.rut, direccion: f.direccion, correo: f.correo }))}>
+                      <Campo etiqueta="Correo del cliente (deudor)" ayuda="Vacío = el de cobranza del cliente o su correo DTE. Recibe copia de la cesión"><input name="correoDeudor" type="email" className={CAMPO} /></Campo>
+                    </CamposFactor>
                     <Campo etiqueta="Otras condiciones (opcional)" className="sm:col-span-2"><input name="otrasCondiciones" className={CAMPO} placeholder="Ej.: según contrato de factoring N° 123" /></Campo>
                   </div>
                 </FormAccion>
