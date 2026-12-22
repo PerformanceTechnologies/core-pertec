@@ -9,6 +9,7 @@ import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
   registrarCesionDesdeAec, responderRecibido, revisarCesionarios, sincronizarCesiones, sincronizarRecibidos, trazaDeCesion, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
+import { traerCesionesDeOdoo } from "@/lib/fin/dte/cesiones-odoo";
 import { textoXml } from "@/lib/fin/dte/leer-documento";
 import { datosActualesDeFactores } from "@/lib/fin/dte/factores-contactos";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
@@ -426,6 +427,20 @@ export async function sincronizarCesionesAction(): Promise<Resultado> {
     if (r.nuevas || r.actualizadas) refrescar();
     const partes = [r.nuevas ? `${r.nuevas} cesión(es) nueva(s)` : null, r.actualizadas ? `${r.actualizadas} actualizada(s)` : null, r.sinFactura ? `${r.sinFactura} sin factura en el Core` : null].filter(Boolean);
     return { ok: true, mensaje: partes.length ? `Cesiones de SimpleFactura: ${partes.join(", ")}.` : `Al día: ${r.revisadas} cesión(es) revisadas en SimpleFactura y todas están reflejadas.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Trae de Odoo las cesiones que se hicieron allá (antes del Core) y las deja en la lista, con su fecha y «Hecha en Odoo». Solo lee Odoo. */
+export async function traerCesionesOdooAction(): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_factoring", { accion: "traer las cesiones de Odoo" });
+    const r = await traerCesionesDeOdoo(ctx);
+    if (r.nuevas || r.cobradas) refrescar();
+    const partes = [r.nuevas ? `${r.nuevas} cesión(es) nueva(s)` : null, r.cobradas ? `${r.cobradas} factura(s) pasaron a cobradas` : null, r.sinFactura ? `${r.sinFactura} sin su factura en el Core` : null].filter(Boolean);
+    return { ok: true, mensaje: partes.length ? `Cesiones de Odoo: ${partes.join(", ")}.` : `Al día: ${r.revisadas} cesión(es) en Odoo y todas están en la lista.` };
   } catch (e) {
     return fallo(e);
   }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IconDownload, IconEye, IconFileSpreadsheet, IconFolder } from "@tabler/icons-react";
-import { estadosSii, ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
+import { documentosCedidos, estadosSii, ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import { cargarVista } from "@/lib/fin/datos";
 import { DTE_CORTO } from "@/lib/fin/modelo";
@@ -89,6 +89,9 @@ export default async function ArchivoDocumentos({
   await ligarConLibros(empresaId, filas);
   // Estado en el SII de lo emitido con el proveedor: lo que sigue «Enviado» se consulta solo al abrir la pantalla.
   const siiDe = clase === "emitido" ? await estadosSii(filas.map((f) => f.documentoId).filter((x): x is string => Boolean(x))) : new Map();
+  // Las facturas cedidas (factoring) llevan una etiqueta «Cedida»; su estado de pago es «cobrado» (ver cesiones-cobro).
+  const cedidasDe = clase === "emitido" ? await documentosCedidos(empresaId, filas.map((f) => f.documentoId).filter((x): x is string => Boolean(x))) : new Set<string>();
+  const esCedida = (documentoId: string | null) => Boolean(documentoId && (cedidasDe.has(documentoId) || docDe.get(documentoId)?.cedido));
   const porConsultar = [...siiDe.values()].filter((x) => x.estado === "pendiente" || x.estado === "desconocido").length;
   const baseTabla = conParametros(aqui, { pag: null });
   const quien = clase === "emitido" ? "Cliente" : "Proveedor";
@@ -316,7 +319,7 @@ export default async function ArchivoDocumentos({
                   titulo={f.nombre ?? f.rut ?? "—"}
                   derecha={f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}
                   estado={palabra ? <Palabra texto={palabra.texto} tono={palabra.tono} /> : undefined}
-                  meta={`${(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"} N° ${f.folio ?? "—"} · ${f.fecha ? fechaCl(f.fecha) : "sin fecha"}`}
+                  meta={`${(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"} N° ${f.folio ?? "—"} · ${f.fecha ? fechaCl(f.fecha) : "sin fecha"}${esCedida(f.documentoId) ? " · Cedida" : ""}`}
                 />
               );
             })}
@@ -345,6 +348,7 @@ export default async function ArchivoDocumentos({
                         <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="group inline-flex items-center gap-2">
                           <span className="rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
                           <span className="font-semibold tabular-nums text-tinta group-hover:text-naranjo">N° {f.folio ?? "—"}</span>
+                          {esCedida(f.documentoId) && <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Esta factura está cedida (factoring)">Cedida</span>}
                         </Link>
                       </td>
                       <td className={`${TD} whitespace-nowrap align-middle text-xs tabular-nums text-gris`}>{f.fecha ? fechaCl(f.fecha) : "—"}</td>

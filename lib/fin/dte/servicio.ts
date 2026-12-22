@@ -15,6 +15,7 @@ import { ErrorDte, type Ambiente, type DocumentoRecibido, type EmisorDte, type P
 import { buscarEmitido, crearProveedorSimpleFactura, trazasCesion } from "./simplefactura";
 import { after } from "next/server";
 import { archivarDte } from "./archivo";
+import { cobrarCedidasPendientes } from "./cesiones-cobro";
 import { claveDocumento, registrarEnLibros as registrarExternosEnLibros, rutLimpio as f_rut } from "./libros";
 import { cuentaSimpleFactura, estadoCuentaDte, registrarPruebaDte, type CuentaSimpleFactura } from "./cuenta";
 
@@ -843,6 +844,7 @@ export async function registrarCesionDesdeAec(ctx: ContextoFin, xml: string, o: 
     revienta("registrar la cesión", error);
     id = (nueva as any).id;
   }
+  if (o.estado === "cedida") await cobrarCedidasPendientes(ctx).catch(() => 0);
   await auditar(ctx, "fin_dte_cesiones", id, "ceder_cargada", `Cesión de la factura ${c.folio} a ${c.cesionario.razonSocial} cargada desde su AEC (${o.estado === "cedida" ? "aceptada" : "en proceso"})`);
   return (await listarCesionesElectronicas(ctx.empresa.id)).find((x) => x.id === id)!;
 }
@@ -875,7 +877,7 @@ export async function sincronizarCesiones(ctx: ContextoFin, dias = 120): Promise
     const previa = mejor.get(r.folio);
     if (!previa || rango[estado] > rango[previa.estado]) mejor.set(r.folio, { r, estado });
   }
-  if (!mejor.size) return { nuevas: 0, actualizadas: 0, sinFactura: 0, revisadas: remotas.length };
+  if (!mejor.size) { await cobrarCedidasPendientes(ctx).catch(() => 0); return { nuevas: 0, actualizadas: 0, sinFactura: 0, revisadas: remotas.length }; }
   const folios = [...mejor.keys()];
   const [{ data: docs }, { data: existentes }] = await Promise.all([
     supabaseAdmin.from("fin_documentos").select("id, folio").eq("empresa_id", ctx.empresa.id).eq("direccion", "emitido").eq("tipo_dte", 33).in("folio", folios),
@@ -908,6 +910,7 @@ export async function sincronizarCesiones(ctx: ContextoFin, dias = 120): Promise
       await auditar(ctx, "fin_dte_cesiones", documentoId, "ceder_sincronizada", `Cesión de la factura ${folio} hecha en SimpleFactura: ${r.estado || "sin estado"}`);
     }
   }
+  await cobrarCedidasPendientes(ctx).catch(() => 0);
   return { nuevas, actualizadas, sinFactura, revisadas: remotas.length };
 }
 
@@ -940,6 +943,8 @@ export interface CesionElectronica {
   cargada: boolean;
   /** Si se guardó el archivo AEC (se puede descargar). */
   tieneAec: boolean;
+  /** Si la cesión se hizo en Odoo (antes del Core): el asiento de Odoo y la fecha en que se hizo. */
+  odoo: { asiento: string; factura: string | null; fecha: string } | null;
   /** Lo que declaraba el AEC cargado: quién la autorizó, contacto del banco, correo del deudor y fecha de la cesión. */
   aec: { autorizado: { rut: string; nombre: string } | null; contacto: string | null; correoContacto: string | null; correoDeudor: string | null; fechaCesion: string | null } | null;
 }
@@ -953,6 +958,7 @@ export async function listarCesionesElectronicas(empresaId: string): Promise<Ces
     cesionarioDireccion: r.cesionario_direccion ?? null, cesionarioCorreo: r.cesionario_correo ?? null, cedenteCorreo: r.cedente_correo ?? null, vencimiento: r.vencimiento ?? null,
     actualizadoEn: r.actualizado_en ?? null, estadoSii: r.respuesta?.estadoSii ?? null, sincronizada: Boolean(r.respuesta?.sincronizado) || r.creado_por === "sincronización con SimpleFactura",
     cargada: Boolean(r.respuesta?.cargadaDeAec), tieneAec: Boolean(r.respuesta?.aec),
+    odoo: r.respuesta?.origen === "odoo" ? { asiento: String(r.respuesta.odooAsiento ?? ""), factura: r.respuesta.odooFactura ?? null, fecha: String(r.respuesta.fechaCesion ?? String(r.creado_en).slice(0, 10)) } : null,
     aec: r.respuesta?.cargadaDeAec ? { autorizado: r.respuesta.autorizado ?? null, contacto: r.respuesta.contacto ?? null, correoContacto: r.respuesta.correoContacto ?? null, correoDeudor: r.respuesta.correoDeudor ?? null, fechaCesion: r.respuesta.fechaCesion ?? null } : null,
   }));
 }
@@ -999,6 +1005,7 @@ async function cederFila(ctx: ContextoFin, prov: ProveedorDte, emisor: EmisorDte
     await supabaseAdmin.from("fin_dte_cesiones").update({ estado: "cedida", track_id: r.trackId, respuesta: recortar(r.crudo), actualizado_en: new Date().toISOString() }).eq("id", id);
     await auditar(ctx, "fin_dte_cesiones", id, "ceder", `Factura ${cesion.folio} cedida a ${cesion.cesionarioRazonSocial} por ${cesion.montoCesion}`);
     await registrarEvento(ctx, "dte_cedido", "dte_cesion", id, { folio: cesion.folio, monto: cesion.montoCesion });
+    await cobrarCedidasPendientes(ctx).catch(() => 0);
   } catch (err) {
     const incierto = err instanceof ErrorDte ? err.incierto : true;
     const mensaje = err instanceof Error ? err.message.replace(/^\[[^\]]+\]\s*/, "") : "Error desconocido.";
