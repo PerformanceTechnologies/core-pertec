@@ -289,7 +289,7 @@ export function crearProveedorSimpleFactura(c: CuentaSimpleFactura): ProveedorDt
     async cesionarios(emisorBase) {
       const e = await emisorEfectivo(emisorBase);
       const r = await llamar("/cessions/cesionarios", { credenciales: { rutEmisor: e.rut, nombreSucursal: e.sucursal }, RutCesionario: null, incluirInactivos: true });
-      return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutCesionario ?? ""), razonSocial: String(x?.razonSocial ?? ""), activo: x?.activo !== false }));
+      return (Array.isArray(r?.data) ? r.data : []).map((x: any) => ({ rut: String(x?.rutCesionario ?? ""), razonSocial: String(x?.razonSocial ?? ""), direccion: String(x?.direccion ?? ""), correo: String(x?.correo ?? ""), activo: x?.activo !== false }));
     },
 
     async personasAutorizadas(emisorBase) {
