@@ -7,7 +7,7 @@ import { exigirRol } from "@/lib/fin/flujos";
 import { esAccionRecibido, type CesionDte } from "@/lib/fin/dte/modelo";
 import {
   actualizarEstado, actualizarEstadosPendientes, ceder, ligarGuiaAHito, verificarEnvio, configuracionDte, descartarBorrador, emitir, guardarBorrador, leerDocumento, probarConexion, resolverEnvioIncierto,
-  responderRecibido, sincronizarRecibidos, type OrigenEmision,
+  responderRecibido, revisarCesionarios, sincronizarRecibidos, type OrigenEmision,
 } from "@/lib/fin/dte/servicio";
 import { comunaOficial, LARGO } from "@/lib/contactos-modelo";
 import { normalizarRut, rutEsValido } from "@/lib/contratos/rut";
@@ -376,6 +376,18 @@ export async function cederFacturaAction(fd: FormData): Promise<Resultado> {
     const r = await ceder(ctx, { documentoId, emisionId, factorId, cesion, total, vencimiento: venc, cesionFilaId });
     refrescar();
     return { ok: true, id: r.id, mensaje: `Cesión de la factura ${folio} enviada al SII a nombre de ${cesion.cesionarioRazonSocial}.${cfg.ambiente === "produccion" && !cesionFilaId ? " Registra ahora la operación en Tesorería › Factoring (anticipo y costo)." : ""}` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Solo lectura: ¿están los factores del Core registrados como cesionarios en SimpleFactura? No cede nada. */
+export async function revisarCesionariosAction(): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_factoring", { accion: "revisar los factores en SimpleFactura" });
+    const r = await revisarCesionarios(ctx);
+    return { ok: true, mensaje: `${r.faltan === 0 ? "Todo en orden. " : "Revisa esto: "}${r.lineas.join(" ")}` };
   } catch (e) {
     return fallo(e);
   }

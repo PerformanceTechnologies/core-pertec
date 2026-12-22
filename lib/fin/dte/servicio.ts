@@ -853,6 +853,33 @@ async function cederFila(ctx: ContextoFin, prov: ProveedorDte, emisor: EmisorDte
   return lista.find((c) => c.id === id)!;
 }
 
+/**
+ * Solo lectura: compara los factores del Core con los cesionarios registrados en SimpleFactura (no cede ni cambia nada).
+ * Una cesión necesita que el factor exista allá (el Core lo registra solo al ceder, pero así se ve de antemano).
+ */
+export async function revisarCesionarios(ctx: ContextoFin): Promise<{ lineas: string[]; faltan: number }> {
+  const { cfg, prov } = await proveedorDe(ctx.empresa.id);
+  if (!prov.cesionarios) throw new ErrorDte("El proveedor no permite consultar cesionarios.", "no_soportado", 400);
+  const [registrados, { data: factores }] = await Promise.all([
+    prov.cesionarios(cfg.emisor),
+    supabaseAdmin.from("fin_factores").select("nombre, rut, activo").eq("empresa_id", ctx.empresa.id).eq("activo", true),
+  ]);
+  const limpio = (r: string | null | undefined) => (r ?? "").replace(/[.\s]/g, "").toUpperCase();
+  const lineas: string[] = [];
+  let faltan = 0;
+  for (const f of (factores ?? []) as any[]) {
+    const enSf = registrados.find((x) => limpio(x.rut) === limpio(f.rut));
+    if (!f.rut) { lineas.push(`${f.nombre}: en el Core no tiene RUT.`); faltan += 1; }
+    else if (!enSf) { lineas.push(`${f.nombre} (${f.rut}): NO está registrado en SimpleFactura todavía (el Core lo registra al ceder, o agrégalo en Mantenedores › Cesionario).`); faltan += 1; }
+    else lineas.push(`${f.nombre} (${f.rut}): registrado en SimpleFactura${enSf.activo ? "" : " pero INACTIVO"}${enSf.razonSocial ? ` como «${enSf.razonSocial}»` : ""}.`);
+    if (enSf && !enSf.activo) faltan += 1;
+  }
+  const sinFactor = registrados.filter((x) => !(factores ?? []).some((f: any) => limpio(f.rut) === limpio(x.rut)));
+  if (sinFactor.length) lineas.push(`En SimpleFactura también hay: ${sinFactor.map((x) => `${x.razonSocial || x.rut} (${x.rut})`).join(", ")}.`);
+  if (!factores?.length) lineas.push("No hay factores activos en el Core.");
+  return { lineas, faltan };
+}
+
 // ---------- Configuración ----------------------------------------------------------------------------
 
 export async function probarConexion(empresaId: string): Promise<{ ok: boolean; detalle: string }> {

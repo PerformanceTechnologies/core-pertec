@@ -75,6 +75,8 @@ export interface ProveedorDte {
   pdfRecibido?(emisor: EmisorDte, doc: { tipoDte: number; folio: string; rutEmisor: string }): Promise<Buffer>;
   ceder(emisor: EmisorDte, cesion: CesionDte): Promise<{ trackId: string | null; crudo: unknown }>;
   folios?(emisor: EmisorDte, tipoDte: number): Promise<FoliosDisponibles>;
+  /** Los cesionarios (factoring) registrados en el proveedor para esta empresa. Solo lectura. */
+  cesionarios?(emisor: EmisorDte): Promise<{ rut: string; razonSocial: string; activo: boolean }[]>;
 }
 
 /** Error del proveedor con un código corto y un mensaje para la persona (sin datos sensibles). */
