@@ -37,9 +37,12 @@ import {
   esDeLaTarea,
   estaVencida,
   etiquetaFechas,
+  fechaDeTermino,
   iniciales,
   ordenEntre,
   pesoLegible,
+  vaAlHistorial,
+  DIAS_EN_HECHO,
   type EstadoTarea,
   type EventoHistorial,
   type Nota,
@@ -128,6 +131,16 @@ export default function TableroTareas({
     );
   }, [tareas, busqueda, soloMias, yo]);
 
+  // «Hecho» muestra solo lo terminado en los últimos DIAS_EN_HECHO días; lo anterior queda en el
+  // historial (no se borra nada, solo sale del tablero). La hora se fija al cargar.
+  const [ahora] = useState(() => Date.now());
+  const enTablero = useMemo(() => visibles.filter((t) => !vaAlHistorial(t, ahora)), [visibles, ahora]);
+  const enHistorial = useMemo(
+    () => visibles.filter((t) => vaAlHistorial(t, ahora)).sort((a, b) => (fechaDeTermino(b) ?? "").localeCompare(fechaDeTermino(a) ?? "")),
+    [visibles, ahora],
+  );
+  const [verHistorial, setVerHistorial] = useState(false);
+
   const deColumna = (lista: Tarea[], estado: EstadoTarea) =>
     lista.filter((t) => t.estado === estado).sort((a, b) => a.orden - b.orden);
 
@@ -145,7 +158,8 @@ export default function TableroTareas({
     if (!actual || (actual.estado === estado && actual.orden === orden)) return;
 
     const antes = tareas;
-    setTareas((ts) => ts.map((t) => (t.id === id ? { ...t, estado, orden } : t)));
+    const hechoEn = estado === "hecho" && actual.estado !== "hecho" ? new Date().toISOString() : actual.hechoEn;
+    setTareas((ts) => ts.map((t) => (t.id === id ? { ...t, estado, orden, hechoEn } : t)));
     setError(null);
     moverTareaAction(id, estado, orden).then((r) => {
       if (!r.ok) {
@@ -212,7 +226,9 @@ export default function TableroTareas({
 
       {/* ── Celular: una columna a la vez. Arriba lo vencido, el botón de nueva tarea y los chips de estado. ── */}
       <VistaMovil
-        tareas={visibles}
+        tareas={enTablero}
+        enHistorial={enHistorial.length}
+        alVerHistorial={() => setVerHistorial(true)}
         vencidas={visibles.filter((t) => estaVencida(t)).length}
         soloVencidas={soloVencidas}
         setSoloVencidas={setSoloVencidas}
@@ -269,7 +285,7 @@ export default function TableroTareas({
 
       <div className="grid items-start gap-4 max-lg:hidden lg:grid-cols-3">
         {COLUMNAS.map((col) => {
-          const lista = deColumna(visibles, col.estado);
+          const lista = deColumna(enTablero, col.estado);
           const activa = arrastrada !== null && destino?.estado === col.estado;
           return (
             <section
@@ -342,17 +358,45 @@ export default function TableroTareas({
                   </div>
                 )}
 
-                <button
-                  onClick={() => setEdicion({ tipo: "nueva", estado: col.estado })}
-                  className="mt-1 hidden items-center gap-2 rounded-xl px-3 py-2.5 lg:flex text-sm font-medium text-gris transition hover:bg-superficie hover:text-tinta"
-                >
-                  <IconPlus size={15} /> Agregar tarea
-                </button>
+                {col.estado === "hecho" && enHistorial.length > 0 ? (
+                  <button
+                    onClick={() => setVerHistorial(true)}
+                    className="mt-1 hidden items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-gris transition hover:bg-superficie hover:text-tinta lg:flex"
+                    title={`Las terminadas hace más de ${DIAS_EN_HECHO} días`}
+                  >
+                    <IconHistory size={15} /> Historial
+                    <span className="rounded-full bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semibold tabular-nums">{enHistorial.length}</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setEdicion({ tipo: "nueva", estado: col.estado })}
+                    className="mt-1 hidden items-center gap-2 rounded-xl px-3 py-2.5 lg:flex text-sm font-medium text-gris transition hover:bg-superficie hover:text-tinta"
+                  >
+                    <IconPlus size={15} /> Agregar tarea
+                  </button>
+                )}
               </div>
             </section>
           );
         })}
       </div>
+
+      <VentanaModal
+        abierta={verHistorial}
+        alCerrar={() => setVerHistorial(false)}
+        titulo="Historial de hechas"
+        descripcion={`Las terminadas hace más de ${DIAS_EN_HECHO} días. Siguen guardadas; ábrelas para ver o reabrir.`}
+        ancho="max-w-lg"
+      >
+        <HistorialHechas
+          tareas={enHistorial}
+          nombreDe={(c) => nombreDe.get(c.toLowerCase()) ?? c}
+          alAbrir={(t) => {
+            setVerHistorial(false);
+            setEdicion({ tipo: "editar", tarea: t });
+          }}
+        />
+      </VentanaModal>
 
       <VentanaModal
         abierta={edicion !== null}
@@ -398,6 +442,8 @@ function isoDeHoy(dias = 0): string {
  */
 function VistaMovil({
   tareas,
+  enHistorial,
+  alVerHistorial,
   vencidas,
   soloVencidas,
   setSoloVencidas,
@@ -413,6 +459,8 @@ function VistaMovil({
   alMenu,
 }: {
   tareas: Tarea[];
+  enHistorial: number;
+  alVerHistorial: () => void;
   vencidas: number;
   soloVencidas: boolean;
   setSoloVencidas: (v: boolean) => void;
@@ -528,6 +576,49 @@ function VistaMovil({
             </GrupoMovil>
           ))
       )}
+
+      {columna === "hecho" && !soloVencidas && enHistorial > 0 && (
+        <button type="button" onClick={alVerHistorial} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-borde text-sm font-semibold text-gris active:bg-tinta/[0.04]">
+          <IconHistory size={18} /> Ver historial · {enHistorial}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Las hechas hace más de DIAS_EN_HECHO días, por mes de término (lo más nuevo arriba). */
+function HistorialHechas({ tareas, nombreDe, alAbrir }: { tareas: Tarea[]; nombreDe: (correo: string) => string; alAbrir: (t: Tarea) => void }) {
+  if (tareas.length === 0) return <p className="py-6 text-center text-sm text-gris">No hay tareas en el historial.</p>;
+  const meses = new Map<string, Tarea[]>();
+  for (const t of tareas) {
+    const mes = new Date(fechaDeTermino(t) ?? t.actualizadoEn).toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+    meses.set(mes, [...(meses.get(mes) ?? []), t]);
+  }
+  return (
+    <div className="space-y-5">
+      {[...meses].map(([mes, lista]) => (
+        <section key={mes}>
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gris first-letter:uppercase">{mes} · {lista.length}</p>
+          <ul className="divide-y divide-borde rounded-xl border border-borde">
+            {lista.map((t) => (
+              <li key={t.id}>
+                <button type="button" onClick={() => alAbrir(t)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-tinta/[0.03]">
+                  <IconCheck size={16} className="shrink-0 text-emerald-600" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-tinta">{t.titulo}</span>
+                    <span className="block truncate text-[11px] text-gris">
+                      {t.responsables.length ? t.responsables.map((c) => nombreDe(c).split(/\s+/)[0]).join(", ") : "Sin responsable"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-gris">
+                    {new Date(fechaDeTermino(t) ?? t.actualizadoEn).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

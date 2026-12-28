@@ -39,6 +39,25 @@ export interface Tarea {
   creadoEn: string;
   /** Último cambio (para saber cuándo se terminó una tarea hecha). */
   actualizadoEn: string;
+  /**
+   * Cuándo pasó a «Hecho», según el historial (el último paso a esa columna). Solo lo llena
+   * listarTareas; si no hay registro, se usa actualizadoEn.
+   */
+  hechoEn?: string | null;
+}
+
+/** Días que una tarea hecha sigue en la columna «Hecho»; las más viejas van al historial. */
+export const DIAS_EN_HECHO = 7;
+
+/** Cuándo se terminó la tarea (o null si no está hecha). */
+export function fechaDeTermino(t: Tarea): string | null {
+  return t.estado === "hecho" ? (t.hechoEn ?? t.actualizadoEn) : null;
+}
+
+/** Si la tarea hecha ya pasó al historial (terminada hace más de DIAS_EN_HECHO días). */
+export function vaAlHistorial(t: Tarea, ahora = Date.now()): boolean {
+  const f = fechaDeTermino(t);
+  return f !== null && ahora - new Date(f).getTime() > DIAS_EN_HECHO * 86_400_000;
 }
 
 export function esEstado(v: unknown): v is EstadoTarea {

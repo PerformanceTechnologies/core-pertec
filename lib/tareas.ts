@@ -55,7 +55,27 @@ function revienta(contexto: string, error: { message: string } | null): void {
 export async function listarTareas(correo: string): Promise<Tarea[]> {
   const { data, error } = await soloDe(supabaseAdmin.from(TABLA).select("*"), await empresaActivaId()).order("orden");
   revienta("listar tareas", error);
-  return (data ?? []).map(aTarea).filter((t) => puedeVerTarea(t, correo));
+  const tareas = (data ?? []).map(aTarea).filter((t) => puedeVerTarea(t, correo));
+  // Cuándo se terminó cada hecha: el último paso a «Hecho» del historial. actualizadoEn no
+  // sirve solo, porque editar una tarea ya hecha lo mueve y la devolvería a la columna.
+  const hechas = tareas.filter((t) => t.estado === "hecho").map((t) => t.id);
+  const termino = new Map<string, string>();
+  for (let i = 0; i < hechas.length; i += 150) {
+    const { data: ev, error: e } = await supabaseAdmin
+      .from(HISTORIAL)
+      .select("tarea_id, creado_en")
+      .in("tarea_id", hechas.slice(i, i + 150))
+      .eq("accion", "estado")
+      .like("detalle", "% a «Hecho»")
+      .order("creado_en", { ascending: false });
+    // Sin historial se usa actualizadoEn: la columna no se cae por esto.
+    if (e) {
+      console.warn("[tareas] No se pudo leer cuándo se terminaron:", e.message);
+      break;
+    }
+    for (const r of ev ?? []) if (!termino.has(r.tarea_id as string)) termino.set(r.tarea_id as string, r.creado_en as string);
+  }
+  return tareas.map((t) => (t.estado === "hecho" ? { ...t, hechoEn: termino.get(t.id) ?? null } : t));
 }
 
 export interface DatosTarea {
