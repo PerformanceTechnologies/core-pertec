@@ -75,10 +75,24 @@ export async function obtenerUltimaEjecucionExitosa(): Promise<{
 export async function guardarFacturasSii(filas: FacturaSii[]): Promise<number> {
   if (filas.length === 0) return 0;
 
+  // Un mismo documento puede venir dos veces en la lectura (p. ej. en dos periodos o en
+  // dos listas del RCV), y Postgres rechaza el upsert entero con "ON CONFLICT DO UPDATE
+  // command cannot affect row a second time" (falla del 28-12-2026). Queda la ULTIMA
+  // aparicion: los periodos se leen del mas viejo al mas nuevo, asi que es el dato mas
+  // reciente.
+  const unicas = [
+    ...new Map(
+      filas.map((f) => [`${f.tipoDocumento}|${f.codigoDte}|${f.rutContraparte}|${f.folio}`, f] as const),
+    ).values(),
+  ];
+  if (unicas.length < filas.length) {
+    console.warn(`[guardarFacturasSii] ${filas.length - unicas.length} documento(s) repetido(s) en la lectura; se guarda uno de cada uno.`);
+  }
+
   const { error, count } = await supabaseAdmin
     .from("facturas_sii")
     .upsert(
-      filas.map((f) => ({
+      unicas.map((f) => ({
         tipo_documento: f.tipoDocumento,
         codigo_dte: f.codigoDte,
         estado: f.estado,
@@ -117,7 +131,7 @@ export async function guardarFacturasSii(filas: FacturaSii[]): Promise<number> {
     }
     throw new Error(error.message);
   }
-  return count ?? filas.length;
+  return count ?? unicas.length;
 }
 
 /**
