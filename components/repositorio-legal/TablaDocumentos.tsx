@@ -339,7 +339,7 @@ export default function TablaDocumentos({
             <li key={d.id} className={`${TARJETA_MOVIL} ${d.estado === "historico" ? "opacity-60" : ""}`}>
               <button type="button" onClick={() => ver(d)} className="block w-full text-left">
                 <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{d.tipoNombre || d.nombre}</span>
+                  <span className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-tinta [overflow-wrap:anywhere]">{d.tipoNombre || d.nombre}</span>
                   <span className="shrink-0">
                     <ChipEstado estado={d.estado} />
                   </span>
@@ -351,7 +351,9 @@ export default function TablaDocumentos({
               <div className="mt-3 flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-xs text-gris">{elegidos.has(d.id) ? "En el paquete" : ""}</span>
                 {permisos.editar && urgente ? (
-                  <button type="button" onClick={() => setRenovar(d)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-naranjo px-3 text-sm font-semibold text-white">
+                  <button type="button" onClick={() => setRenovar(d)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-naranjo/40 bg-naranjo/[0.06] px-3 text-sm font-semibold text-naranjo">
+                    {/* Contorno y no relleno: con 7 vencidos la lista era una columna de botones naranjos y
+                        competía con «Subir documento», que es la acción principal de la pantalla. */}
                     <IconRefresh size={16} stroke={1.75} /> Renovar
                   </button>
                 ) : (
