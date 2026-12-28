@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconDownload, IconEye, IconFileSpreadsheet, IconFolder } from "@tabler/icons-react";
+import { IconCheck, IconDownload, IconEye, IconFileSpreadsheet, IconFileTypeXml, IconFolder, IconRotate } from "@tabler/icons-react";
 import { documentosCedidos, estadosSii, ligarConLibros, listarArchivo, resumirArchivo, todasDelArchivo, type ClaseDte, type FilaArchivo, type TiposArchivo } from "@/lib/fin/dte/archivo";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import { cargarVista } from "@/lib/fin/datos";
@@ -16,6 +16,7 @@ import { Palabra, SII_PALABRA, type TonoPalabra } from "./movil";
 import SubirDocumento from "./SubirDocumento";
 import ActualizarEstadoSii from "./ActualizarEstadoSii";
 import BotonEnviarDte from "./EnviarDocumento";
+import BotonCederFila from "./BotonCederFila";
 import { TONO_SII } from "./tonos";
 import { ETIQUETA_ESTADO_SII, type EstadoSii } from "@/lib/fin/dte/modelo";
 
@@ -32,8 +33,11 @@ const CAMPO_MINI = `${CAMPO} min-h-9! py-1! text-[13px]`;
 const BOTON_MINI_TXT = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-tinta/[0.06] px-3 text-[13px] font-semibold hover:bg-tinta/[0.1]";
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const SII_CORTO: Record<string, string> = { aceptado: "Aceptado", aceptado_reparos: "Con reparos", rechazado: "Rechazado", pendiente: "Enviado", desconocido: "Sin estado" };
-const BOTON_ACCION = "rounded-md border border-dashed border-tinta/25 px-2 py-0.5 text-[11px] font-semibold text-tinta/70 hover:border-naranjo/60 hover:bg-naranjo/[0.06] hover:text-naranjo";
-const BOTON_MINI = "rounded-md bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semibold text-tinta/75 hover:bg-tinta/[0.1]";
+const BOTON_ACCION = "inline-flex rounded-md border border-dashed border-tinta/25 p-1 text-tinta/70 hover:border-naranjo/60 hover:bg-naranjo/[0.06] hover:text-naranjo";
+const BOTON_MINI = "inline-flex rounded-md bg-tinta/[0.06] p-1 text-tinta/75 hover:bg-tinta/[0.1]";
+const ICONO_FILA = "inline-flex rounded-md p-1.5";
+/** Celdas de la tabla de Emitidos: más angostas que las del resto, para que la fila quepa entera. */
+const TDC = `${TD} px-2!`;
 
 /**
  * Archivo de documentos tributarios: todo lo emitido y recibido (histórico y nuevo) con su PDF y XML en SharePoint.
@@ -41,7 +45,7 @@ const BOTON_MINI = "rounded-md bg-tinta/[0.06] px-2 py-0.5 text-[11px] font-semi
  * libros, su estado de pago (pagado por conciliar / pendiente).
  */
 export default async function ArchivoDocumentos({
-  empresaId, ruta, clase, anio, mes, q, vista, tipos = "todos", tipoDte = null, pestana = "archivo", modo, conClase = true, orden = {},
+  empresaId, ruta, clase, anio, mes, q, vista, tipos = "todos", tipoDte = null, pestana = "archivo", modo, conClase = true, orden = {}, porCeder,
 }: {
   /** Orden y página de la URL (?orden=&dir=&pag=). */
   orden?: { orden?: string; dir?: string; pag?: string };
@@ -55,6 +59,8 @@ export default async function ArchivoDocumentos({
   modo?: string;
   /** Muestra el cambio Emitidos / Recibidos (solo en «Archivo y consultas»). */
   conClase?: boolean;
+  /** Las facturas que se pueden ceder (id del documento → la emitió SimpleFactura). Sin esto no se muestra la columna. */
+  porCeder?: Map<string, boolean>;
 }) {
   const base = `${ruta}?ver=${pestana}${modo ? `&modo=${modo}` : ""}`;
   const filtro = `clase=${clase}&tipos=${tipos}${tipoDte ? `&tipo=${tipoDte}` : ""}${anio ? `&anio=${anio}` : ""}${mes ? `&mes=${mes}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -325,7 +331,7 @@ export default async function ArchivoDocumentos({
             })}
           </ListaMovil>
           <div className="hidden overflow-x-auto rounded-2xl border border-borde/70 bg-superficie shadow-[0_1px_2px_rgba(23,20,17,0.04)] lg:block">
-            <table className="w-full min-w-[62rem] text-sm">
+            <table className="w-full text-sm [&_th]:px-2!">
               <thead className="bg-tinta/[0.03]">
                 <tr className="border-b border-borde">
                   <ThOrden base={aqui} columna="folio" e={estado}>Documento</ThOrden>
@@ -335,6 +341,7 @@ export default async function ArchivoDocumentos({
                   {clase === "emitido" && <th className={TH}>En el SII</th>}
                   <ThOrden base={aqui} columna="libros" e={estado}>En los libros</ThOrden>
                   <ThOrden base={aqui} columna="archivos" e={estado}>Archivos</ThOrden>
+                  {porCeder && <th className={TH}><span className="sr-only">Ceder</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde/70">
@@ -344,21 +351,21 @@ export default async function ArchivoDocumentos({
                   const e = f.documentoId ? siiDe.get(f.documentoId) : undefined;
                   return (
                     <tr key={f.id} className="transition-colors hover:bg-tinta/[0.025]">
-                      <td className={`${TD} whitespace-nowrap align-middle`}>
-                        <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="group inline-flex items-center gap-2">
+                      <td className={`${TDC} whitespace-nowrap align-middle`}>
+                        <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="group inline-flex items-center gap-1.5">
                           <span className="rounded-md bg-tinta/[0.07] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-tinta/80">{(f.tipoDte && DTE_CORTO[f.tipoDte]) ?? f.tipoDte ?? "?"}</span>
                           <span className="font-semibold tabular-nums text-tinta group-hover:text-naranjo">N° {f.folio ?? "—"}</span>
-                          {esCedida(f.documentoId) && <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300" title="Esta factura está cedida (factoring)">Cedida</span>}
                         </Link>
+                        {esCedida(f.documentoId) && <span className="mt-0.5 block w-fit rounded-full bg-sky-500/12 px-1.5 py-0.5 text-[9.5px] font-bold uppercase leading-none tracking-wide text-sky-700 dark:text-sky-300" title="Esta factura está cedida (factoring)">Cedida</span>}
                       </td>
-                      <td className={`${TD} whitespace-nowrap align-middle text-xs tabular-nums text-gris`}>{f.fecha ? fechaCl(f.fecha) : "—"}</td>
-                      <td className={`${TD} max-w-[20rem] align-middle`}>
-                        <span className="block truncate font-medium text-tinta" title={f.nombre ?? undefined}>{f.nombre ?? "—"}</span>
+                      <td className={`${TDC} whitespace-nowrap align-middle text-xs tabular-nums text-gris`}>{f.fecha ? fechaCl(f.fecha) : "—"}</td>
+                      <td className={`${TDC} align-middle`}>
+                        <span className="block max-w-[11rem] truncate xl:max-w-[16rem] 2xl:max-w-[24rem] font-medium text-tinta" title={f.nombre ?? undefined}>{f.nombre ?? "—"}</span>
                         {f.rut && <span className="font-mono text-[10.5px] text-gris">{f.rut}</span>}
                       </td>
-                      <td className={`${TD} whitespace-nowrap text-right align-middle font-semibold tabular-nums`}>{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</td>
+                      <td className={`${TDC} whitespace-nowrap text-right align-middle font-semibold tabular-nums`}>{f.total === null ? "—" : <Monto valor={f.tipoDte === 61 ? -f.total : f.total} />}</td>
                       {clase === "emitido" && (
-                        <td className={`${TD} whitespace-nowrap align-middle text-xs`}>
+                        <td className={`${TDC} whitespace-nowrap align-middle text-xs`}>
                           {e ? (
                             <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONO_SII[e.estado as EstadoSii] ?? TONO_SII.desconocido}`} title={`${ETIQUETA_ESTADO_SII[e.estado as EstadoSii] ?? e.estado}${e.detalle ? ` · ${e.detalle}` : ""}`}>
                               <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -367,46 +374,54 @@ export default async function ArchivoDocumentos({
                           ) : <span className="text-gris-suave">—</span>}
                         </td>
                       )}
-                      <td className={`${TD} whitespace-nowrap align-middle text-xs`}>
+                      <td className={`${TDC} whitespace-nowrap align-middle text-xs`}>
                         {!d ? (
                           <span className="text-gris">{f.documentoId ? "Registrado" : "Solo archivo"}</span>
                         ) : !conSaldo ? (
                           <span className="text-gris">Registrado</span>
                         ) : d.porConciliar ? (
-                          <span className="flex items-center gap-1.5">
+                          <span className="flex items-center gap-1">
                             <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · por conciliar</span>
-                            <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, false)} confirmar={`¿Marcar el documento ${d.folio} como pendiente? Volverá a contar como ${clase === "emitido" ? "por cobrar" : "por pagar"}.`} className={BOTON_MINI}>Marcar pendiente</BotonAccion>
+                            <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, false)} confirmar={`¿Marcar el documento ${d.folio} como pendiente? Volverá a contar como ${clase === "emitido" ? "por cobrar" : "por pagar"}.`} titulo="Marcar pendiente" className={BOTON_MINI}><IconRotate size={13} aria-label="Marcar pendiente" /></BotonAccion>
                           </span>
                         ) : d.saldo > 0 ? (
                           <span className="flex items-center gap-1.5">
                             <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-aviso dark:text-amber-300">{d.aplicado > 0 ? `Pendiente ${clp(d.saldo)}` : "Pendiente"}</span>
-                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} titulo={`Anota que este documento ya ${clase === "emitido" ? "se cobró" : "se pagó"}. Queda «por conciliar» hasta que aparezca en el banco.`} className={BOTON_ACCION}>{clase === "emitido" ? "Marcar cobrado" : "Marcar pagado"}</BotonAccion>}
+                            {d.aplicado === 0 && <BotonAccion accion={marcarPorConciliarAction.bind(null, d.id, true)} titulo={`${clase === "emitido" ? "Marcar cobrado" : "Marcar pagado"}: anota que este documento ya ${clase === "emitido" ? "se cobró" : "se pagó"}. Queda «por conciliar» hasta que aparezca en el banco.`} className={BOTON_ACCION}><IconCheck size={13} aria-label={clase === "emitido" ? "Marcar cobrado" : "Marcar pagado"} /></BotonAccion>}
                           </span>
                         ) : (
                           <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-ok dark:text-emerald-300">{clase === "emitido" ? "Cobrado" : "Pagado"} · conciliado</span>
                         )}
                       </td>
-                      <td className={`${TD} whitespace-nowrap align-middle`}>
-                        <span className="flex items-center gap-0.5 text-[12px] font-semibold">
+                      <td className={`${TDC} whitespace-nowrap align-middle`}>
+                        <span className="flex items-center text-[12px] font-semibold">
                           {(f.pdf || f.xml) && (
-                            <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className="inline-flex items-center gap-1 rounded-md bg-naranjo/10 px-2 py-0.5 text-naranjo hover:bg-naranjo/20">
-                              <IconEye size={14} /> Ver
+                            <Link href={`${ruta}/documento/${f.id}?volver=${encodeURIComponent(aqui)}`} className={`${ICONO_FILA} bg-naranjo/10 text-naranjo hover:bg-naranjo/20`} title="Ver" aria-label="Ver">
+                              <IconEye size={15} />
                             </Link>
                           )}
                           {f.pdf && (
-                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf?descargar=1`} download className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-naranjo hover:bg-naranjo/10" title="Descargar el PDF">
-                              <IconDownload size={14} /> Descargar
+                            <a href={`/api/finanzas/dte/archivo/${f.id}/pdf?descargar=1`} download className={`${ICONO_FILA} text-naranjo hover:bg-naranjo/10`} title="Descargar el PDF" aria-label="Descargar el PDF">
+                              <IconDownload size={15} />
                             </a>
                           )}
                           {f.xml && (
-                            <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-tinta/70 hover:bg-tinta/[0.07]">
-                              <IconDownload size={14} /> XML
+                            <a href={`/api/finanzas/dte/archivo/${f.id}/xml`} className={`${ICONO_FILA} text-tinta/70 hover:bg-tinta/[0.07]`} title="Descargar el XML" aria-label="Descargar el XML">
+                              <IconFileTypeXml size={15} />
                             </a>
                           )}
                           {clase === "emitido" && (f.pdf || f.xml) && <BotonEnviarDte fuente={{ archivo: f.id }} variante="icono" />}
                           {!f.pdf && !f.xml && <span className="px-2 text-gris" title="Llegó del SII sin archivo: súbelo o se traerá con SimpleFactura">—</span>}
                         </span>
                       </td>
+                      {porCeder && (
+                        <td className={`${TDC} whitespace-nowrap text-right align-middle`}>
+                          {d && d.tipoDte === 33 && !d.porConciliar && d.saldo > 0 && porCeder.has(d.id) && !esCedida(d.id) && (
+                            <BotonCederFila ruta={ruta} documentoId={d.id} folio={d.folio} cliente={f.nombre ?? d.razonSocial ?? "—"} total={clp(d.total)}
+                              bloqueo={porCeder.get(d.id) ? null : "Emitida con Odoo: SimpleFactura no puede ceder lo que no emitió. Se cede desde el portal del SII."} />
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
