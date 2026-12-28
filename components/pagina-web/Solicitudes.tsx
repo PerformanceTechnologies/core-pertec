@@ -253,13 +253,14 @@ function DetalleSolicitud({ s, alCerrar }: { s: Solicitud; alCerrar: () => void 
               <IconMail size={19} aria-hidden /> Responder por correo
             </a>
           )}
-          {s.mensaje && <p className="whitespace-pre-wrap rounded-xl bg-crema p-3 text-sm text-tinta">{s.mensaje}</p>}
+          {s.mensaje && <p className="whitespace-pre-wrap rounded-xl bg-crema p-3 text-sm text-tinta [overflow-wrap:anywhere]">{s.mensaje}</p>}
           <DatosMovil
             filas={[
               ["Tipo", etiquetaTipo(s.tipo)],
               ["Empresa", s.empresa],
               ["Teléfono", s.telefono],
-              ["Correo", s.email && <span className="break-all">{s.email}</span>],
+              // Una línea con «…» (el correo completo sale al tocarlo): con break-all quedaba «.co» arriba y «m» abajo.
+              ["Correo", s.email && <a href={`mailto:${s.email}`} title={s.email} className="block truncate text-azul">{s.email}</a>],
               ["Servicio", s.servicio],
               ["Equipo", [s.tipo_equipo, s.ancho_correa].filter(Boolean).join(" · ")],
             ]}
@@ -274,7 +275,7 @@ function DetalleSolicitud({ s, alCerrar }: { s: Solicitud; alCerrar: () => void 
             </div>
           ))}
         </dl>
-        {s.mensaje && <p className="whitespace-pre-wrap rounded-lg bg-crema p-3 text-sm text-tinta max-lg:hidden">{s.mensaje}</p>}
+        {s.mensaje && <p className="whitespace-pre-wrap rounded-lg bg-crema p-3 text-sm text-tinta [overflow-wrap:anywhere] max-lg:hidden">{s.mensaje}</p>}
 
         <div className="flex flex-wrap gap-2 max-lg:hidden">
           {whatsapp && (

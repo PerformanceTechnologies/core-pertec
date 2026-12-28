@@ -53,7 +53,7 @@ export function TarjetaBoton({
         {miniatura && <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-crema text-gris-suave">{miniatura}</span>}
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-3">
-            <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{titulo}</span>
+            <span className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-tinta [overflow-wrap:anywhere]">{titulo}</span>
             {derecha !== undefined && <span className="shrink-0 text-xs font-semibold tabular-nums text-gris">{derecha}</span>}
           </span>
           {(meta || estado) && (
