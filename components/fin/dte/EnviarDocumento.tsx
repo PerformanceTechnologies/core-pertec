@@ -193,8 +193,8 @@ export default function BotonEnviarDte({ fuente, variante = "secundario", abrirA
   return (
     <>
       {variante === "icono" ? (
-        <button type="button" onClick={() => setAbierta(true)} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[12px] font-semibold text-tinta/80 hover:bg-tinta/[0.07]" title="Enviar el documento al cliente por correo">
-          <IconSend size={14} /> Enviar
+        <button type="button" onClick={() => setAbierta(true)} className="inline-flex rounded-md p-1.5 text-tinta/80 hover:bg-tinta/[0.07]" title="Enviar el documento al cliente por correo" aria-label="Enviar al cliente">
+          <IconSend size={15} />
         </button>
       ) : (
         <button type="button" onClick={() => setAbierta(true)} className={variante === "primario" ? `${BOTON_PRIMARIO} max-lg:min-h-11 max-lg:flex-1` : BOTON_SEC}>

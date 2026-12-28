@@ -21,8 +21,8 @@ export interface FacturaParaCeder {
 const Contexto = createContext<{ elegida: FacturaParaCeder | null; elegir: (v: string) => void } | null>(null);
 
 /** Guarda cuál factura está marcada, para que el campo del correo del cliente pueda traer el suyo. */
-export function ProveedorCesion({ facturas, children }: { facturas: FacturaParaCeder[]; children: React.ReactNode }) {
-  const [valor, setValor] = useState(facturas.find((f) => !f.bloqueo)?.valor ?? "");
+export function ProveedorCesion({ facturas, inicial, children }: { facturas: FacturaParaCeder[]; /** La factura que llega marcada (desde «Ceder» en Emitidos). */ inicial?: string; children: React.ReactNode }) {
+  const [valor, setValor] = useState((facturas.find((f) => !f.bloqueo && f.valor === inicial) ?? facturas.find((f) => !f.bloqueo))?.valor ?? "");
   const elegida = facturas.find((f) => f.valor === valor) ?? null;
   return <Contexto.Provider value={{ elegida, elegir: setValor }}>{children}</Contexto.Provider>;
 }

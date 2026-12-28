@@ -38,7 +38,7 @@ const RUTA = "/finanzas/facturacion";
 /** El tipo de documento del filtro (?tipo=61), solo si es uno de los que ofrece la lista. */
 const tipoDeFiltro = (x: string | undefined) => (TIPOS_FILTRO_DTE.some((t) => t.codigo === Number(x)) ? Number(x) : null);
 
-type Params = { ver?: string; q?: string; clase?: string; anio?: string; mes?: string; vista?: string; modo?: string; orden?: string; dir?: string; pag?: string; estado?: string; tipo?: string };
+type Params = { ver?: string; q?: string; clase?: string; anio?: string; mes?: string; vista?: string; modo?: string; orden?: string; dir?: string; pag?: string; estado?: string; tipo?: string; ceder?: string };
 
 export default async function FacturacionPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
@@ -175,6 +175,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
           q={(sp.q ?? "").slice(0, 80)}
           vista={sp.vista === "resumen" ? "resumen" : "lista"}
           orden={{ orden: sp.orden, dir: sp.dir, pag: sp.pag }}
+          porCeder={ver === "emitidos" && cfg.ambiente === "produccion" ? new Map(cedi.flatMap((c) => (c.documentoId ? [[c.documentoId, c.desdeSimpleFactura] as const] : []))) : undefined}
         />
       )}
 
@@ -284,12 +285,12 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
               <p className="flex items-center gap-1.5 text-sm font-bold text-tinta">Ceder una factura (factoring electrónico) <span className="cursor-help text-gris-suave" title="La cesión se inscribe en el Registro Público Electrónico de Transferencias del SII (AEC). El SII exige que la factura tenga acuse de recibo del cliente, o 8 días sin reclamo cumplidos. Una cesión no se deshace desde el Core.">ⓘ</span></p>
               <p className="text-[12px] text-gris max-lg:hidden">Factura electrónica (33) a crédito, por su total. Firma: {cfg.personaAutorizada ? <strong>{cfg.personaAutorizada.nombre}</strong> : <span className="font-semibold text-alerta">falta configurar la persona autorizada</span>}. Después, registra el anticipo en <Link href="/gestion-financiera/tesoreria?ver=factoring" className="font-semibold text-naranjo">Tesorería › Factoring</Link>.</p>
             </div>
-            <ConVentana boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
+            <ConVentana key={sp.ceder ?? ""} abrirAlInicio={Boolean(sp.ceder)} alCerrarDireccion={`${RUTA}?ver=cesiones`} boton={<><IconArrowsExchange size={15} /> Ceder factura</>} titulo="Ceder factura electrónicamente" ancho="max-w-3xl" className={`${BOTON} max-lg:min-h-12 max-lg:w-full max-lg:rounded-xl max-lg:text-[15px] max-lg:normal-case max-lg:tracking-normal`}>
               {cedi.length === 0 ? (
                 <p className="text-sm text-gris">No hay facturas que ceder {prueba ? "(emite primero una factura de prueba)" : "(vigentes, con saldo y no cedidas)"}.</p>
               ) : (
                 <FormAccion accion={cederFacturaAction} textoBoton="Ceder" confirmar="¿Ceder la factura? La cesión queda inscrita en el SII y el cliente será notificado: no se deshace desde el Core.">
-                  <ProveedorCesion facturas={facturasCesion}>
+                  <ProveedorCesion facturas={facturasCesion} inicial={sp.ceder}>
                     <div>
                       <p className="mb-1.5 text-xs font-semibold text-gris">Factura</p>
                       <ListaFacturasCesion facturas={facturasCesion} />

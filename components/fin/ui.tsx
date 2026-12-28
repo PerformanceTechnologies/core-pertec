@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+
+const sinCambios = () => () => {};
 
 /** Cierra la ventana (ConVentana) que contiene al formulario: así una página de servidor no tiene que pasar funciones. */
 const CerrarVentana = createContext<(() => void) | null>(null);
@@ -169,6 +171,8 @@ export function ConVentana({
   ancho = "max-w-2xl",
   children,
   className = BOTON,
+  abrirAlInicio = false,
+  alCerrarDireccion,
 }: {
   boton: React.ReactNode;
   titulo: string;
@@ -177,16 +181,25 @@ export function ConVentana({
   /** Contenido de la ventana. Un FormAccion adentro la cierra solo al guardar bien. */
   children: React.ReactNode | ((cerrar: () => void) => React.ReactNode);
   className?: string;
+  /** Llega abierta (p. ej. desde un enlace); al cerrarla se va a `alCerrarDireccion` para que no se reabra. */
+  abrirAlInicio?: boolean;
+  alCerrarDireccion?: string;
 }) {
-  const [abierta, setAbierta] = useState(false);
-  const cerrar = () => setAbierta(false);
+  const [abierta, setAbierta] = useState(abrirAlInicio);
+  // La ventana va en un portal sobre <body>: en el servidor no existe, así que se dibuja recién en el navegador.
+  const enNavegador = useSyncExternalStore(sinCambios, () => true, () => false);
+  const router = useRouter();
+  const cerrar = () => {
+    setAbierta(false);
+    if (abrirAlInicio && alCerrarDireccion) router.replace(alCerrarDireccion, { scroll: false });
+  };
   const { Icono, tono } = iconoDe(titulo);
   return (
     <>
       <button type="button" className={className} onClick={(e) => (e.stopPropagation(), setAbierta(true))}>
         {boton}
       </button>
-      <VentanaModal abierta={abierta} alCerrar={() => setAbierta(false)} titulo={titulo} descripcion={descripcion} ancho={ancho} variante="hoja" icono={<IconoTile Icono={Icono} tono={tono} />}>
+      <VentanaModal abierta={abierta && enNavegador} alCerrar={cerrar} titulo={titulo} descripcion={descripcion} ancho={ancho} variante="hoja" icono={<IconoTile Icono={Icono} tono={tono} />}>
         {abierta && <CerrarVentana.Provider value={cerrar}>{typeof children === "function" ? children(cerrar) : children}</CerrarVentana.Provider>}
       </VentanaModal>
     </>
