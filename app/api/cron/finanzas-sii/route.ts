@@ -3,6 +3,7 @@ import { integrarRcvSii } from "@/lib/fin/dte/sii-rcv";
 import { NextRequest, NextResponse } from "next/server";
 import {
   extraerFacturasSii,
+  FallaDeLecturaSii,
   hayColumnaDeEstadoDeVenta,
   type CamposDeApi,
   type PantallaDeVenta,
@@ -14,6 +15,7 @@ import {
   olvidarAvisosDeReclamosRevertidos,
   reclamosSinAvisar,
   registrarEjecucion,
+  ultimaEjecucionFallo,
 } from "@/lib/finanzas";
 import { enviarCorreoSoporte } from "@/lib/notificaciones";
 import { MESES_QUE_SE_RELEEN, ultimosPeriodos } from "@/lib/finanzas-periodos";
@@ -98,6 +100,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: mensaje }, { status: 500 });
   }
 
+  let nuevas = 0;
   try {
     // ventanaDias queda declarada por si algun dia se corre sin periodos: son 15 y no 7
     // porque el cliente tiene 8 dias corridos para reclamar, y con 7 un reclamo del octavo
@@ -123,9 +126,11 @@ export async function GET(request: NextRequest) {
       alVerJson: (info: CamposDeApi) => {
         camposApi.push(info);
       },
+      // Cada mes se guarda al terminarlo: una falla en el último no se lleva los anteriores.
+      alTerminarPeriodo: async (_periodo, delPeriodo) => {
+        nuevas += await guardarFacturasSii(delPeriodo);
+      },
     });
-
-    const nuevas = await guardarFacturasSii(filas);
 
     // Un reclamo que el cliente revirtio deja de contar como avisado: si vuelve a reclamar
     // la misma factura, es un hecho nuevo.
@@ -170,13 +175,19 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     const mensaje = err instanceof Error ? err.message : "Error desconocido";
-    await registrarEjecucion(false, 0, mensaje).catch((e) =>
+    // Una lectura aislada que falla porque el SII no respondió se arregla sola en la siguiente: se registra sin
+    // correo, y se avisa desde la segunda seguida. Lo demás (clave rechazada, error al guardar) se avisa al tiro.
+    // Si no se puede saber cómo salió la anterior, se avisa.
+    const avisar =
+      !(err instanceof FallaDeLecturaSii) || (await ultimaEjecucionFallo().catch(() => true));
+    await registrarEjecucion(false, nuevas, mensaje).catch((e) =>
       console.error("[cron finanzas-sii] no se pudo registrar la corrida fallida:", e)
     );
-    await enviarCorreoSoporte(
+    if (avisar) await enviarCorreoSoporte(
       "Herramientas Finanzas: fallo la actualizacion diaria de facturas SII",
       `La corrida automatica de hoy no pudo actualizar las facturas del SII.\n\nError: ${mensaje}\n\nRevisa el dashboard en core.pertec.cl/finanzas y, si persiste, corre el scraper localmente para diagnosticar.`
     ).catch((e) => console.error("[cron finanzas-sii] no se pudo avisar a soporte de la falla:", e));
+    else console.warn("[cron finanzas-sii] falla aislada del SII, sin correo; se reintenta en la próxima lectura:", mensaje);
     return NextResponse.json({ error: mensaje }, { status: 500 });
   }
 }

@@ -234,6 +234,18 @@ export async function olvidarAvisosDeReclamosRevertidos(): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Si la última lectura registrada falló. Se pregunta ANTES de registrar la actual. */
+export async function ultimaEjecucionFallo(): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("finanzas_sii_ejecuciones")
+    .select("exito")
+    .order("ejecutado_en", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.exito === false;
+}
+
 export async function registrarEjecucion(
   exito: boolean,
   documentosNuevos: number,

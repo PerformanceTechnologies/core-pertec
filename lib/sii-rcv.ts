@@ -312,6 +312,12 @@ export function parsearCsvRcv(
 // Exportada para que lib/finanzas-ih/sii-rcv-ih.ts pueda loguearse una sola
 // vez y despues consultar el RCV de varias empresas (IH, IL) en la misma
 // sesion, en vez de logearse una vez por empresa.
+/** El SII dijo que el RUT o la clave están mal. No se reintenta: insistir con una clave mala puede bloquearla. */
+export class LoginSiiRechazado extends Error {}
+
+/** No se pudo leer el SII ni reintentando. Suele ser pasajero (sitio lento o caído): ver el aviso del cron. */
+export class FallaDeLecturaSii extends Error {}
+
 export async function login(page: import("playwright-core").Page, creds: CredencialesSii): Promise<void> {
   await page.goto(
     "https://zeusr.sii.cl/AUT2000/InicioAutenticacion/IngresoRutClave.html" +
@@ -331,7 +337,7 @@ export async function login(page: import("playwright-core").Page, creds: Credenc
 
   const body = (await page.innerText("body")).toLowerCase();
   if (["clave incorrecta", "rut incorrecto", "acceso no autorizado"].some((s) => body.includes(s))) {
-    throw new Error("Login SII fallido: RUT o clave tributaria incorrectos.");
+    throw new LoginSiiRechazado("Login SII fallido: RUT o clave tributaria incorrectos.");
   }
 }
 
@@ -504,12 +510,13 @@ export async function consultarPeriodo(
   periodoAnio: string,
   codigosIncluidos: number[] = CODIGOS_DTE_INCLUIDOS,
   alLeerCsv?: (info: ColumnasDelCsv) => void,
-  alMirarVenta?: (info: PantallaDeVenta) => void
+  alMirarVenta?: (info: PantallaDeVenta) => void,
+  // extraerFacturasSii pide 1 porque reintenta por fuera, con un ingreso nuevo.
+  intentosDeCarga = 3
 ): Promise<FacturaSii[]> {
   // A veces el SII carga el selector de empresa pero la lista de RUT nunca llega (sesión lenta,
   // fines de semana). En vez de fallar toda la sincronización, se recarga la página y se reintenta.
   const rut = limpiarRut(rutEmpresa);
-  const INTENTOS = 3;
   for (let intento = 1; ; intento++) {
     try {
       await page.goto("https://www4.sii.cl/consdcvinternetui/#/index", { timeout: 40000 });
@@ -525,9 +532,12 @@ export async function consultarPeriodo(
       );
       break;
     } catch (error) {
-      if (intento >= INTENTOS) throw error;
-      console.warn(`SII: el RUT ${rut} no apareció en el selector (intento ${intento} de ${INTENTOS}), se recarga.`);
+      if (intento >= intentosDeCarga) throw error;
+      console.warn(`SII: el RUT ${rut} no apareció en el selector (intento ${intento} de ${intentosDeCarga}), se recarga.`);
       await page.waitForTimeout(3000 * intento);
+      // Sin esto no hay recarga: goto() a la misma dirección con "#" solo cambia el ancla y deja la página
+      // tal como estaba (comprobado: tres goto seguidos cargaban la página una sola vez).
+      await page.goto("about:blank");
     }
   }
 
@@ -569,6 +579,11 @@ export async function consultarPeriodo(
 }
 
 export interface OpcionesExtraccion {
+  /**
+   * Cuánto puede durar toda la lectura, con sus reintentos. Al cumplirse se corta y falla con un error
+   * propio: si el tope lo pusiera Vercel (300 s), no quedaría registro de la falla ni saldría el aviso.
+   */
+  plazoMs?: number;
   // Si es true, trae todo el periodo actual sin filtrar por fecha (carga
   // inicial). Si es false, filtra a los ultimos `ventanaDias` dias por
   // fecha_docto, consultando tambien el periodo anterior si la ventana cruza
@@ -658,6 +673,12 @@ export function planDeLectura(opciones: OpcionesExtraccion, hoy: Date): PlanDeLe
   };
 }
 
+/** Deja un minuto de los 300 s de Vercel para guardar, avisar y registrar. */
+const PLAZO_LECTURA_MS = 240_000;
+const INGRESOS_MAXIMOS = 3;
+/** Con menos que esto no alcanza a ingresar y leer un mes: mejor fallar con el motivo real. */
+const MINIMO_PARA_REINTENTAR_MS = 45_000;
+
 export async function extraerFacturasSii(
   creds: CredencialesSii,
   opciones: OpcionesExtraccion
@@ -668,26 +689,70 @@ export async function extraerFacturasSii(
   // para el fin de semana largo y para un dia que el cron no corrio.
   const { periodos, desde: desdeIso } = planDeLectura(opciones, new Date());
 
+  const plazoMs = opciones.plazoMs ?? PLAZO_LECTURA_MS;
   const browser = await lanzarNavegador();
+  const termino = Date.now() + plazoMs;
+  let agotado = false;
+  // Cerrar el navegador hace fallar de inmediato lo que esté esperando.
+  const reloj = setTimeout(() => {
+    agotado = true;
+    void browser.close().catch(() => {});
+  }, plazoMs);
   try {
     const page = await browser.newPage();
     if (opciones.alVerJson) escucharJson(page, opciones.alVerJson);
-    await login(page, creds);
 
     // El filtro se aplica POR PERIODO y no al final, porque cada periodo se entrega
     // apenas se termina de leer (ver alTerminarPeriodo).
     let filas: FacturaSii[] = [];
+    let ingresos = 0;
+    let conSesion = false;
     for (const periodo of periodos) {
       const [anio, mes] = periodo.split("-");
-      const leidas = await consultarPeriodo(
-        page,
-        creds.rutEmpresa,
-        mes,
-        anio,
-        CODIGOS_DTE_INCLUIDOS,
-        opciones.alLeerCsv,
-        opciones.alMirarVenta
-      );
+      let leidas: FacturaSii[];
+      // Si algo falla se parte de cero, con un ingreso nuevo: cuando la sesión quedó a medias, la lista de
+      // empresas no llega nunca por más que se recargue. Los meses ya leídos no se repiten.
+      for (;;) {
+        try {
+          if (!conSesion) {
+            ingresos++;
+            await login(page, creds);
+            conSesion = true;
+          }
+          leidas = await consultarPeriodo(
+            page,
+            creds.rutEmpresa,
+            mes,
+            anio,
+            CODIGOS_DTE_INCLUIDOS,
+            opciones.alLeerCsv,
+            opciones.alMirarVenta,
+            1
+          );
+          break;
+        } catch (error) {
+          if (error instanceof LoginSiiRechazado) throw error;
+          const motivo = error instanceof Error ? error.message : String(error);
+          if (agotado) {
+            throw new FallaDeLecturaSii(
+              `Timeout: el SII no terminó de responder en ${Math.round(plazoMs / 1000)} segundos (iba en ${periodo}).`,
+              { cause: error },
+            );
+          }
+          if (ingresos >= INGRESOS_MAXIMOS || termino - Date.now() < MINIMO_PARA_REINTENTAR_MS || page.isClosed()) {
+            throw new FallaDeLecturaSii(motivo, { cause: error });
+          }
+          console.warn(
+            `SII: falló la lectura de ${periodo} (ingreso ${ingresos} de ${INGRESOS_MAXIMOS}), se ingresa de nuevo. ` +
+              motivo.split("\n")[0],
+          );
+          conSesion = false;
+          // La misma pestaña y no otro navegador: dos Chromium agotan la instancia de Vercel.
+          await page.goto("about:blank").catch(() => {});
+          await page.context().clearCookies().catch(() => {});
+          await new Promise((listo) => setTimeout(listo, 3000 * ingresos));
+        }
+      }
       const delPeriodo = desdeIso
         ? leidas.filter((f) => !f.fechaDocto || f.fechaDocto >= desdeIso)
         : leidas;
@@ -697,6 +762,7 @@ export async function extraerFacturasSii(
 
     return filas;
   } finally {
-    await browser.close();
+    clearTimeout(reloj);
+    await browser.close().catch(() => {});
   }
 }
