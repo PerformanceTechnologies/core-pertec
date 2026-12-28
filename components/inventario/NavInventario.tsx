@@ -20,7 +20,8 @@ import {
 
 // El Tablero no va acá: es el botón junto al título «Inventario» (BotonTablero, abajo).
 // `corta`: la etiqueta del chip en el celular (una palabra).
-const PESTANAS: { href: string; etiqueta: string; corta: string; Icono: Icon; exacto?: boolean }[] = [
+// `soloIcono`: en escritorio va solo el ícono (el nombre al pasar el mouse), así las pestañas caben en una línea.
+const PESTANAS: { href: string; etiqueta: string; corta: string; Icono: Icon; exacto?: boolean; soloIcono?: boolean }[] = [
   { href: "/inventario/productos", etiqueta: "Productos", corta: "Productos", Icono: IconPackage },
   { href: "/inventario/operaciones", etiqueta: "Operaciones", corta: "Operaciones", Icono: IconArrowsExchange },
   { href: "/inventario/arriendos", etiqueta: "Arriendos", corta: "Arriendos", Icono: IconTruckDelivery },
@@ -29,8 +30,8 @@ const PESTANAS: { href: string; etiqueta: string; corta: string; Icono: Icon; ex
   { href: "/inventario/valorizacion", etiqueta: "Valorización", corta: "Valor", Icono: IconChartPie },
   { href: "/inventario/rentabilidad", etiqueta: "Rentabilidad", corta: "Rentabilidad", Icono: IconCoin },
   { href: "/inventario/ubicaciones", etiqueta: "Ubicaciones", corta: "Bodegas", Icono: IconMapPin },
-  { href: "/inventario/importar", etiqueta: "Carga masiva", corta: "Cargar Excel", Icono: IconTableImport },
-  { href: "/inventario/configuracion", etiqueta: "Configuración", corta: "Configurar", Icono: IconSettings },
+  { href: "/inventario/importar", etiqueta: "Carga masiva", corta: "Cargar Excel", Icono: IconTableImport, soloIcono: true },
+  { href: "/inventario/configuracion", etiqueta: "Configuración", corta: "Configurar", Icono: IconSettings, soloIcono: true },
 ];
 
 /** Celular: el Tablero va primero en la fila de chips (arriba no hay título del módulo). */
@@ -68,19 +69,20 @@ export default function NavInventario() {
     </nav>
     <nav ref={fila} className="desliza mb-6 -mx-1 overflow-x-auto px-1 pb-1 max-lg:hidden">
       <div className="inline-flex min-w-full gap-1 rounded-2xl border border-borde bg-superficie p-1 shadow-[0_1px_2px_rgba(23,20,17,0.04)]">
-        {PESTANAS.map(({ href, etiqueta, Icono, exacto }) => {
+        {PESTANAS.map(({ href, etiqueta, Icono, exacto, soloIcono }) => {
           const on = activa(href, exacto);
           return (
             <Link
               key={href}
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] max-lg:min-h-11 font-semibold transition ${
+              title={soloIcono ? etiqueta : undefined}
+              className={`${soloIcono ? "ml-auto [&+a]:ml-0" : ""} inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] max-lg:min-h-11 font-semibold transition ${
                 on ? "bg-naranjo text-white shadow-sm" : "text-gris hover:bg-tinta/[0.04] hover:text-tinta"
               }`}
             >
               <Icono size={16} stroke={1.75} />
-              {etiqueta}
+              {soloIcono ? <span className="sr-only">{etiqueta}</span> : etiqueta}
             </Link>
           );
         })}

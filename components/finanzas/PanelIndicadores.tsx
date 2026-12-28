@@ -145,7 +145,8 @@ export default function PanelIndicadores() {
   const cantidad = Number(monto.replace(",", ".")) || 0;
 
   return (
-    <div ref={caja} className="relative mb-3 flex justify-end">
+    // En pantallas anchas sube a la línea de la barra superior (a la izquierda de sus botones), así no empuja la página. Con w-fit no tapa los botones de la barra.
+    <div ref={caja} className="relative mb-3 flex justify-end min-[1360px]:-mt-[54px] min-[1360px]:mb-2 min-[1360px]:w-fit">
       {!datos && error && <p className="text-xs text-gris">Indicadores no disponibles por ahora.</p>}
       {!datos && !error && <div className="h-[46px] w-full animate-pulse rounded-full bg-tinta/[0.04] sm:w-[27rem]" aria-hidden />}
 
@@ -182,7 +183,7 @@ export default function PanelIndicadores() {
             <div
               role="dialog"
               aria-label="Indicadores económicos"
-              className="absolute right-0 top-full z-40 mt-2 flex max-h-[min(34rem,calc(100dvh-9rem))] w-full flex-col overflow-hidden rounded-2xl border border-borde bg-fondo shadow-[0_1px_2px_rgba(23,20,17,0.04),0_16px_36px_-12px_rgba(23,20,17,0.22)] sm:w-[26rem]"
+              className="absolute right-0 top-full z-40 min-[1360px]:left-0 min-[1360px]:right-auto mt-2 flex max-h-[min(34rem,calc(100dvh-9rem))] w-full flex-col overflow-hidden rounded-2xl border border-borde bg-fondo shadow-[0_1px_2px_rgba(23,20,17,0.04),0_16px_36px_-12px_rgba(23,20,17,0.22)] sm:w-[26rem]"
             >
               <div className="overflow-y-auto overscroll-contain">
                 {GRUPOS.map(({ titulo, codigos }) => {

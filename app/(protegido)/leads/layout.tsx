@@ -17,8 +17,8 @@ export default async function LayoutLeads({ children }: { children: React.ReactN
           <h1 className="font-condensed text-xl font-bold uppercase leading-tight tracking-tight text-tinta">Leads</h1>
           <p className="text-sm text-gris max-lg:hidden">Del primer contacto a la cotización aceptada: cada paso queda en Gestión financiera</p>
         </div>
-        {/* Siempre a la vista: evita registrar algo en la empresa equivocada. */}
-        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo" title="Todo lo que ves y registras aquí es de esta empresa">
+        {/* Siempre a la vista, para no registrar algo en la empresa equivocada. En escritorio ya la muestra el selector de la barra superior. */}
+        <span className="inline-flex lg:hidden max-w-full items-center gap-1.5 truncate rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo" title="Todo lo que ves y registras aquí es de esta empresa">
           <IconBuilding size={14} /> {empresa.nombre}
         </span>
       </header>

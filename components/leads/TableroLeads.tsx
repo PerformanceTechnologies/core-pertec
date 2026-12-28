@@ -183,7 +183,7 @@ export default function TableroLeads({ oportunidades, clientes, hoy, vista, yo, 
       {vista === "tablero" ? (
         <>
         <div className="-mx-4 overflow-x-auto px-4 pb-3 max-lg:scroll-px-4 max-lg:[scrollbar-width:none] sm:-mx-1 sm:px-1">
-          <div className="flex snap-x snap-mandatory gap-3 lg:grid lg:min-w-[72rem] lg:snap-none lg:grid-cols-6">
+          <div className="flex snap-x snap-mandatory gap-3 lg:grid lg:min-w-[58rem] lg:snap-none lg:grid-cols-6">
             {ETAPAS_OPORTUNIDAD.map((e) => {
               const xs = visibles.filter((o) => o.etapa === e.clave);
               const total = xs.reduce((s, o) => s + o.montoEstimado, 0);

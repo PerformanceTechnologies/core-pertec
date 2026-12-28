@@ -306,7 +306,8 @@ function EliminarCompra({ id, codigo }: { id: string; codigo: string }) {
       accion={eliminarCompraAction.bind(null, id)}
       motivo={`¿Por qué se elimina ${codigo}?`}
       titulo="Eliminar (solo administrador)"
-      className="inline-flex items-center rounded-lg border border-rose-500/40 bg-rose-500/[0.06] p-1.5 text-alerta transition hover:bg-rose-500/[0.12] disabled:opacity-50"
+      // Discreto: gris y sin borde; el rojo, solo al pasar el mouse (diez basureros rojos seguidos saturaban la tabla).
+      className="inline-flex items-center rounded-lg border border-transparent p-1.5 text-gris-suave transition hover:border-rose-500/40 hover:bg-rose-500/[0.06] hover:text-alerta disabled:opacity-50"
     >
       <IconTrash size={14} />
     </BotonAccion>

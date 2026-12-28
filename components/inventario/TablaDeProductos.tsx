@@ -28,9 +28,9 @@ const COLUMNAS_NUMERICAS: Columna[] = ["aMano", "disponible", "pronosticado", "v
 type Orden = { col: Columna; asc: boolean };
 
 /** Un encabezado que ordena la tabla: clic ordena por esa columna; otro clic invierte el sentido. */
-function Encabezado({ col, children, derecha = false, title, orden, ordenarPor }: { col: Columna; children: React.ReactNode; derecha?: boolean; title?: string; orden: Orden; ordenarPor: (c: Columna) => void }) {
+function Encabezado({ col, children, derecha = false, title, orden, ordenarPor, className = "" }: { col: Columna; children: React.ReactNode; derecha?: boolean; title?: string; orden: Orden; ordenarPor: (c: Columna) => void; className?: string }) {
   return (
-    <th className={`px-3 py-2 ${derecha ? "text-right" : ""}`} title={title} aria-sort={orden.col === col ? (orden.asc ? "ascending" : "descending") : undefined}>
+    <th className={`px-3 py-2 ${derecha ? "text-right" : ""} ${className}`} title={title} aria-sort={orden.col === col ? (orden.asc ? "ascending" : "descending") : undefined}>
       <button type="button" onClick={() => ordenarPor(col)} className={`inline-flex items-center gap-1 uppercase tracking-wide transition hover:text-tinta ${orden.col === col ? "text-tinta" : ""}`}>
         {children}
         {orden.col === col ? (orden.asc ? <IconArrowUp size={12} /> : <IconArrowDown size={12} />) : <IconArrowsSort size={12} className="opacity-40" />}
@@ -309,11 +309,11 @@ export default function TablaDeProductos({
                   <th className="w-12 px-3 py-2 text-right max-sm:hidden" scope="col" title="Número en el listado">N°</th>
                   <Encabezado {...enc} col="nombre">Producto</Encabezado>
                   <Encabezado {...enc} col="categoria">Categoría</Encabezado>
-                  <Encabezado {...enc} col="tipo">Tipo</Encabezado>
+                  <Encabezado {...enc} col="tipo" className="max-[1500px]:hidden">Tipo</Encabezado>
                   <Encabezado {...enc} col="estado">Estado</Encabezado>
                   <Encabezado {...enc} col="aMano" derecha>A mano</Encabezado>
                   <Encabezado {...enc} col="disponible" derecha>Disponible</Encabezado>
-                  <Encabezado {...enc} col="pronosticado" derecha title="A mano + lo que llega - lo que sale en operaciones pendientes">Pronosticado</Encabezado>
+                  <Encabezado {...enc} col="pronosticado" derecha className="max-[1500px]:hidden" title="A mano + lo que llega - lo que sale en operaciones pendientes">Pronosticado</Encabezado>
                   <Encabezado {...enc} col="valor" derecha>Valor</Encabezado>
                   <th className="px-3 py-2"></th>
                 </tr>
@@ -326,8 +326,8 @@ export default function TablaDeProductos({
                       <Link href={`/inventario/productos/${p.id}`} className="flex items-center gap-2.5">
                         <FichaProducto chica nombre={p.nombre} categoria={p.categoriaId ? nombreCat.get(p.categoriaId) ?? null : null} foto={miniaturas[p.id]} />
                         <span className="min-w-0">
-                        <span className="font-semibold text-tinta group-hover:text-naranjo">{p.nombre}</span>
-                        <span className="block text-xs text-gris">
+                        <span className="line-clamp-2 font-semibold text-tinta group-hover:text-naranjo" title={p.nombre}>{p.nombre}</span>
+                        <span className="block truncate text-xs text-gris">
                           {p.sku ? <span className="font-mono">{p.sku}</span> : "sin SKU"}
                           {p.marca ? ` · ${p.marca}` : ""}
                           {p.seguimiento !== "ninguno" ? ` · ${ETIQUETA_SEGUIMIENTO[p.seguimiento]}` : ""}
@@ -339,12 +339,12 @@ export default function TablaDeProductos({
                     </td>
                     <td className="px-3 py-1.5">
                       {p.categoriaId && nombreCat.get(p.categoriaId) ? (
-                        <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${tonoDeTexto(nombreCat.get(p.categoriaId)!)}`}>{nombreCat.get(p.categoriaId)}</span>
+                        <span title={nombreCat.get(p.categoriaId)} className={`inline-block max-w-[11rem] truncate whitespace-nowrap rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold ${tonoDeTexto(nombreCat.get(p.categoriaId)!)}`}>{nombreCat.get(p.categoriaId)}</span>
                       ) : (
                         <span className="text-gris-suave">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-gris">{ETIQUETA_TIPO_PRODUCTO[p.tipo]}</td>
+                    <td className="px-3 py-1.5 text-gris max-[1500px]:hidden">{ETIQUETA_TIPO_PRODUCTO[p.tipo]}</td>
                     <td className="px-3 py-1.5"><span className="flex flex-wrap items-center gap-1"><ChipEstadoOperativo estado={p.estadoOperativo} />{arrendados[p.id] !== undefined && <ChipArrendado lineas={arrendados[p.id].split("\n")} />}</span></td>
                     <td className="px-3 py-1.5 text-right font-semibold tabular-nums text-tinta">
                       {p.tipo === "servicio" ? "—" : `${formatearCantidad(p.aMano)} ${unidades[p.unidadId ?? ""] ?? ""}`}
@@ -353,7 +353,7 @@ export default function TablaDeProductos({
                       {p.tipo === "servicio" ? "—" : formatearCantidad(p.disponible)}
                     </td>
                     <td
-                      className={`px-3 py-1.5 text-right tabular-nums ${p.pronosticado < 0 ? "font-semibold text-rose-600" : "text-gris"}`}
+                      className={`max-[1500px]:hidden px-3 py-1.5 text-right tabular-nums ${p.pronosticado < 0 ? "font-semibold text-rose-600" : "text-gris"}`}
                       title={p.tipo === "servicio" ? undefined : `+${formatearCantidad(p.entrante)} entrante · −${formatearCantidad(p.saliente)} saliente`}
                     >
                       {p.tipo === "servicio" ? "—" : formatearCantidad(p.pronosticado)}

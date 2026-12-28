@@ -19,8 +19,8 @@ export default async function LayoutFinanzas({ children }: { children: React.Rea
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta max-lg:text-xl">Gestión financiera</h1>
           <p className="text-sm text-gris max-lg:hidden">De la oportunidad al cobro y de la compra al pago, con la caja a la vista</p>
         </div>
-        {/* Siempre a la vista: evita registrar algo en la empresa equivocada. */}
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo max-lg:max-w-full" title="Todo lo que ves y registras aquí es de esta empresa">
+        {/* Siempre a la vista, para no registrar algo en la empresa equivocada. En escritorio ya la muestra el selector de la barra superior. */}
+        <span className="inline-flex lg:hidden items-center gap-1.5 rounded-full border border-naranjo/40 bg-naranjo/[0.08] px-3 py-1.5 text-xs font-bold text-naranjo max-lg:max-w-full" title="Todo lo que ves y registras aquí es de esta empresa">
           <IconBuilding size={14} className="shrink-0" /> <span className="truncate">{empresa.nombre}</span>
         </span>
       </header>
