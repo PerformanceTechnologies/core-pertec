@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 /**
@@ -22,8 +23,18 @@ export default function NavContratoMovil({ slug }: { slug: string }) {
   const activa = secciones.find((s) => dentro(s.ruta ?? s.href) || (s.texto === "Documentos" && dentro(`${base}/repositorio-de-apoyo`)));
   const opciones = [{ href: base, texto: "Resumen", activo: !activa }, ...secciones.map((s) => ({ href: s.href, texto: s.texto, activo: s === activa }))];
 
+  // El chip activo a la vista: en «Personas» o más a la derecha quedaba cortado en el borde.
+  // Se mueve solo la fila (scrollLeft), no la página.
+  const fila = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = fila.current;
+    const chip = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !chip) return;
+    nav.scrollLeft = Math.max(0, chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2);
+  }, [ruta]);
+
   return (
-    <nav aria-label="Secciones del contrato" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+    <nav ref={fila} aria-label="Secciones del contrato" className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
       {opciones.map((o) => (
         <Link
           key={o.href}

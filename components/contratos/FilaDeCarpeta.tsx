@@ -172,7 +172,7 @@ export default function FilaDeCarpeta({
               <Link
                 href={href}
                 prefetch={false}
-                className="min-w-0 truncate text-[15px] font-semibold text-tinta after:absolute after:inset-0 after:content-['']"
+                className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-tinta [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-['']"
               >
                 {nombre}
               </Link>
@@ -184,14 +184,21 @@ export default function FilaDeCarpeta({
               {datoMovil && <span className="min-w-0 truncate">{datoMovil}</span>}
             </p>
           </div>
+          {/* Solo «⋯» (una carpeta que agrupa): va al costado y no en una fila propia, que
+              dejaba cada carpeta el doble de alta con un botón solo abajo a la derecha. */}
+          {!principalMovil && masMovil && (
+            <div className="relative z-10 shrink-0 [&_button]:min-h-11">
+              <MasAcciones>{masMovil}</MasAcciones>
+            </div>
+          )}
         </div>
-        {principalMovil || masMovil ? (
+        {principalMovil ? (
           <div className="relative z-10 mt-2.5 flex items-center justify-end gap-2 [&_button]:min-h-11">
             {principalMovil}
             {masMovil && <MasAcciones>{masMovil}</MasAcciones>}
           </div>
         ) : (
-          (accion || responsable) && (
+          !masMovil && (accion || responsable) && (
             <div className="relative z-10 mt-2.5 flex items-center justify-end gap-3 text-gris [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center [&_button]:min-h-11 [&_button]:min-w-11">
               {responsable && <div className="min-w-0 flex-1">{responsable}</div>}
               {accion}

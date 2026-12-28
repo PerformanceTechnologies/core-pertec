@@ -63,7 +63,13 @@ export default function TarjetaDeCarpeta({
           ? { texto: "Sin datos", clase: "text-gris" }
           : { texto: `Faltan ${avance.pendientes}`, clase: "text-amber-700" };
   const plazoQueAprieta = plazo && estado !== "completa" && plazo.estado !== "al_dia" ? plazo : null;
-  const datoGris = plazoQueAprieta ? `Límite ${fechaCorta(plazoQueAprieta.fecha)} · ${textoDePlazo(plazoQueAprieta)}` : descripcion || (sinRequisitos ? null : `${avance.subidos} de ${avance.total} ${unidad}`);
+  // En el celular, del plazo solo «venció hace N días» / «vence en N días»: con la fecha
+  // delante no cabía en una línea y se cortaba justo en lo importante.
+  const datoGris = plazoQueAprieta
+    ? plazoQueAprieta.dias > 0
+      ? `vence en ${plazoQueAprieta.dias} ${plazoQueAprieta.dias === 1 ? "día" : "días"}` // «faltan N días» chocaba con «Faltan 20» al lado
+      : textoDePlazo(plazoQueAprieta)
+    : descripcion || (sinRequisitos ? null : `${avance.subidos} de ${avance.total} ${unidad}`);
 
   return (
     <>
@@ -74,7 +80,7 @@ export default function TarjetaDeCarpeta({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-3">
-            <span className="min-w-0 truncate text-[15px] font-semibold text-tinta">{nombre}</span>
+            <span className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-tinta">{nombre}</span>
             {!sinRequisitos && <span className="shrink-0 font-bold tabular-nums text-tinta">{avance.porcentaje}%</span>}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-gris">

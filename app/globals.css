@@ -369,6 +369,10 @@ body {
   font-family: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
 }
 
+/* En @layer components (y no suelta como las demás de este archivo): así un utilitario de
+   display gana. Suelta, `etiqueta-seccion max-lg:hidden` seguía mostrándose en el celular
+   («— CONTRATOS» bajo el botón de Acreditación) porque el CSS sin capa le gana a Tailwind. */
+@layer components {
 .etiqueta-seccion {
   display: inline-flex;
   align-items: center;
@@ -386,6 +390,7 @@ body {
   width: 1.5rem;
   height: 2px;
   background: var(--color-naranjo);
+}
 }
 
 /* LAS DOS ANIMACIONES DE APARICIÓN SON SOLO DE OPACIDAD, SIN TRANSFORM.
