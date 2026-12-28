@@ -821,21 +821,20 @@ async function Carpeta({
                   <>
                     {responsableDe(seccion, datos, responsables)}
                     {!carpetaProtegida(carpeta.ruta) && (
-                      <span className="flex min-h-11 items-center gap-2 px-2 text-sm text-tinta">
-                        <BotonRenombrarCarpeta
-                          seccion={seccion.slug}
-                          itemId={carpeta.id}
-                          nombre={carpeta.nombre}
-                          rutaPadre={rutaRelativa}
-                        />
-                        Renombrar
-                      </span>
+                      <BotonRenombrarCarpeta
+                        seccion={seccion.slug}
+                        itemId={carpeta.id}
+                        nombre={carpeta.nombre}
+                        rutaPadre={rutaRelativa}
+                        texto="Renombrar"
+                        className="flex min-h-11 w-full items-center justify-start! gap-2 rounded-lg px-2 text-left text-sm text-tinta active:bg-tinta/[0.04] disabled:cursor-progress"
+                      />
                     )}
                     <a
                       href={carpeta.webUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex min-h-11 items-center gap-2 px-2 text-sm text-tinta"
+                      className="flex min-h-11 items-center justify-start! gap-2 rounded-lg px-2 text-sm text-tinta active:bg-tinta/[0.04]"
                     >
                       <IconExternalLink size={15} className="text-gris" />
                       Abrir en SharePoint

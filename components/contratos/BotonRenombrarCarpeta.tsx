@@ -23,12 +23,17 @@ export default function BotonRenombrarCarpeta({
   itemId,
   nombre,
   rutaPadre,
+  texto,
+  className,
 }: {
   seccion: string;
   itemId: string;
   nombre: string;
   /** La carpeta donde está: es la lista que hay que volver a pintar. */
   rutaPadre: string;
+  /** Con texto (p. ej. en el menú «⋯» del celular): ícono y texto en el mismo botón, todo tocable. */
+  texto?: string;
+  className?: string;
 }) {
   const router = useRouter();
   const [renombrando, iniciar] = useTransition();
@@ -55,9 +60,10 @@ export default function BotonRenombrarCarpeta({
       title="Renombrar carpeta"
       aria-label={`Renombrar ${nombre}`}
       aria-busy={renombrando}
-      className="relative z-10 inline-flex transition hover:text-azul disabled:cursor-progress"
+      className={className ?? "relative z-10 inline-flex transition hover:text-azul disabled:cursor-progress"}
     >
-      {renombrando ? <RuedaCarga className="h-[15px] w-[15px] text-cian" /> : <IconPencil size={15} />}
+      {renombrando ? <RuedaCarga className="h-[15px] w-[15px] text-cian" /> : <IconPencil size={15} className={texto ? "text-gris" : undefined} />}
+      {texto}
     </button>
   );
 }

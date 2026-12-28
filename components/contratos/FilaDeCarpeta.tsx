@@ -187,13 +187,13 @@ export default function FilaDeCarpeta({
           {/* Solo «⋯» (una carpeta que agrupa): va al costado y no en una fila propia, que
               dejaba cada carpeta el doble de alta con un botón solo abajo a la derecha. */}
           {!principalMovil && masMovil && (
-            <div className="relative z-10 shrink-0 [&_button]:min-h-11">
+            <div className="relative z-10 shrink-0 has-[details[open]]:z-30">
               <MasAcciones>{masMovil}</MasAcciones>
             </div>
           )}
         </div>
         {principalMovil ? (
-          <div className="relative z-10 mt-2.5 flex items-center justify-end gap-2 [&_button]:min-h-11">
+          <div className="relative z-10 mt-2.5 flex items-center justify-end gap-2 has-[details[open]]:z-30 [&_button]:min-h-11">
             {principalMovil}
             {masMovil && <MasAcciones>{masMovil}</MasAcciones>}
           </div>
