@@ -86,15 +86,18 @@ export default function CalendarioMensual({
               key={indice}
               type="button"
               onClick={() => setDiaSeleccionado(dia)}
-              className="relative flex items-center justify-center py-0.5 max-lg:min-h-11"
+              className="relative flex items-center justify-center pb-1.5 pt-0.5 max-lg:min-h-11"
             >
               <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] transition max-lg:size-9 max-lg:text-sm ${claseNumero}`}>
                 {dia}
               </span>
+              {/* Un punto discreto bajo el número, no un globo con cifra: con una reunión
+                  diaria el mes entero quedaba lleno de «1». La cantidad sale al abrir el día. */}
               {cantidad > 0 && (
-                <span className="absolute right-0.5 top-0 flex h-3 w-3 max-lg:right-1 max-lg:top-0.5 max-lg:size-4 max-lg:text-[9px] items-center justify-center rounded-full bg-teal text-[7px] font-bold leading-none text-white">
-                  {cantidad > 9 ? "9+" : cantidad}
-                </span>
+                <span
+                  aria-label={`${cantidad} reunión(es)`}
+                  className={`absolute bottom-0 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-teal max-lg:bottom-1 ${clave < hoyISO ? "opacity-35" : ""}`}
+                />
               )}
             </button>
           );

@@ -426,6 +426,33 @@ export function CampoEnLinea({ valor, tipo = "text", opciones, guardar, placehol
         ))}
       </select>
     );
+  // Fecha vacía: el navegador pinta «dd-mm-aaaa» en cada fila y la tabla se llena de ruido.
+  // Se muestra un «—» discreto y el formato aparece solo al entrar al campo.
+  if (tipo === "date" && !v)
+    return (
+      <span className={`relative inline-block ${ancho}`}>
+        <input
+          type="date"
+          value={v}
+          disabled={pendiente}
+          aria-label={placeholder ?? "Fecha"}
+          onClick={(e) => e.stopPropagation()}
+          // Al completar la fecha el campo cambia de forma y pierde el foco: se guarda acá mismo.
+          // Solo con un año completo: al escribir, Chrome entrega «0002-…» mientras va en el primer dígito.
+          onChange={(e) => {
+            const f = e.target.value;
+            if (/^(19|20)\d\d-\d\d-\d\d$/.test(f)) {
+              setV(f);
+              enviar(f);
+            }
+          }}
+          className={`${clase.replace(ancho, "w-full")} peer text-transparent focus:text-tinta [&::-webkit-calendar-picker-indicator]:opacity-0 focus:[&::-webkit-calendar-picker-indicator]:opacity-100`}
+        />
+        <span aria-hidden className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs text-gris-suave peer-focus:hidden">
+          {placeholder ?? "—"}
+        </span>
+      </span>
+    );
   return (
     <input
       type={tipo}

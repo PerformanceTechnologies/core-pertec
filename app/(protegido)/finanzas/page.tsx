@@ -93,7 +93,8 @@ export default async function FinanzasPage() {
 
       <section aria-label="Áreas">
         <p className="etiqueta-seccion mb-3">Áreas</p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {/* Columnas según cuántas áreas hay: con 4 en una grilla de 3 quedaba una sola abajo. */}
+        <div className={`grid grid-cols-2 gap-2.5 ${areas.length % 4 === 0 ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
           {areas.map((a) => {
             const Icono = obtenerIcono(a.icono);
             return (
