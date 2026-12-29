@@ -378,20 +378,22 @@ export async function trazasCesion(c: CuentaSimpleFactura, emisorBase: EmisorDte
 }
 
 /**
- * Boletas de honorarios recibidas en un mes. Primero se importa el mes desde el SII (`consolidate`): la consulta por fechas solo
- * devuelve lo que SimpleFactura ya tiene guardado. Si la importación falla (también ocurre en un mes sin boletas) se muestra lo
- * guardado y `sinImportar` lo advierte. Las credenciales van sin `rutContribuyente`: aquí es la contraparte, y con el RUT de la
- * propia empresa la respuesta llega vacía.
+ * Boletas de honorarios recibidas entre dos fechas. La consulta solo devuelve lo que SimpleFactura ya tiene guardado, así que
+ * antes se importan desde el SII los meses de `importar` («2026-12»); si uno falla (pasa con un mes sin boletas, o si
+ * SimpleFactura limita el ritmo) se sigue con lo guardado y `sinImportar` lo advierte. Las credenciales van sin
+ * `rutContribuyente`: aquí es la contraparte, y con el RUT de la propia empresa la respuesta llega vacía.
  */
-export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: EmisorDte, desde: Iso, hasta: Iso): Promise<{ filas: Record<string, unknown>[]; aviso: string | null; sinImportar: boolean }> {
+export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: EmisorDte, desde: Iso, hasta: Iso, importar: string[]): Promise<{ filas: Record<string, unknown>[]; sinImportar: boolean }> {
   const e = await emisorEfectivoCon(c, emisorBase);
   const credenciales = { rutEmisor: e.rut, nombreSucursal: e.sucursal };
-  const [anio, mes] = desde.split("-");
   let sinImportar = false;
-  await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales, { plazo: TIEMPO_EMISION_MS }).catch((error) => {
-    console.error("[honorarios] importar del SII", error instanceof Error ? error.message : error);
-    sinImportar = true;
-  });
+  for (const x of importar) {
+    const [anio, mes] = x.split("-");
+    await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales, { plazo: TIEMPO_EMISION_MS }).catch((error) => {
+      console.error("[honorarios] importar del SII", x, error instanceof Error ? error.message : error);
+      sinImportar = true;
+    });
+  }
   const r = await llamarCon(c, "/bhesReceived", { credenciales, folio: null, desde, hasta });
-  return { filas: Array.isArray(r?.data) ? r.data : [], aviso: typeof r?.message === "string" ? r.message : null, sinImportar };
+  return { filas: Array.isArray(r?.data) ? r.data : [], sinImportar };
 }

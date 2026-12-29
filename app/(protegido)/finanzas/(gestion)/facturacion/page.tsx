@@ -26,6 +26,7 @@ import ArchivoDocumentos, { TIPOS_FILTRO_DTE } from "@/components/fin/dte/Archiv
 import RecibidosDocumentos from "@/components/fin/dte/RecibidosDocumentos";
 import EncabezadoFacturacion from "@/components/fin/dte/EncabezadoFacturacion";
 import MenuNuevo from "@/components/fin/dte/MenuNuevo";
+import Honorarios from "@/components/fin/dte/Honorarios";
 import { Paginador, ThOrden, conParametros, leerEstado, ordenarYPaginar } from "@/components/fin/TablaOrdenable";
 import { contarArchivo } from "@/lib/fin/dte/archivo";
 import { TONO_EMISION, TONO_SII } from "@/components/fin/dte/tonos";
@@ -136,6 +137,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             { href: `${RUTA}?ver=recibidos`, texto: "Recibidos", activo: ver === "recibidos", cantidad: porResponder.length },
             { href: `${RUTA}?ver=borradores`, texto: "Borradores", activo: ver === "borradores", cantidad: pendientes.length },
             { href: `${RUTA}?ver=guias`, texto: "Guías", activo: ver === "guias" },
+            ...(esAdmin ? [{ href: `${RUTA}?ver=honorarios`, texto: "Honorarios", activo: ver === "honorarios" }] : []),
             { href: `${RUTA}?ver=cesiones`, texto: "Cesiones", activo: ver === "cesiones" },
             ...(ver === "archivo" ? [{ href: `${RUTA}?ver=archivo`, texto: "Archivo", activo: true }] : []),
             ...(ver === "configuracion" ? [{ href: `${RUTA}?ver=configuracion`, texto: "Configuración", activo: true }] : []),
@@ -151,6 +153,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
             { clave: "emitidos", etiqueta: "Emitidos", n: enArchivo.emitidos + emitidos.filter((e) => e.ambiente === "certificacion").length },
             { clave: "borradores", etiqueta: "Borradores", n: pendientes.length },
             { clave: "guias", etiqueta: "Guías de despacho", n: enArchivo.guias + guias.filter((e) => e.ambiente === "certificacion").length },
+            ...(esAdmin ? [{ clave: "honorarios", etiqueta: "Boletas de honorarios" }] : []),
             { clave: "recibidos", etiqueta: "Recibidos", n: enArchivo.recibidos },
             { clave: "cesiones", etiqueta: "Cesiones", n: cesiones.length },
             { clave: "archivo", etiqueta: "Archivo y consultas" },
@@ -160,6 +163,10 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
         <span className="flex-1" />
         <MenuNuevo ruta={RUTA} />
       </div>
+
+      {ver === "honorarios" && esAdmin && (
+        <Honorarios v={v} ruta={RUTA} anio={Number(sp.anio) >= 2020 && Number(sp.anio) <= Number(v.hoy.slice(0, 4)) ? Number(sp.anio) : Number(v.hoy.slice(0, 4))} filtro={sp.estado === "sin-proyecto" || sp.estado === "sin-pago" ? sp.estado : "todas"} />
+      )}
 
       {(ver === "emitidos" || ver === "guias") && (
         <ArchivoDocumentos

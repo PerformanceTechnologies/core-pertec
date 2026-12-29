@@ -6,6 +6,8 @@
 //   · Los fondos por rendir y sus reembolsos tampoco: ese gasto lo traen las boletas de los informes aprobados.
 // Y además suma lo que el banco no muestra: las boletas sin tipo de gasto y el costo del factoring (el factor lo
 // descuenta del anticipo, así que nunca aparece como salida).
+// Boletas de honorarios pagadas: la transferencia trae solo el líquido, así que la retención se suma a su proyecto y se
+// descuenta del F29 del mes siguiente a la boleta, que es donde se paga. El total no cambia y no se cuenta dos veces.
 
 import { LISTA, type CategoriaLista, type GastoRendido, type Subcategoria } from "./clasificacion";
 import type { Iso } from "./reglas";
@@ -13,7 +15,22 @@ import type { Iso } from "./reglas";
 export const SIN_PROYECTO = "sin-proyecto";
 export const SIN_TIPO = "sin-tipo";
 
-export type OrigenGasto = "banco" | "rendicion" | "factoring";
+export type OrigenGasto = "banco" | "rendicion" | "factoring" | "honorarios";
+
+/** Una boleta de honorarios ligada a su pago y con retención. */
+export interface RetencionHonorario {
+  id: string;
+  folio: string;
+  fechaBoleta: Iso;
+  fechaPago: Iso;
+  retencion: number;
+  proyectoId: string | null;
+  subcategoriaId: string | null;
+}
+
+const SUBCATEGORIAS_F29 = ["IVA Neto (F29)", "Retención Honorarios (F29)"];
+
+const mesSiguiente = (f: Iso) => new Date(Date.UTC(Number(f.slice(0, 4)), Number(f.slice(5, 7)), 1)).toISOString().slice(0, 7);
 
 export interface ItemGasto {
   id: string;
@@ -37,6 +54,7 @@ export interface EntradaPanel {
   movimientos: { id: string; fecha: Iso; monto: number; glosa: string; cuentaNombre: string; categoriaId: string | null; subcategoriaId?: string | null; proyectoId: string | null }[];
   boletas: GastoRendido[];
   factoring: { id: string; fecha: Iso | null; costo: number; factor: string; numero: string }[];
+  honorarios?: RetencionHonorario[];
   categorias: CategoriaLista[];
   subcategorias: Subcategoria[];
   proyectoGeneralId: string | null;
@@ -59,6 +77,10 @@ export function reunirGastos(e: EntradaPanel): Gastos {
 
   const items: ItemGasto[] = [];
   const porClasificar = { movimientos: 0, monto: 0 };
+  const f29 = new Set(e.subcategorias.filter((s) => SUBCATEGORIAS_F29.includes(s.nombre)).map((s) => s.id));
+  /** Retención que ya se cuenta en un proyecto, por el mes en que se paga su F29. */
+  const porDescontar = new Map<string, number>();
+  for (const h of e.honorarios ?? []) porDescontar.set(mesSiguiente(h.fechaBoleta), (porDescontar.get(mesSiguiente(h.fechaBoleta)) ?? 0) + h.retencion);
 
   for (const m of e.movimientos) {
     if (!en(m.fecha) || !(m.monto < 0)) continue;
@@ -69,9 +91,31 @@ export function reunirGastos(e: EntradaPanel): Gastos {
       continue;
     }
     if (!c.afectaResultado || (m.subcategoriaId && fondos.has(m.subcategoriaId))) continue;
+    let monto = -m.monto;
+    let detalle = m.cuentaNombre;
+    if (m.subcategoriaId && f29.has(m.subcategoriaId)) {
+      const mes = m.fecha.slice(0, 7);
+      const descuento = Math.min(porDescontar.get(mes) ?? 0, monto);
+      if (descuento > 0) {
+        porDescontar.set(mes, porDescontar.get(mes)! - descuento);
+        monto -= descuento;
+        detalle += " · sin la retención de honorarios, contada en sus proyectos";
+      }
+    }
+    if (monto <= 0) continue;
     items.push({
-      id: `banco:${m.id}`, fecha: m.fecha, monto: -m.monto, origen: "banco", categoriaId: c.id, subcategoriaId: m.subcategoriaId ?? null,
-      proyectoId: proyectoDe(m.proyectoId, c), texto: m.glosa, detalle: m.cuentaNombre, href: null,
+      id: `banco:${m.id}`, fecha: m.fecha, monto, origen: "banco", categoriaId: c.id, subcategoriaId: m.subcategoriaId ?? null,
+      proyectoId: proyectoDe(m.proyectoId, c), texto: m.glosa, detalle, href: null,
+    });
+  }
+
+  for (const h of e.honorarios ?? []) {
+    if (!en(h.fechaPago) || !(h.retencion > 0)) continue;
+    const s = h.subcategoriaId ? sub.get(h.subcategoriaId) : undefined;
+    const c = s ? categoria.get(s.categoriaId) : undefined;
+    items.push({
+      id: `honorarios:${h.id}`, fecha: h.fechaPago, monto: h.retencion, origen: "honorarios", categoriaId: c?.id ?? SIN_TIPO, subcategoriaId: s?.id ?? null,
+      proyectoId: proyectoDe(h.proyectoId, c), texto: `Retención de la boleta de honorarios N° ${h.folio}`, detalle: null, href: null,
     });
   }
 

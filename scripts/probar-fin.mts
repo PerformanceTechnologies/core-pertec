@@ -4,6 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
+import { candidatosDe, enlaceVigente, exactosSinDuda, type CargoBanco } from "../lib/fin/honorarios-cruce";
 import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
 import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
@@ -565,4 +566,41 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.ok(!boletasEntendidas([mapearBoleta(raro)]));
   assert.deepEqual(camposDe([raro]), ["codigo=1", "algo.valor=2"]);
   console.log("Boletas de honorarios verificadas: campos, montos y fechas.");
+}
+
+// Cruce de boletas con el banco: por RUT y monto, sin adivinar cuando hay dos posibles.
+{
+  const cargo = (x: Partial<CargoBanco> & { id: string; fecha: string; monto: number }): CargoBanco => ({ glosa: "NOMINA", categoriaId: null, partes: null, conciliado: false, lineas: null, ...x });
+  const linea = (idLinea: string, monto: number) => ({ idLinea, rut: "11.111.111-1", monto, pagada: true });
+  const b = { id: "a", rut: "11111111-1", fecha: "2026-11-24", liquido: 100_000 };
+  const conLineas = cargo({ id: "n1", fecha: "2026-11-30", monto: 500_000, lineas: [linea("1", 100_000), linea("2", 101_000)] });
+  const c = candidatosDe(b, [conLineas], new Set());
+  assert.deepEqual(c.map((x) => [x.idLinea, x.exacto, x.diferencia]), [["1", true, 0], ["2", false, 1000]]);
+  assert.equal(exactosSinDuda([b], [conLineas], new Set()).length, 1);
+  // Dos boletas iguales para un solo pago: ninguna se liga sola.
+  assert.equal(exactosSinDuda([b, { ...b, id: "b" }], [conLineas], new Set()).length, 0);
+  assert.equal(candidatosDe(b, [conLineas], new Set(["n1|1"])).length, 1);
+  // Clasificado entero con nómina: separar una línea dejaría el resto sin clasificar.
+  assert.equal(candidatosDe(b, [{ ...conLineas, categoriaId: "x" }], new Set()).length, 0);
+  // Sin detalle: la transferencia del mismo monto, y dentro de una nómina que alcance.
+  const sueltos = [cargo({ id: "t", fecha: "2026-11-25", monto: 100_000, glosa: "TRANSF 11111111 X" }), cargo({ id: "n2", fecha: "2026-11-28", monto: 900_000 })];
+  assert.deepEqual(candidatosDe(b, sueltos, new Set()).map((x) => [x.movimientoId, x.modo, x.exacto]), [["t", "cargo", true], ["n2", "dentro", false]]);
+  assert.ok(!enlaceVigente({ movimientoId: "t", idLinea: null, modo: "cargo" }, sueltos[0]));
+  assert.ok(enlaceVigente({ movimientoId: "n1", idLinea: "1", modo: "linea" }, { ...conLineas, partes: [{ idLinea: "1", monto: 100_000, conPago: false }] }));
+  console.log("Cruce de honorarios verificado: exactos, dudas y enlaces.");
+}
+
+// Retención de honorarios en el panel: se suma al proyecto y se descuenta del F29 del mes siguiente.
+{
+  const categorias = [{ id: "imp", nombre: "Impuestos", sentido: "egreso" as const, requiereProyecto: false, afectaResultado: true, cuentaContable: null, orden: 1, activa: true }, { id: "op", nombre: "Operaciones", sentido: "egreso" as const, requiereProyecto: true, afectaResultado: true, cuentaContable: null, orden: 2, activa: true }];
+  const subcategorias = [{ id: "iva", categoriaId: "imp", nombre: "IVA Neto (F29)", cuentaContable: null, orden: 1, activa: true }, { id: "hon", categoriaId: "op", nombre: "Boletas Honorarios Operacional", cuentaContable: null, orden: 1, activa: true }];
+  const mov = (id: string, fecha: string, monto: number, categoriaId: string, subcategoriaId: string, proyectoId: string | null) => ({ id, fecha, monto, glosa: "G", cuentaNombre: "Banco", categoriaId, subcategoriaId, proyectoId });
+  const r = reunirGastos({
+    desde: "2026-01-01", hasta: "2026-12-31", boletas: [], factoring: [], categorias, subcategorias, proyectoGeneralId: "gen",
+    movimientos: [mov("p", "2026-11-30", -84_750, "op", "hon", "obra"), mov("f", "2026-12-20", -500_000, "imp", "iva", null)],
+    honorarios: [{ id: "h", folio: "7", fechaBoleta: "2026-11-24", fechaPago: "2026-11-30", retencion: 15_250, proyectoId: "obra", subcategoriaId: "hon" }],
+  });
+  assert.equal(sumaDe(r.items.filter((i) => i.proyectoId === "obra")), 100_000);
+  assert.equal(sumaDe(r.items), 584_750);
+  console.log("Retención de honorarios en el panel: al proyecto y sin contar dos veces.");
 }
