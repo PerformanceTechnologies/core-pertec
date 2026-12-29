@@ -172,7 +172,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
       <DatosMovil
         filas={[
           ["Proveedor", c.proveedorNombre ?? "Sin proveedor"],
-          ["Proyecto", c.proyectoNombre ?? "General"],
+          ["Proyecto", c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : "General")],
           ["OC", c.ocNumero],
           ["Solicitó", c.solicitanteNombre ?? (c.solicitante ? quien(c.solicitante) : null)],
           ["Se necesita para", c.fechaRequerida ? fechaCl(c.fechaRequerida) : null],
@@ -242,7 +242,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
 
       <header className={`${TARJETA} flex flex-wrap items-start gap-4 p-5 max-lg:gap-3 max-lg:p-4`}>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.codigo} · {c.proyectoNombre ?? "General"}{c.ocNumero ? ` · ${c.ocNumero}` : ""}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gris">{c.codigo} · {c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : "General")}{c.ocNumero ? ` · ${c.ocNumero}` : ""}</p>
           <h2 className="text-lg font-extrabold text-tinta">{c.descripcion}</h2>
           <p className="text-sm text-gris">{c.proveedorNombre ?? "Sin proveedor"} · neto cotizado {clp(c.netoCotizado ?? 0)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

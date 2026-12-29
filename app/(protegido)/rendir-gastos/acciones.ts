@@ -26,7 +26,8 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { contextoDeEmpresa } from "@/lib/empresas";
 import { auditar, aprobacion, correosConRol, leerParametros, obtenerFondo, rolesDe } from "@/lib/rendidor/fondos";
 import { cerrarInformeAprobado } from "@/lib/rendidor/cierre";
-import { crearProveedorRapido, type ProveedorOpcion } from "@/lib/rendidor/proveedores";
+import { crearProveedorRapido, listarProyectos, type ProveedorOpcion } from "@/lib/rendidor/proveedores";
+import { tiposGastoDeEmpresa } from "@/lib/rendidor/tipos-gasto";
 import { repetidosDe } from "@/lib/rendidor/duplicados";
 import { empresaActivaRG, enEmpresaRG } from "@/lib/rendidor/empresa";
 import { SLUG_POR_OMISION } from "@/lib/empresas-modelo";
@@ -195,7 +196,7 @@ export async function moverRendicionAction(id: string, accion: AccionRendicion, 
     switch (accion) {
       case "enviar": {
         const obs = (nota ?? "").trim().slice(0, 1000);
-        const problemas = problemasParaEnviar(r.gastos, Boolean(obs));
+        const problemas = problemasParaEnviar(r.gastos, await exigeClasificar(r.empresaId), Boolean(obs));
         if (problemas.length) return { ok: false, error: problemas.join(" ") };
         hecho = await cambiarEstado(id, ["borrador", "rechazada"], "enviada", { enviada_en: ahora, motivo_rechazo: null, revisada_por: null, revisada_en: null });
         if (hecho) {
@@ -236,6 +237,13 @@ export async function moverRendicionAction(id: string, accion: AccionRendicion, 
   }
 }
 
+/** Lo que la empresa del informe exige clasificar en cada gasto. */
+async function exigeClasificar(empresaId: string | null) {
+  if (!empresaId) return { tipo: false, proyecto: false };
+  const [tipos, proyectos] = await Promise.all([tiposGastoDeEmpresa(empresaId), listarProyectos(empresaId)]);
+  return { tipo: tipos.length > 0, proyecto: proyectos.length > 0 };
+}
+
 /**
  * El ciclo de un informe con fondo: enviar → (observar ⇄ reenviar) → aprobar → cierre.
  * Solo un revisor (que no sea quien rinde) aprueba u observa. Al aprobar se ejecuta el cierre.
@@ -269,7 +277,7 @@ async function moverInformeConFondo(
       const fondo = r.fondoId ? await obtenerFondo(r.fondoId) : null;
       if (fondo?.estado !== "activo") return { ok: false, error: "El fondo de este informe ya no está activo." };
       const obs = (nota ?? "").trim().slice(0, 1000);
-      const problemas = problemasParaEnviar(r.gastos, Boolean(obs));
+      const problemas = problemasParaEnviar(r.gastos, await exigeClasificar(r.empresaId), Boolean(obs));
       if (problemas.length) return { ok: false, error: problemas.join(" ") };
       // Las observadas que se corrigieron vuelven a «cargada»; se marcan los posibles duplicados.
       const gastos = (await marcarDuplicados(r)).map((g) => (g.revision?.estado === "observada" ? { ...g, revision: { ...g.revision, estado: "cargada" as EstadoBoleta } } : g));

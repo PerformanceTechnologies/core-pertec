@@ -77,7 +77,7 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
                     <p className="min-w-0 font-semibold text-tinta"><Link href={`/finanzas/compras/${c.id}`} className="hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · {c.descripcion}</p>
                     <span className="shrink-0 text-sm font-bold tabular-nums text-tinta"><Monto valor={c.netoCotizado} /></span>
                   </div>
-                  <p className="truncate text-[11px] text-gris">{c.proveedorNombre ?? "Sin proveedor"} · {c.proyectoNombre ?? "General"}</p>
+                  <p className="truncate text-[11px] text-gris">{c.proveedorNombre ?? "Sin proveedor"} · {c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : "General")}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Chip texto={c.estadoOverride ? (c.estadoOverride === "rechazada" ? "Rechazada" : "Anulada") : c.paso} tono={tonoPaso(c.paso)} />
                     {c.facturaFolio && <span className="text-[11px] text-gris">Factura N° {c.facturaFolio} · vence {fechaCl(c.facturaVence)}</span>}
@@ -126,7 +126,7 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
                     <span className="block truncate" title={`${c.codigo} · ${c.descripcion}`}>
                       <Link href={`/finanzas/compras/${c.id}`} className="font-semibold text-tinta hover:text-naranjo hover:underline" title="Ver historial">{c.codigo}</Link> · <span className="text-tinta">{c.descripcion}</span>
                     </span>
-                    <span className="block truncate text-[11px] text-gris">{c.proyectoNombre ?? "General"}{c.fechaRequerida ? ` · para el ${fechaCl(c.fechaRequerida)}` : ""}</span>
+                    <span className="block truncate text-[11px] text-gris">{c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : "General")}{c.fechaRequerida ? ` · para el ${fechaCl(c.fechaRequerida)}` : ""}</span>
                   </td>
                   <td className={TD}><Chip texto={c.estadoOverride ? (c.estadoOverride === "rechazada" ? "Rechazada" : "Anulada") : c.paso} tono={tonoPaso(c.paso)} />{c.motivo && <span className="block text-[10px] text-gris">{c.motivo}</span>}</td>
                   <td className={`${TD} max-w-[12rem] truncate`} title={c.proveedorNombre ?? undefined}>{c.proveedorNombre ?? <span className="text-gris-suave">—</span>}</td>
@@ -147,7 +147,7 @@ export default function TablaCompras({ compras, cuentas, hoy, holguras, modo = "
                 <div className="flex items-start gap-2">
                   <input type="checkbox" checked={marcados.includes(c.id)} onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, c.id] : m.filter((x) => x !== c.id)))} className="mt-1 accent-[var(--color-naranjo)]" aria-label={`Elegir ${c.codigo}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gris"><Link href={`/finanzas/compras/${c.id}`} className="hover:text-naranjo hover:underline">{c.codigo}</Link> · {c.proyectoNombre ?? "General"}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gris"><Link href={`/finanzas/compras/${c.id}`} className="hover:text-naranjo hover:underline">{c.codigo}</Link> · {c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : "General")}</p>
                     <p className="font-bold text-tinta">{c.descripcion}</p>
                     <p className="text-xs text-gris">{c.proveedorNombre ?? "Sin proveedor"} · pidió {c.solicitante?.split("@")[0] ?? "—"}</p>
                   </div>

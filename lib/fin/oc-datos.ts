@@ -105,7 +105,7 @@ export async function lineasDeCompras(compraIds: string[]): Promise<Map<string, 
 /** El resumen que se muestra en pantalla, armado con la compra ya calculada y sus líneas. */
 export function resumenDeCompra(c: CompraVista, lineas: LineaOc[], tasaIva: number): ResumenCompra {
   return {
-    id: c.id, codigo: c.codigo, titulo: c.descripcion, paso: c.paso, anulada: Boolean(c.estadoOverride), ocNumero: c.ocNumero, proyecto: c.proyectoNombre,
+    id: c.id, codigo: c.codigo, titulo: c.descripcion, paso: c.paso, anulada: Boolean(c.estadoOverride), ocNumero: c.ocNumero, proyecto: c.proyectoNombre ?? (c.formatoOc && !c.enviadaAprobacionEn ? "Sin proyecto" : null),
     solicitante: c.solicitanteNombre?.trim() || (c.solicitante ? c.solicitante.split("@")[0] : "—"),
     proveedor: c.proveedorNombre ? { nombre: c.proveedorNombre, rut: null } : null, atencion: c.atencion, proveedorCorreo: c.proveedorCorreo,
     moneda: c.moneda, tipoCambio: c.tipoCambio, tasaIva, lineas, fechaRequerida: c.fechaRequerida, entregaLugar: c.entregaLugar, entregaPlazo: c.entregaPlazo,

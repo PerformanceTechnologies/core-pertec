@@ -187,12 +187,18 @@ assert.deepEqual(accionesPosibles({ estado: "cargada_odoo", esMia: true }, true,
 assert.ok(esEditable("borrador") && esEditable("rechazada"));
 assert.ok(!esEditable("enviada") && !esEditable("aprobada") && !esEditable("pagada") && !esEditable("cargada_odoo"));
 
-const g = (x: Partial<{ total: number; pendientes: string[]; proveedor: string }>) => ({ total: 1000, pendientes: [], proveedor: "Copec", ...x });
-assert.deepEqual(problemasParaEnviar([g({})]), []);
-assert.equal(problemasParaEnviar([]).length, 1);
-assert.match(problemasParaEnviar([g({ pendientes: ["fecha"] })]).join(" "), /por confirmar/);
-assert.match(problemasParaEnviar([g({ total: 0 })]).join(" "), /total/);
-assert.match(problemasParaEnviar([g({ proveedor: " " })]).join(" "), /proveedor/);
+const g = (x: Partial<{ total: number; pendientes: string[]; proveedor: string; proyectoId: string | null; subcategoriaId: string | null }>) => ({ total: 1000, pendientes: [], proveedor: "Copec", ...x });
+const nada = { tipo: false, proyecto: false };
+const todo = { tipo: true, proyecto: true };
+assert.deepEqual(problemasParaEnviar([g({})], nada), []);
+assert.equal(problemasParaEnviar([], todo).length, 1);
+assert.match(problemasParaEnviar([g({ pendientes: ["fecha"] })], nada).join(" "), /por confirmar/);
+assert.match(problemasParaEnviar([g({ total: 0 })], nada).join(" "), /total/);
+assert.match(problemasParaEnviar([g({ proveedor: " " })], nada).join(" "), /proveedor/);
+assert.deepEqual(problemasParaEnviar([g({ proyectoId: "p", subcategoriaId: "s" })], todo), []);
+assert.match(problemasParaEnviar([g({ subcategoriaId: "s" })], todo).join(" "), /1 gasto no tiene proyecto/);
+assert.match(problemasParaEnviar([g({ proyectoId: "p" })], todo).join(" "), /1 gasto no tiene tipo de gasto/);
+assert.equal(problemasParaEnviar([g({})], todo, true).length, 2, "con observaciones tampoco se salta el proyecto ni el tipo");
 assert.equal(saldoRendicion(120000, 100000), 20000, "gastó más: se le reembolsa");
 assert.equal(saldoRendicion(80000, 100000), -20000, "sobró: lo reintegra");
 
