@@ -4,6 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
+import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
 import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
 import {
   PARAMETROS_DEFAULT,
@@ -534,4 +535,16 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.match(error([pedido("a"), pedido("b")], { montoCargo: -900 }), /más que el cargo/);
   assert.match(error([pedido("a")], { ligadas: new Set(["b"]) }), /factura ligada/);
   console.log("Cargos divididos verificados: totales, estado, sueldos y validación.");
+}
+
+// Factoring de compras: solo a una empresa se le nombra, y el pago anota a quién se le pagó.
+{
+  assert.ok(esEmpresa("76.000.000-0") && esEmpresa("0096000000-K"), "persona jurídica, con o sin ceros delante");
+  assert.ok(!esEmpresa("15.000.000-1") && !esEmpresa("9.000.000-K") && !esEmpresa(""), "una persona no");
+  const ref = referenciaDeFactoring("Factor  · de Prueba SpA", "Fact. 10 · nómina 1");
+  assert.equal(factorDeReferencia(ref), "Factor de Prueba SpA");
+  assert.ok(referenciaDeFactoring("F", "x".repeat(300)).length === 200);
+  assert.equal(factorDeReferencia("Conciliado desde la nómina 1: Fact. 10"), null);
+  assert.equal(factorDeReferencia(null), null);
+  console.log("Factoring de compras verificado: empresa, referencia y lectura.");
 }

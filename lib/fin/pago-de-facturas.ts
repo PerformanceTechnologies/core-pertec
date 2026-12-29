@@ -1,5 +1,6 @@
 import type { Documento, MovimientoVista, Pago } from "./datos";
 import { TIPOS_CALZABLES, documentosParaCalce, pendienteDe } from "./conciliacion-auto";
+import { factorDeReferencia } from "./factoring";
 import { calzarNomina, nombreDeFraccion, type NominaParaCalce, type RazonCandidata } from "./nomina-calce";
 import { rutComparable } from "./reglas";
 
@@ -30,6 +31,8 @@ export interface PagoHecho {
   monto: number;
   /** El cargo del banco al que quedó ligado; null si todavía no. */
   movimientoId: string | null;
+  /** A qué factoring se le pagó, si fue por factoring. */
+  factor: string | null;
 }
 
 /** Un pago de una nómina del banco que paga (o podría pagar) esta factura. */
@@ -120,7 +123,7 @@ export function pagoDeFacturas(e: EntradaPagoDeFacturas): Map<string, PagoDeFact
   for (const p of e.pagos) {
     if (p.estado === "anulado") continue;
     for (const a of p.aplicaciones) {
-      if (p.estado === "pagado") pagosPorDoc.set(a.documentoId, [...(pagosPorDoc.get(a.documentoId) ?? []), { numero: p.numero, fecha: p.fechaPago, monto: a.monto, movimientoId: p.movimientoId }]);
+      if (p.estado === "pagado") pagosPorDoc.set(a.documentoId, [...(pagosPorDoc.get(a.documentoId) ?? []), { numero: p.numero, fecha: p.fechaPago, monto: a.monto, movimientoId: p.movimientoId, factor: factorDeReferencia(p.referencia) }]);
       else if (!programadoPorDoc.has(a.documentoId)) programadoPorDoc.set(a.documentoId, p.numero);
     }
   }

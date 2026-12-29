@@ -718,7 +718,7 @@ export async function guardarDivisionAction(movimientoId: string, pedidos: Pedid
       const categoriaId = uuid(p?.categoriaId);
       if (typeof p?.idLinea !== "string" || p.idLinea.length === 0 || p.idLinea.length > 120 || !categoriaId) return [];
       const documentoIds = (Array.isArray(p.documentoIds) ? p.documentoIds : []).slice(0, 30).filter((id) => uuid(id));
-      return [{ idLinea: p.idLinea, categoriaId, subcategoriaId: uuid(p.subcategoriaId), proyectoId: uuid(p.proyectoId), ligar: p.ligar === true, ...(documentoIds.length ? { documentoIds } : {}) }];
+      return [{ idLinea: p.idLinea, categoriaId, subcategoriaId: uuid(p.subcategoriaId), proyectoId: uuid(p.proyectoId), ligar: p.ligar === true, factoring: p.factoring === true, ...(documentoIds.length ? { documentoIds } : {}) }];
     });
     const r = await guardarDivision(ctx, movimientoId, limpios, tieneRespaldo === true);
     refrescar();

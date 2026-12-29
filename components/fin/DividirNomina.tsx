@@ -18,7 +18,7 @@ interface Fila {
   /** «categoría|subcategoría»; vacío = queda sin clasificar. */
   clase: string;
   proyectoId: string;
-  /** Vacío = no ligar; «exacta» = la que calza; o el id de la factura elegida. */
+  /** Vacío = no ligar; «exacta» = la que calza; el id de la factura elegida; o «f:id» si la cobra un factoring. */
   factura: string;
 }
 
@@ -28,6 +28,7 @@ const CAMPO_C =
 /**
  * Dividir un cargo de nómina: a cada pago se le pone su categoría y proyecto, y al de un proveedor se le puede ligar su
  * factura. Lo que se deje en blanco sigue «por aclarar». Viene elegido solo lo que calza exacto con una factura.
+ * Si quien cobra es un factoring, se elige la factura del proveedor que se la cedió: el pago queda en esa factura y anota el factoring.
  */
 export default function DividirNomina({
   movimientoId, categorias, subcategorias, proyectos, proyectoGeneralId, alCerrar,
@@ -105,6 +106,42 @@ export default function DividirNomina({
   const sinClasificar = datos.lineas.filter((l) => !filas[l.idLinea]?.clase);
   const suma = clasificadas.reduce((s, l) => s + l.monto, 0);
   const yaDividido = datos.lineas.some((l) => l.parte);
+  // Si es un factoring, la misma factura suele venir pagada en varias transferencias: se pone en todas las que alcance.
+  const elegirFactura = (l: LineaDividible, factura: string) => {
+    const proveedores = subcategorias.find((s) => s.nombre === "Proveedores / Subcontratos");
+    const doc = factura.startsWith("f:") ? datos.cedibles.find((d) => `f:${d.id}` === factura) : undefined;
+    setFilas((actual) => {
+      const nuevas = { ...actual };
+      const poner = (id: string) => {
+        const clase = nuevas[id].clase || (doc && proveedores ? `${proveedores.categoriaId}|${proveedores.id}` : "");
+        nuevas[id] = { ...nuevas[id], factura, clase, proyectoId: nuevas[id].proyectoId || (clase ? proyectoGeneralId ?? "" : "") };
+      };
+      poner(l.idLinea);
+      if (doc) {
+        let usado = datos.lineas.reduce((s, x) => s + (x.idLinea === l.idLinea || nuevas[x.idLinea]?.factura === factura ? x.monto : 0), 0);
+        for (const x of datos.lineas) {
+          const libre = x.idLinea !== l.idLinea && x.rutEmpresa === l.rutEmpresa && !x.pago && !x.exacta && !nuevas[x.idLinea]?.factura;
+          if (libre && usado + x.monto <= doc.pendiente) {
+            poner(x.idLinea);
+            usado += x.monto;
+          }
+        }
+      }
+      return nuevas;
+    });
+  };
+  /** Las facturas de otro proveedor que este pago puede estar cubriendo; primero la que suma justo lo de todos sus pagos. */
+  const cedidasPara = (l: LineaDividible) => {
+    if (!l.rutEmpresa || l.exacta || l.pago) return [];
+    const suyas = datos.lineas.filter((x) => x.rutEmpresa === l.rutEmpresa && !x.pago);
+    const suma = suyas.reduce((s, x) => s + x.monto, 0);
+    const puntos = (p: number) => (p === suma ? 2 : p === l.monto ? 1 : 0);
+    return datos.cedibles
+      .filter((d) => d.rut !== l.rutEmpresa && d.pendiente >= l.monto)
+      .sort((a, b) => puntos(b.pendiente) - puntos(a.pendiente))
+      .map((d) => ({ ...d, nota: d.pendiente !== suma ? "" : suyas.length > 1 ? ` · suma justo sus ${suyas.length} pagos` : " · mismo monto" }));
+  };
+
   // Cuántas veces aparece cada persona sin nombre, para poder referirse a ellas.
   const personas = datos.lineas.filter((l) => !l.nombre).map((l) => l.idLinea);
   const nombreDe = (l: LineaDividible) => l.nombre ?? `Persona ${personas.indexOf(l.idLinea) + 1}`;
@@ -118,9 +155,10 @@ export default function DividirNomina({
         clasificadas.map((l) => {
           const f = filas[l.idLinea];
           const [categoriaId, subcategoriaId] = f.clase.split("|");
+          const factoring = f.factura.startsWith("f:");
           return {
             idLinea: l.idLinea, categoriaId, subcategoriaId: subcategoriaId || null, proyectoId: f.proyectoId || null,
-            ligar: !l.pago && f.factura !== "", ...(f.factura && f.factura !== "exacta" ? { documentoIds: [f.factura] } : {}),
+            ligar: !l.pago && f.factura !== "", factoring, ...(f.factura && f.factura !== "exacta" ? { documentoIds: [f.factura.replace(/^f:/, "")] } : {}),
           };
         }),
         respaldo,
@@ -138,7 +176,7 @@ export default function DividirNomina({
   return (
     <div className="space-y-3 text-sm">
       <p className="text-[12.5px] text-gris">
-        Nómina {datos.idNomina}. Lo que dejes sin clasificar sigue «por aclarar». De quienes no son proveedores solo se muestra el monto.
+        Nómina {datos.idNomina}. Lo que dejes sin clasificar sigue «por aclarar». De las personas que no son proveedores solo se muestra el monto.
       </p>
 
       {sinClasificar.length > 1 && (
@@ -155,6 +193,8 @@ export default function DividirNomina({
         {datos.lineas.map((l) => {
           const f = filas[l.idLinea];
           if (!f) return null;
+          const cedidas = cedidasPara(l);
+          const cedida = f.factura.startsWith("f:") ? cedidas.find((d) => `f:${d.id}` === f.factura) : undefined;
           return (
             <li key={l.idLinea} className="space-y-1.5 px-3 py-2">
               <div className="flex items-baseline gap-x-2">
@@ -166,18 +206,24 @@ export default function DividirNomina({
                 <select aria-label={`Proyecto de ${nombreDe(l)}, ${clp(l.monto)}`} value={f.proyectoId} onChange={(e) => cambiar(l.idLinea, { proyectoId: e.target.value })} disabled={!f.clase} className={`${CAMPO_C} disabled:opacity-50`}>{opcionesProyecto}</select>
               </div>
               {l.pago ? (
-                <p className="text-[11.5px] text-ok">Factura ligada con {l.pago}.</p>
+                <p className="text-[11.5px] text-ok">{l.porFactoring ? "Factoring: factura" : "Factura"} ligada con {l.pago}.</p>
               ) : l.exacta ? (
                 <label className="flex items-center gap-1.5 text-[12px] text-tinta">
                   <input type="checkbox" checked={f.factura === "exacta"} disabled={!f.clase} onChange={(e) => cambiar(l.idLinea, { factura: e.target.checked ? "exacta" : "" })} />
                   Ligar {l.exacta} (calza exacto)
                 </label>
-              ) : l.candidatas.length > 0 ? (
-                <select aria-label={`Factura que paga ${nombreDe(l)}, ${clp(l.monto)}`} value={f.factura} disabled={!f.clase} onChange={(e) => cambiar(l.idLinea, { factura: e.target.value })} className={`${CAMPO_C} disabled:opacity-50`}>
+              ) : l.candidatas.length > 0 || cedidas.length > 0 ? (
+                <select aria-label={`Factura que paga ${nombreDe(l)}, ${clp(l.monto)}`} value={f.factura} onChange={(e) => elegirFactura(l, e.target.value)} className={CAMPO_C}>
                   <option value="">Sin ligar factura</option>
                   {l.candidatas.map((c) => <option key={c.id} value={c.id}>Abona {c.etiqueta} · {fechaCl(c.fechaEmision)} · debe {clp(c.pendiente)}</option>)}
+                  {cedidas.length > 0 && (
+                    <optgroup label="Es factoring: factura que le cedió otro proveedor">
+                      {cedidas.map((d) => <option key={d.id} value={`f:${d.id}`}>Factoring · {d.proveedor} · {d.etiqueta} · debe {clp(d.pendiente)}{d.nota}</option>)}
+                    </optgroup>
+                  )}
                 </select>
               ) : null}
+              {cedida && <p className="text-[11.5px] text-gris">Queda como pago de la factura de {cedida.proveedor}, anotando que fue factoring con {l.nombre}.</p>}
             </li>
           );
         })}
