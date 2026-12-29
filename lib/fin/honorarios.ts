@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { auditar, cargarVista, periodoCerrado, revienta, type ContextoFin, type VistaFin } from "./datos";
 import { leerNominasDeMovimientos } from "./conciliar-nomina";
-import { boletasRecibidas } from "./dte/simplefactura";
+import { boletaRecibidaPdf, boletasRecibidas } from "./dte/simplefactura";
 import { proveedorDe } from "./dte/servicio";
 import { candidatosDe, claveEnlace, enlaceVigente, exactosSinDuda, type CargoBanco, type ModoEnlace } from "./honorarios-cruce";
 import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "./honorarios-mapeo";
@@ -57,6 +57,15 @@ export async function leerHonorarios(empresaId: string): Promise<Honorario[] | n
     if ((data ?? []).length < 1000) break;
   }
   return salida;
+}
+
+/** El PDF de una boleta guardada; null si no es de la empresa. */
+export async function pdfHonorario(empresaId: string, id: string): Promise<{ nombre: string; contenido: Buffer } | null> {
+  const b = (await leerHonorarios(empresaId))?.find((x) => x.id === id);
+  if (!b) return null;
+  const { cfg, cuenta } = await proveedorDe(empresaId, "consulta");
+  const contenido = await boletaRecibidaPdf(cuenta, cfg.emisor, b.rut, b.folio);
+  return { nombre: `Boleta honorarios ${b.folio} - ${b.nombre ?? b.rut}`.replace(/[^\p{L}\p{N} .-]/gu, "").trim(), contenido };
 }
 
 /** Los cargos del banco desde una fecha, con las líneas de su nómina: contra eso se cruzan las boletas. */

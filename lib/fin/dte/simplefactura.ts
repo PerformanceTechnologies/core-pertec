@@ -397,3 +397,15 @@ export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: Emiso
   const r = await llamarCon(c, "/bhesReceived", { credenciales, folio: null, desde, hasta });
   return { filas: Array.isArray(r?.data) ? r.data : [], sinImportar };
 }
+
+/** El PDF de una boleta recibida. El folio se repite entre personas: `rutContribuyente` dice de quién es. */
+export async function boletaRecibidaPdf(c: CuentaSimpleFactura, emisorBase: EmisorDte, rutEmisorBoleta: string, folio: string): Promise<Buffer> {
+  const e = await emisorEfectivoCon(c, emisorBase);
+  const r: Buffer = await llamarCon(c, "/bhe/pdfReceived", { credenciales: { rutEmisor: e.rut, nombreSucursal: e.sucursal, rutContribuyente: rutEmisorBoleta }, folio: Number(folio) }, { binario: true, plazo: TIEMPO_EMISION_MS });
+  if (r.subarray(0, 4).toString("latin1") === "%PDF") return r;
+  // A veces viene dentro de JSON, en base64.
+  const base64 = /"data"\s*:\s*"([A-Za-z0-9+/=]+)"/.exec(r.toString("latin1"))?.[1];
+  const pdf = base64 ? Buffer.from(base64, "base64") : null;
+  if (pdf && pdf.subarray(0, 4).toString("latin1") === "%PDF") return pdf;
+  throw new ErrorDte("SimpleFactura no entregó el PDF de esta boleta.", "sin_pdf", 0);
+}
