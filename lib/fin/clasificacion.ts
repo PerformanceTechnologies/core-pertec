@@ -327,6 +327,11 @@ export interface GastoRendido {
   fecha: Iso;
   total: number;
   subcategoriaId: string | null;
+  /** Para el panel de gastos: a qué proyecto se cargó y de dónde viene. */
+  proyectoId?: string | null;
+  proveedor?: string | null;
+  informeId?: string;
+  informeTitulo?: string | null;
 }
 
 /**
