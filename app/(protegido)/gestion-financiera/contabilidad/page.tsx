@@ -2,7 +2,7 @@ import Link from "next/link";
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
 import { RUTA_FIN, asientosGuardados, cargarVista, cuentasContables, entradaContable, estadoPeriodo } from "@/lib/fin/datos";
 import { clp, fechaCl, finDeMes, inicioDeMes, mesLargo } from "@/lib/fin/reglas";
-import { balanceComprobacion, estadoResultados, generarAsientos } from "@/lib/fin/contabilidad";
+import { balanceComprobacion, documentosSinAsiento, estadoResultados, generarAsientos } from "@/lib/fin/contabilidad";
 import { DTE_CORTO } from "@/lib/fin/modelo";
 import { TABLA_ESCRITORIO, TARJETA } from "@/lib/estilos";
 import { cerrarPeriodoAction, contabilizarPeriodoAction } from "../acciones-tesoreria";
@@ -33,9 +33,11 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
   const libro = (dir: "emitido" | "recibido") => v.documentos.filter((d) => d.direccion === dir && d.estado === "vigente" && d.tipoDte !== 52 && d.fechaEmision >= desde && d.fechaEmision <= hasta);
   const signo = (d: { tipoDte: number }) => (d.tipoDte === 61 ? -1 : 1);
   const iva = (dir: "emitido" | "recibido") => libro(dir).reduce((s, d) => s + signo(d) * d.iva, 0);
-  // Un documento que no cuadra (total ≠ neto + exento + IVA) no propone asiento: se avisa aquí en vez de omitirlo en silencio.
-  const conAsiento = new Set(propuestos.map((a) => a.origenId));
-  const descuadrados = [...libro("emitido"), ...libro("recibido")].filter((d) => !conAsiento.has(d.id));
+  // Lo que está en los libros y no propone asiento se avisa con su causa, en vez de omitirlo en silencio.
+  const { descuadrados, porConciliar } = documentosSinAsiento([...libro("emitido"), ...libro("recibido")], propuestos);
+  const avisoPorConciliar = porConciliar.length === 1
+    ? "Un documento «por conciliar» aún no genera asiento: se contabiliza al ligarlo con su movimiento del banco."
+    : `${porConciliar.length} documentos «por conciliar» aún no generan asiento: se contabilizan al ligarlos con sus movimientos del banco.`;
   const url = (k: string) => `${RUTA_FIN}/contabilidad?ver=${k}&mes=${desde.slice(0, 7)}`;
   const nombre = (c: string) => nombres.get(c) ?? c;
   // Las acciones del período, con la clase según dónde van (barra de escritorio, botón grande o «Opciones» en el celular).
@@ -84,6 +86,7 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
             </ul>
           </PlegableMovil>
         )}
+        {porConciliar.length > 0 && <p className="text-xs text-gris">{avisoPorConciliar}</p>}
         <div className="flex items-center gap-2">
           {puedeContabilizar ? (
             <>
@@ -134,6 +137,8 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
           <p className="mt-1">{descuadrados.map((d) => `${DTE_CORTO[d.tipoDte] ?? d.tipoDte} ${d.folio} · ${d.razonSocial ?? "—"} (total ${clp(d.total)}, neto + exento + IVA ${clp(d.neto + d.exento + d.iva)})`).join(" · ")}</p>
         </div>
       )}
+
+      {porConciliar.length > 0 && <p className="text-xs text-gris max-lg:hidden">{avisoPorConciliar}</p>}
 
       {ver === "diario" && (
         <>

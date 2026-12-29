@@ -3,6 +3,7 @@
 // calzar, esto falla. Después, pruebas por rama de cada regla.
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
+import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
 import {
   PARAMETROS_DEFAULT,
   calcularCesion,
@@ -466,3 +467,23 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   console.log("Panel de gastos verificado: qué cuenta como gastado, dónde queda y en qué.");
 }
 
+// ─── Contabilidad: por qué un documento del libro no tiene asiento ───────────
+{
+  const doc = (id: string, x: { total?: number; porConciliar?: boolean; neto?: number; iva?: number } = {}) => ({
+    id, direccion: "recibido" as const, tipoDte: 33, folio: id, fechaEmision: "2026-11-03", neto: 1_000, exento: 0, iva: 190, total: 1_190, estado: "vigente", razonSocial: "Proveedor Inventado", porConciliar: false, ...x,
+  });
+  const libro = [
+    doc("cuadrado"),
+    doc("por-conciliar", { porConciliar: true }),
+    doc("descuadrado", { total: 1_200 }),
+    doc("descuadrado-por-conciliar", { total: 1_200, porConciliar: true }),
+    doc("en-cero", { neto: 0, iva: 0, total: 0 }),
+    doc("en-cero-por-conciliar", { neto: 0, iva: 0, total: 0, porConciliar: true }),
+  ];
+  // Como la página: al motor no le llega lo «por conciliar».
+  const propuestos = generarAsientos({ documentos: libro.filter((d) => !d.porConciliar), cobros: [], pagos: [], operaciones: [], movimientos: [] }, "2026-11-01", "2026-11-30");
+  const sin = documentosSinAsiento(libro, propuestos);
+  assert.deepEqual(sin.descuadrados.map((d) => d.id), ["descuadrado", "descuadrado-por-conciliar"], "solo lo que de verdad no cuadra");
+  assert.deepEqual(sin.porConciliar.map((d) => d.id), ["por-conciliar"], "lo que cuadra y espera el banco va con su propia causa");
+  console.log("Aviso de contabilidad verificado: descuadrados y «por conciliar» por separado.");
+}

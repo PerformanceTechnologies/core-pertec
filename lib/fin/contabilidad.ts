@@ -144,6 +144,18 @@ export function generarAsientos(e: EntradaContable, desde: Iso, hasta: Iso): Asi
   return salida.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
+/**
+ * Los documentos del libro sin asiento propuesto, separados por causa: los descuadrados (total ≠ neto + exento + IVA; hay que
+ * corregirlos) y los «por conciliar», que el motor aún no recibe (ver entradaContable) y entran al ligarse con el banco. Un
+ * documento en cero no tiene nada que contabilizar: no va en ninguno.
+ */
+export function documentosSinAsiento<D extends { id: string; neto: number; exento: number; iva: number; total: number; porConciliar: boolean }>(libro: D[], propuestos: { origenId: string }[]): { descuadrados: D[]; porConciliar: D[] } {
+  const conAsiento = new Set(propuestos.map((a) => a.origenId));
+  const sin = libro.filter((d) => !conAsiento.has(d.id));
+  const descuadra = (d: D) => d.total !== d.neto + d.exento + d.iva;
+  return { descuadrados: sin.filter(descuadra), porConciliar: sin.filter((d) => d.porConciliar && d.total !== 0 && !descuadra(d)) };
+}
+
 export interface SaldoCuenta {
   cuenta: string;
   debe: number;
