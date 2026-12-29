@@ -4,7 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
-import { boletasEntendidas, camposDe, mapearBoleta } from "../lib/fin/honorarios-mapeo";
+import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
 import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
 import {
@@ -560,6 +560,7 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   const c = mapearBoleta({ folio: 9, fechaEmision: "05-11-2026", emisor: { rutEmisor: "11111111-1", razonSocial: "Tercera de Prueba" }, receptor: { rut: "22222222-2" }, totales: { totalHonorarios: 200_000, bruto: 200_000, liquido: 0, pagado: 169_500, retenido: 30_500 }, estado: "Vigente" });
   assert.deepEqual([c.fecha, c.rut, c.nombre, c.bruto, c.retencion, c.liquido], ["2026-11-05", "11111111-1", "Tercera de Prueba", 200_000, 30_500, 169_500]);
   assert.ok(boletasEntendidas([a, c]));
+  assert.ok(esNula({ ...c, estado: "Nula" }) && !esNula(c));
   const raro = { codigo: 1, algo: { valor: 2 } };
   assert.ok(!boletasEntendidas([mapearBoleta(raro)]));
   assert.deepEqual(camposDe([raro]), ["codigo=1", "algo.valor=2"]);
