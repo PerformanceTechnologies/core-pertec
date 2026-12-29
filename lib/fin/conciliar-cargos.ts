@@ -23,6 +23,7 @@ import { restaurarMovimiento, type AntesMovimiento, type PedidoConciliar, type R
 interface AntesPago {
   fechaPago: string | null;
   cuentaId: string | null;
+  referencia?: string | null;
 }
 
 interface Hecho {
@@ -191,7 +192,11 @@ export async function deshacerConciliacionCargos(ctx: ContextoFin, loteId: strin
     if (it.modo === "liga") {
       const { error } = await supabaseAdmin
         .from("fin_pagos")
-        .update({ estado: "programado", fecha_pago: it.antesPago?.fechaPago ?? null, cuenta_id: it.antesPago?.cuentaId ?? null, movimiento_id: null })
+        .update({
+          estado: "programado", fecha_pago: it.antesPago?.fechaPago ?? null, cuenta_id: it.antesPago?.cuentaId ?? null, movimiento_id: null,
+          // Solo las tandas que cambiaron la referencia (un factoring) la traen.
+          ...(it.antesPago?.referencia !== undefined ? { referencia: it.antesPago.referencia } : {}),
+        })
         .eq("id", it.pagoId)
         .eq("empresa_id", ctx.empresa.id);
       revienta("devolver el pago a programado", error);

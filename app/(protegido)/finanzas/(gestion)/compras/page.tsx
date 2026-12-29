@@ -19,6 +19,7 @@ import RegistrarFacturaCompra from "@/components/fin/RegistrarFacturaCompra";
 import PagoDeFactura, { type FilaPagoFactura } from "@/components/fin/PagoDeFactura";
 import { calcesDelBanco } from "@/lib/fin/calces-del-banco";
 import { leerNominasDeMovimientos } from "@/lib/fin/conciliar-nomina";
+import { factorDeReferencia } from "@/lib/fin/factoring";
 import { cumpleFiltroPago, pagoDeFacturas, textoDeRazon, type FiltroPago, type PagoDeFactura as EstadoDePago } from "@/lib/fin/pago-de-facturas";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,10 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   );
   const pagosOrdenados = [...v.pagos].sort((a, b) => (a.estado === "programado" ? -1 : 1) - (b.estado === "programado" ? -1 : 1) || (a.fechaProgramada ?? "").localeCompare(b.fechaProgramada ?? ""));
   const facturasDelPago = (p: (typeof v.pagos)[number]) => p.aplicaciones.map((a) => `N° ${v.documentos.find((d) => d.id === a.documentoId)?.folio ?? "?"}`).join(", ");
+  const factoringDelPago = (p: (typeof v.pagos)[number]) => {
+    const factor = factorDeReferencia(p.referencia);
+    return factor ? <span className="block whitespace-normal text-[11px] font-normal text-gris">Factoring · pagado a {factor}</span> : null;
+  };
   const marcarPagado = (p: (typeof v.pagos)[number]) => (
     <ConVentana boton="Marcar pagado" titulo={`Pago ${p.numero}`} className={BOTON_SEC}>
       {(
@@ -348,7 +353,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
             {pagosOrdenados.map((p) => (
               <li key={p.id} className={`rounded-xl border border-borde bg-superficie p-3.5 ${p.estado === "anulado" ? "opacity-50" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-semibold text-tinta">{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</p>
+                  <p className="min-w-0 truncate font-semibold text-tinta">{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}{factoringDelPago(p)}</p>
                   <span className="shrink-0 font-bold tabular-nums text-tinta"><Monto valor={p.monto} /></span>
                 </div>
                 <p className="mt-0.5 text-xs text-gris">{facturasDelPago(p) || p.numero} · {p.medio}</p>
@@ -370,7 +375,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
                 {pagosOrdenados.map((p) => (
                   <tr key={p.id} className={p.estado === "anulado" ? "opacity-50" : ""}>
                     <td className={`${TD} font-semibold text-tinta`}>{p.numero}<span className="block text-[10px] font-normal text-gris">{p.medio}</span></td>
-                    <td className={`${TD} max-w-[14rem] truncate`}>{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}</td>
+                    <td className={`${TD} max-w-[14rem] truncate`}>{p.proveedorId ? v.nombreDe.get(p.proveedorId) : "—"}{factoringDelPago(p)}</td>
                     <td className={`${TD} text-xs`}>{facturasDelPago(p)}</td>
                     <td className={`${TD} text-xs text-gris`}>{fechaCl(p.fechaProgramada)}</td>
                     <td className={`${TD} text-xs`}>{p.estado === "pagado" ? <span className="text-ok">{fechaCl(p.fechaPago)}</span> : <Chip texto={p.estado === "anulado" ? "Anulado" : "Programado"} tono={p.estado === "anulado" ? "bg-slate-500/10 text-slate-500" : "bg-sky-500/10 text-info"} />}</td>

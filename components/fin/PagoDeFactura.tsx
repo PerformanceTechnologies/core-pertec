@@ -44,7 +44,8 @@ export default function PagoDeFactura({ fila, puedeConciliar }: { fila: FilaPago
     : fila.estado === "por_conciliar" ? `falta ligar ${clp(fila.pendiente)}`
     : fila.estado === "abierta" && fila.programado ? `programado ${fila.programado}`
     : null;
-  const titulo = hechos > 0 ? fila.pagos.map((p) => `${p.numero}${p.fecha ? ` · ${fechaCl(p.fecha)}` : ""} · ${clp(p.monto)}`).join("\n") : undefined;
+  const titulo = hechos > 0 ? fila.pagos.map((p) => `${p.numero}${p.fecha ? ` · ${fechaCl(p.fecha)}` : ""} · ${clp(p.monto)}${p.factor ? ` · factoring ${p.factor}` : ""}`).join("\n") : undefined;
+  const factores = [...new Set(fila.pagos.flatMap((p) => (p.factor ? [p.factor] : [])))];
 
   return (
     <div className="flex min-w-[13rem] flex-col items-start gap-1">
@@ -52,6 +53,7 @@ export default function PagoDeFactura({ fila, puedeConciliar }: { fila: FilaPago
         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${e.tono}`}>{e.texto}</span>
         {detalle && <span className="text-[11px] text-gris">{detalle}</span>}
       </div>
+      {factores.length > 0 && <p className="text-[11px] text-gris">Factoring · pagado a <strong className="font-semibold text-tinta">{factores.join(", ")}</strong></p>}
 
       {fila.calce && (
         <div className="flex items-start gap-1.5 text-[11.5px] text-tinta">

@@ -3,20 +3,26 @@ import { supabaseAdmin } from "../supabase-admin";
 import { auditar, cargarVista, periodoCerrado, revienta, type ContextoFin } from "./datos";
 import { conciliarNomina, leerNominasDeMovimientos, rutsDeProveedores, type PedidoNomina } from "./conciliar-nomina";
 import { documentosParaCalce, etiquetaDoc } from "./conciliacion-auto";
+import { esEmpresa, factorDeReferencia } from "./factoring";
 import { calzarNomina, pagoEjecutado } from "./nomina-calce";
 import { validarDivision, type PedidoParte } from "./partes";
+import { rutComparable } from "./reglas";
 
 // -----------------------------------------------------------------------------
 //  Dividir un cargo de nómina: cada pago de la nómina con su categoría y proyecto, y, si es de un proveedor, ligado a su
 //  factura. Las partes se guardan aparte (fin_movimiento_partes) y el movimiento no se toca: quitar la división lo deja como
-//  estaba. Igual que en «Revisar la nómina», los nombres y RUT de personas nunca salen de acá: solo los de proveedores.
+//  estaba. Los nombres y RUT de personas nunca salen de acá: solo los de proveedores y empresas (un factoring hay que nombrarlo).
 // -----------------------------------------------------------------------------
 
 export interface LineaDividible {
   idLinea: string;
   monto: number;
-  /** El proveedor; null si el beneficiario no es proveedor en el Core (no se muestra quién es). */
+  /** El proveedor o la empresa; null si es una persona que no es proveedor en el Core (no se muestra quién es). */
   nombre: string | null;
+  /** RUT comparable, solo si es una empresa: puede ser un factoring que cobra la factura de otro. */
+  rutEmpresa: string | null;
+  /** El pago ligado fue por factoring. */
+  porFactoring: boolean;
   parte: { categoriaId: string; subcategoriaId: string | null; proyectoId: string | null } | null;
   /** Número del pago ya ligado a esta línea. */
   pago: string | null;
@@ -31,6 +37,8 @@ export interface DatosDivision {
   total: number;
   tieneRespaldo: boolean;
   lineas: LineaDividible[];
+  /** Facturas recibidas abiertas y ya emitidas a la fecha del cargo: las que un factoring puede estar cobrando. */
+  cedibles: { id: string; etiqueta: string; proveedor: string; rut: string; pendiente: number; fechaEmision: string }[];
 }
 
 export async function datosDivision(movimientoId: string): Promise<DatosDivision | null> {
@@ -52,10 +60,13 @@ export async function datosDivision(movimientoId: string): Promise<DatosDivision
       const parte = partes.get(l.idLinea);
       const exacto = parte?.pago ? undefined : exactos.get(l.idLinea);
       const otro = parte?.pago ? undefined : porElegir.get(l.idLinea);
+      const empresa = esEmpresa(l.rut);
       return {
         idLinea: l.idLinea,
         monto: Math.round(l.monto),
-        nombre: exactos.get(l.idLinea)?.nombre ?? porElegir.get(l.idLinea)?.nombre ?? null,
+        nombre: exactos.get(l.idLinea)?.nombre ?? porElegir.get(l.idLinea)?.nombre ?? (empresa ? l.nombre?.trim() || null : null),
+        rutEmpresa: empresa ? rutComparable(l.rut) : null,
+        porFactoring: Boolean(parte?.pago && factorDeReferencia(vista.pagos.find((p) => p.id === parte.pago!.id)?.referencia)),
         parte: parte ? { categoriaId: parte.categoriaId, subcategoriaId: parte.subcategoriaId, proyectoId: parte.proyectoId } : null,
         pago: parte?.pago?.numero ?? null,
         exacta: exacto ? exacto.documentoIds.map((id) => docPorId.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d)).map(etiquetaDoc).join(" + ") : null,
@@ -63,13 +74,19 @@ export async function datosDivision(movimientoId: string): Promise<DatosDivision
       };
     })
     .sort((a, b) => Number(Boolean(b.nombre)) - Number(Boolean(a.nombre)) || b.monto - a.monto);
-  return { idNomina: nomina.idNomina, total: Math.round(Math.abs(m.monto)), tieneRespaldo: m.partes ? m.tieneRespaldo : true, lineas };
+  const cedibles = docs
+    .filter((d) => d.direccion === "recibido" && d.fechaEmision <= m.fecha)
+    .sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision) || a.id.localeCompare(b.id))
+    .map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), proveedor: d.razonSocial ?? d.rutContraparte, rut: rutComparable(d.rutContraparte), pendiente: Math.round(d.pendiente), fechaEmision: d.fechaEmision }));
+  return { idNomina: nomina.idNomina, total: Math.round(Math.abs(m.monto)), tieneRespaldo: m.partes ? m.tieneRespaldo : true, lineas, cedibles };
 }
 
 export interface PedidoLinea extends PedidoParte {
   /** Ligar además la factura: la que calza exacto (sin documentoIds) o las elegidas. */
   ligar?: boolean;
   documentoIds?: string[];
+  /** La factura elegida es de otro proveedor, que se la cedió a quien recibió la plata. */
+  factoring?: boolean;
 }
 
 export type ResultadoDivision = { ok: true; mensaje: string } | { ok: false; error: string };
@@ -124,7 +141,7 @@ export async function guardarDivision(ctx: ContextoFin, movimientoId: string, pe
 
   const ligar: PedidoNomina[] = pedidos
     .filter((p) => p.ligar && quedan.has(p.idLinea) && !antes.some((a) => a.idLinea === p.idLinea && a.pago))
-    .map((p) => ({ idLinea: p.idLinea, ...(p.documentoIds?.length ? { documentoIds: p.documentoIds } : {}) }));
+    .map((p) => ({ idLinea: p.idLinea, ...(p.documentoIds?.length ? { documentoIds: p.documentoIds } : {}), ...(p.factoring ? { factoring: true } : {}) }));
   if (ligar.length === 0) return { ok: true, mensaje: "División guardada." };
   const r = await conciliarNomina(ctx, m.id, ligar);
   const omitidas = r.omitidos ? ` ${r.omitidos} no se ligaron (${r.motivos.join("; ")}): quedaron clasificadas sin factura.` : "";

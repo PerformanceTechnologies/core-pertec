@@ -2,7 +2,8 @@ import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
 import { auditar, cargarVista, clasificacionHeredada, conciliarConMovimiento, leerPartes, periodoCerrado, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
 import { documentosParaCalce, etiquetaDoc, resolverPagoProgramado } from "./conciliacion-auto";
-import { asignarPago, calzarNomina, resumenDeNomina, type AplicacionDePago, type DatosNomina, type NominaParaCalce, type ResumenNomina } from "./nomina-calce";
+import { esEmpresa, referenciaDeFactoring } from "./factoring";
+import { asignarPago, calzarNomina, pagoEjecutado, resumenDeNomina, type AplicacionDePago, type DatosNomina, type NominaParaCalce, type ResumenNomina } from "./nomina-calce";
 import { rutComparable } from "./reglas";
 import type { AntesMovimiento, ResultadoConciliar } from "./conciliar-abonos";
 
@@ -139,13 +140,15 @@ interface Hecho {
   modo: "nuevo" | "liga";
   documentoIds: string[];
   porConciliarIds: string[];
-  antesPago: { fechaPago: string | null; cuentaId: string | null } | null;
+  antesPago: { fechaPago: string | null; cuentaId: string | null; referencia?: string | null } | null;
 }
 
 /** Lo que se pide conciliar de la nómina: un pago que calza exacto (solo su id) o uno que no, con las facturas que la persona eligió. */
 export interface PedidoNomina {
   idLinea: string;
   documentoIds?: string[];
+  /** El beneficiario es un factoring: las facturas elegidas son de otro proveedor, que se las cedió. */
+  factoring?: boolean;
 }
 
 /** Un pago de la nómina ya resuelto: a qué facturas se aplica y cuánto a cada una. */
@@ -155,12 +158,15 @@ interface PagoAplicable {
   monto: number;
   aplicaciones: AplicacionDePago[];
   resolucion: { tipo: "nuevo" } | { tipo: "liga"; pagoId: string; numero: string };
+  /** A quién se le pagó, si fue por factoring. */
+  factor?: string;
 }
 
 /**
  * Concilia los pagos de la nómina pedidos, si todavía calzan igual: a cada proveedor le nace su pago, ligado al cargo. El servidor
  * vuelve a calzar con los datos de ahora y solo aplica lo que coincide con lo pedido; un pago que no calzaba exacto solo se aplica
- * si la persona eligió facturas de ese mismo RUT que el pago alcanza a cubrir. Registra una tanda («conciliar_lote_pagos») para
+ * si la persona eligió facturas de ese mismo RUT que el pago alcanza a cubrir; o, si dijo que es factoring, facturas de otro
+ * proveedor (solo en un cargo dividido y a una empresa). Registra una tanda («conciliar_lote_pagos») para
  * poder deshacerla.
  */
 export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pedidos: PedidoNomina[]): Promise<ResultadoConciliar> {
@@ -181,6 +187,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
   const hoy = calzarNomina(nomina, docs, rutsDeProveedores(vista), vista.pagos, m.fecha);
   const exactos = new Map(hoy.pagos.map((p) => [p.idLinea, p]));
   const porElegir = new Map(hoy.sinCalce.map((p) => [p.idLinea, p]));
+  const ejecutadas = new Map(nomina.lineas.filter((l) => pagoEjecutado(l.estado)).map((l) => [l.idLinea, l]));
 
   const motivos = new Set<string>();
   let omitidos = 0;
@@ -204,7 +211,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
       omitir("clasifica esa línea en «Dividir el cargo» antes de ligar su factura");
       continue;
     }
-    const exacto = exactos.get(pedido.idLinea);
+    const exacto = pedido.factoring ? undefined : exactos.get(pedido.idLinea);
     let candidato: PagoAplicable | null = null;
     if (exacto) {
       candidato = {
@@ -212,15 +219,20 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
         aplicaciones: exacto.documentoIds.map((id) => ({ documentoId: id, monto: Math.round(docPorId.get(id)?.pendiente ?? 0), saldoQueda: 0 })),
       };
     } else {
-      const s = porElegir.get(pedido.idLinea);
+      const linea = pedido.factoring ? ejecutadas.get(pedido.idLinea) : undefined;
+      // El factoring no está entre los proveedores: su línea se toma de la nómina.
+      const s = !pedido.factoring ? porElegir.get(pedido.idLinea)
+        : linea && dividido && esEmpresa(linea.rut) ? { idLinea: linea.idLinea, rut: linea.rut, nombre: linea.nombre?.trim() || linea.rut, monto: Math.round(linea.monto) } : undefined;
       const ids = [...new Set(pedido.documentoIds ?? [])];
       if (!s || ids.length === 0) {
         omitir("ya no calza igual (alguien lo cambió)");
         continue;
       }
       const elegidas = ids.map((id) => docPorId.get(id));
-      if (elegidas.some((d) => !d || d.direccion !== "recibido" || rutComparable(d.rutContraparte) !== rutComparable(s.rut))) {
-        omitir(`${s.nombre}: elige facturas recibidas abiertas de ese mismo proveedor`);
+      // Sin factoring las facturas son del que recibe la plata; con factoring, de otro (y de uno solo: el pago es de un proveedor).
+      const mismoRut = (d: { rutContraparte: string }) => rutComparable(d.rutContraparte) === rutComparable(s.rut);
+      if (elegidas.some((d) => !d || d.direccion !== "recibido" || mismoRut(d) === Boolean(pedido.factoring)) || new Set(elegidas.map((d) => rutComparable(d!.rutContraparte))).size > 1) {
+        omitir(pedido.factoring ? `${s.nombre}: elige la factura que otro proveedor le cedió` : `${s.nombre}: elige facturas recibidas abiertas de ese mismo proveedor`);
         continue;
       }
       const reparto = asignarPago(s.monto, elegidas.map((d) => ({ id: d!.id, fechaEmision: d!.fechaEmision, pendiente: d!.pendiente })));
@@ -238,7 +250,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
         omitir(`${s.nombre}: la factura ya tiene el pago programado ${res.numero} que no calza igual: lígalo a mano`);
         continue;
       }
-      candidato = { idLinea: s.idLinea, nombre: s.nombre, monto: s.monto, aplicaciones: reparto.aplicaciones, resolucion: res };
+      candidato = { idLinea: s.idLinea, nombre: s.nombre, monto: s.monto, aplicaciones: reparto.aplicaciones, resolucion: res, ...(pedido.factoring ? { factor: s.nombre } : {}) };
     }
     if (candidato.aplicaciones.some((a) => a.monto > (restante.get(a.documentoId) ?? 0))) {
       omitir(`${candidato.nombre}: una de sus facturas ya se usó en otro pago de esta nómina`);
@@ -282,20 +294,26 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
       // Las «por conciliar» dejan de estarlo: si el pago las cubre completas, quedan pagadas; si no, quedan con su saldo.
       const porConciliarIds = delPago.filter((d) => d.porConciliar).map((d) => d.id);
       const textoFacturas = delPago.map(etiquetaDoc).join(", ");
+      const referencia = p.factor
+        ? referenciaDeFactoring(p.factor, `${textoFacturas} · nómina ${nomina.idNomina}`)
+        : `Conciliado desde la nómina ${nomina.idNomina}: ${textoFacturas}`.slice(0, 200);
       let pagoId: string;
       let numero: string;
       let modo: Hecho["modo"];
       let antesPago: Hecho["antesPago"] = null;
       if (p.resolucion.tipo === "liga") {
-        const { data: previo } = await supabaseAdmin.from("fin_pagos").select("id, estado, fecha_pago, cuenta_id, movimiento_id").eq("id", p.resolucion.pagoId).eq("empresa_id", ctx.empresa.id).maybeSingle();
+        const { data: previo } = await supabaseAdmin.from("fin_pagos").select("id, estado, fecha_pago, cuenta_id, movimiento_id, referencia").eq("id", p.resolucion.pagoId).eq("empresa_id", ctx.empresa.id).maybeSingle();
         if (!previo || previo.estado !== "programado" || previo.movimiento_id) {
           omitir(`el pago ${p.resolucion.numero} ya no está programado`);
           continue;
         }
-        antesPago = { fechaPago: (previo.fecha_pago as string | null) ?? null, cuentaId: (previo.cuenta_id as string | null) ?? null };
+        antesPago = {
+          fechaPago: (previo.fecha_pago as string | null) ?? null, cuentaId: (previo.cuenta_id as string | null) ?? null,
+          ...(p.factor ? { referencia: (previo.referencia as string | null) ?? null } : {}),
+        };
         const { data: tocado, error } = await supabaseAdmin
           .from("fin_pagos")
-          .update({ estado: "pagado", fecha_pago: m.fecha, cuenta_id: fila.cuenta_id ?? null, movimiento_id: m.id })
+          .update({ estado: "pagado", fecha_pago: m.fecha, cuenta_id: fila.cuenta_id ?? null, movimiento_id: m.id, ...(p.factor ? { referencia } : {}) })
           .eq("id", p.resolucion.pagoId)
           .eq("empresa_id", ctx.empresa.id)
           .eq("estado", "programado")
@@ -315,7 +333,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
           .from("fin_pagos")
           .insert({
             empresa_id: ctx.empresa.id, numero, proveedor_id: proveedorId, fecha_programada: m.fecha, fecha_pago: m.fecha, monto: p.monto, estado: "pagado", cuenta_id: fila.cuenta_id ?? null,
-            movimiento_id: m.id, medio: "transferencia", referencia: `Conciliado desde la nómina ${nomina.idNomina}: ${textoFacturas}`.slice(0, 200), creado_por: ctx.usuario.correo,
+            movimiento_id: m.id, medio: "transferencia", referencia, creado_por: ctx.usuario.correo,
           })
           .select("id")
           .single();
@@ -344,7 +362,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
       const conSaldo = p.aplicaciones.filter((a) => a.saldoQueda > 0 || (docPorId.get(a.documentoId) && a.monto < Math.round(docPorId.get(a.documentoId)!.pendiente)));
       await auditar(
         ctx, "fin_pagos", pagoId, modo === "liga" ? "pagar" : "crear",
-        `Pago ${numero} por ${p.monto}, conciliado desde la nómina ${nomina.idNomina} con ${textoFacturas}${modo === "liga" ? " (era un pago programado)" : ""}${conSaldo.length ? " (pago parcial: la factura queda con saldo)" : ""}`,
+        `Pago ${numero} por ${p.monto}, conciliado desde la nómina ${nomina.idNomina} con ${textoFacturas}${modo === "liga" ? " (era un pago programado)" : ""}${conSaldo.length ? " (pago parcial: la factura queda con saldo)" : ""}${p.factor ? `. Factoring: se le pagó a ${p.factor}` : ""}`,
       );
       await registrarEvento(ctx, "pago_registrado", "pago", pagoId, { monto: p.monto });
     }
