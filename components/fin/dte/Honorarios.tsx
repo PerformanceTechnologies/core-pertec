@@ -16,9 +16,9 @@ const FILTROS = [
   { id: "sin-pago", nombre: "Sin pago" },
 ] as const;
 
-const FILA = `${TD} whitespace-nowrap !py-1 align-middle`;
-const CHICO = "inline-flex h-7 items-center rounded-lg border border-borde px-2.5 text-xs font-semibold text-tinta/80 transition hover:text-tinta max-lg:h-11";
-const ICONO = "inline-flex size-7 items-center justify-center rounded-lg border border-borde text-tinta/70 transition hover:text-tinta max-lg:size-11";
+const FILA = `${TD} whitespace-nowrap !py-0.5 !align-middle`;
+const CHICO = "inline-flex h-6 min-w-16 items-center justify-center rounded-md border border-borde px-2 text-[11.5px] font-semibold text-tinta/80 transition hover:text-tinta max-lg:h-11";
+const ICONO = "inline-flex size-6 items-center justify-center rounded-md border border-borde text-tinta/70 transition hover:text-tinta max-lg:size-11";
 
 const textoCandidato = (c: Candidato) =>
   `${fechaCl(c.fecha)} · ${clp(c.monto)} · ${c.glosa.slice(0, 40)}${c.exacto ? " · calza exacto" : c.modo === "dentro" ? " · dentro de este cargo" : c.diferencia ? ` · difiere en ${clp(Math.abs(c.diferencia))}` : ""}`;
