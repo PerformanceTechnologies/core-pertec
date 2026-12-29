@@ -376,21 +376,21 @@ export async function trazasCesion(c: CuentaSimpleFactura, emisorBase: EmisorDte
 }
 
 /**
- * Boletas de honorarios recibidas entre dos fechas. Si la consulta por fechas viene vacía se pregunta por el consolidado del mes,
- * que es la otra forma que ofrece la API; `aviso` es lo que SimpleFactura haya dicho.
+ * Boletas de honorarios recibidas entre dos fechas. Las credenciales van sin `rutContribuyente`: en estas consultas es la
+ * contraparte, y con el RUT de la propia empresa la respuesta llega vacía. Si por fechas no hay nada se pregunta por el
+ * consolidado del mes, la otra forma que ofrece la API; en un mes sin boletas ese puede responder con error y no se muestra.
  */
 export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: EmisorDte, desde: Iso, hasta: Iso): Promise<{ filas: Record<string, unknown>[]; aviso: string | null }> {
   const e = await emisorEfectivoCon(c, emisorBase);
-  const credenciales = { rutEmisor: e.rut, rutContribuyente: e.rut, nombreSucursal: e.sucursal };
+  const credenciales = { rutEmisor: e.rut, nombreSucursal: e.sucursal };
   const filasDe = (r: any): Record<string, unknown>[] => (Array.isArray(r?.data) ? r.data : []);
   const r = await llamarCon(c, "/bhesReceived", { credenciales, folio: null, desde, hasta });
-  if (filasDe(r).length > 0) return { filas: filasDe(r), aviso: null };
+  const aviso = typeof r?.message === "string" ? r.message : null;
+  if (filasDe(r).length > 0) return { filas: filasDe(r), aviso };
   const [anio, mes] = desde.split("-");
-  const mensaje = typeof r?.message === "string" ? r.message : null;
-  try {
-    const consolidado = await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales);
-    return { filas: filasDe(consolidado), aviso: typeof consolidado?.message === "string" ? consolidado.message : mensaje };
-  } catch (error) {
-    return { filas: [], aviso: error instanceof Error ? error.message : mensaje };
-  }
+  const consolidado = await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales).catch((error) => {
+    console.error("[honorarios] consolidado", error instanceof Error ? error.message : error);
+    return null;
+  });
+  return { filas: filasDe(consolidado), aviso };
 }
