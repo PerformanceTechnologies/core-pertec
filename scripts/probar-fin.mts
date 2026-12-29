@@ -556,7 +556,10 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.deepEqual([a.folio, a.fecha, a.bruto, a.retencion, a.liquido], ["7", "2026-11-03", 100_000, 15_250, 84_750]);
   const b = mapearBoleta({ Numero: "8", Fecha: "04/11/2026", Emisor: { Rut: "11111111-1", Nombre: "Otra de Prueba" }, TotalHonorarios: "1.000.000", Retencion: "152.500" });
   assert.deepEqual([b.folio, b.fecha, b.nombre, b.bruto, b.liquido], ["8", "2026-11-04", "Otra de Prueba", 1_000_000, 847_500]);
-  assert.ok(boletasEntendidas([a, b]));
+  // La forma que entrega la consulta de recibidas: anidada, con `liquido` en 0 y el valor en `pagado`.
+  const c = mapearBoleta({ folio: 9, fechaEmision: "05-11-2026", emisor: { rutEmisor: "11111111-1", razonSocial: "Tercera de Prueba" }, receptor: { rut: "22222222-2" }, totales: { totalHonorarios: 200_000, bruto: 200_000, liquido: 0, pagado: 169_500, retenido: 30_500 }, estado: "Vigente" });
+  assert.deepEqual([c.fecha, c.rut, c.nombre, c.bruto, c.retencion, c.liquido], ["2026-11-05", "11111111-1", "Tercera de Prueba", 200_000, 30_500, 169_500]);
+  assert.ok(boletasEntendidas([a, c]));
   const raro = { codigo: 1, algo: { valor: 2 } };
   assert.ok(!boletasEntendidas([mapearBoleta(raro)]));
   assert.deepEqual(camposDe([raro]), ["codigo=1", "algo.valor=2"]);

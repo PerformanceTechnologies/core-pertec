@@ -1,6 +1,6 @@
 // Boletas de honorarios recibidas, como las entrega SimpleFactura. Puro: sin base ni red (`npm run probar-fin`).
-// La respuesta de la API no está documentada: se aceptan los nombres de campo conocidos y, si no calza ninguno, la pantalla
-// muestra cuáles llegaron para ajustarlos.
+// La respuesta de la API no está documentada. La de recibidas trae `emisor.rutEmisor`, `emisor.razonSocial` y
+// `totales.{bruto, retenido, pagado}` (ojo: `totales.liquido` llega en 0). Si falta algún dato, la pantalla muestra lo que llegó.
 
 export interface BoletaHonorarios {
   folio: string;
@@ -39,15 +39,20 @@ function fechaIso(v: unknown): string | null {
   return cl ? `${cl[3]}-${cl[2]}-${cl[1]}` : null;
 }
 
+/** El primer monto distinto de cero: hay campos que llegan en 0 junto a otro que sí trae el valor. */
+const primerMonto = (f: Fila, nombres: string[]): number => nombres.map((n) => monto(f[n])).find((v) => v !== 0) ?? 0;
+
 export function mapearBoleta(x: Fila): BoletaHonorarios {
   const f = aplanar(x);
-  const retencion = monto(primero(f, ["retencion", "montoretencion", "totales.retencion"])) || monto(primero(f, ["retencionreceptor"])) + monto(primero(f, ["retencionemisor"])) || monto(primero(f, ["retenido"]));
-  const liquido = monto(primero(f, ["liquido", "honorariosliquidos", "montoliquido", "totales.liquido", "pagado"]));
-  const bruto = monto(primero(f, ["bruto", "totalhonorarios", "montobruto", "honorarios", "totales.bruto", "total"])) || liquido + retencion;
+  const retencion =
+    primerMonto(f, ["totales.retenido", "retencion", "montoretencion", "totales.retencion", "retenido"]) ||
+    primerMonto(f, ["retencionreceptor"]) + primerMonto(f, ["retencionemisor"]);
+  const liquido = primerMonto(f, ["totales.pagado", "totales.liquido", "liquido", "honorariosliquidos", "montoliquido", "pagado"]);
+  const bruto = primerMonto(f, ["totales.bruto", "totales.totalhonorarios", "bruto", "totalhonorarios", "montobruto", "honorarios", "total"]) || liquido + retencion;
   return {
     folio: texto(primero(f, ["folio", "numero", "nroboleta", "numeroboleta"])) ?? "",
     fecha: fechaIso(primero(f, ["fechaemision", "fecha", "fechaboleta", "fechabh"])),
-    rut: texto(primero(f, ["rutemisorbh", "rutemisor", "emisor.rut", "rut"])),
+    rut: texto(primero(f, ["emisor.rutemisor", "rutemisorbh", "rutemisor", "emisor.rut", "rut"])),
     nombre: texto(primero(f, ["nombreemisorbh", "nombreemisor", "emisor.nombre", "razonsocialemisor", "emisor.razonsocial", "razonsocial", "nombre"])),
     bruto,
     retencion,
