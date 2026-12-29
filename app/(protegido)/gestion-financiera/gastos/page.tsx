@@ -3,6 +3,7 @@ import { porPartes } from "@/lib/fin/partes";
 import PanelGastos from "@/components/fin/PanelGastos";
 import { cargarVista, gastosRendidos } from "@/lib/fin/datos";
 import { reunirGastos } from "@/lib/fin/panel-gastos";
+import { retencionesParaPanel } from "@/lib/fin/honorarios";
 import { finDeMes, inicioDeMes, sumarDias } from "@/lib/fin/reglas";
 import { CAMPO } from "@/lib/estilos";
 
@@ -34,6 +35,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
     movimientos: porPartes(v.movimientos),
     boletas: await gastosRendidos(v.empresa.id, desde, hasta),
     factoring: v.operaciones.map((o) => ({ id: o.id, fecha: o.fechaAnticipo ?? o.fechaCesion, costo: o.costoTotal, factor: o.factorNombre, numero: o.numero })),
+    honorarios: await retencionesParaPanel(v),
     categorias: v.categorias,
     subcategorias: v.subcategorias,
     proyectoGeneralId: v.proyectos.find((p) => p.esGeneral)?.id ?? null,

@@ -20,7 +20,7 @@ export interface CategoriaPanel {
 }
 
 const POR_PAGINA = 50;
-const ORIGEN = { banco: "Banco", rendicion: "Rendición", factoring: "Factoring" } as const;
+const ORIGEN = { banco: "Banco", rendicion: "Rendición", factoring: "Factoring", honorarios: "Honorarios" } as const;
 const fecha = (f: string) => `${f.slice(8, 10)}-${f.slice(5, 7)}-${f.slice(0, 4)}`;
 
 /**
