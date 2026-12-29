@@ -467,7 +467,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
         </div>
       )}
 
-      {ver !== "configuracion" && (
+      {ver !== "configuracion" && ver !== "honorarios" && (
         <p className="flex items-center gap-1.5 text-[11px] text-gris-suave max-lg:hidden"><IconRefresh size={12} /> El estado en el SII se actualiza al abrir cada documento («Consultar estado»).</p>
       )}
     </div>
