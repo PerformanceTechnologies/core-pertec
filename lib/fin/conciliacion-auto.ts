@@ -240,9 +240,9 @@ export function calzarMovimientos(movimientos: MovimientoParaCalce[], documentos
  * Los movimientos del banco que todavía no se ligan a nada (ni cobro, ni pago, ni traspaso). Si el banco no informó el
  * RUT de la contraparte, se busca en la glosa.
  */
-export function movimientosParaCalce(movimientos: Pick<MovimientoVista, "id" | "fecha" | "glosa" | "monto" | "contraparteRut" | "conciliaciones">[]): MovimientoParaCalce[] {
+export function movimientosParaCalce(movimientos: (Pick<MovimientoVista, "id" | "fecha" | "glosa" | "monto" | "contraparteRut" | "conciliaciones"> & Partial<Pick<MovimientoVista, "partes">>)[]): MovimientoParaCalce[] {
   return movimientos
-    .filter((m) => m.conciliaciones === 0 && m.monto !== 0)
+    .filter((m) => m.conciliaciones === 0 && m.monto !== 0 && !m.partes)
     .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, contraparteRut: m.contraparteRut || rutDeGlosa(m.glosa) }));
 }
 

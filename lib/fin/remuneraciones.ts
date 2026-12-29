@@ -1,4 +1,5 @@
 import "server-only";
+import { sinOtrosGastos } from "./partes";
 import { bukConfigurado, empresaBuk, fichasDePersonas, libroDeMes, procesosDeMes, type ProcesoBuk } from "./buk";
 import type { ContextoFin, VistaFin } from "./datos";
 import { cargarNominasBanco } from "./nominas-banco";
@@ -85,7 +86,9 @@ export async function cargarRemuneraciones(ctx: ContextoFin, v: VistaFin): Promi
     const bancos = new Set(v.cuentas.filter((c) => c.tipo === "banco").map((c) => c.id));
     const movimientos: MovimientoBanco[] = v.movimientos
       .filter((m) => bancos.has(m.cuentaId))
-      .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, categoria: m.categoriaNombre, cuenta: m.cuentaNombre }));
+      // De un cargo dividido, al sueldo solo le corresponde lo que no se clasificó como otra cosa.
+      .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.partes ? sinOtrosGastos(m.monto, m.partes) : m.monto, categoria: m.categoriaNombre, cuenta: m.cuentaNombre }))
+      .filter((m) => m.monto !== 0);
     const fechas = movimientos.map((m) => m.fecha).sort();
     const cobertura: CoberturaCartola | null = fechas.length > 0 ? { desde: fechas[0], hasta: fechas[fechas.length - 1] } : null;
 

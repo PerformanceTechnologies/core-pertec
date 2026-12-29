@@ -398,6 +398,8 @@ export interface MovimientoBase {
   documentoRef: string | null;
   conciliaciones: number;
   comentario: string | null;
+  /** Dividido en partes (lib/fin/partes.ts): lo que aún no cubren. Con esto, la categoría del movimiento no cuenta. */
+  restoDividido?: number;
 }
 
 export type EstadoMovimiento = "Por aclarar" | "Conciliado" | "Conciliado con documento";
@@ -409,7 +411,8 @@ export interface Movimiento extends MovimientoBase {
 }
 
 export function calcularMovimiento(m: MovimientoBase, p: Parametros, hoy: Iso): Movimiento {
-  const conciliado = Boolean(m.categoriaId) && !m.faltaSubcategoria && m.tieneRespaldo;
+  const clasificado = m.restoDividido === undefined ? Boolean(m.categoriaId) && !m.faltaSubcategoria : m.restoDividido === 0;
+  const conciliado = clasificado && m.tieneRespaldo;
   const estado: EstadoMovimiento = conciliado ? (m.conciliaciones > 0 ? "Conciliado con documento" : "Conciliado") : "Por aclarar";
   const dias = estado === "Por aclarar" ? diasEntre(m.fecha, hoy) : null;
   return { ...m, estado, diasSinAclarar: dias, escalar: dias !== null && dias > p.plazoAclararDias };
@@ -665,7 +668,8 @@ export function calcularDashboard(d: {
     deudaTarjeta: d.deudaTarjeta,
     movimientosPorAclarar: porAclarar.length,
     // Como el Excel: la suma con signo (abonos − cargos) de lo que falta aclarar.
-    montoPorAclarar: porAclarar.reduce((s, m) => s + m.monto, 0),
+    // De un cargo dividido falta solo lo que sus partes no cubren.
+    montoPorAclarar: porAclarar.reduce((s, m) => s + (m.restoDividido === undefined ? m.monto : Math.sign(m.monto) * m.restoDividido), 0),
     movimientosEscalar: d.movimientos.filter((m) => m.escalar).length,
     porCobrar: facturadas.reduce((s, h) => s + Math.max(0, h.saldo ?? 0), 0),
     porCobrarVencido: hs.filter((h) => h.etapa === "Vencida").reduce((s, h) => s + (h.saldo ?? 0), 0),

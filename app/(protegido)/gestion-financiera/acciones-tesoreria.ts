@@ -1,5 +1,6 @@
 "use server";
 
+import { datosDivision, guardarDivision, quitarDivision, type DatosDivision, type PedidoLinea } from "@/lib/fin/dividir";
 import { revalidatePath } from "next/cache";
 import { enlaceTemporal } from "@/lib/archivos/almacen";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -82,6 +83,7 @@ export async function categorizarMovimientoAction(id: string, fd: FormData): Pro
     await exigirRol(ctx, "tesoreria_conciliador", { accion: "clasificar el movimiento" });
     const vista = await cargarVista();
     const mov = await exigirDeEmpresa("fin_movimientos", id, ctx.empresa.id);
+    if (vista.movimientos.find((m) => m.id === id)?.partes) return { ok: false, error: "Este cargo está dividido: quita la división para clasificarlo entero." };
     const categoriaId = uuid(fd.get("categoriaId"));
     const categoria = categoriaId ? vista.categorias.find((c) => c.id === categoriaId) : null;
     if (categoriaId && !categoria) return { ok: false, error: "Categoría inválida." };
@@ -687,6 +689,54 @@ export async function conciliarNominaAction(movimientoId: string, pedidos: { idL
     if (r.aplicados === 0) return { ok: false, error: `No se concilió nada: ${r.motivos.join("; ") || "ya no calza"}.` };
     const omitidos = r.omitidos ? ` ${r.omitidos} no se aplicaron (${r.motivos.join("; ")}).` : "";
     return { ok: true, mensaje: `${r.aplicados} pago(s) a proveedores conciliado(s) con sus facturas.${omitidos} Si te equivocaste, lo deshaces en «Conciliados» (7 días).` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Las líneas de la nómina de un cargo, para dividirlo (de las personas, solo el monto). */
+export async function datosDivisionAction(movimientoId: string): Promise<{ ok: true; datos: DatosDivision } | { ok: false; error: string }> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "dividir el cargo" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const datos = await datosDivision(movimientoId);
+    if (!datos) return { ok: false, error: "Este cargo no se puede dividir: no tiene una nómina ligada o ya está conciliado entero." };
+    return { ok: true, datos };
+  } catch (e) {
+    const r = fallo(e);
+    return { ok: false, error: r.ok ? "" : r.error };
+  }
+}
+
+export async function guardarDivisionAction(movimientoId: string, pedidos: PedidoLinea[], tieneRespaldo: boolean): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "dividir el cargo" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const limpios = (Array.isArray(pedidos) ? pedidos : []).slice(0, 300).flatMap((p): PedidoLinea[] => {
+      const categoriaId = uuid(p?.categoriaId);
+      if (typeof p?.idLinea !== "string" || p.idLinea.length === 0 || p.idLinea.length > 120 || !categoriaId) return [];
+      const documentoIds = (Array.isArray(p.documentoIds) ? p.documentoIds : []).slice(0, 30).filter((id) => uuid(id));
+      return [{ idLinea: p.idLinea, categoriaId, subcategoriaId: uuid(p.subcategoriaId), proyectoId: uuid(p.proyectoId), ligar: p.ligar === true, ...(documentoIds.length ? { documentoIds } : {}) }];
+    });
+    const r = await guardarDivision(ctx, movimientoId, limpios, tieneRespaldo === true);
+    refrescar();
+    revalidatePath("/finanzas/facturacion");
+    return r;
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+export async function quitarDivisionAction(movimientoId: string): Promise<Resultado> {
+  try {
+    const ctx = await contextoFin();
+    await exigirRol(ctx, "tesoreria_conciliador", { accion: "quitar la división" });
+    if (!uuid(movimientoId)) return { ok: false, error: "Movimiento inválido." };
+    const r = await quitarDivision(ctx, movimientoId);
+    refrescar();
+    return r;
   } catch (e) {
     return fallo(e);
   }

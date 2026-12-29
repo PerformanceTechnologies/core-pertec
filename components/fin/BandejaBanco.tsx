@@ -85,7 +85,7 @@ export function ImportarCartola({ cuentas, movil = false }: { cuentas: Ref[]; /*
  * La bandeja del banco diario: cada movimiento con su clasificación sugerida (un clic), y al abrirlo, categoría y
  * subcategoría de la lista maestra, proyecto, a quién preguntar, respaldo, «es un cobro / es un pago» y guardar regla.
  */
-export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [], nominas = {}, mostrarAvisos = true }: {
+export default function BandejaBanco({ movimientos, categorias, subcategorias, proyectos, pagos, paraIa = 0, calces = {}, sugeridosRevision = [], nominas = {}, mostrarAvisos = true, proyectoGeneralId = null, divisionDisponible = false }: {
   movimientos: MovimientoVista[];
   /** Abonos (con facturas emitidas) y cargos (con facturas recibidas) que calzan exacto, por id de movimiento (de todo el banco, no solo de lo que se ve). */
   calces?: Record<string, CalceSugerido>;
@@ -93,6 +93,8 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
   mostrarAvisos?: boolean;
   /** Los cargos que son una nómina de pago masivo del banco, por id de movimiento (cuántos pagos a proveedores calzan con facturas). */
   nominas?: Record<string, ResumenNomina>;
+  proyectoGeneralId?: string | null;
+  divisionDisponible?: boolean;
   /** Movimientos sin clasificar con una sugerencia completa (de todo el banco), para revisarlos y aceptarlos en bloque. */
   sugeridosRevision?: SugeridoRevision[];
   /** Pendientes que la IA todavía no revisa (sin clasificar, sin sugerencia, no nóminas). */
@@ -219,6 +221,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
           const tonoPalabra = m.escalar ? "text-alerta" : m.estado === "Por aclarar" ? "text-aviso" : "text-ok";
           const pista = calce ? (calce.porNombre ? "Posible pago de factura" : "Calza con su factura")
             : pagosCalzan.length > 0 ? `Calza con pago ${pagosCalzan[0].numero}`
+            : m.partes ? (m.restoDividido ? "Dividido, falta clasificar" : "Dividido")
             : nominas[m.id] ? "Nómina del banco"
             : sug && textoSug ? `Sugerido: ${textoSug}`
             : m.categoriaNombre ? (m.subcategoriaNombre ?? m.categoriaNombre)
@@ -240,6 +243,7 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                     {m.cuentaNombre}
                     {m.categoriaNombre && ` · ${m.categoriaNombre}${m.subcategoriaNombre ? ` › ${m.subcategoriaNombre}` : ""}`}
                     {m.faltaSubcategoria && " · falta la subcategoría"}
+                    {m.partes && ` · dividido en ${m.partes.length}${m.restoDividido ? ` · falta ${clp(m.restoDividido)}` : ""}`}
                     {m.clasificadoPor && m.clasificadoPor !== "manual" && ` · ${ETIQUETA_ORIGEN[m.clasificadoPor].toLowerCase()}`}
                     {m.proyectoNombre && ` · ${m.proyectoNombre}`}
                     {m.responsable && ` · preguntar a ${m.responsable}`}
@@ -296,6 +300,8 @@ export default function BandejaBanco({ movimientos, categorias, subcategorias, p
                   categorias={categorias}
                   subcategorias={subcategorias}
                   proyectos={proyectos}
+                  proyectoGeneralId={proyectoGeneralId}
+                  divisionDisponible={divisionDisponible}
                   siguienteId={movimientos[i + 1]?.id ?? null}
                   alCerrar={() => setAbierto(null)}
                   alAbrir={setAbierto}

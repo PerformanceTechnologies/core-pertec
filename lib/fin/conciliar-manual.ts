@@ -35,6 +35,7 @@ export async function conciliarConDocumentos(ctx: ContextoFin, movimientoId: str
   const m = vista.movimientos.find((x) => x.id === movimientoId);
   if (!m) return falla("Ese movimiento no existe.");
   if (m.conciliaciones > 0) return falla("Ese movimiento ya está ligado a un documento.");
+  if (m.partes) return falla("Este cargo está dividido: liga sus facturas desde «Dividir el cargo».");
   if (!m.monto) return falla("El movimiento no tiene monto.");
   const abono = m.monto > 0;
   const objetivo = Math.round(Math.abs(m.monto));

@@ -3,6 +3,7 @@
 // calzar, esto falla. Después, pruebas por rama de cada regla.
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
+import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
 import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
 import {
   PARAMETROS_DEFAULT,
@@ -486,4 +487,51 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.deepEqual(sin.descuadrados.map((d) => d.id), ["descuadrado", "descuadrado-por-conciliar"], "solo lo que de verdad no cuadra");
   assert.deepEqual(sin.porConciliar.map((d) => d.id), ["por-conciliar"], "lo que cuadra y espera el banco va con su propia causa");
   console.log("Aviso de contabilidad verificado: descuadrados y «por conciliar» por separado.");
+}
+
+// ─── Un cargo dividido entre los pagos de su nómina ─────────────────────────
+{
+  const parte = (idLinea: string, monto: number, categoriaId: string, x: { subcategoriaNombre?: string; pago?: { id: string; numero: string } } = {}) => ({
+    idLinea, monto, categoriaId, subcategoriaId: null, proyectoId: "gen", categoriaNombre: categoriaId, subcategoriaNombre: x.subcategoriaNombre ?? null, proyectoNombre: "General", pago: x.pago ?? null,
+  });
+  const cargo = { id: "n1", fecha: "2026-11-03", monto: -1_000, categoriaId: null, proyectoId: null, partes: [parte("a", 600, "prov"), parte("b", 100, "sueldos", { subcategoriaNombre: "Remuneraciones" })] };
+  const suelto = { id: "s", fecha: "2026-11-03", monto: -50, categoriaId: "prov", proyectoId: "gen", partes: null };
+  const lineas = porPartes([cargo, suelto]);
+  assert.deepEqual(lineas.map((m) => [m.id, m.monto, m.categoriaId]), [["n1#a", -600, "prov"], ["n1#b", -100, "sueldos"], ["n1#resto", -300, null], ["s", -50, "prov"]]);
+  assert.equal(lineas.reduce((s, m) => s + m.monto, 0), -1_050, "dividir no cambia el total");
+  assert.equal(restoDe(cargo.monto, cargo.partes), 300);
+  assert.equal(porPartes([{ ...cargo, partes: [parte("a", 1_000, "prov")] }]).length, 1, "completo: no queda resto");
+  assert.equal(sinOtrosGastos(cargo.monto, cargo.partes), -400, "a sueldos le toca lo de sueldos y lo sin clasificar, no el proveedor");
+
+  const base: MovimientoBase = { id: "n1", cuentaId: "c", fecha: "2026-11-03", glosa: "NOMINA", monto: -1_000, categoriaId: null, proyectoId: null, responsable: null, tieneRespaldo: true, documentoRef: null, conciliaciones: 0, comentario: null };
+  assert.equal(calcularMovimiento({ ...base, restoDividido: 300 }, PARAMETROS_DEFAULT, "2026-11-04").estado, "Por aclarar");
+  assert.equal(calcularMovimiento({ ...base, restoDividido: 0 }, PARAMETROS_DEFAULT, "2026-11-04").estado, "Conciliado");
+  assert.equal(calcularMovimiento({ ...base, restoDividido: 0, tieneRespaldo: false }, PARAMETROS_DEFAULT, "2026-11-04").estado, "Por aclarar");
+
+  const entrada = {
+    montoCargo: -1_000,
+    lineas: [{ idLinea: "a", monto: 600 }, { idLinea: "b", monto: 400 }],
+    categorias: [
+      { id: "ope", nombre: "Operaciones", sentido: "egreso" as const, requiereProyecto: true, activa: true },
+      { id: "ventas", nombre: "Ventas", sentido: "ingreso" as const, requiereProyecto: false, activa: true },
+    ],
+    subcategorias: [{ id: "prov", categoriaId: "ope", activa: true }],
+    proyectos: new Set(["gen"]),
+    ligadas: new Set<string>(),
+  };
+  const pedido = (idLinea: string, x: { categoriaId?: string; subcategoriaId?: string | null; proyectoId?: string | null } = {}) => ({ idLinea, categoriaId: "ope", subcategoriaId: "prov", proyectoId: "gen", ...x });
+  const bien = validarDivision({ ...entrada, pedidos: [pedido("a")] });
+  assert.ok(bien.ok && bien.partes.length === 1 && bien.partes[0].monto === 600, "el monto sale de la nómina; se puede clasificar solo una línea");
+  const error = (pedidos: ReturnType<typeof pedido>[], x: Partial<typeof entrada> = {}) => {
+    const r = validarDivision({ ...entrada, ...x, pedidos });
+    return r.ok ? "" : r.error;
+  };
+  assert.match(error([pedido("z")]), /ya no está en la nómina/);
+  assert.match(error([pedido("a"), pedido("a")]), /repetida/);
+  assert.match(error([pedido("a", { categoriaId: "ventas", subcategoriaId: null })]), /ingreso/);
+  assert.match(error([pedido("a", { subcategoriaId: null })]), /subcategoría/);
+  assert.match(error([pedido("a", { proyectoId: null })]), /pide el proyecto/);
+  assert.match(error([pedido("a"), pedido("b")], { montoCargo: -900 }), /más que el cargo/);
+  assert.match(error([pedido("a")], { ligadas: new Set(["b"]) }), /factura ligada/);
+  console.log("Cargos divididos verificados: totales, estado, sueldos y validación.");
 }
