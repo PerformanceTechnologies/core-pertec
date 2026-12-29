@@ -559,6 +559,6 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.ok(boletasEntendidas([a, b]));
   const raro = { codigo: 1, algo: { valor: 2 } };
   assert.ok(!boletasEntendidas([mapearBoleta(raro)]));
-  assert.deepEqual(camposDe([raro]), ["codigo", "algo.valor"]);
+  assert.deepEqual(camposDe([raro]), ["codigo=1", "algo.valor=2"]);
   console.log("Boletas de honorarios verificadas: campos, montos y fechas.");
 }

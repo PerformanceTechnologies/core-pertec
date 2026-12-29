@@ -42,7 +42,7 @@ export default async function HonorariosPage({ searchParams }: { searchParams: P
           <p className="text-sm text-tinta">
             <strong>{r.boletas.length}</strong> boleta(s) · bruto <strong><Monto valor={suma("bruto")} /></strong> · retención <Monto valor={suma("retencion")} /> · líquido <Monto valor={suma("liquido")} />
           </p>
-          {r.campos && <p className="rounded-lg bg-amber-500/[0.1] px-3 py-2 text-xs font-medium text-aviso">Algunos datos no se pudieron leer. Campos que llegaron: {r.campos.join(", ")}</p>}
+          {r.campos && <p className="rounded-lg bg-amber-500/[0.1] px-3 py-2 text-xs font-medium text-aviso">Algunos datos no se pudieron leer. La primera boleta llegó así: {r.campos.join(" · ")}</p>}
           <div className="overflow-x-auto rounded-xl border border-borde bg-superficie">
             <table className="w-full min-w-[42rem] text-sm">
               <thead>
