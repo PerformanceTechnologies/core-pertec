@@ -140,6 +140,8 @@ export default async function Honorarios({ v, ruta, anio, filtro }: { v: VistaFi
                   const pago = pagoDe(b);
                   const candidatos = b.nula ? [] : candidatosDe(b, cargos, pagosUsados(todas, cargos, b.id));
                   const actual = pago ? claveEnlace(pago.movimientoId, pago.idLinea) : "";
+                  // Las «dentro» son solo nóminas donde podría ir: no se cuentan como calce.
+                  const calzan = candidatos.filter((c) => c.modo !== "dentro").length;
                   return (
                     <tr key={b.id} className={b.nula ? "opacity-50" : undefined}>
                       <td className={`${TD} whitespace-nowrap`}>{fechaCl(b.fecha)}<span className="block text-[11px] text-gris">N° {b.folio}</span></td>
@@ -155,7 +157,7 @@ export default async function Honorarios({ v, ruta, anio, filtro }: { v: VistaFi
                         {b.nula ? <Chip texto="Nula" tono="bg-tinta/[0.06] text-gris" /> : pago ? (
                           <span className="text-tinta">{fechaCl(pago.cargo.fecha)}<span className="block text-[11px] text-gris">{pago.cargo.glosa.slice(0, 32)}</span></span>
                         ) : (
-                          <span className="text-gris">Sin pago{candidatos.length > 0 ? ` · ${candidatos.length} posible(s)` : ""}</span>
+                          <span className="text-gris">Sin pago{calzan > 0 ? ` · ${calzan} que calza(n)` : candidatos.length > 0 ? " · quizá dentro de una nómina" : ""}</span>
                         )}
                       </td>
                       <td className={`${TD} text-right`}>
