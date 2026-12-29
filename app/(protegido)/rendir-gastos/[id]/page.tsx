@@ -92,7 +92,6 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
     : [];
   const total = rendicion.gastos.reduce((s, g) => s + (Number(g.total) || 0), 0);
   const saldo = saldoRendicion(total, rendicion.montoAsignado);
-  const problemas = problemasParaEnviar(rendicion.gastos);
   // Los gastos sueltos de quien rinde, para sumarlos a este informe (solo si es suyo y editable).
   const misGastos = editable && esMia
     ? await empresaActivaRG(usuario).then((e) => (e ? obtenerOCrearBolsa({ correo: usuario.correo, nombre: usuario.nombre || usuario.correo }, usuario.id, e) : null)).catch(() => null)
@@ -103,6 +102,7 @@ export default async function RendicionPage({ params }: { params: Promise<{ id: 
     rendicion.empresaId ? listarProyectos(rendicion.empresaId) : Promise.resolve([]),
     tiposGastoDeEmpresa(rendicion.empresaId).catch(() => []),
   ]);
+  const problemas = problemasParaEnviar(rendicion.gastos, { tipo: tiposGasto.length > 0, proyecto: proyectos.length > 0 });
   const puedeConciliar = rolesFondos.includes("tesoreria") || rolesFondos.includes("administrador");
 
   // URLs firmadas para ver cada comprobante, DESPUÉS del chequeo de acceso: son

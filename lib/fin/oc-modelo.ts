@@ -85,3 +85,10 @@ export const COLORES_OC: Record<string, { acento: string }> = {
   "performance-service": { acento: "#d2562f" },
 };
 export const coloresDeEmpresa = (slug: string) => COLORES_OC[slug] ?? COLORES_OC.pertec;
+
+/** Una compra no avanza sin saber a qué proyecto se carga (el general también se elige) ni qué tipo de gasto es. */
+export function faltaClasificarCompra(c: { proyectoId: string | null; subcategoriaId: string | null }, exigeTipo: boolean): string | null {
+  if (!c.proyectoId) return "Elige el proyecto (el general, si es un gasto de la empresa).";
+  if (exigeTipo && !c.subcategoriaId) return "Elige el tipo de gasto.";
+  return null;
+}

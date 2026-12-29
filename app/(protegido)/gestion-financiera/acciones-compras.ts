@@ -21,7 +21,8 @@ import {
   siguienteNumero,
 } from "@/lib/fin/datos";
 import { peso, sumarDias } from "@/lib/fin/reglas";
-import { aPesos, esMoneda, formatoMonto, netoLineaOc, totalesOc, type LineaOc, type Moneda } from "@/lib/fin/oc-modelo";
+import { aPesos, esMoneda, faltaClasificarCompra, formatoMonto, netoLineaOc, totalesOc, type LineaOc, type Moneda } from "@/lib/fin/oc-modelo";
+import { tiposGastoDeEmpresa } from "@/lib/rendidor/tipos-gasto";
 import { lineasDeCompra, ocParaDocumento, tasaIvaDe } from "@/lib/fin/oc-datos";
 import { asuntoDeOc, mensajeDeOc } from "@/lib/fin/oc-correo";
 import { faltantesDelPerfil, perfilDeEmpresa } from "@/lib/fin/empresa-perfil";
@@ -298,11 +299,17 @@ export async function registrarFacturaCompraAction(fd: FormData): Promise<Result
     const condicion = vista.perfiles.get(proveedorId)?.condicionCompraDias ?? prov?.plazoPagoDias ?? vista.p.plazoPagoProveedorDias;
 
     if (!compraId) {
+      const proyectoId = uuid(fd.get("proyectoId"));
+      const subcategoriaId = uuid(fd.get("subcategoriaId"));
+      const falta = faltaClasificarCompra({ proyectoId, subcategoriaId }, await exigeTipoDeGasto(ctx.empresa.id));
+      if (falta) return { ok: false, error: falta };
+      await exigirDeEmpresa("fin_proyectos", proyectoId!, ctx.empresa.id);
+      if (subcategoriaId) await exigirDeEmpresa("fin_subcategorias", subcategoriaId, ctx.empresa.id);
       const codigo = await siguienteNumero(ctx.empresa.id, "compra", "C", 4);
       const { data, error } = await supabaseAdmin
         .from("fin_compras")
         .insert({
-          empresa_id: ctx.empresa.id, codigo, proyecto_id: uuid(fd.get("proyectoId")) ?? (await proyectoGeneral(ctx.empresa.id)), proveedor_id: proveedorId,
+          empresa_id: ctx.empresa.id, codigo, proyecto_id: proyectoId, subcategoria_id: subcategoriaId, proveedor_id: proveedorId,
           descripcion: texto(fd, "descripcion", 300) ?? `Factura ${folio} sin OC`, neto_cotizado: neto + exento, comentario: "Llegó factura sin OC", creado_por: ctx.usuario.correo,
         })
         .select("id")
@@ -633,6 +640,8 @@ function leerSolicitud(json: string): DatosSolicitud | string {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+const exigeTipoDeGasto = async (empresaId: string) => (await tiposGastoDeEmpresa(empresaId)).length > 0;
+
 /** Lo que falta para que la solicitud pueda salir a aprobación (guardar borrador no lo exige). */
 function faltaParaEnviar(d: Pick<DatosSolicitud, "proveedorId" | "lineas" | "moneda" | "tipoCambio">, total: number): string | null {
   if (!d.proveedorId) return "Elige el proveedor antes de enviar a aprobación.";
@@ -660,7 +669,7 @@ export async function guardarSolicitudAction(id: string | null, json: string, en
     const tasa = await tasaIvaDe(ctx.empresa.id);
     const t = totalesOc(d.lineas, tasa, d.moneda);
     if (enviar) {
-      const falta = faltaParaEnviar(d, t.total);
+      const falta = faltaParaEnviar(d, t.total) ?? faltaClasificarCompra(d, await exigeTipoDeGasto(ctx.empresa.id));
       if (falta) return { ok: false, error: falta };
     }
 
@@ -687,7 +696,8 @@ export async function guardarSolicitudAction(id: string | null, json: string, en
       solicitanteNombre = d.solicitanteOtro;
     }
 
-    const proyectoId = d.proyectoId ?? (await proyectoGeneral(ctx.empresa.id));
+    // Un borrador puede quedar sin proyecto: se elige antes de enviarlo a aprobación.
+    const proyectoId = d.proyectoId;
     if (d.proyectoId) await exigirDeEmpresa("fin_proyectos", d.proyectoId, ctx.empresa.id);
     if (d.subcategoriaId) await exigirDeEmpresa("fin_subcategorias", d.subcategoriaId, ctx.empresa.id);
     if (d.proveedorId) {
@@ -756,7 +766,8 @@ export async function enviarAAprobacionAction(id: string): Promise<Resultado> {
     const lineas = await lineasDeCompra(id);
     const moneda: Moneda = esMoneda(c.moneda) ? c.moneda : "CLP";
     const total = totalesOc(lineas, await tasaIvaDe(ctx.empresa.id), moneda).total;
-    const falta = faltaParaEnviar({ proveedorId: (c.proveedor_id as string | null) ?? null, lineas, moneda, tipoCambio: Number(c.tipo_cambio) || 0 }, total);
+    const falta = faltaParaEnviar({ proveedorId: (c.proveedor_id as string | null) ?? null, lineas, moneda, tipoCambio: Number(c.tipo_cambio) || 0 }, total)
+      ?? faltaClasificarCompra({ proyectoId: (c.proyecto_id as string | null) ?? null, subcategoriaId: (c.subcategoria_id as string | null) ?? null }, await exigeTipoDeGasto(ctx.empresa.id));
     if (falta) return { ok: false, error: falta };
     const { error } = await supabaseAdmin
       .from("fin_compras")

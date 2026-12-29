@@ -15,12 +15,15 @@ export default function SelectorProyectoCodigo({
   alCambiar,
   deshabilitado = false,
   textoVacio = "— sin proyecto —",
+  falta = false,
 }: {
   valor: string | null;
   opciones: OpcionProyectoCodigo[];
   alCambiar: (id: string | null) => void;
   deshabilitado?: boolean;
   textoVacio?: string;
+  /** Es obligatorio y todavía no se elige: se marca el borde. */
+  falta?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -70,7 +73,7 @@ export default function SelectorProyectoCodigo({
         onClick={() => setAbierto((x) => !x)}
         aria-haspopup="listbox"
         aria-expanded={abierto}
-        className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-1.5 text-left text-sm transition hover:border-naranjo/40 disabled:cursor-not-allowed disabled:opacity-60"
+        className={`flex min-h-10 w-full items-center gap-2 rounded-lg border ${falta ? "border-amber-400" : "border-borde"} bg-superficie px-3 py-1.5 text-left text-sm transition hover:border-naranjo/40 disabled:cursor-not-allowed disabled:opacity-60`}
       >
         <span className="min-w-0 flex-1">{elegido ? pastilla(elegido) : <span className="text-gris">{textoVacio}</span>}</span>
         <IconChevronDown size={16} className={`shrink-0 text-gris transition ${abierto ? "rotate-180" : ""}`} />

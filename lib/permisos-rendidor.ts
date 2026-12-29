@@ -101,15 +101,30 @@ export function esEditable(estado: EstadoRendicion): boolean {
   return estado === "borrador" || estado === "rechazada";
 }
 
+/** Qué clasificación se exige: solo lo que hay para elegir (lista de gastos y proyectos de la empresa). */
+export interface ExigeClasificacion {
+  tipo: boolean;
+  proyecto: boolean;
+}
+
 /**
  * Lo que falta para poder enviar a revisión. Vacío = se puede enviar.
  *
  * Un dato ilegible sin confirmar o un gasto en $0 llegarían al revisor como si fueran
  * ciertos; se piden antes, no después.
  */
-export function problemasParaEnviar(gastos: Pick<GastoRendicion, "total" | "pendientes" | "proveedor">[], conObservaciones = false): string[] {
+export function problemasParaEnviar(
+  gastos: Pick<GastoRendicion, "total" | "pendientes" | "proveedor" | "subcategoriaId" | "proyectoId">[],
+  exige: ExigeClasificacion,
+  conObservaciones = false,
+): string[] {
   const problemas: string[] = [];
   if (gastos.length === 0) problemas.push("Agrega al menos un gasto (con comprobante o manual).");
+  // El proyecto y el tipo de gasto no se saltan con observaciones: sin ellos el gasto no queda en ninguna parte del resumen.
+  const sinProyecto = exige.proyecto ? gastos.filter((g) => !g.proyectoId).length : 0;
+  if (sinProyecto > 0) problemas.push(`${sinProyecto} ${sinProyecto === 1 ? "gasto no tiene" : "gastos no tienen"} proyecto.`);
+  const sinTipo = exige.tipo ? gastos.filter((g) => !g.subcategoriaId).length : 0;
+  if (sinTipo > 0) problemas.push(`${sinTipo} ${sinTipo === 1 ? "gasto no tiene" : "gastos no tienen"} tipo de gasto.`);
   // Con observaciones se envía igual lo que falta confirmar: quien revisa lee la nota. Solo un gasto sin monto no se puede rendir.
   if (conObservaciones) {
     const sinMonto = gastos.filter((g) => !(g.total > 0)).length;

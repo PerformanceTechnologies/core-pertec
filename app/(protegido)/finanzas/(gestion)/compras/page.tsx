@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconFileInvoice, IconFileSearch, IconPlus, IconReceipt2, IconShoppingCart } from "@tabler/icons-react";
 import { formatoMonto, totalesOc } from "@/lib/fin/oc-modelo";
+import { proyectosElegibles, tiposDeGasto } from "@/lib/fin/oc-editor";
 import { cargarVista, contextoFin, RUTA_COMPRAS, RUTA_VENTAS } from "@/lib/fin/datos";
 import { permisosDeUsuario } from "@/lib/fin/flujos";
 import { lineasDeCompras, resumenDeCompra, tasaIvaDe } from "@/lib/fin/oc-datos";
@@ -101,7 +102,10 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
             <FormAccion accion={registrarFacturaCompraAction} textoBoton="Registrar">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Campo etiqueta="Proveedor *"><ComboContacto name="proveedorId" opciones={proveedores} requerido /></Campo>
-                <Campo etiqueta="Proyecto"><select name="proyectoId" className={CAMPO}><option value="">General</option>{v.proyectos.filter((p) => !p.esGeneral && p.estado === "activo").map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
+                <Campo etiqueta="Proyecto *"><select name="proyectoId" required className={CAMPO}><option value="">Elige el proyecto…</option>{proyectosElegibles(v).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
+                {tiposDeGasto(v).length > 0 && (
+                  <Campo etiqueta="Tipo de gasto *" className="sm:col-span-2"><select name="subcategoriaId" required className={CAMPO}><option value="">Elige el tipo de gasto…</option>{tiposDeGasto(v).map((g) => <optgroup key={g.categoria} label={g.categoria}>{g.opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}</optgroup>)}</select></Campo>
+                )}
                 <Campo etiqueta="Folio *"><input name="folio" required className={CAMPO} /></Campo>
                 <Campo etiqueta="Tipo"><select name="tipoDte" className={CAMPO}><option value="33">33 · Factura</option><option value="34">34 · Exenta</option></select></Campo>
                 <Campo etiqueta="Emisión *"><input name="fechaEmision" type="date" required defaultValue={v.hoy} className={CAMPO} /></Campo>

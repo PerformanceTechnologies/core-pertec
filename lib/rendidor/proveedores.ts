@@ -92,7 +92,12 @@ export async function listarProyectos(empresaId: string): Promise<ProyectoOpcion
     .order("codigo");
   if (error) return [];
   const info = await infoDeProyectos((data ?? []) as FilaProyecto[]);
-  return (data ?? []).map((p) => ({ id: p.id as string, codigo: info.get(p.id)?.codigo ?? (p.codigo as string), nombre: p.nombre as string, info: info.get(p.id) }));
+  // El general (gastos de la empresa, sin contrato) va primero y por su nombre: un código «PRY-0000» no dice nada al elegir.
+  return [...(data ?? [])]
+    .sort((a, b) => Number(b.es_general) - Number(a.es_general))
+    .map((p) => p.es_general
+      ? { id: p.id as string, codigo: p.nombre as string, nombre: p.nombre as string }
+      : { id: p.id as string, codigo: info.get(p.id)?.codigo ?? (p.codigo as string), nombre: p.nombre as string, info: info.get(p.id) });
 }
 
 export interface FacturaCandidata {

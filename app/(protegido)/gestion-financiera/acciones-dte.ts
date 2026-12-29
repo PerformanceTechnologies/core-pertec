@@ -274,6 +274,8 @@ export async function registrarRecibidoAction(fd: FormData): Promise<Resultado> 
     if (compraId) f.set("compraId", compraId);
     const proyectoId = uuid(fd.get("proyectoId"));
     if (proyectoId) f.set("proyectoId", proyectoId);
+    const subcategoriaId = uuid(fd.get("subcategoriaId"));
+    if (subcategoriaId) f.set("subcategoriaId", subcategoriaId);
     const desc = texto(fd, "descripcion", 300);
     if (desc) f.set("descripcion", desc);
     const res = await registrarFacturaCompraAction(f);

@@ -491,10 +491,17 @@ export default function PanelRendicion({
 
   const vista = useMemo(() => (soloIds ? filas.filter((f) => soloIds.includes(f.gasto.id)) : filas), [filas, soloIds]);
 
+  // Proyecto y tipo de gasto: obligatorios cuando hay de dónde elegir.
+  const faltaProyecto = (g: GastoRendicion) => proyectos.length > 0 && !g.proyectoId;
+  const faltaTipo = (g: GastoRendicion) => tiposGasto.length > 0 && !g.subcategoriaId;
+  const sinClasificar = rendicion.gastos.filter((g) => faltaProyecto(g) || faltaTipo(g)).length;
+
   const pendientes = useMemo(
     () =>
       filas.filter(
         (f) =>
+          (proyectos.length > 0 && !f.gasto.proyectoId) ||
+          (tiposGasto.length > 0 && !f.gasto.subcategoriaId) ||
           !f.gasto.tipoDocumento ||
           !f.gasto.categoria ||
           !f.gasto.fecha ||
@@ -502,7 +509,7 @@ export default function PanelRendicion({
           f.gasto.pendientes.length > 0 ||
           f.advertencias.length > 0,
       ),
-    [filas],
+    [filas, proyectos.length, tiposGasto.length],
   );
 
   const pendientesVista = pendientes.filter((p) => vista.some((v) => v.gasto.id === p.gasto.id));
@@ -1217,6 +1224,8 @@ export default function PanelRendicion({
                           ) : (
                             <span className="text-naranjo">Sin fecha</span>
                           )}
+                          {!yaCargada && faltaProyecto(g) && <span className="rounded-md bg-naranjo/10 px-1.5 py-0.5 font-semibold text-naranjo">Sin proyecto</span>}
+                          {!yaCargada && faltaTipo(g) && <span className="rounded-md bg-naranjo/10 px-1.5 py-0.5 font-semibold text-naranjo">Sin tipo de gasto</span>}
                         </div>
                       </div>
 
@@ -1397,7 +1406,7 @@ export default function PanelRendicion({
                         </Campo>
 
                         {(tiposGasto.length > 0 || g.subcategoriaId) && (
-                          <Campo etiqueta="Tipo de gasto (Finanzas)" ancho="sm:col-span-2 xl:col-span-4">
+                          <Campo etiqueta="Tipo de gasto (Finanzas) *" ancho="sm:col-span-2 xl:col-span-4">
                             <select
                               value={g.subcategoriaId ?? ""}
                               disabled={yaCargada}
@@ -1468,17 +1477,19 @@ export default function PanelRendicion({
                         </Campo>
 
                         {(proyectos.length > 0 || g.proyectoId) && (
-                          <Campo etiqueta="Proyecto" ancho="sm:col-span-2 xl:col-span-4">
+                          <Campo etiqueta="Proyecto *" ancho="sm:col-span-2 xl:col-span-4">
                             <SelectorProyectoCodigo
                               valor={g.proyectoId ?? null}
                               deshabilitado={yaCargada}
+                              textoVacio="Elige el proyecto…"
+                              falta={!yaCargada && !g.proyectoId}
                               opciones={[
                                 ...(g.proyectoId && !proyectos.some((p) => p.id === g.proyectoId) ? [{ id: g.proyectoId, codigo: g.proyectoNombre ?? "Proyecto" }] : []),
                                 ...proyectos.map((p) => ({ id: p.id, codigo: p.codigo, info: p.info })),
                               ]}
                               alCambiar={(v) => {
                                 const p = proyectos.find((x) => x.id === v);
-                                actualizarGasto(g.id, { proyectoId: p?.id ?? null, proyectoNombre: p ? `${p.codigo} · ${p.nombre}` : null });
+                                actualizarGasto(g.id, { proyectoId: p?.id ?? null, proyectoNombre: p ? (p.codigo === p.nombre ? p.nombre : `${p.codigo} · ${p.nombre}`) : null });
                               }}
                             />
                           </Campo>
@@ -1599,7 +1610,7 @@ export default function PanelRendicion({
               {generandoExcel ? "Generando planilla..." : "Descargar Excel"}
             </button>
             )}
-            {puedeEnviar && pendientesVista.length > 0 && !conObservaciones && (
+            {puedeEnviar && pendientesVista.length > 0 && !conObservaciones && sinClasificar === 0 && (
               <button
                 type="button"
                 onClick={() => setConObservaciones(true)}
@@ -1612,13 +1623,13 @@ export default function PanelRendicion({
               <button
                 type="button"
                 onClick={enviar}
-                disabled={enviando || rendicion.gastos.length === 0 || (pendientesVista.length > 0 && !conObservaciones)}
+                disabled={enviando || rendicion.gastos.length === 0 || sinClasificar > 0 || (pendientesVista.length > 0 && !conObservaciones)}
                 aria-busy={enviando}
-                title={pendientesVista.length > 0 ? "Confirma primero los datos marcados" : undefined}
+                title={sinClasificar > 0 ? "Cada gasto necesita proyecto y tipo de gasto" : pendientesVista.length > 0 ? "Confirma primero los datos marcados" : undefined}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-naranjo px-5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-naranjo-suave disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto sm:w-auto"
               >
                 {enviando ? <RuedaCarga /> : <IconSend size={16} />}
-                {enviando ? "Enviando..." : conObservaciones ? "Enviar con observaciones" : pendientesVista.length > 0 ? `Revisa ${pendientesVista.length} antes de enviar` : "Enviar a revisión"}
+                {enviando ? "Enviando..." : sinClasificar > 0 ? `Falta proyecto o tipo en ${sinClasificar}` : conObservaciones ? "Enviar con observaciones" : pendientesVista.length > 0 ? `Revisa ${pendientesVista.length} antes de enviar` : "Enviar a revisión"}
               </button>
             )}
           </div>

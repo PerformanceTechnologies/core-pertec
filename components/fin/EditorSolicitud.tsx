@@ -375,9 +375,9 @@ export default function EditorSolicitud({
             )}
           </Et>
 
-          <Et t="Proyecto (a quién se carga el gasto)" className="lg:col-span-3">
+          <Et t="Proyecto (a quién se carga el gasto) *" className="lg:col-span-3">
             <select value={proyectoId} onChange={(e) => setProyectoId(e.target.value)} className={CAMPO_C}>
-              <option value="">General</option>
+              <option value="">Elige el proyecto…</option>
               {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </Et>
@@ -406,7 +406,7 @@ export default function EditorSolicitud({
           <Et t="Correo para enviarle la OC" className="lg:col-span-3"><input value={proveedorCorreo} onChange={(e) => setProveedorCorreo(e.target.value)} type="email" inputMode="email" placeholder="ventas@proveedor.cl" maxLength={160} className={CAMPO_C} /></Et>
           <Et t="Se necesita para" className="lg:col-span-2"><input type="date" value={fechaRequerida} onChange={(e) => setFechaRequerida(e.target.value)} className={CAMPO_C} /></Et>
           {tiposGasto.length > 0 && (
-            <Et t="Tipo de gasto (lo usa Finanzas para clasificar el pago)" className="lg:col-span-5">
+            <Et t="Tipo de gasto (lo usa Finanzas para clasificar el pago) *" className="lg:col-span-5">
               <select value={subcategoriaId} onChange={(e) => setSubcategoriaId(e.target.value)} className={CAMPO_C}>
                 <option value="">Elige…</option>
                 {tiposGasto.map((g) => (
