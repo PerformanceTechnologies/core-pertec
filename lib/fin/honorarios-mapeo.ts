@@ -61,6 +61,9 @@ export function mapearBoleta(x: Fila): BoletaHonorarios {
   };
 }
 
+/** Una boleta anulada («Nula») se muestra, pero no es gasto. */
+export const esNula = (b: BoletaHonorarios): boolean => /nul/i.test(b.estado ?? "");
+
 /** Se entendió lo que llegó: cada boleta trae al menos su número, el RUT de quien la emitió y un monto. */
 export const boletasEntendidas = (bs: BoletaHonorarios[]): boolean => bs.every((b) => b.folio !== "" && b.rut !== null && b.bruto > 0);
 

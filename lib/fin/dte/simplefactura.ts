@@ -99,6 +99,8 @@ async function turno(): Promise<void> {
 interface Opciones {
   binario?: boolean;
   emision?: boolean;
+  /** Plazo propio en milisegundos (importar desde el SII tarda más que una consulta). */
+  plazo?: number;
 }
 
 async function llamarCon(c: CuentaSimpleFactura, ruta: string, body: unknown, op: Opciones = {}): Promise<any> {
@@ -111,7 +113,7 @@ async function llamarCon(c: CuentaSimpleFactura, ruta: string, body: unknown, op
         headers: { Authorization: `Bearer ${await token(c, intento > 0)}`, "Content-Type": "application/json", Accept: op.binario ? "*/*" : "application/json" },
         body: JSON.stringify(body),
         cache: "no-store",
-        signal: AbortSignal.timeout(op.emision ? TIEMPO_EMISION_MS : TIEMPO_CONSULTA_MS),
+        signal: AbortSignal.timeout(op.plazo ?? (op.emision ? TIEMPO_EMISION_MS : TIEMPO_CONSULTA_MS)),
       });
     } catch (e) {
       const nombre = e instanceof Error ? e.name : "";
@@ -376,21 +378,20 @@ export async function trazasCesion(c: CuentaSimpleFactura, emisorBase: EmisorDte
 }
 
 /**
- * Boletas de honorarios recibidas entre dos fechas. Las credenciales van sin `rutContribuyente`: en estas consultas es la
- * contraparte, y con el RUT de la propia empresa la respuesta llega vacía. Si por fechas no hay nada se pregunta por el
- * consolidado del mes, la otra forma que ofrece la API; en un mes sin boletas ese puede responder con error y no se muestra.
+ * Boletas de honorarios recibidas en un mes. Primero se importa el mes desde el SII (`consolidate`): la consulta por fechas solo
+ * devuelve lo que SimpleFactura ya tiene guardado. Si la importación falla (también ocurre en un mes sin boletas) se muestra lo
+ * guardado y `sinImportar` lo advierte. Las credenciales van sin `rutContribuyente`: aquí es la contraparte, y con el RUT de la
+ * propia empresa la respuesta llega vacía.
  */
-export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: EmisorDte, desde: Iso, hasta: Iso): Promise<{ filas: Record<string, unknown>[]; aviso: string | null }> {
+export async function boletasRecibidas(c: CuentaSimpleFactura, emisorBase: EmisorDte, desde: Iso, hasta: Iso): Promise<{ filas: Record<string, unknown>[]; aviso: string | null; sinImportar: boolean }> {
   const e = await emisorEfectivoCon(c, emisorBase);
   const credenciales = { rutEmisor: e.rut, nombreSucursal: e.sucursal };
-  const filasDe = (r: any): Record<string, unknown>[] => (Array.isArray(r?.data) ? r.data : []);
-  const r = await llamarCon(c, "/bhesReceived", { credenciales, folio: null, desde, hasta });
-  const aviso = typeof r?.message === "string" ? r.message : null;
-  if (filasDe(r).length > 0) return { filas: filasDe(r), aviso };
   const [anio, mes] = desde.split("-");
-  const consolidado = await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales).catch((error) => {
-    console.error("[honorarios] consolidado", error instanceof Error ? error.message : error);
-    return null;
+  let sinImportar = false;
+  await llamarCon(c, `/bhesReceived/consolidate/${mes}/${anio}`, credenciales, { plazo: TIEMPO_EMISION_MS }).catch((error) => {
+    console.error("[honorarios] importar del SII", error instanceof Error ? error.message : error);
+    sinImportar = true;
   });
-  return { filas: filasDe(consolidado), aviso };
+  const r = await llamarCon(c, "/bhesReceived", { credenciales, folio: null, desde, hasta });
+  return { filas: Array.isArray(r?.data) ? r.data : [], aviso: typeof r?.message === "string" ? r.message : null, sinImportar };
 }
