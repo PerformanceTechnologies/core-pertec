@@ -4,6 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
+import { boletasEntendidas, camposDe, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
 import { documentosSinAsiento, generarAsientos } from "../lib/fin/contabilidad";
 import {
@@ -547,4 +548,17 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.equal(factorDeReferencia("Conciliado desde la nómina 1: Fact. 10"), null);
   assert.equal(factorDeReferencia(null), null);
   console.log("Factoring de compras verificado: empresa, referencia y lectura.");
+}
+
+// Boletas de honorarios: distintos nombres de campo, montos con puntos y el aviso cuando no se entiende.
+{
+  const a = mapearBoleta({ folio: 7, fechaEmision: "2026-11-03T00:00:00", rutEmisorBh: "11111111-1", nombreEmisorBh: "Persona de Prueba", bruto: 100_000, retencionReceptor: 15_250, liquido: 84_750 });
+  assert.deepEqual([a.folio, a.fecha, a.bruto, a.retencion, a.liquido], ["7", "2026-11-03", 100_000, 15_250, 84_750]);
+  const b = mapearBoleta({ Numero: "8", Fecha: "04/11/2026", Emisor: { Rut: "11111111-1", Nombre: "Otra de Prueba" }, TotalHonorarios: "1.000.000", Retencion: "152.500" });
+  assert.deepEqual([b.folio, b.fecha, b.nombre, b.bruto, b.liquido], ["8", "2026-11-04", "Otra de Prueba", 1_000_000, 847_500]);
+  assert.ok(boletasEntendidas([a, b]));
+  const raro = { codigo: 1, algo: { valor: 2 } };
+  assert.ok(!boletasEntendidas([mapearBoleta(raro)]));
+  assert.deepEqual(camposDe([raro]), ["codigo", "algo.valor"]);
+  console.log("Boletas de honorarios verificadas: campos, montos y fechas.");
 }
