@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { porPartes } from "@/lib/fin/partes";
 import PanelGastos from "@/components/fin/PanelGastos";
 import { cargarVista, gastosRendidos } from "@/lib/fin/datos";
 import { reunirGastos } from "@/lib/fin/panel-gastos";
@@ -30,7 +31,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
   const gastos = reunirGastos({
     desde,
     hasta,
-    movimientos: v.movimientos,
+    movimientos: porPartes(v.movimientos),
     boletas: await gastosRendidos(v.empresa.id, desde, hasta),
     factoring: v.operaciones.map((o) => ({ id: o.id, fecha: o.fechaAnticipo ?? o.fechaCesion, costo: o.costoTotal, factor: o.factorNombre, numero: o.numero })),
     categorias: v.categorias,

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IconChevronDown, IconLink, IconListDetails, IconLoader2, IconSearch, IconWand } from "@tabler/icons-react";
-import { categorizarMovimientoAction, conciliarMovimientoAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
+import { categorizarMovimientoAction, conciliarMovimientoAction, quitarDivisionAction, reglaDesdeMovimientoAction } from "@/app/(protegido)/gestion-financiera/acciones-tesoreria";
 import { clp } from "@/lib/fin/reglas";
 import type { MovimientoVista } from "@/lib/fin/datos";
 import type { ResumenNomina } from "@/lib/fin/nomina-calce";
@@ -11,6 +11,7 @@ import SelectorClasificacion, { type OpcionCategoria, type OpcionSubcategoria } 
 import RevisarCalces, { type CalceSugerido } from "./RevisarCalces";
 import ElegirDocumentos from "./ElegirDocumentos";
 import RevisarNomina from "./RevisarNomina";
+import DividirNomina from "./DividirNomina";
 import { BOTON, BOTON_SEC, BotonAccion, ConVentana, SubirAdjunto } from "./ui";
 import { pedirTexto } from "./dialogos";
 
@@ -52,7 +53,7 @@ function Paso({ n, titulo, ayuda }: { n: number; titulo: string; ayuda: string }
  *   3 · Otras acciones: respaldo adjunto, guardar una regla para los próximos, o dejarlo conciliado sin documento.
  */
 export default function PanelMovimiento({
-  m, sug, calce, nomina, categorias, subcategorias, proyectos, siguienteId, alCerrar, alAbrir,
+  m, sug, calce, nomina, categorias, subcategorias, proyectos, proyectoGeneralId = null, divisionDisponible = false, siguienteId, alCerrar, alAbrir,
 }: {
   m: MovimientoVista;
   sug: MovimientoVista["sugerencia"];
@@ -62,6 +63,9 @@ export default function PanelMovimiento({
   categorias: OpcionCategoria[];
   subcategorias: OpcionSubcategoria[];
   proyectos: Ref[];
+  proyectoGeneralId?: string | null;
+  /** Falso mientras no exista la tabla de partes (migración 0032). */
+  divisionDisponible?: boolean;
   /** El movimiento que sigue en la lista, para «Guardar y siguiente». */
   siguienteId: string | null;
   alCerrar: () => void;
@@ -69,9 +73,42 @@ export default function PanelMovimiento({
 }) {
   const conciliado = m.conciliaciones > 0;
   const abono = m.monto > 0;
+  const botonDividir = (texto: string, clase: string) => (
+    <ConVentana boton={texto} titulo="Dividir el cargo" descripcion="Cada pago de la nómina con su categoría y proyecto." ancho="max-w-3xl" className={clase}>
+      {(cerrar) => <DividirNomina movimientoId={m.id} categorias={categorias} subcategorias={subcategorias} proyectos={proyectos} proyectoGeneralId={proyectoGeneralId} alCerrar={cerrar} />}
+    </ConVentana>
+  );
   return (
     <div className="space-y-2.5 border-t border-naranjo/30 px-4 py-3">
-      {nomina && !conciliado && (
+      {m.partes && (
+        <section className="rounded-xl border border-naranjo/40 bg-superficie p-2.5">
+          <p className="text-[13px] font-bold text-tinta">
+            Cargo dividido en {m.partes.length} {m.partes.length === 1 ? "parte" : "partes"}
+            {m.restoDividido ? <span className="font-normal text-aviso"> · falta clasificar {clp(m.restoDividido)}</span> : null}
+          </p>
+          <ul className="mt-1 divide-y divide-borde/60 text-[12.5px] text-tinta">
+            {m.partes.map((p) => (
+              <li key={p.idLinea} className="flex gap-3 py-1">
+                <span className="min-w-0 flex-1">
+                  {p.categoriaNombre}{p.subcategoriaNombre ? ` › ${p.subcategoriaNombre}` : ""}{p.proyectoNombre ? ` · ${p.proyectoNombre}` : ""}
+                  {p.pago && <span className="text-ok"> · factura ligada ({p.pago.numero})</span>}
+                </span>
+                <span className="shrink-0 tabular-nums">{clp(p.monto)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {botonDividir("Cambiar la división", BOTON)}
+            {!m.partes.some((p) => p.pago) && (
+              <BotonAccion accion={() => quitarDivisionAction(m.id)} confirmar="¿Quitar la división? El cargo vuelve a como estaba antes." className={BOTON_SEC}>
+                Quitar división
+              </BotonAccion>
+            )}
+          </div>
+          {m.partes.some((p) => p.pago) && <p className="mt-1.5 text-[11.5px] text-gris">Para quitar la división, primero anula sus pagos en Compras y pagos.</p>}
+        </section>
+      )}
+      {nomina && !conciliado && !m.partes && (
         <section className="rounded-xl border border-naranjo/40 bg-superficie p-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <IconListDetails size={18} className="shrink-0 text-naranjo" />
@@ -94,10 +131,11 @@ export default function PanelMovimiento({
             >
               {(cerrar) => <RevisarNomina movimiento={{ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto }} alCerrar={cerrar} />}
             </ConVentana>
+            {divisionDisponible && m.monto < 0 && botonDividir("Dividir el cargo", BOTON_SEC)}
           </div>
         </section>
       )}
-      {conciliado ? (
+      {m.partes ? null : conciliado ? (
         <p className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2 text-[12.5px] text-tinta">
           <IconLink size={15} className="shrink-0 text-ok" /> Este movimiento ya está conciliado con un documento. Aquí abajo puedes corregir su clasificación.
         </p>
@@ -141,9 +179,11 @@ export default function PanelMovimiento({
         </section>
       )}
 
-      <section className="rounded-xl border border-borde bg-superficie p-2.5">
-        <FormClasificar m={m} sug={sug} categorias={categorias} subcategorias={subcategorias} proyectos={proyectos} haySiguiente={Boolean(siguienteId)} alGuardar={(siguiente) => (siguiente && siguienteId ? alAbrir(siguienteId) : alCerrar())} paso={conciliado ? null : 2} />
-      </section>
+      {!m.partes && (
+        <section className="rounded-xl border border-borde bg-superficie p-2.5">
+          <FormClasificar m={m} sug={sug} categorias={categorias} subcategorias={subcategorias} proyectos={proyectos} haySiguiente={Boolean(siguienteId)} alGuardar={(siguiente) => (siguiente && siguienteId ? alAbrir(siguienteId) : alCerrar())} paso={conciliado ? null : 2} />
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-gris">Otras acciones</span>

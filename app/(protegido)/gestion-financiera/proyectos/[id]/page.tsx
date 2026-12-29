@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { porPartes } from "@/lib/fin/partes";
 import { notFound } from "next/navigation";
 import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
 import { RUTA_FIN, cargarVista, contextoFin, contactosDeProyecto, infoProyecto, RUTA_VENTAS, RUTA_COMPRAS } from "@/lib/fin/datos";
@@ -25,7 +26,7 @@ export default async function ProyectoPage({ params }: { params: Promise<{ id: s
   if (!p) notFound();
   const hitos = v.hitos.filter((h) => h.proyectoId === id);
   const compras = v.compras.filter((c) => c.proyectoId === id);
-  const movs = v.movimientos.filter((m) => m.proyectoId === id);
+  const movs = porPartes(v.movimientos).filter((m) => m.proyectoId === id);
   const c = p.cifras;
   const eliminable = ctx.usuario.rol === "admin" && !p.esGeneral;
   const formEditar = <FormProyecto p={p} clientes={contactosDeProyecto(v.contrapartes)} tipos={[...new Set(v.proyectos.map((x) => x.tipo))]} />;

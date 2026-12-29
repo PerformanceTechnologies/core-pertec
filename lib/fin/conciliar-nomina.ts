@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "../supabase-admin";
-import { auditar, cargarVista, clasificacionHeredada, conciliarConMovimiento, periodoCerrado, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
+import { auditar, cargarVista, clasificacionHeredada, conciliarConMovimiento, leerPartes, periodoCerrado, registrarEvento, revienta, siguienteNumero, type ContextoFin } from "./datos";
 import { documentosParaCalce, etiquetaDoc, resolverPagoProgramado } from "./conciliacion-auto";
 import { asignarPago, calzarNomina, resumenDeNomina, type AplicacionDePago, type DatosNomina, type NominaParaCalce, type ResumenNomina } from "./nomina-calce";
 import { rutComparable } from "./reglas";
@@ -73,7 +73,7 @@ export async function leerNominasDeMovimientos(empresaId: string, movimientoIds:
 type Vista = Awaited<ReturnType<typeof cargarVista>>;
 
 /** Los RUT (comparables) que son proveedores en el Core: los que tienen alguna factura recibida, abierta o no. */
-function rutsDeProveedores(vista: Vista): Set<string> {
+export function rutsDeProveedores(vista: Vista): Set<string> {
   const s = new Set<string>();
   for (const d of vista.documentos) {
     if (d.direccion !== "recibido") continue;
@@ -107,7 +107,9 @@ export async function resumenNominasDeMovimientos(vista: Vista, movimientoIds: s
 /** Para la ventana «Revisar la nómina»: los pagos a proveedores que calzan (con sus facturas) y el resto en resumen. null si el cargo no es una nómina. */
 export async function datosNomina(vista: Vista, movimientoId: string): Promise<DatosNomina | null> {
   const m = vista.movimientos.find((x) => x.id === movimientoId);
-  if (!m || m.monto >= 0 || m.conciliaciones > 0) return null;
+  // Uno dividido se sigue pudiendo ligar línea por línea aunque ya tenga alguna factura.
+  if (!m || m.monto >= 0 || (m.conciliaciones > 0 && !m.partes)) return null;
+  const ligadas = new Set((m.partes ?? []).filter((p) => p.pago).map((p) => p.idLinea));
   const nomina = (await leerNominasDeMovimientos(vista.empresa.id, [m.id])).get(m.id);
   if (!nomina) return null;
   const docs = documentosParaCalce(vista.documentos);
@@ -116,7 +118,7 @@ export async function datosNomina(vista: Vista, movimientoId: string): Promise<D
   return {
     nomina: { idNomina: nomina.idNomina, fechaPago: nomina.fechaPago, estado: nomina.estado, descripcion: nomina.descripcion, total: Math.round(nomina.monto), pagos: nomina.lineas.length },
     movimiento: { id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto },
-    pagos: r.pagos.map((p) => ({
+    pagos: r.pagos.filter((p) => !ligadas.has(p.idLinea)).map((p) => ({
       ...p,
       documentos: p.documentoIds
         .map((id) => docPorId.get(id))
@@ -124,7 +126,7 @@ export async function datosNomina(vista: Vista, movimientoId: string): Promise<D
         .map((d) => ({ id: d.id, etiqueta: etiquetaDoc(d), fechaEmision: d.fechaEmision, monto: Math.round(d.pendiente), porConciliar: d.porConciliar })),
       pagoProgramado: p.resolucion.tipo === "liga" ? p.resolucion.numero : null,
     })),
-    sinCalce: r.sinCalce,
+    sinCalce: r.sinCalce.filter((p) => !ligadas.has(p.idLinea)),
     otras: r.otras,
     noPagadas: r.noPagadas,
     sumaCalzada: r.sumaCalzada,
@@ -166,7 +168,11 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
   const vista = await cargarVista();
   const m = vista.movimientos.find((x) => x.id === movimientoId);
   if (!m) return vacio("ese movimiento no existe");
-  if (m.conciliaciones > 0) return vacio("el movimiento ya está ligado");
+  // Las partes se leen de la base: pueden haberse guardado en este mismo pedido.
+  const partes = (await leerPartes(ctx.empresa.id, m.id)) ?? [];
+  const dividido = partes.length > 0;
+  const conPago = new Set(partes.filter((p) => vista.pagos.some((x) => x.id === p.pago_id && x.estado !== "anulado" && x.movimientoId === m.id)).map((p) => p.id_linea as string));
+  if (m.conciliaciones > 0 && !dividido) return vacio("el movimiento ya está ligado");
   if (m.monto >= 0) return vacio("una nómina es un cargo");
   const nomina = (await leerNominasDeMovimientos(ctx.empresa.id, [m.id])).get(m.id);
   if (!nomina) return vacio("el cargo no tiene una nómina del banco ligada");
@@ -190,6 +196,14 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
   for (const pedido of pedidos) {
     if (vistas.has(pedido.idLinea)) continue;
     vistas.add(pedido.idLinea);
+    if (conPago.has(pedido.idLinea)) {
+      omitir("esa línea ya tiene su factura ligada");
+      continue;
+    }
+    if (dividido && !partes.some((p) => p.id_linea === pedido.idLinea)) {
+      omitir("clasifica esa línea en «Dividir el cargo» antes de ligar su factura");
+      continue;
+    }
     const exacto = exactos.get(pedido.idLinea);
     let candidato: PagoAplicable | null = null;
     if (exacto) {
@@ -238,7 +252,7 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
   // La vista puede tener unos segundos: se revisa en la base que nadie ligó este movimiento mientras tanto.
   const { data: ya, error: eYa } = await supabaseAdmin.from("fin_conciliaciones").select("id").eq("empresa_id", ctx.empresa.id).eq("movimiento_id", m.id).limit(1);
   revienta("revisar el movimiento", eYa);
-  if (ya?.length) return vacio("el movimiento ya está ligado");
+  if (ya?.length && !dividido) return vacio("el movimiento ya está ligado");
   const cerrado = await periodoCerrado(ctx.empresa.id, m.fecha);
   if (cerrado) return vacio(cerrado);
   const { data: fila } = await supabaseAdmin
@@ -315,9 +329,14 @@ export async function conciliarNomina(ctx: ContextoFin, movimientoId: string, pe
         modo = "nuevo";
       }
       // Desde acá el pago ya existe y está ligado: se anota en la tanda ANTES de seguir, para poder deshacerlo aunque algo falle después.
-      await conciliarConMovimiento(ctx.empresa.id, m.id, "pago", pagoId, p.monto, primero ? heredada : null);
+      // Dividido: la clasificación la llevan las partes, el movimiento no hereda nada.
+      await conciliarConMovimiento(ctx.empresa.id, m.id, "pago", pagoId, p.monto, primero && !dividido ? heredada : null);
       primero = false;
       hechos.push({ movimientoId: m.id, pagoId, modo, documentoIds: delPago.map((d) => d.id), porConciliarIds, antesPago });
+      if (dividido) {
+        const { error } = await supabaseAdmin.from("fin_movimiento_partes").update({ pago_id: pagoId }).eq("empresa_id", ctx.empresa.id).eq("movimiento_id", m.id).eq("id_linea", p.idLinea);
+        revienta("anotar el pago en la división", error);
+      }
       if (porConciliarIds.length) {
         const { error } = await supabaseAdmin.from("fin_documentos").update({ por_conciliar: false }).in("id", porConciliarIds).eq("empresa_id", ctx.empresa.id);
         revienta("quitar «por conciliar»", error);

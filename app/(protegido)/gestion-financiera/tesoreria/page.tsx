@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { porPartes } from "@/lib/fin/partes";
 import { IconBuildingBank, IconCreditCard, IconPlus } from "@tabler/icons-react";
 import { RUTA_FIN, cargarVista, RUTA_VENTAS, RUTA_COMPRAS, gastosRendidos, ultimoLoteAceptado } from "@/lib/fin/datos";
 import { CONCEPTOS_MANUALES, clp, clpCorto, fechaCl, finDeMes, inicioDeMes, mesLargo, type EstadoFactoring, type MesFlujo } from "@/lib/fin/reglas";
@@ -332,6 +333,8 @@ export default async function TesoreriaPage({ searchParams }: { searchParams: Pr
               pagos={pagosSinBanco}
               calces={calces}
               nominas={nominas}
+              proyectoGeneralId={v.proyectos.find((p) => p.esGeneral)?.id ?? null}
+              divisionDisponible={v.divisionDisponible}
               sugeridosRevision={sugeridosRevision}
               mostrarAvisos={ver !== "conciliados"}
               paraIa={v.movimientos.filter((m) => !m.categoriaId && !m.sugerencia && !m.iaRevisado && !/^\s*n[oó]mina/i.test(m.glosa)).length}
@@ -361,7 +364,7 @@ async function PorCategoria({ v, mes }: { v: V; mes?: string }) {
   // Las boletas rendidas suman como gasto; por eso la transferencia del fondo por rendir no suma (si no, se contaría dos veces).
   const rendidos = await gastosRendidos(v.empresa.id, desde, finDeMes(desde));
   const noSuman = new Set(v.subcategorias.filter((s) => s.nombre === LISTA.fondoPorRendir).map((s) => s.id));
-  const r = resumenPorCategoria(v.movimientos, v.categorias, v.subcategorias, desde, finDeMes(desde), { rendidos, noSuman });
+  const r = resumenPorCategoria(porPartes(v.movimientos), v.categorias, v.subcategorias, desde, finDeMes(desde), { rendidos, noSuman });
   const siguiente = inicioDeMes(desde, 1);
   return (
     <ResumenCategorias

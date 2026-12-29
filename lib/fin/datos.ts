@@ -48,6 +48,7 @@ import {
 export type { Subcategoria, Sugerencia } from "./clasificacion";
 import { SUBCATEGORIA_POR_CATEGORIA } from "../rendidor/tipos";
 import { TIPOS_FACTURA_VENTA, comportamientoDePago, fechaCobroEsperada, type ComportamientoPago } from "./comportamiento-pago";
+import { restoDe, type ParteMovimiento } from "./partes";
 
 // -----------------------------------------------------------------------------
 //  Gestión financiera: la capa de datos (solo servidor).
@@ -143,6 +144,22 @@ async function tabla<T = any>(nombre: string, empresaId: string, orden?: string)
     const { data, error } = await q.range(desde, desde + PAGINA - 1);
     revienta(`leer ${nombre}`, error);
     salida.push(...((data ?? []) as T[]));
+    if ((data ?? []).length < PAGINA) break;
+  }
+  return salida;
+}
+
+/** Las partes de los cargos divididos. null si la migración 0032 aún no corre; cualquier otro error no se calla: las cifras cambiarían. */
+export async function leerPartes(empresaId: string, movimientoId?: string): Promise<any[] | null> {
+  const PAGINA = 1000;
+  const salida: any[] = [];
+  for (let desde = 0; desde < 200_000; desde += PAGINA) {
+    let q = supabaseAdmin.from("fin_movimiento_partes").select("*").eq("empresa_id", empresaId).order("id");
+    if (movimientoId) q = q.eq("movimiento_id", movimientoId);
+    const { data, error } = await q.range(desde, desde + PAGINA - 1);
+    if (error && (error.code === "42P01" || error.code === "PGRST205")) return null;
+    revienta("leer los cargos divididos", error);
+    salida.push(...(data ?? []));
     if ((data ?? []).length < PAGINA) break;
   }
   return salida;
@@ -386,6 +403,8 @@ export interface MovimientoVista extends Movimiento {
   iaResultado: "aceptada" | "corregida" | null;
   /** La IA ya lo revisó (aunque no se haya atrevido a sugerir). */
   iaRevisado: boolean;
+  /** Si está dividido entre los pagos de su nómina: las partes. Entonces categoriaId y proyectoId van en null. */
+  partes: ParteMovimiento[] | null;
 }
 
 export interface VistaFin {
@@ -410,6 +429,8 @@ export interface VistaFin {
   operaciones: OperacionFactoring[];
   cesiones: (Cesion & { clienteNombre: string | null })[];
   movimientos: MovimientoVista[];
+  /** Falso mientras no se corra la migración 0032: sin ella no se ofrece dividir cargos. */
+  divisionDisponible: boolean;
   partidas: PartidaManual[];
   cajaBancos: number;
   deudaTarjeta: number;
@@ -453,7 +474,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
 
   const [
     parametros, cuentasR, categoriasR, reglasR, factoresR, proyectosR, hitosR, documentosR, cobrosR, comprasR, pagosR,
-    operacionesR, cesionesR, movimientosR, conciliacionesR, partidasR, perfilesR, importacionesR, subcategoriasR,
+    operacionesR, cesionesR, movimientosR, conciliacionesR, partidasR, perfilesR, importacionesR, subcategoriasR, partesR,
   ] = await Promise.all([
     supabaseAdmin.from("fin_parametros").select("*").eq("empresa_id", e).maybeSingle().then((r) => (revienta("leer parámetros", r.error), r.data)),
     tabla("fin_cuentas", e, "orden"),
@@ -478,6 +499,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
       if (r.error) console.warn("[fin] subcategorías:", r.error.message);
       return (r.data ?? []) as any[];
     }),
+    leerPartes(e),
   ]);
   const docIds = documentosR.map((d: any) => d.id);
   const [docHitos, docCompras, cobroAplic, pagoAplic, contactosR] = await Promise.all([
@@ -696,15 +718,32 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
   const categoriaActiva = new Set(categorias.filter((c) => c.activa).map((c) => c.id));
   // Lo ya clasificado con la lista vigente: de ahí se aprende para sugerir (misma glosa, mismo RUT).
   const anteriores: Clasificado[] = movimientosR
-    .filter((m: any) => m.categoria_id && categoriaActiva.has(m.categoria_id) && (!conSubcategorias.has(m.categoria_id) || m.subcategoria_id))
+    .filter((m: any) => !(partesR ?? []).some((x) => x.movimiento_id === m.id) && m.categoria_id && categoriaActiva.has(m.categoria_id) && (!conSubcategorias.has(m.categoria_id) || m.subcategoria_id))
     .map((m: any) => ({
       id: m.id, fecha: m.fecha, glosa: m.glosa, monto: n(m.monto), contraparteRut: m.contraparte_rut ?? null, categoriaId: m.categoria_id,
       subcategoriaId: m.subcategoria_id ?? null, proyectoId: m.proyecto_id,
     }));
+  const pagoVigente = new Map(pagos.filter((x) => x.estado !== "anulado").map((x) => [x.id, x]));
+  const partesDe = new Map<string, ParteMovimiento[]>();
+  for (const x of partesR ?? []) {
+    const lista = partesDe.get(x.movimiento_id) ?? [];
+    const pago = x.pago_id ? pagoVigente.get(x.pago_id) : undefined;
+    lista.push({
+      idLinea: x.id_linea, monto: n(x.monto), categoriaId: x.categoria_id, subcategoriaId: x.subcategoria_id ?? null, proyectoId: x.proyecto_id ?? null,
+      categoriaNombre: catNombre.get(x.categoria_id) ?? "Categoría", subcategoriaNombre: x.subcategoria_id ? subNombre.get(x.subcategoria_id) ?? null : null,
+      proyectoNombre: x.proyecto_id ? proyNombre.get(x.proyecto_id) ?? null : null,
+      pago: pago && pago.movimientoId === x.movimiento_id ? { id: pago.id, numero: pago.numero } : null,
+    });
+    partesDe.set(x.movimiento_id, lista);
+  }
   const movimientos: MovimientoVista[] = movimientosR
-    .map((m: any) => {
+    .map((fila: any) => {
+      const partes = partesDe.get(fila.id) ?? null;
+      // Dividido: la clasificación la llevan las partes. La que el movimiento tenga en la base no se toca ni se usa.
+      const m = partes ? { ...fila, categoria_id: null, subcategoria_id: null, proyecto_id: null, clasificado_por: null } : fila;
       const calc = calcularMovimiento(
         {
+          ...(partes ? { restoDividido: restoDe(n(m.monto), partes) } : {}),
           id: m.id, cuentaId: m.cuenta_id, fecha: m.fecha, glosa: m.glosa, monto: n(m.monto), categoriaId: m.categoria_id, subcategoriaId: m.subcategoria_id ?? null,
           faltaSubcategoria: Boolean(m.categoria_id && conSubcategorias.has(m.categoria_id) && !m.subcategoria_id), proyectoId: m.proyecto_id,
           responsable: m.responsable, tieneRespaldo: m.tiene_respaldo, documentoRef: m.documento_ref, conciliaciones: conciliados.get(m.id) ?? 0, comentario: m.comentario,
@@ -712,7 +751,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
         p,
         hoy,
       );
-      const sugerencia = !m.categoria_id
+      const sugerencia = !m.categoria_id && !partes
         ? sugerirClasificacion({ id: m.id, glosa: m.glosa, monto: n(m.monto), cuentaId: m.cuenta_id, contraparteRut: m.contraparte_rut ?? null }, reglas, anteriores) ??
           sugerenciaDeIa(m.sugerencia_ia, n(m.monto), categorias, subcategorias)
         : null;
@@ -722,6 +761,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
         contraparteRut: m.contraparte_rut ?? null, iaResultado: m.ia_resultado ?? null, iaRevisado: Boolean(m.ia_revisado_en),
         proyectoNombre: m.proyecto_id ? proyNombre.get(m.proyecto_id) ?? null : null, contactoId: m.contacto_id, numeroDocumento: m.numero_documento,
         sugerencia,
+        partes,
       };
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -771,7 +811,7 @@ export async function cargarVistaDe(ctx: ContextoFin): Promise<VistaFin> {
 
   return {
     hoy, empresa, p, flags, contrapartes, nombreDe, perfiles, cuentas, categorias, subcategorias, reglas, factores, proyectos, hitos, documentos, cobros, compras, pagos,
-    operaciones, cesiones, movimientos, partidas, cajaBancos, deudaTarjeta, flujo, dashboard, pagoClientes,
+    operaciones, cesiones, movimientos, divisionDisponible: partesR !== null, partidas, cajaBancos, deudaTarjeta, flujo, dashboard, pagoClientes,
     ultimaImportacion: (importacionesR as any[])[0]?.creado_en ?? null,
   };
 }
@@ -1028,6 +1068,7 @@ export function entradaContable(v: VistaFin): import("./contabilidad").EntradaCo
   const tarjetas = new Set(v.cuentas.filter((c) => c.tipo === "tarjeta").map((c) => c.id));
   const cuentaDeCategoria = new Map(v.categorias.map((c) => [c.id, c.cuentaContable]));
   const cuentaDeSubcategoria = new Map(v.subcategorias.map((s) => [s.id, s.cuentaContable]));
+  const cuentaDe = (categoriaId: string, subcategoriaId: string | null | undefined) => (subcategoriaId ? cuentaDeSubcategoria.get(subcategoriaId) : null) ?? cuentaDeCategoria.get(categoriaId) ?? null;
   return {
     // Lo pagado fuera del Core y aún sin conciliar no entra: se contabiliza cuando se liga al banco (documento y pago juntos).
     documentos: v.documentos.filter((d) => !d.porConciliar).map((d) => {
@@ -1043,9 +1084,19 @@ export function entradaContable(v: VistaFin): import("./contabilidad").EntradaCo
       return { ...o, anticipo: cs.reduce((s, c) => s + c.anticipo, 0), costo: o.costoTotal, nominal: cs.reduce((s, c) => s + c.nominal, 0) };
     }),
     // Lo conciliado CON documento ya entra por su cobro/pago: acá solo lo que no tiene documento.
-    movimientos: v.movimientos
-      .filter((m) => m.estado === "Conciliado" && m.categoriaId)
-      .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, cuentaContable: (m.subcategoriaId ? cuentaDeSubcategoria.get(m.subcategoriaId) : null) ?? cuentaDeCategoria.get(m.categoriaId!) ?? null, esTarjeta: tarjetas.has(m.cuentaId), proyectoId: m.proyectoId, estado: m.estado })),
+    // De un cargo dividido entran las partes sin factura ligada (las ligadas ya entran por su pago), esté o no completo.
+    movimientos: [
+      ...v.movimientos
+        .filter((m) => m.estado === "Conciliado" && m.categoriaId)
+        .map((m) => ({ id: m.id, fecha: m.fecha, glosa: m.glosa, monto: m.monto, cuentaContable: cuentaDe(m.categoriaId!, m.subcategoriaId), esTarjeta: tarjetas.has(m.cuentaId), proyectoId: m.proyectoId, estado: m.estado })),
+      ...v.movimientos
+        .filter((m) => m.partes && m.tieneRespaldo)
+        .flatMap((m) =>
+          m.partes!
+            .filter((p) => !p.pago)
+            .map((p) => ({ id: `${m.id}#${p.idLinea}`, fecha: m.fecha, glosa: m.glosa, monto: -p.monto, cuentaContable: cuentaDe(p.categoriaId, p.subcategoriaId), esTarjeta: tarjetas.has(m.cuentaId), proyectoId: p.proyectoId, estado: "Conciliado" as const })),
+        ),
+    ],
   };
 }
 
