@@ -1,6 +1,7 @@
 // Gestión financiera: las reglas contra el Excel «Finanzas PERTEC v2» (datos de ejemplo, hoy =
 // 04-11-2026). Cada número esperado es el que calcula el Excel; si una regla cambia y deja de
 // calzar, esto falla. Después, pruebas por rama de cada regla.
+import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import {
   PARAMETROS_DEFAULT,
@@ -428,3 +429,40 @@ assert.equal(generarHitos({ tipo: "unica" }, 5)[0].periodo, "Única");
 assert.ok(rutValido("76.123.456-0") === rutValido("761234560") && rutValido("11.111.111-1") && !rutValido("11.111.111-2"));
 
 console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, banco, clasificación por categoría, flujo de caja, dashboard y proyectos iguales al Excel.");
+
+// ── Panel de gastos: qué cuenta como gastado, en qué proyecto y categoría queda ──
+{
+  const cat = (id: string, nombre: string, requiereProyecto: boolean, afectaResultado = true) => ({ id, nombre, sentido: "egreso" as const, requiereProyecto, afectaResultado, cuentaContable: null, orden: 0, activa: true });
+  const sc = (id: string, categoriaId: string, nombre: string) => ({ id, categoriaId, nombre, cuentaContable: null, orden: 0, activa: true });
+  const mov = (id: string, monto: number, categoriaId: string | null, subcategoriaId: string | null = null, proyectoId: string | null = null, fecha = "2026-03-10") =>
+    ({ id, fecha, monto, glosa: id, cuentaNombre: "Cuenta", categoriaId, subcategoriaId, proyectoId });
+  const { items, porClasificar } = reunirGastos({
+    desde: "2026-01-01", hasta: "2026-12-31", proyectoGeneralId: "gen",
+    categorias: [cat("ops", "Operaciones y Proyectos", true), cat("fin", "Costos Financieros", false), cat("tra", "Traspasos Internos", false, false)],
+    subcategorias: [sc("fondo", "ops", "Fondo por Rendir"), sc("comb", "ops", "Vehículos"), sc("com", "fin", "Comisión Factoring")],
+    movimientos: [
+      mov("compra", -100, "ops", "comb", "obra"),
+      mov("sin-obra", -40, "ops", "comb"),
+      mov("banco", -5, "fin"),
+      mov("abono", 500, "ops"),
+      mov("traspaso", -900, "tra"),
+      mov("fondo", -300, "ops", "fondo"),
+      mov("duda", -70, null),
+      mov("otro-anio", -10, "fin", null, null, "2025-12-31"),
+    ],
+    boletas: [
+      { fecha: "2026-03-01", total: 30, subcategoriaId: "comb", proyectoId: "obra", informeId: "i1" },
+      { fecha: "2026-03-01", total: 8, subcategoriaId: null, proyectoId: null },
+    ],
+    factoring: [{ id: "f1", fecha: "2026-04-01", costo: 12, factor: "Factor", numero: "1" }],
+  });
+  assert.equal(sumaDe(items), 100 + 40 + 5 + 30 + 8 + 12, "ni abonos, ni traspasos, ni fondos por rendir, ni otro año");
+  assert.deepEqual(porClasificar, { movimientos: 1, monto: 70 });
+  assert.equal(sumaDe(filtrarGastos(items, { proyectoId: "obra" })), 130);
+  assert.equal(sumaDe(filtrarGastos(items, { proyectoId: "gen" })), 17, "lo que no pide proyecto queda en el general");
+  assert.equal(sumaDe(filtrarGastos(items, { proyectoId: SIN_PROYECTO })), 48);
+  assert.equal(sumaDe(filtrarGastos(items, { categoriaId: SIN_TIPO })), 8);
+  assert.equal(sumaDe(filtrarGastos(items, { categoriaId: "fin", subcategoriaId: "com" })), 12);
+  console.log("Panel de gastos verificado: qué cuenta como gastado, dónde queda y en qué.");
+}
+

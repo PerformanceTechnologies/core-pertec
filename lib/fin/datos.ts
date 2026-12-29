@@ -861,7 +861,7 @@ export async function historialDeCompra(empresaId: string, compraId: string, doc
 export async function gastosRendidos(empresaId: string, desde: Iso, hasta: Iso): Promise<import("./clasificacion").GastoRendido[]> {
   const { data, error } = await supabaseAdmin
     .from("rendiciones")
-    .select("gastos")
+    .select("id, titulo_rendicion, gastos")
     .eq("empresa_id", empresaId)
     .eq("tipo", "informe")
     .in("estado", ["aprobada", "pagada", "reembolso_pendiente", "reembolsada", "cerrada"])
@@ -870,7 +870,7 @@ export async function gastosRendidos(empresaId: string, desde: Iso, hasta: Iso):
     console.warn("[fin] gastos rendidos:", error.message);
     return [];
   }
-  type G = { fecha?: string | null; total?: number | string; categoria?: string | null; subcategoriaId?: string | null; revision?: { estado?: string } | null };
+  type G = { fecha?: string | null; total?: number | string; categoria?: string | null; subcategoriaId?: string | null; proyectoId?: string | null; proveedor?: string | null; revision?: { estado?: string } | null };
   // Las boletas rendidas antes de existir el tipo de gasto toman el de su categoría rápida (Combustible, Alimentación…).
   const { data: subs } = await supabaseAdmin.from("fin_subcategorias").select("id, nombre, categoria_id, fin_categorias!inner(nombre)").eq("empresa_id", empresaId).eq("activa", true);
   const idDe = new Map(((subs ?? []) as unknown as { id: string; nombre: string; fin_categorias: { nombre: string } }[]).map((s) => [`${s.fin_categorias.nombre}|${s.nombre}`, s.id]));
@@ -878,10 +878,13 @@ export async function gastosRendidos(empresaId: string, desde: Iso, hasta: Iso):
     const par = c ? (SUBCATEGORIA_POR_CATEGORIA as Record<string, readonly [string, string] | null>)[c] : null;
     return par ? idDe.get(`${par[0]}|${par[1]}`) ?? null : null;
   };
-  return ((data ?? []) as { gastos: G[] | null }[])
-    .flatMap((r) => r.gastos ?? [])
+  return ((data ?? []) as { id: string; titulo_rendicion: string | null; gastos: G[] | null }[])
+    .flatMap((r) => (r.gastos ?? []).map((g) => ({ ...g, informeId: r.id, informeTitulo: r.titulo_rendicion })))
     .filter((g) => g.fecha && g.fecha >= desde && g.fecha <= hasta && g.revision?.estado !== "rechazada")
-    .map((g) => ({ fecha: g.fecha as Iso, total: Number(g.total) || 0, subcategoriaId: g.subcategoriaId ?? porCategoria(g.categoria) }));
+    .map((g) => ({
+      fecha: g.fecha as Iso, total: Number(g.total) || 0, subcategoriaId: g.subcategoriaId ?? porCategoria(g.categoria),
+      proyectoId: g.proyectoId ?? null, proveedor: g.proveedor ?? null, informeId: g.informeId, informeTitulo: g.informeTitulo,
+    }));
 }
 
 /** Una aceptación de sugerencias en bloque que todavía se puede deshacer. */
