@@ -2,14 +2,18 @@ import "server-only";
 import { sesionDeLaPeticion } from "@/lib/sesion-de-la-peticion";
 import { obtenerUsuarioActivo } from "@/lib/usuarios";
 import { contextoDeEmpresa } from "@/lib/empresas";
+import { personaDelConector } from "@/lib/mcp/identidad";
 
 /**
  * El id de la empresa en la que está parada la persona (la del selector de arriba). Los módulos
  * separados por empresa lo usan para guardar y para filtrar. null sin sesión (crons).
  */
 export async function empresaActivaId(): Promise<string | null> {
-  const correo = (await sesionDeLaPeticion())?.user?.email;
-  const u = correo ? await obtenerUsuarioActivo(correo) : null;
+  let u = personaDelConector.getStore() ?? null;
+  if (!u) {
+    const correo = (await sesionDeLaPeticion())?.user?.email;
+    u = correo ? await obtenerUsuarioActivo(correo) : null;
+  }
   if (!u) return null;
   return (await contextoDeEmpresa(u.id, u.rol)).activa?.id ?? null;
 }

@@ -57,12 +57,14 @@
     "probar-sugeridos-revision": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-sugeridos-revision.mts",
     "probar-lineas-factura": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-lineas-factura.mts",
     "probar-dte": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-dte.mts",
+    "probar-mcp": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-mcp.mts",
     "probar-fin": "npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-fin.mts && npx tsx --tsconfig scripts/tsconfig.pruebas.json scripts/probar-fin-contable.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
     "@azure/identity": "^4.14.1",
     "@microsoft/microsoft-graph-client": "^3.0.7",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@napi-rs/canvas": "^0.1.100",
     "@sparticuz/chromium-min": "^131.0.1",
     "@supabase/supabase-js": "^2.110.1",

@@ -21,6 +21,15 @@ const ETIQUETA = "block text-xs font-semibold text-gris";
  * migrar lo guardado: solo las etiquetas son libres.
  */
 const ROLES_INTERNOS: Record<string, RolInterno> = {
+  claude: {
+    titulo: "Claude en el celular",
+    porOmision: "visualizador",
+    ayuda: "Solo leer: consulta lo que la persona ya ve. Leer y escribir: además crea y cambia cosas. El administrador del Core además entra directo a la base.",
+    opciones: [
+      { valor: "visualizador", etiqueta: "Solo leer" },
+      { valor: "usuario", etiqueta: "Leer y escribir" },
+    ],
+  },
   "repositorio-legal": {
     titulo: "Rol en el Repositorio Legal",
     porOmision: "usuario",
