@@ -20,7 +20,7 @@ import {
 const BASE = "/gestion-financiera";
 const PESTANAS: { href: string; etiqueta: string; corta?: string; Icono: Icon; exacto?: boolean; ayuda: string; soloAdmin?: boolean; soloRemuneraciones?: boolean }[] = [
   { href: BASE, etiqueta: "Resumen", Icono: IconLayoutDashboard, exacto: true, ayuda: "La foto de hoy: caja, lo que te deben, lo que debes y lo urgente" },
-  { href: `${BASE}/gastos`, etiqueta: "Gastos", Icono: IconReportMoney, ayuda: "Cuánto se gastó, en qué proyecto y en qué categoría" },
+  { href: `${BASE}/gastos`, etiqueta: "Gerencia", Icono: IconReportMoney, ayuda: "Ventas, gastos, por cobrar, por pagar y caja" },
   { href: `${BASE}/tesoreria`, etiqueta: "Tesorería", Icono: IconBuildingBank, ayuda: "Banco diario, factoring y flujo de caja" },
   { href: `${BASE}/proyectos`, etiqueta: "Proyectos", Icono: IconFolders, ayuda: "Cuánto se vendió, gastó y ganó en cada proyecto" },
   { href: `${BASE}/contabilidad`, etiqueta: "Contabilidad", Icono: IconCalculator, ayuda: "Libros, IVA del mes, asientos y cierre" },

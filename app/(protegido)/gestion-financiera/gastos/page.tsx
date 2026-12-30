@@ -1,78 +1,92 @@
-import Link from "next/link";
-import { porPartes } from "@/lib/fin/partes";
-import PanelGastos from "@/components/fin/PanelGastos";
-import { cargarVista, gastosRendidos } from "@/lib/fin/datos";
+import PanelGerencia, { type DatosGerencia, type Eleccion } from "@/components/fin/gerencia/PanelGerencia";
+import { cargarVista, contextoFin, gastosRendidos } from "@/lib/fin/datos";
+import { leerHonorarios, retencionesParaPanel } from "@/lib/fin/honorarios";
 import { reunirGastos } from "@/lib/fin/panel-gastos";
-import { retencionesParaPanel } from "@/lib/fin/honorarios";
-import { finDeMes, inicioDeMes, sumarDias } from "@/lib/fin/reglas";
-import { CAMPO } from "@/lib/estilos";
+import { claseDeCategoria, type PeriodoId } from "@/lib/fin/panel-gerencia";
+import { porPartes } from "@/lib/fin/partes";
+import { sumarDias } from "@/lib/fin/reglas";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
-const RUTA = "/gestion-financiera/gastos";
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-const corta = (f: string) => `${f.slice(8, 10)}-${f.slice(5, 7)}-${f.slice(0, 4)}`;
+const PERIODOS: PeriodoId[] = ["mes", "mes-anterior", "trimestre", "anio", "anio-anterior"];
 
-export default async function GastosPage({ searchParams }: { searchParams: Promise<{ p?: string; desde?: string; hasta?: string }> }) {
+/** El documento del archivo que corresponde a cada factura de los libros, para abrirlo desde el detalle. */
+async function archivosDe(empresaId: string): Promise<Map<string, string>> {
+  const salida = new Map<string, string>();
+  for (let desde = 0; desde < 40_000; desde += 1000) {
+    const { data, error } = await supabaseAdmin.from("fin_dte_archivo").select("id, documento_id").eq("empresa_id", empresaId).not("documento_id", "is", null).order("id").range(desde, desde + 999);
+    if (error) console.warn("[panel] archivo DTE:", error.message);
+    for (const f of data ?? []) salida.set(f.documento_id, f.id);
+    if ((data ?? []).length < 1000) break;
+  }
+  return salida;
+}
+
+export default async function PanelPage({ searchParams }: { searchParams: Promise<{ p?: string; desde?: string; hasta?: string }> }) {
   const sp = await searchParams;
-  const v = await cargarVista();
+  const [v, ctx] = await Promise.all([cargarVista(), contextoFin()]);
   const anio = Number(v.hoy.slice(0, 4));
-  const mesAnterior = inicioDeMes(sumarDias(inicioDeMes(v.hoy), -1));
-  const periodos = [
-    { id: "mes", nombre: "Este mes", desde: inicioDeMes(v.hoy), hasta: finDeMes(v.hoy) },
-    { id: "mes-anterior", nombre: "Mes anterior", desde: mesAnterior, hasta: finDeMes(mesAnterior) },
-    { id: "anio", nombre: "Este año", desde: `${anio}-01-01`, hasta: `${anio}-12-31` },
-    { id: "anio-anterior", nombre: "Año anterior", desde: `${anio - 1}-01-01`, hasta: `${anio - 1}-12-31` },
-  ];
-  const aMedida = FECHA.test(sp.desde ?? "") && FECHA.test(sp.hasta ?? "") && sp.desde! <= sp.hasta!;
-  const elegido = aMedida ? null : periodos.find((x) => x.id === sp.p) ?? periodos.find((x) => x.id === "anio")!;
-  const desde = elegido?.desde ?? sp.desde!;
-  const hasta = elegido?.hasta ?? sp.hasta!;
+  const desde = `${anio - 1}-01-01`;
+  const hasta = `${anio}-12-31`;
 
-  const gastos = reunirGastos({
-    desde,
-    hasta,
-    movimientos: porPartes(v.movimientos),
-    boletas: await gastosRendidos(v.empresa.id, desde, hasta),
-    factoring: v.operaciones.map((o) => ({ id: o.id, fecha: o.fechaAnticipo ?? o.fechaCesion, costo: o.costoTotal, factor: o.factorNombre, numero: o.numero })),
-    honorarios: await retencionesParaPanel(v),
-    categorias: v.categorias,
-    subcategorias: v.subcategorias,
-    proyectoGeneralId: v.proyectos.find((p) => p.esGeneral)?.id ?? null,
-  });
-  const ultimoBanco = v.movimientos[0]?.fecha;
+  const [boletas, honorarios, retenciones, archivos] = await Promise.all([
+    gastosRendidos(v.empresa.id, desde, hasta),
+    ctx.usuario.rol === "admin" ? leerHonorarios(v.empresa.id) : null,
+    retencionesParaPanel(v),
+    archivosDe(v.empresa.id),
+  ]);
+  const categoria = new Map(v.categorias.map((c) => [c.id, c]));
+  const movimientos = porPartes(v.movimientos);
+  const general = v.proyectos.find((p) => p.esGeneral)?.id ?? null;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {periodos.map((x) => (
-          <Link
-            key={x.id}
-            href={`${RUTA}?p=${x.id}`}
-            aria-current={elegido?.id === x.id ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition max-lg:flex max-lg:min-h-11 max-lg:items-center ${elegido?.id === x.id ? "bg-tinta text-crema" : "bg-tinta/[0.06] text-tinta/75 hover:text-tinta"}`}
-          >
-            {x.nombre}
-          </Link>
-        ))}
-        <form action={RUTA} className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <input type="date" name="desde" defaultValue={desde} required aria-label="Desde" className={`${CAMPO} !w-auto`} />
-          <input type="date" name="hasta" defaultValue={hasta} required aria-label="Hasta" className={`${CAMPO} !w-auto`} />
-          <button className="rounded-lg border border-borde bg-superficie px-3 py-2 text-xs font-bold text-tinta hover:border-naranjo/50 max-lg:min-h-11">Ver</button>
-        </form>
-      </div>
-      <p className="text-xs text-gris">
-        Del {corta(desde)} al {corta(hasta)}
-        {ultimoBanco ? ` · banco cargado hasta el ${corta(ultimoBanco)}` : ""}
-      </p>
-      <PanelGastos
-        key={`${desde}-${hasta}`}
-        gastos={gastos}
-        proyectos={v.proyectos.map((p) => ({ id: p.id, nombre: p.nombre, activo: p.estado === "activo", general: p.esGeneral }))}
-        categorias={[...v.categorias]
-          .sort((a, b) => a.orden - b.orden)
-          .map((c) => ({ id: c.id, nombre: c.nombre, subcategorias: v.subcategorias.filter((s) => s.categoriaId === c.id).map((s) => ({ id: s.id, nombre: s.nombre })) }))}
-      />
-    </div>
-  );
+  const datos: DatosGerencia = {
+    hoy: v.hoy,
+    facturas: v.documentos
+      .filter((d) => d.estado === "vigente" && [33, 34, 56, 61].includes(d.tipoDte))
+      .map((d) => {
+        const emitida = d.direccion === "emitido";
+        const signo = d.tipoDte === 61 ? -1 : 1;
+        const archivo = archivos.get(d.id);
+        return {
+          id: d.id, emitida, tipo: d.tipoDte, folio: String(d.folio), fecha: d.fechaEmision,
+          vence: d.fechaVencimiento ?? sumarDias(d.fechaEmision, emitida ? v.p.condicionPagoDefault : v.p.plazoPagoProveedorDias),
+          nombre: d.razonSocial ?? (d.contraparteId ? v.nombreDe.get(d.contraparteId) : null) ?? d.rutContraparte ?? "Sin nombre",
+          rut: d.rutContraparte ?? d.razonSocial ?? "",
+          neto: signo * (d.neto + d.exento), total: signo * d.total, saldo: d.saldo, porConciliar: d.porConciliar,
+          href: archivo ? `/finanzas/facturacion/documento/${archivo}` : null,
+        };
+      }),
+    movimientos: movimientos.map((m, i) => ({
+      id: `${m.id}:${i}`, fecha: m.fecha, monto: m.monto, glosa: m.glosa, cuenta: m.cuentaNombre,
+      clase: claseDeCategoria(m.categoriaId ? categoria.get(m.categoriaId) : null),
+    })),
+    gastos: reunirGastos({
+      desde,
+      hasta,
+      movimientos,
+      boletas,
+      factoring: v.operaciones.map((o) => ({ id: o.id, fecha: o.fechaAnticipo ?? o.fechaCesion, costo: o.costoTotal, factor: o.factorNombre, numero: o.numero })),
+      honorarios: retenciones,
+      categorias: v.categorias,
+      subcategorias: v.subcategorias,
+      proyectoGeneralId: general,
+    }).items,
+    proyectos: v.proyectos.map((p) => ({ id: p.id, nombre: p.nombre, activo: p.estado === "activo", general: p.esGeneral })),
+    categorias: [...v.categorias]
+      .sort((a, b) => a.orden - b.orden)
+      .map((c) => ({ id: c.id, nombre: c.nombre, subcategorias: v.subcategorias.filter((s) => s.categoriaId === c.id).map((s) => ({ id: s.id, nombre: s.nombre })) })),
+    cuentas: v.cuentas.filter((c) => c.tipo === "banco" && c.activa).map((c) => ({ nombre: c.nombre, saldo: c.saldoBanco ?? 0, fecha: c.fechaSaldo })),
+    honorariosSinProyecto: honorarios ? honorarios.filter((h) => !h.nula && !h.proyectoId && h.fecha.startsWith(String(anio))).length : null,
+    conciliaDesde: typeof v.flags.dte_pendientes_desde === "string" ? v.flags.dte_pendientes_desde : null,
+    ultimoBanco: v.movimientos[0]?.fecha ?? null,
+  };
+
+  const inicial: Eleccion =
+    FECHA.test(sp.desde ?? "") && FECHA.test(sp.hasta ?? "") && sp.desde! <= sp.hasta!
+      ? { id: "medida", rango: { desde: sp.desde!, hasta: sp.hasta! } }
+      : { id: PERIODOS.find((p) => p === sp.p) ?? "anio" };
+
+  return <PanelGerencia datos={datos} inicial={inicial} />;
 }
