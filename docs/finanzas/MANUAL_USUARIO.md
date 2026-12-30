@@ -130,6 +130,11 @@ tocar un mes del gráfico también lo deja elegido.
 - Cada cifra, barra, tramo de antigüedad o línea de «Para atender» abre su detalle, con buscador y descarga para Excel.
 - «En qué» y «Dónde» se filtran entre sí: elegir una categoría muestra en qué proyectos se gastó, y al revés.
 - Por cobrar y por pagar solo cuentan facturas que se sabe abiertas. Las «por conciliar» aparecen aparte.
+- **Caja de los próximos 90 días:** parte de la caja de hoy y de las facturas abiertas; las barras deslizantes cambian
+  las ventas, compras y sueldos que se suponen cada mes. Es una estimación.
+- **Calendario de vencimientos:** cinco semanas; tocar un día muestra sus facturas.
+- **De quién dependen las ventas:** un cliente figura como «terminado» cuando todos sus proyectos están cerrados en
+  **Proyectos**.
 - Al final de la página, «Cómo se calcula» explica cada cifra.
 
 ## Facturación electrónica

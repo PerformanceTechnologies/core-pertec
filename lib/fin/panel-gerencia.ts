@@ -34,6 +34,8 @@ export interface MovimientoPanel {
   fecha: Iso;
   monto: number;
   clase: ClaseBanco;
+  /** Sale todos los meses sin factura: personal o impuestos. */
+  fijo?: boolean;
   glosa: string;
   cuenta: string;
 }
