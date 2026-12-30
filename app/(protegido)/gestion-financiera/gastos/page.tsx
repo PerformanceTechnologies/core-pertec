@@ -108,7 +108,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   const inicial: Eleccion =
     FECHA.test(sp.desde ?? "") && FECHA.test(sp.hasta ?? "") && sp.desde! <= sp.hasta!
       ? { id: "medida", rango: { desde: sp.desde!, hasta: sp.hasta! } }
-      : { id: PERIODOS.find((p) => p === sp.p) ?? "anio" };
+      : { id: PERIODOS.find((p) => p === sp.p) ?? "mes" };
 
   return <PanelGerencia datos={datos} inicial={inicial} />;
 }
