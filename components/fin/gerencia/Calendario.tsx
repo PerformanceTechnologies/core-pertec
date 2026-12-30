@@ -9,8 +9,8 @@ import Globo, { Linea } from "./Globo";
 const DIAS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-/** «19,9M», «514m»: lo que cabe en una casilla de teléfono. */
-const mini = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("es-CL", { maximumFractionDigits: n >= 10_000_000 ? 0 : 1 })}M` : `${Math.max(1, Math.round(n / 1000))}m`);
+/** «19,9M», «514k»: lo que cabe en una casilla de teléfono. */
+const mini = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("es-CL", { maximumFractionDigits: n >= 10_000_000 ? 0 : 1 })}M` : `${Math.max(1, Math.round(n / 1000))}k`);
 
 /** Cinco semanas de vencimientos. Cada día con facturas se toca para ver cuáles son. */
 export default function Calendario({ datos, hoy, alAbrir }: { datos: Datos; hoy: string; alAbrir: (titulo: string, facturas: FacturaPanel[]) => void }) {
@@ -49,7 +49,7 @@ export default function Calendario({ datos, hoy, alAbrir }: { datos: Datos; hoy:
   return (
     <section className={`${TARJETA} p-4 max-sm:px-3 lg:p-5`}>
       <h3 className="text-sm font-bold text-tinta">Calendario de vencimientos</h3>
-      <p className="mb-2 text-xs text-gris">Próximas 5 semanas. Número: a pagar. Con «+»: a cobrar.</p>
+      <p className="mb-2 text-xs text-gris">Próximas 5 semanas. Número: a pagar. Con «+»: a cobrar. k = miles, M = millones.</p>
       <div className="mb-3 flex gap-2">
         {resumen("Ya vencido", datos.vencido, "text-alerta")}
         {resumen("Más adelante", datos.despues, "text-gris")}
