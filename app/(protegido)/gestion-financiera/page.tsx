@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { IconCalendarStats, IconChartBar, IconClock, IconFolders, IconTargetArrow, IconUsers } from "@tabler/icons-react";
 import { RUTA_FIN, cargarComercial, cargarVista, RUTA_VENTAS, RUTA_COMPRAS } from "@/lib/fin/datos";
-import { clp, clpCorto, diaChile, diasEntre, fechaCl, mesLargo, sumarDias } from "@/lib/fin/reglas";
+import { entradaPanel } from "@/lib/fin/panel-entrada";
+import { proyeccionBase } from "@/lib/fin/panel-proyeccion";
+import { clp, clpCorto, diaChile, diasEntre, fechaCl, sumarDias } from "@/lib/fin/reglas";
 import { ETAPAS_OPORTUNIDAD } from "@/lib/fin/modelo";
 import { LISTA_MOVIL, TABLA_ESCRITORIO, TARJETA, TARJETA_MOVIL } from "@/lib/estilos";
 import { COLOR_ETAPA, Monto, Seccion } from "@/components/fin/piezas";
@@ -25,13 +27,17 @@ function aging(items: { vence: string | null; monto: number }[], hoy: string) {
 const TRAMOS = ["Por vencer", "1–30 días", "31–60", "61–90", "+90"];
 const COLOR_TRAMO = ["#0ea5e9", "#f59e0b", "#f97316", "#e11d48", "#9f1239"];
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const diaMes = (f: string) => `${Number(f.slice(8))} ${MESES[Number(f.slice(5, 7)) - 1]}`;
+
 export default async function ResumenFinanzasPage() {
   const [v, com] = await Promise.all([cargarVista(), cargarComercial()]);
   const d = v.dashboard;
-  const holguras = v.flujo.meses.map((m) => m.holgura);
   // Sin cuentas no hay caja inicial: la proyección no es real y no debe alarmar.
   const sinCuentas = v.cuentas.length === 0;
-  const peor = sinCuentas ? null : v.flujo.meses.reduce((a, b) => (b.holgura < a.holgura ? b : a), v.flujo.meses[0]);
+  // La misma proyección que Gerencia, con sus supuestos de partida.
+  const proy = sinCuentas ? null : proyeccionBase(entradaPanel(v));
+  const mesesEnRojo = proy?.cierres.filter((c) => c.falta).length ?? 0;
   const mesActual = v.hoy.slice(0, 7);
   const ventasMes = v.documentos.filter((x) => x.direccion === "emitido" && x.estado === "vigente" && x.fechaEmision.startsWith(mesActual) && [33, 34].includes(x.tipoDte)).reduce((s, x) => s + x.neto + x.exento, 0);
   const anioPasado = `${Number(mesActual.slice(0, 4)) - 1}${mesActual.slice(4)}`;
@@ -45,7 +51,7 @@ export default async function ResumenFinanzasPage() {
   const agingCxc = aging(v.hitos.filter((h) => h.factura && !h.anulado).map((h) => ({ vence: h.vence, monto: h.saldo ?? 0 })), v.hoy);
   const agingCxp = aging(v.compras.filter((c) => c.facturaTotal !== null && !c.fechaPagoReal && !c.anulada && c.paso !== "Histórica (Odoo)").map((c) => ({ vence: c.facturaVence, monto: c.montoFlujo })), v.hoy);
   const maxEtapa = Math.max(...d.porEtapa.map((e) => e.monto), 1);
-  const maxFlujo = Math.max(...v.flujo.meses.flatMap((m) => [m.totalEntradas, m.totalSalidas, Math.abs(m.cajaFinal), m.minimo]), 1);
+  const maxFlujo = Math.max(...(proy?.cierres ?? []).flatMap((c) => [c.entra, c.sale, Math.abs(c.caja)]), v.p.minimoCaja, 1);
 
   const abiertas = com.oportunidades.filter((o) => !["ganada", "perdida"].includes(o.etapa));
   const ponderado = abiertas.reduce((s, o) => s + (o.montoEstimado * o.probabilidad) / 100, 0);
@@ -65,7 +71,7 @@ export default async function ResumenFinanzasPage() {
     { n: sinGestion.length, texto: "facturas vencidas hace más de 7 días", href: `${RUTA_VENTAS}?etapa=Vencida`, tono: "rose" },
     { n: v.cesiones.filter((c) => c.estado === "Cliente pagó: confirmar con el factor").length, texto: "cesiones: cliente pagó, confirmar con el factor", href: `${RUTA_FIN}/tesoreria?ver=factoring`, tono: "amber" },
     { n: v.hitos.filter((h) => h.tipoFlujo === "Por facturar" && h.fechaAceptacion && !h.fechaFlujo && !h.anulado).length, texto: "trabajos por facturar sin fecha estimada de pago", href: `${RUTA_VENTAS}?sinFecha=1`, tono: "slate" },
-    { n: sinCuentas ? 0 : v.flujo.meses.filter((m) => m.alerta === "FALTA CAJA").length, texto: "meses con FALTA CAJA en la proyección", href: `${RUTA_FIN}/tesoreria?ver=flujo`, tono: "rose" },
+    { n: mesesEnRojo, texto: "meses con FALTA CAJA en la proyección", href: `${RUTA_FIN}/gastos#caja`, tono: "rose" },
   ].filter((x) => x.n > 0);
 
   // Primeros pasos: se muestran hasta que la empresa tenga cuentas, una cartola y algo registrado.
@@ -115,15 +121,16 @@ export default async function ResumenFinanzasPage() {
       />
 
       <div className="space-y-2.5">
-        {!sinCuentas && (
-          <PlegableMovil titulo="Caja próximos meses" resumen={peor && peor.holgura < 0 ? <span className="font-semibold text-alerta">Falta caja</span> : "Alcanza"}>
+        {proy && (
+          <PlegableMovil titulo="Caja próximos 90 días" resumen={proy.bajoMinimo ? <span className="font-semibold text-alerta">Falta caja</span> : "Alcanza"}>
             <DatosMovil
-              filas={v.flujo.meses.map((m): [string, React.ReactNode] => [
-                mesLargo(m.mes).split(" ")[0].replace(/^./, (c) => c.toUpperCase()),
-                <span key={m.mes} className={`tabular-nums ${m.alerta === "OK" ? "" : "text-alerta"}`}>{clp(m.cajaFinal)}</span>,
+              filas={proy.cierres.map((c): [string, React.ReactNode] => [
+                `Al ${diaMes(c.fecha)}`,
+                <span key={c.fecha} className={`tabular-nums ${c.falta ? "text-alerta" : ""}`}>{clp(c.caja)}</span>,
               ])}
             />
-            <Link href={`${RUTA_FIN}/tesoreria?ver=flujo`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-naranjo">Ver flujo de caja</Link>
+            <p className="mt-2 text-[11px] text-gris">Estimación: facturas abiertas más ventas, compras y sueldos promedio.</p>
+            <Link href={`${RUTA_FIN}/gastos#caja`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-naranjo">Ver en Gerencia</Link>
           </PlegableMovil>
         )}
         <PlegableMovil titulo="Por cobrar y por pagar">
@@ -178,10 +185,9 @@ export default async function ResumenFinanzasPage() {
         caja={d.cajaBancos}
         deudaTarjeta={d.deudaTarjeta}
         actualizado={v.ultimaImportacion ? fechaCl(diaChile(v.ultimaImportacion)) : null}
-        meses={v.flujo.meses.map((m) => ({ etiqueta: mesLargo(m.mes).split(" ")[0], cajaFinal: m.cajaFinal, holgura: m.holgura, falta: m.alerta !== "OK" }))}
+        cierres={(proy?.cierres ?? []).map((c) => ({ etiqueta: diaMes(c.fecha), caja: c.caja, falta: c.falta }))}
+        punto={proy ? { caja: proy.minimo.caja, fecha: fechaCl(proy.minimo.fecha), bajoDesde: proy.bajoMinimo ? fechaCl(proy.bajoMinimo) : null } : null}
         sinCuentas={sinCuentas}
-        holguraMinima={peor ? Math.min(...holguras) : null}
-        mesMinimo={peor ? mesLargo(peor.mes).split(" ")[0] : null}
         minimoCaja={v.p.minimoCaja}
       />
 
@@ -198,28 +204,34 @@ export default async function ResumenFinanzasPage() {
 
       {/* ── Proyección y embudo ── */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Seccion titulo={`Proyección de caja · ${v.flujo.meses.length} meses`} icono={<IconCalendarStats size={15} />} accion={<Link href={`${RUTA_FIN}/tesoreria?ver=flujo`} className="text-xs font-semibold text-naranjo hover:underline">Ver flujo</Link>}>
+        <Seccion titulo="Proyección de caja · 90 días" icono={<IconCalendarStats size={15} />} accion={<Link href={`${RUTA_FIN}/gastos#caja`} className="text-xs font-semibold text-naranjo hover:underline">Ver en Gerencia</Link>}>
           <div className={`${TARJETA} p-5 max-sm:p-4`}>
-            <div className="grid grid-cols-3 gap-4 max-sm:gap-2">
-              {v.flujo.meses.map((m) => (
-                <div key={m.mes} className="flex flex-col items-center gap-2">
-                  <div className="relative flex h-44 w-full items-end justify-center gap-1.5">
-                    <div className="animar-crecer w-5 rounded-t bg-emerald-500/80" style={{ height: `${(m.totalEntradas / maxFlujo) * 100}%` }} title={`Entradas ${clp(m.totalEntradas)}`} />
-                    <div className="animar-crecer w-5 rounded-t bg-rose-500/70" style={{ height: `${(m.totalSalidas / maxFlujo) * 100}%` }} title={`Salidas ${clp(m.totalSalidas)}`} />
-                    <div className={`animar-crecer w-5 rounded-t ${m.cajaFinal < m.minimo ? "bg-rose-600" : "bg-naranjo"}`} style={{ height: `${(Math.max(0, m.cajaFinal) / maxFlujo) * 100}%` }} title={`Caja final ${clp(m.cajaFinal)}`} />
-                    <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-tinta/30" style={{ bottom: `${(m.minimo / maxFlujo) * 100}%` }} title={`Mínimo ${clp(m.minimo)}`} />
-                  </div>
-                  <p className="text-xs font-bold text-tinta first-letter:uppercase">{mesLargo(m.mes)}</p>
-                  {sinCuentas ? <p className="text-[11px] text-gris">Sin cuentas creadas</p> : <p className={`text-[11px] font-semibold tabular-nums ${m.holgura < 0 ? "text-alerta" : "text-ok"}`}>{m.alerta === "OK" ? "Holgura" : "FALTA CAJA"} {clpCorto(m.holgura)}</p>}
+            {!proy ? (
+              <p className="py-12 text-center text-[13px] text-gris">Cuando crees tus cuentas, aquí verás la caja de los próximos 90 días.</p>
+            ) : (
+              <>
+                <div className="grid gap-4 max-sm:gap-2" style={{ gridTemplateColumns: `repeat(${proy.cierres.length}, minmax(0, 1fr))` }}>
+                  {proy.cierres.map((c) => (
+                    <div key={c.fecha} className="flex flex-col items-center gap-2">
+                      <div className="relative flex h-44 w-full items-end justify-center gap-1.5">
+                        <div className="animar-crecer w-5 rounded-t bg-emerald-500/80" style={{ height: `${(c.entra / maxFlujo) * 100}%` }} title={`Entradas ${clp(c.entra)}`} />
+                        <div className="animar-crecer w-5 rounded-t bg-rose-500/70" style={{ height: `${(c.sale / maxFlujo) * 100}%` }} title={`Salidas ${clp(c.sale)}`} />
+                        <div className={`animar-crecer w-5 rounded-t ${c.caja < v.p.minimoCaja ? "bg-rose-600" : "bg-naranjo"}`} style={{ height: `${(Math.max(0, c.caja) / maxFlujo) * 100}%` }} title={`Caja ${clp(c.caja)}`} />
+                        <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-tinta/30" style={{ bottom: `${(v.p.minimoCaja / maxFlujo) * 100}%` }} title={`Mínimo ${clp(v.p.minimoCaja)}`} />
+                      </div>
+                      <p className="text-xs font-bold text-tinta">Al {diaMes(c.fecha)}</p>
+                      <p className={`text-[11px] font-semibold tabular-nums ${c.falta ? "text-alerta" : "text-ok"}`}>{c.falta ? "FALTA CAJA" : "Alcanza"} {clpCorto(c.caja)}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-borde pt-3 text-[11px] text-gris">
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-500/80" /> Entradas</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-500/70" /> Salidas</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-naranjo" /> Caja final</span>
-              <span className="inline-flex items-center gap-1"><span className="h-0 w-3 border-t-2 border-dashed border-tinta/40" /> Mínimo de caja</span>
-            </p>
+                <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-borde pt-3 text-[11px] text-gris">
+                  <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-500/80" /> Entradas</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-500/70" /> Salidas</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-naranjo" /> Caja</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-0 w-3 border-t-2 border-dashed border-tinta/40" /> Mínimo de caja</span>
+                </p>
+              </>
+            )}
           </div>
         </Seccion>
 

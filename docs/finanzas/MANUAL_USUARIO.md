@@ -120,7 +120,8 @@ Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendid
 
 - Muestra caja en bancos, deuda de la tarjeta, por cobrar, vencido, cedido, terminado sin facturar, por pagar y por aclarar.
 - **Atención hoy** lista lo urgente.
-- También muestra la proyección de caja, el embudo de hitos por etapa, la antigüedad de cuentas por cobrar, los saldos por mandante, la rentabilidad por proyecto y el pipeline.
+- **Caja de los próximos 90 días:** es la misma proyección de Gerencia (con sus promedios de partida), igual que el aviso de la cartilla del inicio. **Tesorería → Flujo de caja** es otro cálculo: solo cuenta lo cargado.
+- También muestra el embudo de hitos por etapa, la antigüedad de cuentas por cobrar, los saldos por mandante, la rentabilidad por proyecto y el pipeline.
 
 ## Gerencia (ventas, gastos, por cobrar, por pagar y caja)
 
@@ -132,7 +133,7 @@ tocar un mes del gráfico también lo deja elegido.
 - «En qué» y «Dónde» se filtran entre sí: elegir una categoría muestra en qué proyectos se gastó, y al revés.
 - Por cobrar y por pagar solo cuentan facturas que se sabe abiertas. Las «por conciliar» aparecen aparte.
 - **Caja de los próximos 90 días:** parte de la caja de hoy y de las facturas abiertas; las barras deslizantes cambian
-  las ventas, compras y sueldos que se suponen cada mes. Es una estimación.
+  las ventas, compras y sueldos que se suponen cada mes. Suma también las partidas escritas a mano en el flujo de Tesorería. Es una estimación.
 - **Calendario de vencimientos:** cinco semanas; tocar un día muestra sus facturas.
 - **De quién dependen las ventas:** un cliente figura como «terminado» cuando todos sus proyectos están cerrados en
   **Proyectos**.

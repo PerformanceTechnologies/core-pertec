@@ -25,6 +25,8 @@ export interface FacturaPanel {
   /** Lo que falta por cobrar o pagar (0 si está saldada, anulada o por conciliar). */
   saldo: number;
   porConciliar: boolean;
+  /** Cedida a un factoring: la cobra el factor, no la empresa. */
+  cedida?: boolean;
 }
 
 export type ClaseBanco = "resultado" | "financiamiento" | "traspaso" | "sin";

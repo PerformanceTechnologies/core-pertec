@@ -180,7 +180,7 @@ const flota: Cargador = async ({ hoy }) => {
 // Lee la misma VistaFin que su Resumen, de la empresa activa: lo que dice la cartilla es lo que
 // dice la pantalla. En una empresa sin el módulo (o sin nada cargado aún) no muestra cifras.
 const gestionFinanciera: Cargador = async ({ usuario }) => {
-  const [fin, { clpCorto }] = await Promise.all([import("./fin/datos"), import("./fin/reglas")]);
+  const [fin, { clpCorto, fechaCl }, { entradaPanel }, { proyeccionBase }] = await Promise.all([import("./fin/datos"), import("./fin/reglas"), import("./fin/panel-entrada"), import("./fin/panel-proyeccion")]);
   const ctx = await fin.contextoFinDeUsuario(usuario);
   if (!ctx) return null;
   const v = await fin.cargarVistaDe(ctx);
@@ -188,9 +188,9 @@ const gestionFinanciera: Cargador = async ({ usuario }) => {
   const d = v.dashboard;
   const R = "/gestion-financiera";
   const R2 = "/finanzas"; // Ventas y cobranza y Compras y pagos cuelgan de Finanzas
-  const falta = v.flujo.meses.find((m) => m.alerta === "FALTA CAJA");
+  const proy = v.cuentas.length ? proyeccionBase(entradaPanel(v)) : null;
   const avisos: Aviso[] = [];
-  if (falta) avisos.push({ texto: `Falta caja en ${new Date(`${falta.mes}T12:00:00`).toLocaleDateString("es-CL", { month: "long", year: "numeric" })} (${clpCorto(falta.holgura)} bajo el mínimo)`, tono: "alerta", href: `${R}/tesoreria?ver=flujo` });
+  if (proy?.bajoMinimo) avisos.push({ texto: `Falta caja desde el ${fechaCl(proy.bajoMinimo)} (punto más bajo ${clpCorto(proy.minimo.caja)})`, tono: "alerta", href: `${R}/gastos#caja` });
   if (d.movimientosEscalar > 0) avisos.push({ texto: `${cuenta(d.movimientosEscalar, "movimiento del banco", "movimientos del banco")} sin aclarar hace mucho`, tono: "alerta", href: `${R}/tesoreria` });
   if (d.terminadoSinFacturar > 0) avisos.push({ texto: `${clpCorto(d.terminadoSinFacturar)} de trabajo terminado sin facturar`, tono: "aviso", href: `${R2}/ventas` });
   if (d.facturasSinOc > 0) avisos.push({ texto: `${cuenta(d.facturasSinOc, "factura de compra sin OC", "facturas de compra sin OC")}`, tono: "aviso", href: `${R2}/compras` });

@@ -8,7 +8,7 @@ import {
   TRAMOS, bancoDe, cambio, comparable, dentro, facturasDe, pendienteDe, periodos, porMes, principales, suma, tramoDe,
   type FacturaPanel, type MesPanel, type MovimientoPanel, type PeriodoId, type Rango,
 } from "@/lib/fin/panel-gerencia";
-import { calendario, concentracion, fijosDelMes, proyeccionCaja, supuestosDe, ventasPorEstado, type EstadoCliente, type Supuestos } from "@/lib/fin/panel-proyeccion";
+import { calendario, concentracion, fijosDe, fijosDelMes, fijosSalidos, proyeccionCaja, supuestosDe, ventasPorEstado, type EstadoCliente, type OtroFlujo, type Supuestos } from "@/lib/fin/panel-proyeccion";
 import { clp, clpCorto, diasEntre, fechaCl, finDeMes, inicioDeMes } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
 import Barras from "./Barras";
@@ -36,6 +36,9 @@ export interface DatosGerencia {
   /** RUT de cada cliente con contrato en el Core: activo si le queda alguno abierto. Los que no están no tienen contrato. */
   contratos: Record<string, "activo" | "terminado">;
   plazos: { cobro: number; pago: number; minimoCaja: number; deudaTarjeta: number };
+  /** Excedentes de factoring y partidas escritas en el flujo de Tesorería. */
+  otros: OtroFlujo[];
+  fijosCargados: Record<string, number>;
 }
 
 export type Eleccion = { id: PeriodoId } | { id: "medida"; rango: Rango };
@@ -97,9 +100,9 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
   const [ajuste, setAjuste] = useState<Supuestos | null>(null);
   const supuestos = ajuste ?? base.supuestos;
   const [mesPagado, setMesPagado] = useState(false);
-  const salidoEsteMes = suma(movimientos.filter((m) => m.fijo && m.monto < 0 && m.fecha.startsWith(hoy.slice(0, 7))), (m) => -m.monto);
-  const fijosPagados = mesPagado ? supuestos.fijos : salidoEsteMes;
-  const proyeccion = proyeccionCaja({ fijosPagados, hoy, caja, deudaTarjeta: datos.plazos.deudaTarjeta, facturas, supuestos, plazoCobro: datos.plazos.cobro, plazoPago: datos.plazos.pago, minimoCaja: datos.plazos.minimoCaja });
+  const salidoEsteMes = fijosSalidos(movimientos, hoy);
+  const fijosPagados = mesPagado ? Infinity : salidoEsteMes;
+  const proyeccion = proyeccionCaja({ fijosPagados, hoy, caja, deudaTarjeta: datos.plazos.deudaTarjeta, facturas, supuestos, plazoCobro: datos.plazos.cobro, plazoPago: datos.plazos.pago, minimoCaja: datos.plazos.minimoCaja, otros: datos.otros, fijosCargados: datos.fijosCargados });
   const agenda = calendario(facturas, hoy);
 
   // ── Nombres ──
@@ -299,7 +302,7 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
             datos={proyeccion} supuestos={supuestos} base={base.supuestos} minimo={datos.plazos.minimoCaja}
             desdeHasta={`${nombreMes(base.tramo.desde.slice(0, 7))} a ${nombreMes(base.tramo.hasta.slice(0, 7))}`}
             alCambiar={setAjuste}
-            esteMes={{ nombre: nombreMes(hoy.slice(0, 7)), pagado: mesPagado, salido: salidoEsteMes, falta: fijosDelMes(supuestos.fijos, fijosPagados), alMarcar: setMesPagado }}
+            esteMes={{ nombre: nombreMes(hoy.slice(0, 7)), pagado: mesPagado, salido: salidoEsteMes, falta: fijosDelMes(fijosDe(supuestos.fijos, datos.fijosCargados, hoy), fijosPagados), alMarcar: setMesPagado }}
           />
         </div>
         <div className="min-w-0 lg:col-span-2">

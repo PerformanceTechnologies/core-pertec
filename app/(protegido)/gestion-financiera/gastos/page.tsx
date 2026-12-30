@@ -1,10 +1,10 @@
 import PanelGerencia, { type DatosGerencia, type Eleccion } from "@/components/fin/gerencia/PanelGerencia";
 import { cargarVista, contextoFin, gastosRendidos } from "@/lib/fin/datos";
 import { leerHonorarios, retencionesParaPanel } from "@/lib/fin/honorarios";
+import { entradaPanel } from "@/lib/fin/panel-entrada";
 import { reunirGastos } from "@/lib/fin/panel-gastos";
-import { claseDeCategoria, unificarQuienes, type PeriodoId } from "@/lib/fin/panel-gerencia";
+import type { PeriodoId } from "@/lib/fin/panel-gerencia";
 import { porPartes } from "@/lib/fin/partes";
-import { rutComparable, sumarDias } from "@/lib/fin/reglas";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -37,45 +37,17 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
     retencionesParaPanel(v),
     archivosDe(v.empresa.id),
   ]);
-  const categoria = new Map(v.categorias.map((c) => [c.id, c]));
   const movimientos = porPartes(v.movimientos);
   const general = v.proyectos.find((p) => p.esGeneral)?.id ?? null;
-  // El plazo que se usa en Tesorería: el del contacto o su contraparte, y si no, el general.
-  const plazoDe = (id: string | null, emitida: boolean) => {
-    const perfil = id ? v.perfiles.get(id) : undefined;
-    const propio = (emitida ? perfil?.condicionVentaDias : perfil?.condicionCompraDias) ?? v.contrapartes.find((c) => c.id === id)?.plazoPagoDias;
-    return propio ?? (emitida ? v.p.condicionPagoDefault : v.p.plazoPagoProveedorDias);
-  };
-  // Un cliente sigue activo si le queda algún proyecto abierto.
-  const rutDe = new Map(v.contrapartes.map((c) => [c.id, c.rut]));
-  const contratoDe = new Map<string, "activo" | "terminado">();
-  for (const p of v.proyectos) {
-    const rut = p.mandanteId ? rutDe.get(p.mandanteId) : null;
-    if (rut && !p.esGeneral && contratoDe.get(rutComparable(rut)) !== "activo") contratoDe.set(rutComparable(rut), p.estado === "activo" ? "activo" : "terminado");
-  }
+  const entrada = entradaPanel(v);
 
   const datos: DatosGerencia = {
     hoy: v.hoy,
-    facturas: unificarQuienes(v.documentos
-      .filter((d) => d.estado === "vigente" && [33, 34, 56, 61].includes(d.tipoDte))
-      .map((d) => {
-        const emitida = d.direccion === "emitido";
-        const signo = d.tipoDte === 61 ? -1 : 1;
-        const archivo = archivos.get(d.id);
-        return {
-          id: d.id, emitida, tipo: d.tipoDte, folio: String(d.folio), fecha: d.fechaEmision,
-          vence: d.fechaVencimiento ?? sumarDias(d.fechaEmision, plazoDe(d.contraparteId, emitida)),
-          nombre: d.razonSocial ?? (d.contraparteId ? v.nombreDe.get(d.contraparteId) : null) ?? d.rutContraparte ?? "Sin nombre",
-          rut: d.rutContraparte ?? "",
-          neto: signo * (d.neto + d.exento), total: signo * d.total, saldo: d.saldo, porConciliar: d.porConciliar,
-          href: archivo ? `/finanzas/facturacion/documento/${archivo}` : null,
-        };
-      })),
-    movimientos: movimientos.map((m, i) => ({
-      id: `${m.id}:${i}`, fecha: m.fecha, monto: m.monto, glosa: m.glosa, cuenta: m.cuentaNombre,
-      clase: claseDeCategoria(m.categoriaId ? categoria.get(m.categoriaId) : null),
-      fijo: /personal|impuesto/i.test((m.categoriaId && categoria.get(m.categoriaId)?.nombre) || ""),
-    })),
+    facturas: entrada.facturas.map((f) => {
+      const archivo = archivos.get(f.id);
+      return { ...f, href: archivo ? `/finanzas/facturacion/documento/${archivo}` : null };
+    }),
+    movimientos: entrada.movimientos,
     gastos: reunirGastos({
       desde,
       hasta,
@@ -95,15 +67,11 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
     honorariosSinProyecto: honorarios ? honorarios.filter((h) => !h.nula && !h.proyectoId && h.fecha.startsWith(String(anio))).length : null,
     conciliaDesde: typeof v.flags.dte_pendientes_desde === "string" ? v.flags.dte_pendientes_desde : null,
     ultimoBanco: v.movimientos[0]?.fecha ?? null,
-    contratos: {},
-    plazos: { cobro: v.p.condicionPagoDefault, pago: v.p.plazoPagoProveedorDias, minimoCaja: v.p.minimoCaja, deudaTarjeta: v.deudaTarjeta },
+    contratos: entrada.contratos,
+    plazos: entrada.plazos,
+    otros: entrada.otros,
+    fijosCargados: entrada.fijosCargados,
   };
-
-  // Las facturas identifican al cliente por su RUT tal como viene escrito.
-  for (const f of datos.facturas) {
-    const estado = f.emitida ? contratoDe.get(rutComparable(f.rut)) : undefined;
-    if (estado) datos.contratos[f.rut] = estado;
-  }
 
   const inicial: Eleccion =
     FECHA.test(sp.desde ?? "") && FECHA.test(sp.hasta ?? "") && sp.desde! <= sp.hasta!
