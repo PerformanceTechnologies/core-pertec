@@ -8,14 +8,18 @@ import {
   TRAMOS, bancoDe, cambio, comparable, dentro, facturasDe, pendienteDe, periodos, porMes, principales, suma, tramoDe,
   type FacturaPanel, type MesPanel, type MovimientoPanel, type PeriodoId, type Rango,
 } from "@/lib/fin/panel-gerencia";
+import { calendario, concentracion, proyeccionCaja, supuestosDe, ventasPorEstado, type EstadoCliente, type Supuestos } from "@/lib/fin/panel-proyeccion";
 import { clp, clpCorto, diasEntre, fechaCl, finDeMes, inicioDeMes } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
 import Barras from "./Barras";
+import Calendario from "./Calendario";
+import Concentracion from "./Concentracion";
 import Cajon, { type ContenidoCajon, type FilaCajon } from "./Cajon";
 import Globo, { Linea } from "./Globo";
 import Grafico, { nombreMes, type Vista } from "./Grafico";
 import Pendientes from "./Pendientes";
 import Posicion from "./Posicion";
+import Proyeccion from "./Proyeccion";
 import TablaCruzada from "./TablaCruzada";
 
 export interface DatosGerencia {
@@ -29,6 +33,9 @@ export interface DatosGerencia {
   honorariosSinProyecto: number | null;
   conciliaDesde: string | null;
   ultimoBanco: string | null;
+  /** RUT de cada cliente con contrato en el Core: activo si le queda alguno abierto. Los que no están no tienen contrato. */
+  contratos: Record<string, "activo" | "terminado">;
+  plazos: { cobro: number; pago: number; minimoCaja: number; deudaTarjeta: number };
 }
 
 export type Eleccion = { id: PeriodoId } | { id: "medida"; rango: Rango };
@@ -83,6 +90,14 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
     return b.sale === 0 || b.salePor.sin / b.sale <= 0.2;
   };
   const deltaGasto = previo && completo(rango) && completo(previo) ? cambio(gastado, sumaDe(gastos.filter((g) => dentro(g.fecha, previo)))) : null;
+
+  // ── Lo que viene, siempre desde hoy ──
+  const estadoDe = useMemo(() => (rut: string): EstadoCliente => datos.contratos[rut] ?? "sin", [datos.contratos]);
+  const base = useMemo(() => supuestosDe(hoy, facturas, movimientos, estadoDe), [hoy, facturas, movimientos, estadoDe]);
+  const [ajuste, setAjuste] = useState<Supuestos | null>(null);
+  const supuestos = ajuste ?? base.supuestos;
+  const proyeccion = proyeccionCaja({ hoy, caja, deudaTarjeta: datos.plazos.deudaTarjeta, facturas, supuestos, plazoCobro: datos.plazos.cobro, plazoPago: datos.plazos.pago, minimoCaja: datos.plazos.minimoCaja });
+  const agenda = calendario(facturas, hoy);
 
   // ── Nombres ──
   const nombreProyecto = (id: string) => (id === SIN_PROYECTO ? "Sin proyecto" : datos.proyectos.find((p) => p.id === id)?.nombre ?? "Proyecto");
@@ -145,7 +160,7 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
     cobrar.porConciliar.n + pagar.porConciliar.n > 0 && { id: "conciliar", Icono: IconFileUnknown, tono: "text-gris", texto: `${cobrar.porConciliar.n + pagar.porConciliar.n} facturas antiguas por conciliar`, monto: null, href: "/gestion-financiera/tesoreria" },
   ].filter(Boolean) as { id: string; Icono: typeof IconTag; tono: string; texto: string; monto: number | null; href?: string; accion?: () => void }[];
 
-  const clientes = principales(facturas, true, rango);
+  const reparto = concentracion(facturas, rango, estadoDe);
   const proveedores = principales(facturas, false, rango);
   const pastilla = (activa: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition max-lg:min-h-11 ${activa ? "texto-sobre-contraste bg-tinta" : "bg-tinta/[0.06] text-tinta/75 hover:text-tinta"}`;
 
@@ -274,6 +289,19 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
         </div>
       </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3">
+          <Proyeccion
+            datos={proyeccion} supuestos={supuestos} base={base.supuestos} minimo={datos.plazos.minimoCaja}
+            desdeHasta={`${nombreMes(base.tramo.desde.slice(0, 7))} a ${nombreMes(base.tramo.hasta.slice(0, 7))}`}
+            alCambiar={setAjuste}
+          />
+        </div>
+        <div className="min-w-0 lg:col-span-2">
+          <Calendario datos={agenda} hoy={hoy} alAbrir={(titulo, lista) => abrirPendientes(titulo, "Facturas abiertas, por vencimiento", lista)} />
+        </div>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Pendientes
           titulo="Por cobrar" quienes="Quién debe más" pendiente={cobrar} desde={datos.conciliaDesde}
@@ -322,18 +350,19 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
         {tabla && <TablaCruzada items={delPeriodo} categorias={[...datos.categorias.map((c) => c.id), SIN_TIPO]} nombreProyecto={nombreProyecto} nombreCategoria={nombreCategoria} nombreSub={nombreSub} alAbrir={(f) => abrirGastos(tituloFiltro(f), filtrarGastos(delPeriodo, f))} />}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={`${TARJETA} p-4 lg:p-5`}>
-          <h3 className="text-sm font-bold text-tinta">A quién se le vende</h3>
-          <p className="mb-2 text-xs text-gris">{nombreRango} · neto</p>
-          <Barras filas={clientes.map((c) => ({ id: c.rut, nombre: c.nombre, monto: c.monto, n: c.n }))} color="bg-teal" alElegir={(rut) => abrirPeriodo(clientes.find((c) => c.rut === rut)!.nombre, ventas.filter((f) => f.rut === rut))} vacio="Sin ventas en este periodo." />
-        </section>
-        <section className={`${TARJETA} p-4 lg:p-5`}>
-          <h3 className="text-sm font-bold text-tinta">A quién se le compra</h3>
-          <p className="mb-2 text-xs text-gris">{nombreRango} · neto</p>
-          <Barras filas={proveedores.map((c) => ({ id: c.rut, nombre: c.nombre, monto: c.monto, n: c.n }))} alElegir={(rut) => abrirPeriodo(proveedores.find((c) => c.rut === rut)!.nombre, compras.filter((f) => f.rut === rut))} vacio="Sin compras en este periodo." />
-        </section>
-      </div>
+      <Concentracion
+        datos={reparto}
+        meses={ventasPorEstado(facturas, meses.map((m) => m.mes), estadoDe)}
+        periodo={nombreRango}
+        alCliente={(rut) => abrirPeriodo(reparto.clientes.find((c) => c.rut === rut)!.nombre, ventas.filter((f) => f.rut === rut))}
+        alEstado={(e) => abrirPeriodo(e === "activo" ? "Ventas con contrato activo" : e === "terminado" ? "Ventas de contratos terminados" : "Ventas sin contrato en el Core", ventas.filter((f) => estadoDe(f.rut) === e))}
+      />
+
+      <section className={`${TARJETA} p-4 lg:p-5`}>
+        <h3 className="text-sm font-bold text-tinta">A quién se le compra</h3>
+        <p className="mb-2 text-xs text-gris">{nombreRango} · neto</p>
+        <Barras filas={proveedores.map((c) => ({ id: c.rut, nombre: c.nombre, monto: c.monto, n: c.n }))} alElegir={(rut) => abrirPeriodo(proveedores.find((c) => c.rut === rut)!.nombre, compras.filter((f) => f.rut === rut))} vacio="Sin compras en este periodo." />
+      </section>
 
       <details className={`${TARJETA} group px-4 py-3 text-xs text-gris lg:px-5`}>
         <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-tinta max-lg:min-h-9">
@@ -345,6 +374,8 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
           <li>Gastado: salidas del banco clasificadas, boletas de informes de rendición aprobados, costo del factoring y retención de honorarios. No cuenta traspasos, financiamiento ni fondos por rendir.</li>
           <li>El cambio contra el tramo anterior del gasto solo aparece cuando casi todo el banco de ambos tramos está clasificado.</li>
           <li>Los sueldos todavía no se reparten por contrato: quedan en el proyecto general.</li>
+          <li>Vencimientos: casi ninguna factura trae la fecha; se calcula con el plazo de cada cliente o proveedor, o el plazo general.</li>
+          <li>Contrato activo o terminado: según el estado de los proyectos de cada cliente en Proyectos.</li>
         </ul>
       </details>
 

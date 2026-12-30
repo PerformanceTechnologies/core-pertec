@@ -5,6 +5,7 @@ import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
 import { bancoDe, claseDeCategoria, comparable, pendienteDe, periodos, porMes, principales, rangoAnterior, unificarQuienes, type FacturaPanel, type MovimientoPanel } from "../lib/fin/panel-gerencia";
+import { calendario, concentracion, lunesDe, proyeccionCaja, supuestosDe } from "../lib/fin/panel-proyeccion";
 import { candidatosDe, enlaceVigente, exactosSinDuda, type CargoBanco } from "../lib/fin/honorarios-cruce";
 import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
@@ -631,4 +632,32 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   const unidos = unificarQuienes([{ rut: "1-9", nombre: "PE?A SPA" }, { rut: "", nombre: "PEÑA SPA" }, { rut: "", nombre: "Otra" }, { rut: "", nombre: "Distinta" }]);
   assert.deepEqual(unidos.map((x) => [x.rut, x.nombre]), [["1-9", "PEÑA SPA"], ["1-9", "PEÑA SPA"], ["OTRA", "Otra"], ["DISTINTA", "Distinta"]]);
   console.log("Panel de gerencia: periodos, banco, pendientes y principales verificados.");
+}
+
+// Lo que viene: calendario, caja proyectada, supuestos y concentración.
+{
+  const hoy = "2026-12-30";
+  assert.equal(lunesDe(hoy), "2026-12-28");
+  const f = (x: Partial<FacturaPanel> & { id: string; vence: string }): FacturaPanel => ({ emitida: true, tipo: 33, folio: x.id, fecha: "2026-10-05", nombre: "A", rut: "1-9", neto: 100, total: 119, saldo: 0, porConciliar: false, ...x });
+  const abiertas = [f({ id: "1", vence: "2026-12-01", saldo: 500 }), f({ id: "2", vence: "2027-01-04", saldo: 200, emitida: false }), f({ id: "3", vence: "2027-03-30", saldo: 70 })];
+  const c = calendario(abiertas, hoy);
+  assert.deepEqual([c.dias.length, c.vencido.cobrar, c.despues.cobrar, c.dias.find((d) => d.fecha === "2027-01-04")!.pagar], [35, 500, 70, 200]);
+
+  const p = proyeccionCaja({ hoy, caja: 1000, deudaTarjeta: 50, facturas: abiertas, supuestos: { cobros: 0, compras: 0, fijos: 300 }, plazoCobro: 30, plazoPago: 30, minimoCaja: 800 });
+  assert.equal(p.puntos.length, 14);
+  // Fijos de diciembre, enero, febrero y marzo, la tarjeta una vez, el pago de 200 y los cobros de 500 y 70.
+  assert.equal(p.puntos.at(-1)!.caja, 1000 - 4 * 300 - 50 - 200 + 500 + 70);
+  assert.equal(p.bajoMinimo, "2026-12-31");
+  const conVentas = proyeccionCaja({ hoy, caja: 0, deudaTarjeta: 0, facturas: [], supuestos: { cobros: 365, compras: 0, fijos: 0 }, plazoCobro: 30, plazoPago: 30, minimoCaja: 0 });
+  assert.equal(conVentas.puntos.at(-1)!.caja, (91 - 30) * 12);
+  assert.equal(conVentas.puntos.at(-1)!.sinVentas, 0);
+
+  const estado = (rut: string) => (rut === "2-7" ? "terminado" : "activo") as "terminado" | "activo";
+  const ventas = [f({ id: "a", vence: hoy, neto: 300, total: 3_000_000 }), f({ id: "b", vence: hoy, neto: 700, total: 9_000_000, rut: "2-7" })];
+  const s = supuestosDe(hoy, ventas, [{ id: "m", fecha: "2026-11-30", monto: -600_000, clase: "resultado", glosa: "", cuenta: "", fijo: true }], estado);
+  assert.deepEqual(s.tramo, { desde: "2026-09-01", hasta: "2026-11-30" });
+  assert.deepEqual(s.supuestos, { cobros: 1_000_000, compras: 0, fijos: 200_000 });
+  const reparto = concentracion(ventas, { desde: "2026-01-01", hasta: "2026-12-31" }, estado);
+  assert.deepEqual([reparto.total, reparto.porEstado.terminado, reparto.tresMayores, reparto.clientes[0].estado], [1000, 700, 100, "terminado"]);
+  console.log("Lo que viene: calendario, caja proyectada, supuestos y concentración verificados.");
 }
