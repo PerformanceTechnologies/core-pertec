@@ -4,7 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
-import { bancoDe, claseDeCategoria, comparable, pendienteDe, periodos, porMes, principales, rangoAnterior, type FacturaPanel, type MovimientoPanel } from "../lib/fin/panel-gerencia";
+import { bancoDe, claseDeCategoria, comparable, pendienteDe, periodos, porMes, principales, rangoAnterior, unificarQuienes, type FacturaPanel, type MovimientoPanel } from "../lib/fin/panel-gerencia";
 import { candidatosDe, enlaceVigente, exactosSinDuda, type CargoBanco } from "../lib/fin/honorarios-cruce";
 import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
@@ -628,5 +628,7 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   const b = bancoDe([m(100, "resultado"), m(-40, "sin"), m(-60, "resultado"), m(-999, "traspaso"), m(70, "financiamiento")], { desde: "2026-12-01", hasta: "2026-12-31" });
   assert.deepEqual([b.entra, b.sale, b.salePor.sin, b.entraPor.financiamiento], [170, 100, 40, 70]);
   assert.deepEqual(porMes(facturas, [], [], { desde: "2026-11-01", hasta: "2026-12-31" }).map((x) => [x.mes, x.ventas, x.compras]), [["2026-11", 0, 0], ["2026-12", 1300, 300]]);
+  const unidos = unificarQuienes([{ rut: "1-9", nombre: "PE?A SPA" }, { rut: "", nombre: "PEÑA SPA" }, { rut: "", nombre: "Otra" }, { rut: "", nombre: "Distinta" }]);
+  assert.deepEqual(unidos.map((x) => [x.rut, x.nombre]), [["1-9", "PEÑA SPA"], ["1-9", "PEÑA SPA"], ["OTRA", "Otra"], ["DISTINTA", "Distinta"]]);
   console.log("Panel de gerencia: periodos, banco, pendientes y principales verificados.");
 }

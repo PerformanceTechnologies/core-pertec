@@ -90,6 +90,24 @@ export function comparable(r: Rango, hoy: Iso, primerDato: Iso | null): Rango | 
   return { desde: previo.desde, hasta: corte < previo.hasta ? corte : previo.hasta };
 }
 
+/**
+ * Una sola entrada por proveedor o cliente: los documentos sin RUT se juntan con el del mismo nombre, y de las varias
+ * formas en que viene escrito queda una sin caracteres perdidos.
+ */
+export function unificarQuienes<T extends { rut: string; nombre: string }>(lista: T[]): T[] {
+  // Sin tildes, eñes ni signos: «N??EZ» y «NÚÑEZ» quedan iguales.
+  const llave = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const roto = (s: string) => /[?\uFFFD]/.test(s);
+  const rutDe = new Map(lista.filter((x) => x.rut).map((x) => [llave(x.nombre), x.rut]));
+  const quien = (x: T) => x.rut || rutDe.get(llave(x.nombre)) || llave(x.nombre);
+  const nombreDe = new Map<string, string>();
+  for (const x of lista) {
+    const actual = nombreDe.get(quien(x));
+    if (actual === undefined || (roto(actual) && !roto(x.nombre))) nombreDe.set(quien(x), x.nombre);
+  }
+  return lista.map((x) => ({ ...x, rut: quien(x), nombre: nombreDe.get(quien(x))! }));
+}
+
 export const suma = <T>(lista: T[], valor: (x: T) => number) => lista.reduce((s, x) => s + valor(x), 0);
 
 export const facturasDe = (facturas: FacturaPanel[], emitidas: boolean, r: Rango) => facturas.filter((f) => f.emitida === emitidas && dentro(f.fecha, r));

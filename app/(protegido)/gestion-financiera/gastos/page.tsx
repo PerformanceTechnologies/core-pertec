@@ -2,7 +2,7 @@ import PanelGerencia, { type DatosGerencia, type Eleccion } from "@/components/f
 import { cargarVista, contextoFin, gastosRendidos } from "@/lib/fin/datos";
 import { leerHonorarios, retencionesParaPanel } from "@/lib/fin/honorarios";
 import { reunirGastos } from "@/lib/fin/panel-gastos";
-import { claseDeCategoria, type PeriodoId } from "@/lib/fin/panel-gerencia";
+import { claseDeCategoria, unificarQuienes, type PeriodoId } from "@/lib/fin/panel-gerencia";
 import { porPartes } from "@/lib/fin/partes";
 import { sumarDias } from "@/lib/fin/reglas";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -43,7 +43,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
 
   const datos: DatosGerencia = {
     hoy: v.hoy,
-    facturas: v.documentos
+    facturas: unificarQuienes(v.documentos
       .filter((d) => d.estado === "vigente" && [33, 34, 56, 61].includes(d.tipoDte))
       .map((d) => {
         const emitida = d.direccion === "emitido";
@@ -53,11 +53,11 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           id: d.id, emitida, tipo: d.tipoDte, folio: String(d.folio), fecha: d.fechaEmision,
           vence: d.fechaVencimiento ?? sumarDias(d.fechaEmision, emitida ? v.p.condicionPagoDefault : v.p.plazoPagoProveedorDias),
           nombre: d.razonSocial ?? (d.contraparteId ? v.nombreDe.get(d.contraparteId) : null) ?? d.rutContraparte ?? "Sin nombre",
-          rut: d.rutContraparte ?? d.razonSocial ?? "",
+          rut: d.rutContraparte ?? "",
           neto: signo * (d.neto + d.exento), total: signo * d.total, saldo: d.saldo, porConciliar: d.porConciliar,
           href: archivo ? `/finanzas/facturacion/documento/${archivo}` : null,
         };
-      }),
+      })),
     movimientos: movimientos.map((m, i) => ({
       id: `${m.id}:${i}`, fecha: m.fecha, monto: m.monto, glosa: m.glosa, cuenta: m.cuentaNombre,
       clase: claseDeCategoria(m.categoriaId ? categoria.get(m.categoriaId) : null),
