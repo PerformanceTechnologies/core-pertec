@@ -133,11 +133,12 @@ export default function PanelGerencia({ datos, inicial }: { datos: DatosGerencia
     [f.proyectoId !== undefined ? nombreProyecto(f.proyectoId) : null, f.categoriaId !== undefined ? nombreCategoria(f.categoriaId) : null, f.subcategoriaId !== undefined ? nombreSub(f.subcategoriaId) : null]
       .filter(Boolean).join(" · ") || "Todos los gastos";
 
-  // ── Gráfico: el año del periodo, hasta el mes en curso ──
+  // ── Gráfico: el año del periodo, hasta el mes en curso y con seis meses como mínimo ──
   const anios = [rango.desde.slice(0, 4), rango.hasta.slice(0, 4)];
   const topeGrafico = finDeMes(hoy);
   const meses = porMes(facturas, movimientos, gastos, anios[0] === anios[1]
-    ? { desde: `${anios[0]}-01-01`, hasta: `${anios[0]}-12-31` < topeGrafico ? `${anios[0]}-12-31` : topeGrafico }
+    // En los primeros meses del año se arrastran los del anterior, para que «Este mes» no quede con una sola barra.
+    ? { desde: anios[0] === hoy.slice(0, 4) ? [`${anios[0]}-01-01`, inicioDeMes(hoy, -5)].sort()[0] : `${anios[0]}-01-01`, hasta: `${anios[0]}-12-31` < topeGrafico ? `${anios[0]}-12-31` : topeGrafico }
     : { desde: inicioDeMes(rango.desde), hasta: rango.hasta < topeGrafico ? rango.hasta : topeGrafico });
 
   // ── Gasto: «en qué» responde al proyecto elegido y «dónde» a la categoría, así cada lista conserva sus opciones ──
