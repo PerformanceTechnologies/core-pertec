@@ -648,6 +648,8 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   // Fijos de diciembre, enero, febrero y marzo, la tarjeta una vez, el pago de 200 y los cobros de 500 y 70.
   assert.equal(p.puntos.at(-1)!.caja, 1000 - 4 * 300 - 50 - 200 + 500 + 70);
   assert.equal(p.bajoMinimo, "2026-12-31");
+  const pagado = proyeccionCaja({ hoy, caja: 1000, deudaTarjeta: 0, facturas: [], supuestos: { cobros: 0, compras: 0, fijos: 300 }, fijosPagados: 500, plazoCobro: 30, plazoPago: 30, minimoCaja: 0 });
+  assert.equal(pagado.puntos.at(-1)!.caja, 1000 - 3 * 300);
   const conVentas = proyeccionCaja({ hoy, caja: 0, deudaTarjeta: 0, facturas: [], supuestos: { cobros: 365, compras: 0, fijos: 0 }, plazoCobro: 30, plazoPago: 30, minimoCaja: 0 });
   assert.equal(conVentas.puntos.at(-1)!.caja, (91 - 30) * 12);
   assert.equal(conVentas.puntos.at(-1)!.sinVentas, 0);
