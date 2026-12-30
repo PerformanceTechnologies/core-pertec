@@ -20,7 +20,7 @@ export default async function LayoutFinanzas({ children }: { children: React.Rea
           <h1 className="font-condensed text-2xl font-bold uppercase tracking-tight text-tinta max-lg:text-xl">Gestión financiera</h1>
           <p className="text-sm text-gris max-lg:hidden">De la oportunidad al cobro y de la compra al pago, con la caja a la vista</p>
         </div>
-        <div className="max-lg:order-last max-lg:w-full lg:ml-4">
+        <div className="max-lg:order-last max-lg:w-full lg:ml-auto">
           <TarjetaGerencia />
         </div>
         {/* Siempre a la vista, para no registrar algo en la empresa equivocada. En escritorio ya la muestra el selector de la barra superior. */}

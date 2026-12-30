@@ -125,7 +125,7 @@ Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendid
 
 ## Gerencia (ventas, gastos, por cobrar, por pagar y caja)
 
-En **Gestión financiera**, con la tarjeta **Gerencia** junto al título. Entra mostrando el mes en curso; arriba se elige
+En **Gestión financiera**, con la tarjeta **Gerencia**, a la derecha del título. Entra mostrando el mes en curso; arriba se elige
 otro periodo (mes anterior, 3 meses, este año o fechas);
 tocar un mes del gráfico también lo deja elegido.
 
