@@ -73,6 +73,7 @@ next.config.ts       empaquetado y archivos incluidos por ruta: crítico (ver §
 | Página web | `/pagina-web` | Administra catálogo, casos, solicitudes y contacto del sitio público |
 | Mi Día | `/mi-dia` | Resumen diario de correo y agenda, enviado también por correo |
 | Buzón / Buscador | campana y Ctrl+K | Avisos por módulo; consultas de solo lectura con IA |
+| Claude en el celular | `/conectar-claude`, `/api/mcp` | Conector MCP: usar el Core desde Claude. OAuth propio sobre el login de Microsoft (`/mcp-autorizar`), permisos por persona (app `claude`), lectura y escritura con auditoría (`mcp_auditoria`). La escritura directa en tablas es solo del admin, en dos pasos y sin pasar por las reglas de los módulos. Migración `supabase/mcp/0001_mcp.sql`, a mano. Ver `docs/mcp/GUIA.md`; `npm run probar-mcp` |
 | Usuarios / Aplicaciones | `/usuarios`, `/aplicaciones` | Administración (solo admin): filtros en la dirección, catálogo agrupado por módulo |
 | Resumen de módulo | `/modulos/[módulo]` | Cada módulo del menú abre un resumen con las cifras de sus submódulos (`lib/modulos-resumen.ts`) |
 
