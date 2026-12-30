@@ -1,5 +1,5 @@
 import "server-only";
-import { lanzarNavegador } from "@/lib/playwright-navegador";
+import { conNavegador } from "@/lib/playwright-navegador";
 import type { DatosDocumento } from "./cotizacion-documento";
 import { imprimirCotizacion } from "./cotizacion-impresion";
 
@@ -12,14 +12,11 @@ import { imprimirCotizacion } from "./cotizacion-impresion";
  * cotizacion-impresion.ts.
  */
 export async function cotizacionAPdf(d: DatosDocumento): Promise<Buffer> {
-  const browser = await lanzarNavegador();
-  try {
+  return conNavegador(async (browser) => {
     const page = await browser.newPage();
     // Cabe en una hoja si se puede; si no, sigue ordenada en la siguiente (ver cotizacion-impresion.ts).
     return (await imprimirCotizacion(page, d)).pdf;
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 /** «COT-000123 Mantención planta.pdf», sin caracteres que un sistema de archivos o un correo rechacen. */

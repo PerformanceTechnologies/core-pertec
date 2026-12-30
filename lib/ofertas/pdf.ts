@@ -1,5 +1,5 @@
 import "server-only";
-import { lanzarNavegador } from "@/lib/playwright-navegador";
+import { conNavegador } from "@/lib/playwright-navegador";
 import type { Empresa } from "@/lib/cotizador/empresas";
 import { plantillasDeImpresion } from "./plantilla";
 import { piezasDelDocumento } from "./documento";
@@ -41,8 +41,7 @@ export async function ofertaAPdf(
     inventario,
   );
 
-  const browser = await lanzarNavegador();
-  try {
+  return conNavegador(async (browser) => {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle" });
     // Playwright imprime con medio "screen" salvo que se le pida lo contrario, a
@@ -63,7 +62,5 @@ export async function ofertaAPdf(
       margin: { top: "30mm", bottom: "18mm", left: "0", right: "0" },
     });
     return Buffer.from(pdf);
-  } finally {
-    await browser.close();
-  }
+  });
 }

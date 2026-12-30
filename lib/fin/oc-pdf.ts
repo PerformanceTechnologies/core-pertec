@@ -1,5 +1,5 @@
 import "server-only";
-import { lanzarNavegador } from "@/lib/playwright-navegador";
+import { conNavegador, lanzarNavegador } from "@/lib/playwright-navegador";
 import { htmlDeOc, pieDeOc, type DatosOc } from "./oc-documento";
 import { imprimirAjustado } from "./cotizacion-impresion";
 
@@ -8,12 +8,9 @@ import { imprimirAjustado } from "./cotizacion-impresion";
  * `printBackground: true` es obligatorio: sin eso la barra de color de la empresa, el encabezado de la tabla y la barra del total salen en blanco.
  */
 export async function ocAPdf(d: DatosOc): Promise<Buffer> {
-  const browser = await lanzarNavegador();
-  try {
+  return conNavegador(async (browser) => {
     return await ocAPdfCon(browser, d);
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 type Navegador = Awaited<ReturnType<typeof lanzarNavegador>>;

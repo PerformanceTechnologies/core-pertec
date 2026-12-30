@@ -1260,7 +1260,7 @@ const archivosLib = readdirSync(new URL("../lib", import.meta.url), {
 // hasta que no cambie nada — una dependencia de tres saltos necesita el Chromium igual
 // que una de uno.
 for (const archivo of archivosLib) {
-  if (/lanzarNavegador|ofertaAPdf/.test(readFileSync(archivo, "utf8"))) libDeNavegador.add(archivo);
+  if (/lanzarNavegador|conNavegador|ofertaAPdf/.test(readFileSync(archivo, "utf8"))) libDeNavegador.add(archivo);
 }
 const nombreDeModulo = (archivo: string): string =>
   archivo.slice(archivo.lastIndexOf("/lib/") + "/lib/".length).replace(/\.ts$/, "");
@@ -1313,7 +1313,7 @@ const queImprimen = readdirSync(new URL("../app", import.meta.url), {
   .filter((e) => e.isFile() && /^(route\.ts|page\.tsx|acciones\.ts)$/.test(e.name))
   .filter((e) => {
     const fuente = sinImportsDeTipo(readFileSync(`${e.parentPath}/${e.name}`, "utf8"));
-    if (/lanzarNavegador|ofertaAPdf/.test(fuente)) return true;
+    if (/lanzarNavegador|conNavegador|ofertaAPdf/.test(fuente)) return true;
     return [...libDeNavegador].some((archivo) => fuente.includes(`@/lib/${nombreDeModulo(archivo)}"`));
   })
   .map((e) => pathnameDe(e.parentPath));

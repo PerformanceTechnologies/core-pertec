@@ -1,6 +1,6 @@
 import "server-only";
 import type { QuotationInput } from "@/lib/cotizador/motor/types";
-import { lanzarNavegador } from "../playwright-navegador";
+import { conNavegador } from "../playwright-navegador";
 import { money, fechaCl } from "./formato";
 import type { CotizacionCompleta } from "../cotizador";
 import type { QuotationResult } from "./motor/consolidacion";
@@ -233,13 +233,10 @@ export async function generarEcoPdf(
   empresa: EmpresaIdentidad | null,
 ): Promise<Buffer> {
   const html = construirHtmlEcoPdf(cotizacion, result, preparadoPor, empresa);
-  const browser = await lanzarNavegador();
-  try {
+  return conNavegador(async (browser) => {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle" });
     const pdf = await page.pdf({ format: "A4", printBackground: true });
     return Buffer.from(pdf);
-  } finally {
-    await browser.close();
-  }
+  });
 }

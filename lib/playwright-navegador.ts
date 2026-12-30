@@ -10,10 +10,10 @@ import "server-only";
  * a fallar («Printing failed», «Target page … has been closed»). Se borran solo los de más de 5 minutos: un
  * navegador que esté imprimiendo ahora mismo (otro pedido en la misma instancia) no se toca.
  */
-async function limpiarPerfilesViejos(): Promise<void> {
+async function limpiarPerfilesViejos(edadMinimaMs = 5 * 60_000): Promise<void> {
   try {
     const { readdir, stat, rm } = await import("node:fs/promises");
-    const limite = Date.now() - 5 * 60_000;
+    const limite = Date.now() - edadMinimaMs;
     for (const nombre of await readdir("/tmp")) {
       // Perfiles y archivos de memoria compartida que Chromium deja en /tmp (--disable-dev-shm-usage).
       if (!nombre.startsWith("playwright_chromiumdev_profile-") && !nombre.startsWith(".org.chromium.Chromium.")) continue;
@@ -51,6 +51,40 @@ export async function lanzarNavegador() {
   // instalado via `npx playwright install chromium`).
   const { chromium: localChromium } = await import("playwright");
   return localChromium.launch({ headless: true });
+}
+
+async function espacioLibreTmpMb(): Promise<number | null> {
+  try {
+    const { statfs } = await import("node:fs/promises");
+    const d = await statfs("/tmp");
+    return Math.round((d.bavail * d.bsize) / 1024 / 1024);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Abre un Chromium, ejecuta la tarea (imprimir un PDF) y lo cierra. Si el navegador se cae a medias
+ * («Target page, context or browser has been closed»), limpia /tmp y reintenta UNA vez con otro navegador.
+ * Deja en el log el espacio libre de /tmp para saber si esa es la causa.
+ * Solo para tareas que se pueden repetir sin efectos (generar un PDF), no para automatizar sitios.
+ */
+export async function conNavegador<T>(tarea: (browser: Awaited<ReturnType<typeof lanzarNavegador>>) => Promise<T>): Promise<T> {
+  for (let intento = 1; ; intento++) {
+    let browser: Awaited<ReturnType<typeof lanzarNavegador>> | null = null;
+    try {
+      browser = await lanzarNavegador();
+      return await tarea(browser);
+    } catch (error) {
+      const mensaje = error instanceof Error ? error.message : String(error);
+      const caido = /has been closed|Target closed|crashed|Printing failed/i.test(mensaje);
+      if (!caido || intento > 1) throw error;
+      console.warn(`[pdf] Chromium se cayó (libre en /tmp: ${await espacioLibreTmpMb()} MB); se reintenta.`, mensaje);
+      if (process.env.VERCEL) await limpiarPerfilesViejos(60_000);
+    } finally {
+      await browser?.close().catch(() => {});
+    }
+  }
 }
 
 // Varias paginas del sitio del SII (ej. mipeGesDocEmi.cgi, mipeAdminDocsEmi.cgi)

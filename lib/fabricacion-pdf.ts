@@ -1,5 +1,5 @@
 import "server-only";
-import { lanzarNavegador } from "@/lib/playwright-navegador";
+import { conNavegador } from "@/lib/playwright-navegador";
 import { imprimirAjustado } from "./fin/cotizacion-impresion";
 import { htmlDeCosto, pieDeCosto, type DatosCostoPdf } from "./fabricacion-documento";
 
@@ -9,11 +9,8 @@ import { htmlDeCosto, pieDeCosto, type DatosCostoPdf } from "./fabricacion-docum
  * encabezado de la tabla salen en blanco.
  */
 export async function costoAPdf(d: DatosCostoPdf): Promise<Buffer> {
-  const browser = await lanzarNavegador();
-  try {
+  return conNavegador(async (browser) => {
     const page = await browser.newPage();
     return (await imprimirAjustado(page, htmlDeCosto(d), pieDeCosto(d))).pdf;
-  } finally {
-    await browser.close();
-  }
+  });
 }
