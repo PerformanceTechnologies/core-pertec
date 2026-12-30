@@ -661,5 +661,13 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.deepEqual(s.supuestos, { cobros: 1_000_000, compras: 0, fijos: 200_000 });
   const reparto = concentracion(ventas, { desde: "2026-01-01", hasta: "2026-12-31" }, estado);
   assert.deepEqual([reparto.total, reparto.porEstado.terminado, reparto.tresMayores, reparto.clientes[0].estado], [1000, 700, 100, "terminado"]);
+  // Lo escrito a mano y lo cedido: la factura cedida no se cobra; la partida entra o sale; los fijos a mano mandan si son mayores.
+  const extra = proyeccionCaja({
+    hoy, caja: 1000, deudaTarjeta: 0, facturas: [f({ id: "4", vence: "2027-01-10", saldo: 900, cedida: true })], supuestos: { cobros: 0, compras: 0, fijos: 100 },
+    plazoCobro: 30, plazoPago: 30, minimoCaja: 500, fijosCargados: { "2027-01": 400, "2027-02": 10 }, otros: [{ fecha: "2027-01-20", monto: -700 }, { fecha: "2027-02-15", monto: 250 }],
+  });
+  assert.deepEqual(extra.cierres.map((c) => [c.fecha, c.caja, c.falta]), [["2026-12-31", 900, false], ["2027-01-31", -200, true], ["2027-02-28", -50, true], ["2027-03-31", -150, true]]);
+  assert.deepEqual(extra.minimo, { fecha: "2027-01-31", caja: -200 });
+  assert.equal(extra.cierres.reduce((s, c) => s + c.entra - c.sale, 1000), extra.cierres.at(-1)!.caja);
   console.log("Lo que viene: calendario, caja proyectada, supuestos y concentración verificados.");
 }

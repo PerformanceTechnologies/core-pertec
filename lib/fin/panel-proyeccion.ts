@@ -67,9 +67,23 @@ export interface PuntoCaja {
   sale: number;
 }
 
+/** Un ingreso (positivo) o un pago (negativo) que no sale de las facturas ni de los promedios. */
+export interface OtroFlujo {
+  fecha: Iso;
+  monto: number;
+}
+
+/** Cómo termina cada mes del tramo; el último puede quedar a medias. */
+export interface CierreCaja extends PuntoCaja {
+  /** La caja quedó bajo el mínimo algún día de ese mes. */
+  falta: boolean;
+}
+
 export interface Proyeccion {
   puntos: PuntoCaja[];
-  minimo: PuntoCaja;
+  cierres: CierreCaja[];
+  /** El día más bajo del tramo, que puede caer entre dos puntos. */
+  minimo: { fecha: Iso; caja: number };
   /** Primer día en que la caja queda bajo el mínimo, si ocurre. */
   bajoMinimo: Iso | null;
 }
@@ -93,9 +107,12 @@ export function proyeccionCaja(d: {
   minimoCaja: number;
   /** De los fijos del mes en curso, lo que ya salió del banco. */
   fijosPagados?: number;
+  /** Fijos escritos a mano por mes; mandan cuando son mayores que el supuesto. */
+  fijosCargados?: Record<string, number>;
+  otros?: OtroFlujo[];
   semanas?: number;
 }): Proyeccion {
-  const abiertas = d.facturas.filter((f) => f.saldo > 0);
+  const abiertas = d.facturas.filter((f) => f.saldo > 0 && !(f.emitida && f.cedida));
   const cobroEl = (f: FacturaPanel) => (f.vence < d.hoy ? sumarDias(d.hoy, DIAS_COBRO_VENCIDO) : f.vence);
   const pagoEl = (f: FacturaPanel) => (f.vence < d.hoy ? d.hoy : f.vence);
   const porDia = 12 / 365;
@@ -104,6 +121,9 @@ export function proyeccionCaja(d: {
   let entra = 0;
   let sale = 0;
   const puntos: PuntoCaja[] = [{ fecha: d.hoy, caja, sinVentas, entra, sale }];
+  const cierres: CierreCaja[] = [];
+  const delMes = { entra: 0, sale: 0, falta: false };
+  let minimo = { fecha: d.hoy, caja };
   let bajoMinimo: Iso | null = caja < d.minimoCaja ? d.hoy : null;
   const total = (d.semanas ?? 13) * 7;
   for (let i = 0; i <= total; i++) {
@@ -113,20 +133,39 @@ export function proyeccionCaja(d: {
     const pagos =
       suma(abiertas.filter((f) => !f.emitida && pagoEl(f) === dia), (f) => f.saldo) +
       (i > d.plazoPago ? d.supuestos.compras * porDia : 0) +
-      (dia !== finDeMes(dia) ? 0 : dia === finDeMes(d.hoy) ? fijosDelMes(d.supuestos.fijos, d.fijosPagados) + d.deudaTarjeta : d.supuestos.fijos);
-    caja += facturado + nuevo - pagos;
-    sinVentas += facturado - pagos;
-    entra += facturado + nuevo;
-    sale += pagos;
-    if (!bajoMinimo && caja < d.minimoCaja) bajoMinimo = dia;
+      (dia !== finDeMes(dia) ? 0 : dia === finDeMes(d.hoy) ? fijosDelMes(fijosDe(d.supuestos.fijos, d.fijosCargados, dia), d.fijosPagados) + d.deudaTarjeta : fijosDe(d.supuestos.fijos, d.fijosCargados, dia));
+    const sueltos = (d.otros ?? []).filter((o) => (o.fecha < d.hoy ? d.hoy : o.fecha) === dia);
+    const abonos = suma(sueltos, (o) => Math.max(0, o.monto));
+    const cargos = suma(sueltos, (o) => Math.max(0, -o.monto));
+    caja += facturado + nuevo + abonos - pagos - cargos;
+    sinVentas += facturado + abonos - pagos - cargos;
+    entra += facturado + nuevo + abonos;
+    sale += pagos + cargos;
+    delMes.entra += facturado + nuevo + abonos;
+    delMes.sale += pagos + cargos;
+    if (caja < minimo.caja) minimo = { fecha: dia, caja };
+    if (caja < d.minimoCaja) {
+      bajoMinimo ??= dia;
+      delMes.falta = true;
+    }
+    if (dia === finDeMes(dia) || i === total) {
+      cierres.push({ fecha: dia, caja: Math.round(caja), sinVentas: Math.round(sinVentas), entra: Math.round(delMes.entra), sale: Math.round(delMes.sale), falta: delMes.falta });
+      Object.assign(delMes, { entra: 0, sale: 0, falta: false });
+    }
     if (i > 0 && i % 7 === 0) {
       puntos.push({ fecha: dia, caja: Math.round(caja), sinVentas: Math.round(sinVentas), entra: Math.round(entra), sale: Math.round(sale) });
       entra = 0;
       sale = 0;
     }
   }
-  return { puntos, minimo: puntos.reduce((m, p) => (p.caja < m.caja ? p : m)), bajoMinimo };
+  return { puntos, cierres, minimo: { fecha: minimo.fecha, caja: Math.round(minimo.caja) }, bajoMinimo };
 }
+
+/** Los fijos de un mes: el supuesto, o lo escrito a mano si es mayor. */
+export const fijosDe = (supuesto: number, cargados: Record<string, number> | undefined, dia: Iso) => Math.max(supuesto, cargados?.[dia.slice(0, 7)] ?? 0);
+
+/** Sueldos e impuestos que el banco ya muestra pagados este mes. */
+export const fijosSalidos = (movimientos: MovimientoPanel[], hoy: Iso) => suma(movimientos.filter((m) => m.fijo && m.monto < 0 && m.fecha.startsWith(hoy.slice(0, 7))), (m) => -m.monto);
 
 /** Lo que falta por salir de los fijos del mes en curso. */
 export const fijosDelMes = (fijos: number, pagados = 0) => Math.max(0, fijos - pagados);
@@ -182,5 +221,23 @@ export function ventasPorEstado(facturas: FacturaPanel[], meses: string[], estad
     const fila = { mes, activo: 0, terminado: 0, sin: 0 };
     for (const f of facturas) if (f.emitida && f.fecha.startsWith(mes)) fila[estadoDe(f.rut)] += f.neto;
     return fila;
+  });
+}
+
+/** La proyección sin ajustes: la que muestran el Resumen y la cartilla del inicio, y con la que parte Gerencia. */
+export function proyeccionBase(e: {
+  hoy: Iso;
+  caja: number;
+  facturas: FacturaPanel[];
+  movimientos: MovimientoPanel[];
+  contratos: Record<string, "activo" | "terminado">;
+  plazos: { cobro: number; pago: number; minimoCaja: number; deudaTarjeta: number };
+  otros: OtroFlujo[];
+  fijosCargados: Record<string, number>;
+}): Proyeccion {
+  const { supuestos } = supuestosDe(e.hoy, e.facturas, e.movimientos, (rut) => e.contratos[rut] ?? "sin");
+  return proyeccionCaja({
+    hoy: e.hoy, caja: e.caja, deudaTarjeta: e.plazos.deudaTarjeta, facturas: e.facturas, supuestos, plazoCobro: e.plazos.cobro, plazoPago: e.plazos.pago,
+    minimoCaja: e.plazos.minimoCaja, fijosPagados: fijosSalidos(e.movimientos, e.hoy), fijosCargados: e.fijosCargados, otros: e.otros,
   });
 }

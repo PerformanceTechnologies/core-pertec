@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { IconRestore } from "@tabler/icons-react";
 import { DIAS_COBRO_VENCIDO, type Proyeccion as Datos, type Supuestos } from "@/lib/fin/panel-proyeccion";
-import { clp, clpCorto, fechaCl } from "@/lib/fin/reglas";
+import { clp, clpCorto, diasEntre, fechaCl } from "@/lib/fin/reglas";
 import { TARJETA } from "@/lib/estilos";
 
 const CONTROLES: { id: keyof Supuestos; nombre: string; ayuda: string }[] = [
@@ -29,7 +29,7 @@ export default function Proyeccion({ datos, supuestos, base, minimo, desdeHasta,
 }) {
   const [sobre, setSobre] = useState<number | null>(null);
   const { puntos } = datos;
-  const valores = puntos.flatMap((p) => [p.caja, p.sinVentas]);
+  const valores = [...puntos.flatMap((p) => [p.caja, p.sinVentas]), datos.minimo.caja];
   const arriba = Math.max(minimo, ...valores);
   const abajo = Math.min(0, ...valores);
   const margen = (arriba - abajo) * 0.08 || 1;
@@ -47,7 +47,7 @@ export default function Proyeccion({ datos, supuestos, base, minimo, desdeHasta,
   };
 
   return (
-    <section className={`${TARJETA} p-4 lg:p-5`}>
+    <section id="caja" className={`${TARJETA} scroll-mt-4 p-4 lg:p-5`}>
       <h3 className="text-sm font-bold text-tinta">Caja de los próximos 90 días</h3>
       <p className={`mt-0.5 text-xs font-semibold ${datos.bajoMinimo ? "text-alerta" : "text-ok"}`}>
         {datos.bajoMinimo
@@ -79,7 +79,7 @@ export default function Proyeccion({ datos, supuestos, base, minimo, desdeHasta,
           </svg>
           {sobre !== null && <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-tinta/30" style={{ left: `${x(sobre)}%` }} />}
           <span aria-hidden className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-superficie bg-teal" style={{ left: `${x(sobre ?? puntos.length - 1)}%`, top: `${y(elegido.caja)}%` }} />
-          {datos.minimo.caja < minimo && <span aria-hidden className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-superficie bg-alerta" style={{ left: `${x(puntos.indexOf(datos.minimo))}%`, top: `${y(datos.minimo.caja)}%` }} />}
+          {datos.minimo.caja < minimo && <span aria-hidden className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-superficie bg-alerta" style={{ left: `${x(diasEntre(puntos[0].fecha, datos.minimo.fecha) / 7)}%`, top: `${y(datos.minimo.caja)}%` }} />}
         </div>
       </div>
       <div className="ml-14 mt-1 flex justify-between text-[10.5px] text-gris">
@@ -118,7 +118,7 @@ export default function Proyeccion({ datos, supuestos, base, minimo, desdeHasta,
         </label>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="max-w-[60ch] text-[11px] leading-snug text-gris">
-            Parte con el promedio de {desdeHasta}. Las facturas abiertas se cobran o pagan al vencer; lo vencido por cobrar, en {DIAS_COBRO_VENCIDO} días. Es una estimación, no un compromiso del banco.
+            Parte con el promedio de {desdeHasta}. Las facturas abiertas se cobran o pagan al vencer; lo vencido por cobrar, en {DIAS_COBRO_VENCIDO} días. Suma lo escrito a mano en el flujo de Tesorería. Es una estimación, no un compromiso del banco.
           </p>
           {tocado && (
             <button type="button" onClick={() => alCambiar(base)} className="inline-flex items-center gap-1 rounded-lg border border-borde px-2.5 py-1.5 text-xs font-bold text-tinta hover:border-naranjo/50 max-lg:min-h-11">

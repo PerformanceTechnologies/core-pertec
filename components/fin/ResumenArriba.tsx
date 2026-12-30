@@ -83,20 +83,19 @@ export function PrimerosPasos({ empresa, pasos }: { empresa: string; pasos: Paso
 //  La caja de hoy y hacia dónde va
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type MesCaja = { etiqueta: string; cajaFinal: number; holgura: number; falta: boolean };
+export type CierreMes = { etiqueta: string; caja: number; falta: boolean };
 
-export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, holguraMinima, mesMinimo, minimoCaja }: {
+export function CajaHoy({ caja, deudaTarjeta, actualizado, cierres, punto, sinCuentas, minimoCaja }: {
   caja: number;
   deudaTarjeta: number;
   actualizado: string | null;
-  meses: MesCaja[];
+  cierres: CierreMes[];
   sinCuentas: boolean;
-  holguraMinima: number | null;
-  mesMinimo: string | null;
+  /** El día más bajo de la proyección, y desde cuándo baja del mínimo si ocurre. */
+  punto: { caja: number; fecha: string; bajoDesde: string | null } | null;
   minimoCaja: number;
 }) {
-  const tope = Math.max(...meses.map((m) => Math.abs(m.cajaFinal)), 1);
-  const enRojo = holguraMinima !== null && holguraMinima < 0;
+  const tope = Math.max(...cierres.map((c) => Math.abs(c.caja)), 1);
   return (
     <section className={`${HOJA} grid overflow-hidden lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]`}>
       <div className="relative p-5 sm:p-7">
@@ -121,10 +120,9 @@ export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, ho
       <div className="border-t border-borde/60 bg-tinta/[0.02] p-5 sm:p-7 lg:border-l lg:border-t-0">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <p className="whitespace-nowrap text-sm font-semibold text-tinta/80">Así viene la caja</p>
-          {!sinCuentas && holguraMinima !== null && (
-            <p className={`whitespace-nowrap text-xs ${enRojo ? "font-semibold text-alerta" : "text-gris"}`}>
-              {enRojo ? "Falta caja en " : "Holgura mínima en "}
-              {mesMinimo}: <strong className={enRojo ? "" : "text-ok"}>{clpCorto(holguraMinima)}</strong>
+          {punto && (
+            <p className={`text-xs ${punto.bajoDesde ? "font-semibold text-alerta" : "text-gris"}`}>
+              Punto más bajo: <strong className={punto.bajoDesde ? "" : "text-ok"}>{clpCorto(punto.caja)}</strong> el {punto.fecha}
             </p>
           )}
         </div>
@@ -133,23 +131,27 @@ export function CajaHoy({ caja, deudaTarjeta, actualizado, meses, sinCuentas, ho
             <p className="text-[13px] text-gris">Cuando crees tus cuentas, aquí verás cómo queda la caja de cada mes.</p>
           </div>
         ) : (
-          <div className="mt-4 grid h-36 grid-cols-3 items-end gap-3">
-            {meses.map((m, i) => (
-              <div key={m.etiqueta} className="flex h-full flex-col justify-end gap-1.5">
-                <p className={`text-center text-xs font-bold tabular-nums ${m.cajaFinal < 0 ? "text-alerta" : "text-tinta"}`}>{clpCorto(m.cajaFinal)}</p>
+          <div className="mt-4 grid h-36 items-end gap-3" style={{ gridTemplateColumns: `repeat(${cierres.length}, minmax(0, 1fr))` }}>
+            {cierres.map((c, i) => (
+              <div key={c.etiqueta} className="flex h-full flex-col justify-end gap-1.5">
+                <p className={`text-center text-xs font-bold tabular-nums ${c.caja < 0 ? "text-alerta" : "text-tinta"}`}>{clpCorto(c.caja)}</p>
                 <div className="flex flex-1 items-end justify-center">
                   <div
-                    className={`animar-crecer w-full max-w-16 rounded-xl ${m.falta ? "bg-linear-to-t from-rose-500/70 to-rose-400/50" : "bg-linear-to-t from-naranjo/80 to-naranjo-suave/60"}`}
-                    style={{ height: `${Math.max(6, (Math.abs(m.cajaFinal) / tope) * 100)}%`, animationDelay: `${300 + i * 120}ms` }}
-                    title={`Caja final ${clp(m.cajaFinal)} · holgura ${clp(m.holgura)}`}
+                    className={`animar-crecer w-full max-w-16 rounded-xl ${c.falta ? "bg-linear-to-t from-rose-500/70 to-rose-400/50" : "bg-linear-to-t from-naranjo/80 to-naranjo-suave/60"}`}
+                    style={{ height: `${Math.max(6, (Math.abs(c.caja) / tope) * 100)}%`, animationDelay: `${300 + i * 120}ms` }}
+                    title={`Caja al ${c.etiqueta}: ${clp(c.caja)}`}
                   />
                 </div>
-                <p className="text-center text-[11px] font-semibold capitalize text-gris">{m.etiqueta}</p>
+                <p className="text-center text-[11px] font-semibold text-gris">{c.etiqueta}</p>
               </div>
             ))}
           </div>
         )}
-        {!sinCuentas && minimoCaja > 0 && <p className="mt-3 text-[11px] text-gris">Mínimo de caja definido: {clpCorto(minimoCaja)}</p>}
+        {!sinCuentas && (
+          <p className="mt-3 text-[11px] text-gris">
+            {punto?.bajoDesde ? `Baja del mínimo de ${clpCorto(minimoCaja)} el ${punto.bajoDesde}. ` : ""}Estimación: facturas abiertas más ventas, compras y sueldos promedio, como en Gerencia.
+          </p>
+        )}
       </div>
     </section>
   );
