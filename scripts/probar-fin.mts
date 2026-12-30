@@ -4,6 +4,7 @@
 import { SIN_PROYECTO, SIN_TIPO, filtrarGastos, reunirGastos, sumaDe } from "../lib/fin/panel-gastos";
 import assert from "node:assert/strict";
 import { porPartes, restoDe, sinOtrosGastos, validarDivision } from "../lib/fin/partes";
+import { bancoDe, claseDeCategoria, comparable, pendienteDe, periodos, porMes, principales, rangoAnterior, type FacturaPanel, type MovimientoPanel } from "../lib/fin/panel-gerencia";
 import { candidatosDe, enlaceVigente, exactosSinDuda, type CargoBanco } from "../lib/fin/honorarios-cruce";
 import { boletasEntendidas, camposDe, esNula, mapearBoleta } from "../lib/fin/honorarios-mapeo";
 import { esEmpresa, factorDeReferencia, referenciaDeFactoring } from "../lib/fin/factoring";
@@ -603,4 +604,29 @@ console.log("Gestión financiera verificada: etapas, siguiente paso, factoring, 
   assert.equal(sumaDe(r.items.filter((i) => i.proyectoId === "obra")), 100_000);
   assert.equal(sumaDe(r.items), 584_750);
   console.log("Retención de honorarios en el panel: al proyecto y sin contar dos veces.");
+}
+
+// Panel de gerencia: periodos comparables, banco sin traspasos, pendientes sin las «por conciliar».
+{
+  const hoy = "2026-12-10";
+  assert.deepEqual(periodos(hoy).find((p) => p.id === "trimestre")!.rango, { desde: "2026-10-01", hasta: "2026-12-31" });
+  assert.deepEqual(rangoAnterior({ desde: "2026-10-01", hasta: "2026-12-31" }), { desde: "2026-07-01", hasta: "2026-09-30" });
+  assert.deepEqual(rangoAnterior({ desde: "2026-01-01", hasta: "2026-01-31" }), { desde: "2025-12-01", hasta: "2025-12-31" });
+  assert.deepEqual(comparable({ desde: "2026-12-01", hasta: "2026-12-31" }, hoy, "2026-01-02"), { desde: "2026-11-01", hasta: "2026-11-10" });
+  assert.equal(comparable({ desde: "2026-01-01", hasta: "2026-12-31" }, hoy, "2026-01-02"), null);
+  assert.equal(claseDeCategoria({ nombre: "Traspasos Internos", afectaResultado: false }), "traspaso");
+  assert.equal(claseDeCategoria(null), "sin");
+
+  const f = (x: Partial<FacturaPanel> & { id: string; neto: number; saldo: number }): FacturaPanel => ({ emitida: true, tipo: 33, folio: x.id, fecha: "2026-12-01", vence: "2026-12-31", nombre: "A", rut: "1-9", total: x.neto, porConciliar: false, ...x });
+  const facturas = [f({ id: "1", neto: 1000, saldo: 1190, vence: "2026-12-01" }), f({ id: "2", neto: 500, saldo: 0, porConciliar: true }), f({ id: "3", tipo: 61, neto: -200, saldo: 0 }), f({ id: "4", neto: 300, saldo: 300, emitida: false, vence: "2026-10-01" })];
+  const cobrar = pendienteDe(facturas, true, hoy);
+  assert.deepEqual([cobrar.total, cobrar.vencido, cobrar.porConciliar.n], [1190, 1190, 1]);
+  assert.equal(pendienteDe(facturas, false, hoy).tramos.find((t) => t.id === "vencido-30")!.monto, 300);
+  assert.equal(principales(facturas, true, { desde: "2026-12-01", hasta: "2026-12-31" })[0].monto, 1300);
+
+  const m = (monto: number, clase: MovimientoPanel["clase"]): MovimientoPanel => ({ id: String(monto), fecha: "2026-12-05", monto, clase, glosa: "", cuenta: "" });
+  const b = bancoDe([m(100, "resultado"), m(-40, "sin"), m(-60, "resultado"), m(-999, "traspaso"), m(70, "financiamiento")], { desde: "2026-12-01", hasta: "2026-12-31" });
+  assert.deepEqual([b.entra, b.sale, b.salePor.sin, b.entraPor.financiamiento], [170, 100, 40, 70]);
+  assert.deepEqual(porMes(facturas, [], [], { desde: "2026-11-01", hasta: "2026-12-31" }).map((x) => [x.mes, x.ventas, x.compras]), [["2026-11", 0, 0], ["2026-12", 1300, 300]]);
+  console.log("Panel de gerencia: periodos, banco, pendientes y principales verificados.");
 }

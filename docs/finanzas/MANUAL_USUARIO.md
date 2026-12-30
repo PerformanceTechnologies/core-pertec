@@ -122,6 +122,16 @@ Las reglas (2 y 3) se aplican solas cada mañana al llegar el banco; lo aprendid
 - **Atención hoy** lista lo urgente.
 - También muestra la proyección de caja, el embudo de hitos por etapa, la antigüedad de cuentas por cobrar, los saldos por mandante, la rentabilidad por proyecto y el pipeline.
 
+## Gerencia (ventas, gastos, por cobrar, por pagar y caja)
+
+En **Gestión financiera → Gerencia**. Arriba se elige el periodo (este mes, mes anterior, 3 meses, este año o fechas);
+tocar un mes del gráfico también lo deja elegido.
+
+- Cada cifra, barra, tramo de antigüedad o línea de «Para atender» abre su detalle, con buscador y descarga para Excel.
+- «En qué» y «Dónde» se filtran entre sí: elegir una categoría muestra en qué proyectos se gastó, y al revés.
+- Por cobrar y por pagar solo cuentan facturas que se sabe abiertas. Las «por conciliar» aparecen aparte.
+- Al final de la página, «Cómo se calcula» explica cada cifra.
+
 ## Facturación electrónica
 
 Ver **Finanzas › Facturación electrónica** y `docs/finanzas/FACTURACION_ELECTRONICA.md`: facturas, exentas, notas, guías, recibidos y cesión.
