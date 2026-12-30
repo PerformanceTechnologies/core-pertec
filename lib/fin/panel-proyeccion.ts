@@ -91,6 +91,8 @@ export function proyeccionCaja(d: {
   plazoCobro: number;
   plazoPago: number;
   minimoCaja: number;
+  /** De los fijos del mes en curso, lo que ya salió del banco. */
+  fijosPagados?: number;
   semanas?: number;
 }): Proyeccion {
   const abiertas = d.facturas.filter((f) => f.saldo > 0);
@@ -111,7 +113,7 @@ export function proyeccionCaja(d: {
     const pagos =
       suma(abiertas.filter((f) => !f.emitida && pagoEl(f) === dia), (f) => f.saldo) +
       (i > d.plazoPago ? d.supuestos.compras * porDia : 0) +
-      (dia === finDeMes(dia) ? d.supuestos.fijos + (dia === finDeMes(d.hoy) ? d.deudaTarjeta : 0) : 0);
+      (dia !== finDeMes(dia) ? 0 : dia === finDeMes(d.hoy) ? fijosDelMes(d.supuestos.fijos, d.fijosPagados) + d.deudaTarjeta : d.supuestos.fijos);
     caja += facturado + nuevo - pagos;
     sinVentas += facturado - pagos;
     entra += facturado + nuevo;
@@ -125,6 +127,9 @@ export function proyeccionCaja(d: {
   }
   return { puntos, minimo: puntos.reduce((m, p) => (p.caja < m.caja ? p : m)), bajoMinimo };
 }
+
+/** Lo que falta por salir de los fijos del mes en curso. */
+export const fijosDelMes = (fijos: number, pagados = 0) => Math.max(0, fijos - pagados);
 
 export type EstadoCliente = "activo" | "terminado" | "sin";
 
