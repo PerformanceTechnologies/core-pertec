@@ -68,7 +68,7 @@ const buscarFacturas: Herramienta = {
     }
     let q = supabaseAdmin
       .from("facturas_sii")
-      .select("tipo_documento, rut, razon_social, folio, fecha_docto, monto_total, estado")
+      .select("tipo_documento, rut_contraparte, razon_social, folio, fecha_docto, monto_total, estado")
       .order("fecha_docto", { ascending: false })
       .limit(TOPE_FILAS);
 
@@ -80,7 +80,7 @@ const buscarFacturas: Herramienta = {
       const t = limpiarTexto(args.texto);
       // or() con ilike: el modelo pasa "SALFA" y tiene que encontrar por nombre
       // o por RUT sin que él tenga que saber cuál de los dos le dieron.
-      if (t) q = q.or(`razon_social.ilike.%${t}%,rut.ilike.%${t}%`);
+      if (t) q = q.or(`razon_social.ilike.%${t}%,rut_contraparte.ilike.%${t}%`);
     }
     const rango = rangoDePeriodo(args.periodo);
     if (rango) q = q.gte("fecha_docto", rango.desde).lte("fecha_docto", rango.hasta);
@@ -94,7 +94,7 @@ const buscarFacturas: Herramienta = {
     const detalle = filas
       .map(
         (f) =>
-          `${f.tipo_documento} · folio ${f.folio} · ${f.fecha_docto} · ${f.razon_social ?? f.rut} · ` +
+          `${f.tipo_documento} · folio ${f.folio} · ${f.fecha_docto} · ${f.razon_social ?? f.rut_contraparte} · ` +
           `${money(Number(f.monto_total ?? 0))} · ${f.estado}`,
       )
       .join("\n");
