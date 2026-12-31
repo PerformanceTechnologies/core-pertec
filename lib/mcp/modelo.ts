@@ -10,9 +10,15 @@ export const SLUG_APP_MCP = "claude";
 /**
  * - lectura: las consultas de los módulos que la persona ya puede ver.
  * - escritura: además, crear y cambiar cosas a través de las reglas de cada módulo.
- * - directo: además, leer y escribir las tablas de la base. Solo el administrador del Core.
+ * - directo_lectura: además, leer las tablas de la base. Solo el administrador del Core.
+ * - directo: además, escribir en ellas.
  */
-export type Nivel = "lectura" | "escritura" | "directo";
+export type Nivel = "lectura" | "escritura" | "directo_lectura" | "directo";
+
+/** Escribir se entrega a propósito, persona por persona: también a un administrador del Core. */
+export function puedeEscribir(nivel: Nivel): boolean {
+  return nivel === "escritura" || nivel === "directo";
+}
 
 export interface PersonaDelCore {
   rol: string;
@@ -28,11 +34,13 @@ export interface PersonaDelCore {
  */
 export function nivelDePersona(p: PersonaDelCore, appId: string | null): Nivel | null {
   if (p.activo === false || p.tipo === "invitado") return null;
-  if (p.rol === "admin") return "directo";
-  if (!appId || !p.aplicacionIds.includes(appId)) return null;
-  // Sin rol elegido, solo lectura: escribir se entrega a propósito.
-  const extra = p.rolesExtra[appId];
-  return extra === "usuario" || extra === "admin" ? "escritura" : "lectura";
+  const asignada = !!appId && p.aplicacionIds.includes(appId);
+  // Sin rol elegido, solo lectura.
+  const extra = asignada ? p.rolesExtra[appId] : undefined;
+  const escribe = extra === "usuario" || extra === "admin";
+  if (p.rol === "admin") return escribe ? "directo" : "directo_lectura";
+  if (!asignada) return null;
+  return escribe ? "escritura" : "lectura";
 }
 
 export interface Permisos {
@@ -48,7 +56,7 @@ export interface Permisos {
  */
 export function permisosDe(nivel: Nivel | null, conEscritura: boolean): Permisos | null {
   if (!nivel) return null;
-  return { escribir: conEscritura && nivel !== "lectura", directo: nivel === "directo" };
+  return { escribir: conEscritura && puedeEscribir(nivel), directo: nivel === "directo" || nivel === "directo_lectura" };
 }
 
 // ---------- OAuth --------------------------------------------------------------

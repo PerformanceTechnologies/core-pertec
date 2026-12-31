@@ -4,7 +4,7 @@ import { signIn, signOut } from "@/auth";
 import BotonEnviar from "@/components/BotonEnviar";
 import { sesionDeLaPeticion } from "@/lib/sesion-de-la-peticion";
 import { obtenerUsuarioActivo } from "@/lib/usuarios";
-import { leerClientId, mismoRetorno, retornoValido } from "@/lib/mcp/modelo";
+import { leerClientId, mismoRetorno, retornoValido, puedeEscribir } from "@/lib/mcp/modelo";
 import { crearCodigo, nivelDe } from "@/lib/mcp/oauth";
 
 // El «¿Dejas que Claude entre al Core con tu cuenta?». Claude manda acá a la persona; si aprueba,
@@ -59,7 +59,7 @@ async function responder(p: Pedido, form: FormData) {
     clientId: pedido.clientId,
     retorno: pedido.retorno,
     desafio: pedido.desafio,
-    escritura: nivel !== "lectura" && form.get("acceso") === "escritura",
+    escritura: puedeEscribir(nivel) && form.get("acceso") === "escritura",
   });
   redirect(volver(pedido.retorno, { code: codigo }, pedido.state));
 }
@@ -111,7 +111,7 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Pr
             </p>
             <fieldset className="mt-4 space-y-2">
               <legend className="sr-only">Qué puede hacer</legend>
-              {nivel !== "lectura" && (
+              {puedeEscribir(nivel) && (
                 <label className="flex items-start gap-3 rounded-xl border border-borde p-3 text-sm text-tinta">
                   <input type="radio" name="acceso" value="escritura" defaultChecked className="mt-1" />
                   <span>
@@ -123,7 +123,7 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Pr
                 </label>
               )}
               <label className="flex items-start gap-3 rounded-xl border border-borde p-3 text-sm text-tinta">
-                <input type="radio" name="acceso" value="lectura" defaultChecked={nivel === "lectura"} className="mt-1" />
+                <input type="radio" name="acceso" value="lectura" defaultChecked={!puedeEscribir(nivel)} className="mt-1" />
                 <span>
                   <span className="font-semibold">Solo leer</span>
                   <span className="block text-xs text-gris">No puede modificar nada.</span>

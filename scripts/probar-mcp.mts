@@ -31,9 +31,10 @@ function prueba(nombre: string, f: () => void) {
 const APP = "app-claude";
 const persona = (extra: Partial<Parameters<typeof nivelDePersona>[0]> = {}) => ({ rol: "usuario", activo: true, aplicacionIds: [] as string[], rolesExtra: {} as Record<string, string>, ...extra });
 
-prueba("sin la app asignada no entra; el admin del Core sí", () => {
+prueba("sin la app asignada no entra; el admin del Core sí, pero solo a leer", () => {
   assert.equal(nivelDePersona(persona(), APP), null);
-  assert.equal(nivelDePersona(persona({ rol: "admin" }), null), "directo");
+  assert.equal(nivelDePersona(persona({ rol: "admin" }), null), "directo_lectura");
+  assert.equal(nivelDePersona(persona({ rol: "admin" }), APP), "directo_lectura");
   assert.equal(nivelDePersona(persona({ aplicacionIds: [APP] }), null), null);
 });
 
@@ -43,6 +44,15 @@ prueba("con la app: solo lectura salvo que se entregue escribir", () => {
   assert.equal(nivelDePersona(persona({ aplicacionIds: [APP], rolesExtra: { [APP]: "usuario" } }), APP), "escritura");
   // Ni siquiera el rol «admin» de la app da acceso directo a la base: eso es solo del admin del Core.
   assert.equal(nivelDePersona(persona({ aplicacionIds: [APP], rolesExtra: { [APP]: "admin" } }), APP), "escritura");
+});
+
+prueba("el admin del Core escribe solo si se le entregó «Leer y escribir»", () => {
+  const admin = (rol: string) => persona({ rol: "admin", aplicacionIds: [APP], rolesExtra: { [APP]: rol } });
+  assert.equal(nivelDePersona(admin("visualizador"), APP), "directo_lectura");
+  assert.equal(nivelDePersona(admin("usuario"), APP), "directo");
+  // Un rol guardado sin la app marcada no cuenta.
+  assert.equal(nivelDePersona(persona({ rol: "admin", rolesExtra: { [APP]: "usuario" } }), APP), "directo_lectura");
+  assert.deepEqual(permisosDe("directo_lectura", true), { escribir: false, directo: true });
 });
 
 prueba("invitados e inactivos quedan fuera aunque sean admin", () => {

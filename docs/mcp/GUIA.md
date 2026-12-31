@@ -12,7 +12,8 @@ administrador, leer y escribir directo en la base.
 ## Instalarlo en una persona
 
 1. En el Core → **Usuarios**: marcarle la aplicación **Claude en el celular** y elegir su rol
-   (**Solo leer** o **Leer y escribir**). El administrador del Core no necesita nada.
+   (**Solo leer** o **Leer y escribir**). El administrador del Core entra sin nada, pero solo para leer:
+   para escribir necesita el mismo rol **Leer y escribir**, como cualquiera.
 2. La persona abre claude.ai → **Ajustes → Conectores → Agregar conector personalizado**, con:
    - Nombre: `Core PERTEC`
    - Dirección: `https://core.pertec.cl/api/mcp`
@@ -32,12 +33,16 @@ y después `/mcp` → `core-pertec` → Authenticate.
 
 ## Qué puede hacer cada quien
 
-| | Solo leer | Leer y escribir | Administrador del Core |
-|---|---|---|---|
-| Consultas de los módulos que ya ve (finanzas, inventario, flota, contactos) y sus tareas | sí | sí | sí |
-| Crear y cambiar tareas | no | sí | sí |
-| Leer las tablas directo | no | no | sí |
-| Agregar, cambiar y borrar en las tablas | no | no | sí |
+| | Solo leer | Leer y escribir | Admin del Core | Admin del Core con «Leer y escribir» |
+|---|---|---|---|---|
+| Consultas de los módulos que ya ve (finanzas, inventario, flota, contactos) y sus tareas | sí | sí | sí | sí |
+| Crear y cambiar tareas | no | sí | no | sí |
+| Leer las tablas directo | no | no | sí | sí |
+| Agregar, cambiar y borrar en las tablas | no | no | no | sí |
+
+A un administrador las aplicaciones le quedan ocultas en su ficha: para darle el rol, se cambia a
+**Usuario** en la pantalla (sin guardar), se marca la aplicación y el rol, se vuelve a
+**Administrador** y recién ahí se guarda.
 
 Si al conectar se elige «Solo leer», no se escribe nada, tenga el rol que tenga.
 

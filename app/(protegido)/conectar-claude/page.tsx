@@ -16,6 +16,7 @@ const cuando = (iso: string | null) =>
 const QUE_PUEDE = {
   lectura: "Puedes consultar los módulos que ya ves en el Core.",
   escritura: "Puedes consultar tus módulos y crear o cambiar tareas.",
+  directo_lectura: "Puedes consultar todo, también las tablas de la base. No puedes cambiar nada.",
   directo: "Puedes consultar todo y, además, leer y escribir directo en las tablas de la base.",
 };
 
