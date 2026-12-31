@@ -144,7 +144,7 @@ export function nombreValido(nombre: unknown): nombre is string {
 const TABLAS_OCULTAS = new Set(["codigos_acceso", "correo_empresa_conexiones", "fin_dte_cuentas", "fin_dte_sesion", "mcp_conexiones", "resumen_diario", "prioridades_descartadas"]);
 
 export function tablaOculta(tabla: string): boolean {
-  return TABLAS_OCULTAS.has(tabla) || /credencial|password|secret|token|^crm_tareas/i.test(tabla);
+  return TABLAS_OCULTAS.has(tabla) || /credencial|password|secret|token|_claves$|^crm_tareas/i.test(tabla);
 }
 
 // Se leen pero no se escriben: permisos (nadie se sube el nivel desde el chat), registros de
@@ -162,6 +162,12 @@ const TABLAS_SOLO_LECTURA = new Set([
   "inv_movimientos",
   "correos_enviados",
   "consulta_ia_usos",
+  // Sitio web: quién administra, quién entra al portal de clientes y el freno a los intentos.
+  "admins",
+  "portal_usuarios",
+  "portal_empresas",
+  "portal_ingresos",
+  "rate_limit",
 ]);
 
 export function tablaSoloLectura(tabla: string): boolean {

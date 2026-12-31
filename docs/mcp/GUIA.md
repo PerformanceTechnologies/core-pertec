@@ -64,8 +64,9 @@ viernes», «busca en la tabla de vehículos los que están en taller».
   (máximo 100 filas). Cada escritura queda en `mcp_auditoria` con cómo estaban las filas.
 - No se borra una fila de la que dependan otras (se irían en cadena): primero las hijas, o desde el Core.
 - No se puede leer ni escribir: credenciales, tokens, claves, el resumen de correo de cada persona ni
-  las tablas de tareas (las tareas se ven con sus herramientas, que respetan las privadas). Solo se
-  leen: usuarios y permisos, aprobaciones, auditorías, stock y correlativos.
+  las tablas de tareas (las tareas se ven con sus herramientas, que respetan las privadas). Las claves
+  del portal de clientes tampoco. Solo se leen: usuarios y permisos (también los del sitio web y el
+  portal), aprobaciones, auditorías, stock y correlativos.
 - **En Claude, no marques «permitir siempre» en las herramientas que escriben.** El paso de confirmar
   lo hace el propio Claude: quien de verdad autoriza eres tú, cuando te pide permiso.
 - Lo que Claude lee puede traer texto escrito por terceros (formularios del sitio, comentarios de

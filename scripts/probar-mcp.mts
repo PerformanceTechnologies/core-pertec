@@ -106,12 +106,12 @@ prueba("PKCE: solo el que empezó el flujo canjea el código", () => {
 });
 
 prueba("las tablas con credenciales no existen para el conector", () => {
-  for (const t of ["graph_credenciales", "correo_empresa_conexiones", "codigos_acceso", "fin_dte_cuentas", "fin_dte_sesion", "mcp_conexiones", "resumen_diario", "crm_tareas", "crm_tareas_notas"]) assert.ok(tablaOculta(t), t);
+  for (const t of ["graph_credenciales", "correo_empresa_conexiones", "codigos_acceso", "fin_dte_cuentas", "fin_dte_sesion", "mcp_conexiones", "resumen_diario", "crm_tareas", "crm_tareas_notas", "portal_claves"]) assert.ok(tablaOculta(t), t);
   for (const t of ["fin_compras", "usuarios", "inv_productos"]) assert.ok(!tablaOculta(t), t);
 });
 
 prueba("permisos, auditoría y stock se leen pero no se escriben", () => {
-  for (const t of ["usuarios", "usuario_aplicaciones", "usuario_empresas", "usuario_finanzas_subpanel_acceso", "aplicaciones", "rg_roles", "muro_roles", "fin_auditoria", "rg_auditoria", "mcp_auditoria", "rg_aprobaciones", "ct_acreditacion_historial", "inv_quants", "inv_movimientos", "fin_secuencias", "ct_vehiculos_alertas_v"]) {
+  for (const t of ["usuarios", "usuario_aplicaciones", "usuario_empresas", "usuario_finanzas_subpanel_acceso", "aplicaciones", "rg_roles", "muro_roles", "fin_auditoria", "rg_auditoria", "mcp_auditoria", "rg_aprobaciones", "ct_acreditacion_historial", "inv_quants", "inv_movimientos", "fin_secuencias", "ct_vehiculos_alertas_v", "admins", "app_roles", "portal_usuarios", "portal_empresas", "portal_ingresos", "portal_historial", "rate_limit"]) {
     assert.ok(tablaSoloLectura(t), t);
   }
   for (const t of ["fin_compras", "finanzas_contactos", "inv_productos", "flo_vehiculos"]) assert.ok(!tablaSoloLectura(t), t);
