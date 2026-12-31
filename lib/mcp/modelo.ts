@@ -245,3 +245,12 @@ export function recortar(texto: string, tope = 60_000): string {
   if (texto.length <= tope) return texto;
   return `${texto.slice(0, tope)}\n… (respuesta cortada: pide menos columnas o menos filas)`;
 }
+
+/**
+ * Lo que el conector anuncia al cliente. `listChanged: false` porque este servidor nunca avisa que
+ * cambió la lista de herramientas: cada llamada lo arma de nuevo y no queda nada vivo que avise. Si
+ * se anuncia (la librería lo hace sola), el cliente deja abierta una conexión esperando el aviso y
+ * Vercel la corta a los 60 segundos, una y otra vez.
+ */
+export const CAPACIDADES = { tools: { listChanged: false } };
+
