@@ -2,8 +2,10 @@
 // columnas protegidas. `npm run probar-mcp`. Datos inventados.
 
 import assert from "node:assert/strict";
+import { createMcpHandler, fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
 import {
   armarClientId,
+  CAPACIDADES,
   columnaSecreta,
   huella,
   leerClientId,
@@ -150,5 +152,43 @@ prueba("no se escriben columnas inventadas, secretas ni valores tapados", () => 
   assert.ok(revisarValores({ nombre: OCULTO }, columnas));
   assert.ok(revisarValores([{ nombre: "uno" }], columnas));
 });
+
+// El cliente puede pedir quedarse escuchando cambios; la respuesta tiene que terminar sola.
+{
+  const conector = createMcpHandler(
+    () => {
+      const s = new McpServer({ name: "prueba", version: "1.0.0" }, { capabilities: CAPACIDADES });
+      s.registerTool("saludar", { description: "Saluda.", inputSchema: fromJsonSchema({ type: "object", properties: {} }) }, async () => ({ content: [{ type: "text" as const, text: "hola" }] }));
+      return s;
+    },
+    { responseMode: "json" },
+  );
+  const version = "2026-07-28";
+  const respuesta = await conector.fetch(
+    new Request("https://ejemplo.test/api/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": version, "Mcp-Method": "subscriptions/listen" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "subscriptions/listen",
+        params: {
+          notifications: { toolsListChanged: true },
+          _meta: { "io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientInfo": { name: "prueba", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} },
+        },
+      }),
+    }),
+  );
+  let plazo: NodeJS.Timeout | undefined;
+  const texto = await Promise.race([
+    respuesta.text(),
+    new Promise<never>((_, rechazar) => (plazo = setTimeout(() => rechazar(new Error("la conexión quedó abierta esperando avisos")), 2000))),
+  ]);
+  clearTimeout(plazo);
+  assert.equal(respuesta.status, 200);
+  assert.match(texto, /"resultType":"complete"/);
+  pasadas += 1;
+  console.log("  ✓ el conector no deja conexiones abiertas esperando avisos");
+}
 
 console.log(`\n${pasadas} pruebas pasaron.`);

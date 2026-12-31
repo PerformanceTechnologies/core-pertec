@@ -1,6 +1,7 @@
 import "server-only";
 import { fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
 import { herramientasDe } from "./herramientas";
+import { CAPACIDADES } from "./modelo";
 import type { Identidad } from "./oauth";
 
 const INSTRUCCIONES = `Core de PERTEC: la intranet de la empresa (finanzas, contratos, inventario, flota, tareas y más).
@@ -12,7 +13,7 @@ const INSTRUCCIONES = `Core de PERTEC: la intranet de la empresa (finanzas, cont
 
 /** Un servidor nuevo por llamada, solo con las herramientas de quien llama. */
 export async function crearServidor(quien: Identidad): Promise<McpServer> {
-  const servidor = new McpServer({ name: "core-pertec", title: "Core PERTEC", version: "1.0.0" }, { instructions: INSTRUCCIONES });
+  const servidor = new McpServer({ name: "core-pertec", title: "Core PERTEC", version: "1.0.0" }, { instructions: INSTRUCCIONES, capabilities: CAPACIDADES });
   for (const h of await herramientasDe(quien)) {
     servidor.registerTool(
       h.nombre,
