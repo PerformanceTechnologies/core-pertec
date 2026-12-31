@@ -56,11 +56,11 @@ const usuario = (
 {
   const g = armarMenu(
     [app("flota", "/flota"), app("inventario", "/inventario"), app("finanzas", "/finanzas")],
-    ["sii", "facturas-historicas"],
+    ["contactos"],
     { admin: true },
   );
   const claves = g.flatMap((x) => x.items.map(claveDeResumen));
-  assert.deepEqual(claves, ["/finanzas/sii", "/finanzas/facturas-historicas", "/inventario", "/flota", "/usuarios", "/aplicaciones"]);
+  assert.deepEqual(claves, ["/finanzas/contactos", "/inventario", "/flota", "/inventario/fabricacion", "/usuarios", "/aplicaciones", "/roles-muro", "/integraciones"]);
   const externa = { ...app("ext", "ext.pertec.cl"), tipo: "externa" } as Aplicacion;
   assert.equal(claveDeResumen({ tipo: "app", app: externa, nombre: "Ext" }), null);
   assert.equal(claveDeResumen({ tipo: "pronto", nombre: "Pronto", icono: "apps" }), null);

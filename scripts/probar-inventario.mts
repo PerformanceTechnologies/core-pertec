@@ -83,7 +83,7 @@ assert.equal(
 // llevaría un saldo negativo infinito de todo lo que compró en la vida.
 
 assert.equal(esUbicacionDeStock("interna"), true);
-for (const t of ["proveedor", "cliente", "ajuste", "transito", "vista"] as TipoUbicacion[]) {
+for (const t of ["proveedor", "cliente", "ajuste", "transito", "vista", "merma", "no_operativo"] as TipoUbicacion[]) {
   assert.equal(esUbicacionDeStock(t), false, `'${t}' no es stock propio de la empresa`);
 }
 
@@ -277,7 +277,7 @@ assert.deepEqual([...refs].sort(), refs, "el relleno con ceros mantiene el orden
 
 const TIPOS_PRODUCTO: TipoProducto[] = ["almacenable", "consumible", "servicio"];
 const SEGUIMIENTOS: Seguimiento[] = ["ninguno", "lote", "serie"];
-const TIPOS_UBICACION: TipoUbicacion[] = ["interna", "proveedor", "cliente", "ajuste", "transito", "vista"];
+const TIPOS_UBICACION: TipoUbicacion[] = ["interna", "proveedor", "cliente", "ajuste", "transito", "vista", "merma", "no_operativo"];
 const CLASES: ClaseOperacion[] = ["recepcion", "entrega", "interna", "ajuste"];
 const ESTADOS: EstadoTransferencia[] = ["borrador", "listo", "hecho", "cancelado"];
 

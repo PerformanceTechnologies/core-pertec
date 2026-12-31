@@ -1,7 +1,8 @@
 import "server-only";
 import { supabaseAdmin } from "./supabase-admin";
 import { leerTodasLasPaginas } from "./supabase-paginar";
-import { ESTADOS_FACTURA, type EstadoFactura, type FacturaSii } from "./sii-rcv";
+import { ESTADOS_FACTURA, type EstadoFactura } from "./sii-estados";
+import type { FacturaSii } from "./sii-rcv";
 
 export interface FacturaSiiFila {
   id: string;
