@@ -24,7 +24,7 @@ const ROLES_INTERNOS: Record<string, RolInterno> = {
   claude: {
     titulo: "Claude en el celular",
     porOmision: "visualizador",
-    ayuda: "Solo leer: consulta lo que la persona ya ve. Leer y escribir: además crea y cambia cosas. El administrador del Core además entra directo a la base.",
+    ayuda: "Solo leer: consulta lo que la persona ya ve. Leer y escribir: además crea y cambia cosas. El administrador del Core entra directo a la base, pero solo escribe si tiene «Leer y escribir».",
     opciones: [
       { valor: "visualizador", etiqueta: "Solo leer" },
       { valor: "usuario", etiqueta: "Leer y escribir" },
