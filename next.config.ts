@@ -135,7 +135,9 @@ const nextConfig: NextConfig = {
   // @azure/identity trae `open` solo para el login interactivo por navegador (que el core no usa), y
   // `open` trae `powershell-utils`, que menciona una ruta de Windows: Turbopack 16.4 intenta resolverla
   // al empaquetar y el build se cae. Externalizarlos evita empaquetarlos sin quitarlos.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "@napi-rs/canvas", "open", "powershell-utils", "wsl-utils"],
+  // unzipper (lo trae exceljs; se fuerza a 0.12.5 en package.json por seguridad) hace require de
+  // @aws-sdk/client-s3 solo para leer ZIP desde S3, que el core no usa y no está instalado: igual que arriba.
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "@napi-rs/canvas", "open", "powershell-utils", "wsl-utils", "unzipper"],
   // playwright-core carga browsers.json y otros archivos internos de forma
   // dinamica, y el file tracing de Vercel no los detecta solo — sin esto la
   // funcion serverless del cron falla en runtime con "Cannot find module
